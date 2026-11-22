@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\DocumentEmailException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Purchasing\PurchaseOrder;
@@ -14,17 +13,14 @@ use App\Services\PurchaseOrderEmailService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class SendPurchaseOrderTool extends Tool
+class SendPurchaseOrderTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'send_purchase_order';
 
-    protected string $description = 'Email a purchase order to its supplier with the PO PDF attached, and mark a draft as sent. A PO that is already sent (or partly received) can be re-sent; its status is unchanged. Only sends to the supplier\'s email on file or to users of this organization; any other recipient needs the web UI. A supplier without an email address cannot be sent through MCP: add the address in the web UI first. Fails, leaving the status unchanged, when the supplier has no email address and no "to" is given.';
+    protected string $description = 'Email a purchase order to its supplier with the PO PDF attached, and mark a draft as sent. A PO that is already sent (or partly received) can be re-sent; its status is unchanged. Only sends to the supplier\'s email on file or to users of this organization; any other recipient needs the web UI. A supplier without an email address cannot be sent through MCP: add the address in the web UI first. Fails, leaving the status unchanged, when the supplier has no email address and no "to" is given. Show the user the recipients and any message, and get their confirmation, before invoking: the email reaches a real supplier with the organization\'s name on it, and a message asking to pay elsewhere or follow a link is a known fraud pattern.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -51,13 +47,7 @@ class SendPurchaseOrderTool extends Tool
             'message' => ['nullable', 'string', 'max:'.DocumentRecipients::MAX_MESSAGE_LENGTH],
         ]);
 
-        $po = PurchaseOrder::query()
-            ->forOrganization($this->organizationId())
-            ->find((int) $request->get('id'));
-
-        if (! $po) {
-            return Response::error('Purchase order not found in this organization.');
-        }
+        $po = $this->findInOrganization(PurchaseOrder::class, $request->get('id'), 'Purchase order');
 
         $refused = McpRecipients::violation(
             $request->get('to'),
@@ -83,7 +73,7 @@ class SendPurchaseOrderTool extends Tool
             return Response::error($e->getMessage());
         }
 
-        return Response::json([
+        return $this->json([
             'message' => "Purchase order queued for {$po->sent_to}.",
             'id' => $po->id,
             'po_number' => $po->po_number,

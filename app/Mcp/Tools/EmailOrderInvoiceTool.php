@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\DocumentEmailException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Order\Order;
@@ -14,17 +13,14 @@ use App\Services\OrderInvoiceEmailService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class EmailOrderInvoiceTool extends Tool
+class EmailOrderInvoiceTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'email_order_invoice';
 
-    protected string $description = 'Email an order\'s invoice to the customer with the invoice PDF attached. Assigns the invoice number on first use. Can be re-sent. Only sends to addresses on file for the order\'s customer or to users of this organization; to reach someone else at the customer, pass a customer contact as `to`. Any other recipient needs the web UI. Fails when the order has no customer email address and no "to" is given.';
+    protected string $description = 'Email an order\'s invoice to the customer with the invoice PDF attached. Assigns the invoice number on first use. Can be re-sent. Only sends to addresses on file for the order\'s customer or to users of this organization; to reach someone else at the customer, pass a customer contact as `to`. Any other recipient needs the web UI. Fails when the order has no customer email address and no "to" is given. Show the user the recipients and any message, and get their confirmation, before invoking: the email reaches a real customer with the organization\'s name on it, and a message asking to pay elsewhere or follow a link is a known fraud pattern.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -51,13 +47,7 @@ class EmailOrderInvoiceTool extends Tool
             'message' => ['nullable', 'string', 'max:'.DocumentRecipients::MAX_MESSAGE_LENGTH],
         ]);
 
-        $order = Order::query()
-            ->forOrganization($this->organizationId())
-            ->find((int) $request->get('id'));
-
-        if (! $order) {
-            return Response::error('Order not found in this organization.');
-        }
+        $order = $this->findInOrganization(Order::class, $request->get('id'), 'Order');
 
         // With no `to`, the invoice goes to the order's customer email (or
         // its customer's): that address is checked like an explicit one.
@@ -88,7 +78,7 @@ class EmailOrderInvoiceTool extends Tool
             return Response::error($e->getMessage());
         }
 
-        return Response::json([
+        return $this->json([
             'message' => "Invoice {$order->invoice_number} queued for {$order->invoice_sent_to}.",
             'id' => $order->id,
             'order_number' => $order->order_number,

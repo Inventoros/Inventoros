@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\ApprovalException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Services\ApprovalService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class DecideApprovalTool extends Tool
+class DecideApprovalTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'decide_approval';
 
     protected string $description = 'Approve or reject a pending request. WARNING: approving a stock adjustment changes stock; rejecting a transfer cancels it; rejecting a sales order cancels it and restocks its goods. Always confirm with the user first. A reason (notes) is required to reject. You cannot decide on your own request unless you are an admin and the organization allows it.';
@@ -62,7 +58,7 @@ class DecideApprovalTool extends Tool
             return Response::error($e->getMessage());
         }
 
-        return Response::json([
+        return $this->json([
             'message' => 'Request '.($validated['decision'] === 'approve' ? 'approved' : 'rejected').'.',
             'item' => $approvals->describe($validated['type'], $subject),
         ]);

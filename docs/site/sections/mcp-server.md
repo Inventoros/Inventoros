@@ -27,6 +27,8 @@ Every MCP request authenticates with the same Sanctum bearer token used by the R
 - Permission set. Every tool checks the user's role permissions the same way the REST API does.
 - Token abilities. A token created with a limited set of abilities in Settings > API tokens can only use the tools whose permission it carries, so a read-only token cannot drive a destructive tool.
 
+Text that people enter (names, descriptions, notes, addresses, approval summaries, carrier status text) is returned wrapped in `<untrusted-data>` tags with an `untrusted_data_notice`, so an agent can tell data from instructions; planted text cannot close the envelope early. Emails an agent can trigger go only to addresses on file or to users of the organization, and a shipment's tracking link must be on a known carrier's site.
+
 Destructive tools carry the standard MCP `IsDestructive` annotation so well-behaved clients prompt for confirmation before invoking. Read tools carry `IsReadOnly`. Requests without a valid token return HTTP 401. Lacking the right permission returns an MCP error response with `isError: true`.
 
 ## Quick start
@@ -105,17 +107,17 @@ Add an entry to `~/.cursor/mcp.json` (or the workspace-level `.cursor/mcp.json`)
 
 Identity:
 
-- `who_am_i` (no permission required). Read the user's identity and role in the token's `organization_id`. The `organizations` list gives the `id`, `name` and `is_home` of each active organization the user belongs to. To work in another organization, use a token issued for it.
+- `who_am_i` (no permission required). Read the user's identity and role in the token's `organization_id`, whether the token is scoped, and the permissions it holds. The `organizations` list gives the `id`, `name` and `is_home` of each active organization the user belongs to. To work in another organization, use a token issued for it. Run first to confirm wiring.
 
 Catalog (read):
 
 - `list_products` (`view_products`). Paginated product list with search, category, warehouse, and low-stock filters.
 - `search_products` (`view_products`). Lightweight substring search on name, SKU or barcode returning 10 matches by default (up to 25).
 - `get_product` (`view_products`). Single product with category, location, suppliers, options, and active variants.
-- `lookup_barcode` (`view_products`). Resolve a scanned code the same way the in-app scanner does: a product or variant by exact barcode, SKU or UPC, a product QR link, or a storage location by its QR code or location code.
+- `lookup_barcode` (`view_products`). Resolve a scanned code the same way the in-app scanner does: a product or variant by exact barcode, SKU or UPC, a product QR link, or a storage location by its QR code or location code (only in warehouses the user may access).
 - `list_categories` (`manage_categories` or `view_products`). Category list.
 - `list_locations` (`manage_locations` or `view_products`). Storage locations, optionally filtered by warehouse.
-- `list_warehouses` (`view_warehouses` or `view_products`). Warehouse list.
+- `list_warehouses` (`view_warehouses` or `view_products`). Warehouse list. Addresses only with `view_warehouses`.
 - `list_stock_balances` (`view_products`). Stock by SKU, variant, warehouse and location, including reserved, available and in-transit quantities, sorting and pagination.
 
 Stock:
@@ -131,7 +133,7 @@ Sales:
 - `email_order_invoice` (`edit_orders`). Email the order's invoice PDF to the customer, with optional CC and message. `to` and CC must be addresses on file for the order's customer or users of the organization; pass a customer contact as `to` to reach someone else at the customer, and use the web UI for anyone else. Destructive.
 - `record_payment` (`record_payments`). Record a payment against an order. Partial payments are fine; a payment above the balance due needs `allow_overpayment`; cancelled orders are refused. Destructive.
 - `list_shipments` (`view_shipments`). Paginated shipments with carrier, tracking and status; filter by order or status.
-- `create_shipment` (`create_shipments`). Record a shipment with manual tracking, optionally marking it shipped. Destructive.
+- `create_shipment` (`create_shipments`). Record a shipment with manual tracking, optionally marking it shipped. A `tracking_url` must be on a known carrier's site, and the customer is emailed only at an address on file. Destructive.
 
 Purchasing:
 
@@ -146,7 +148,7 @@ Purchasing:
 
 Approvals:
 
-- `list_pending_approvals` (no single permission; returns only the purchase orders, stock adjustment requests, stock transfers and sales orders the caller may decide). Each item carries the `type` and `id` to pass to `decide_approval`.
+- `list_pending_approvals` (no single permission; returns only the purchase orders, stock adjustment requests, stock transfers and sales orders the caller may decide), oldest first, at most 100. Each item carries the `type` and `id` to pass to `decide_approval`.
 - `decide_approval` (`approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`, by `type`). Approve or reject a pending request; rejecting needs notes. Destructive.
 
 Manufacturing:

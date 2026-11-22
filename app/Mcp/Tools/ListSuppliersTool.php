@@ -4,21 +4,18 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
+use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\Supplier;
 use App\Support\PageSize;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class ListSuppliersTool extends Tool
+class ListSuppliersTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'list_suppliers';
 
     protected string $description = 'List suppliers (vendors) for the authenticated organization. Filter by active flag, search by name or code.';
@@ -39,6 +36,7 @@ class ListSuppliersTool extends Tool
         $request->validate([
             'limit' => ['nullable', 'integer', 'min:1', 'max:200'],
             'search' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $limit = PageSize::resolve($request->get('limit'), 50, 200);
@@ -50,14 +48,14 @@ class ListSuppliersTool extends Tool
                     Search::apply($q, ['name', 'code'], $search);
                 });
             })
-            ->when($request->get('is_active') !== null, fn ($q) => $q->where('is_active', (bool) $request->get('is_active')))
+            ->when($request->get('is_active') !== null, fn ($q) => $q->where('is_active', filter_var($request->get('is_active'), FILTER_VALIDATE_BOOLEAN)))
             ->orderBy('name')
             ->limit($limit)
             ->get(['id', 'name', 'code', 'contact_name', 'email', 'phone', 'currency', 'is_active', 'rating']);
 
-        return Response::json([
+        return $this->json([
             'count' => $suppliers->count(),
-            'suppliers' => $suppliers->all(),
+            'suppliers' => $suppliers->map(fn (Supplier $s) => UntrustedText::wrapKeys($s->toArray(), ['name', 'contact_name']))->all(),
         ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\AdjustStockTool;
 use App\Mcp\Tools\ListLocationsTool;
 use App\Mcp\Tools\ListWarehousesTool;
+use App\Mcp\Tools\LookupBarcodeTool;
 use App\Mcp\Tools\ReceivePurchaseOrderTool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -141,5 +142,27 @@ class GraphQlAndMcpWarehouseAccessTest extends TestCase
             ->assertHasErrors(['access']);
 
         $this->assertSame(0, $item->fresh()->quantity_received);
+    }
+
+    // Scanning a location code
+
+    public function test_mcp_barcode_lookup_hides_locations_in_other_warehouses(): void
+    {
+        InventorosServer::actingAs($this->restricted)
+            ->tool(LookupBarcodeTool::class, ['code' => $this->locationB->code])
+            ->assertHasErrors(['no storage location matches it']);
+
+        InventorosServer::actingAs($this->restricted)
+            ->tool(LookupBarcodeTool::class, ['code' => $this->locationA->code])
+            ->assertOk()
+            ->assertSee(['"match":"location"', '"name":"<untrusted-data>Alpha Shelf</untrusted-data>"']);
+    }
+
+    public function test_rest_barcode_lookup_hides_locations_in_other_warehouses(): void
+    {
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $this->getJson('/api/v1/barcode/'.$this->locationB->code)->assertNotFound();
+        $this->getJson('/api/v1/barcode/'.$this->locationA->code)->assertOk()->assertJsonPath('location.name', 'Alpha Shelf');
     }
 }

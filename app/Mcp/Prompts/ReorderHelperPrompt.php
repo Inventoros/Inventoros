@@ -28,8 +28,10 @@ class ReorderHelperPrompt extends Prompt
 
     public function handle(Request $request): Response
     {
-        $warehouseHint = $request->get('warehouse_id')
-            ? "Restrict the low-stock check to warehouse_id={$request->get('warehouse_id')}."
+        // Only a positive integer reaches the prompt text.
+        $warehouseId = filter_var($request->get('warehouse_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $warehouseHint = $warehouseId !== false
+            ? "Restrict the low-stock check to warehouse_id={$warehouseId}."
             : 'Consider every warehouse.';
 
         return Response::text(<<<PROMPT

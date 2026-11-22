@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Services\ExchangeRates\PurchaseOrderExchangeRates;
 use App\Services\PurchaseOrderService;
@@ -14,14 +13,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class CreatePurchaseOrderTool extends Tool
+class CreatePurchaseOrderTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'create_purchase_order';
 
     protected string $description = 'Create a draft purchase order for a supplier. The PO is created in "draft" status and does NOT affect stock until it is later sent and received. Always confirm supplier and item list before invoking.';
@@ -84,7 +80,7 @@ class CreatePurchaseOrderTool extends Tool
             ->create($orgId, $this->user(), $validated)
             ->load(['supplier', 'items']);
 
-        return Response::json([
+        return $this->json([
             'message' => 'Draft purchase order created.',
             'purchase_order' => [
                 'id' => $po->id,

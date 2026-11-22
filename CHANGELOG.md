@@ -17,8 +17,25 @@ Two additive migrations support organization administration. One creates `organi
 - **What holds a kit back.** A kit now names the component that runs out first. The product list shows "Can make 3, limited by Part A" (or "and 2 more" when several components tie). The order product picker shows the same. The kit's components table gains an "Allows kits" column, marks the limiting components, and says how many more units one more kit needs. Free stock is on hand less reservations, as for "Can make".
 - **Kit availability over the API and MCP.** `GET /api/v1/products/{product}/components` for a kit adds `meta.kit`: `available`, `problem` (why the kit cannot be sold, or null), and per component `free`, `per_kit`, `allows`, `limiting` and `needed_for_next`. The `get_product` MCP tool returns the same as `kit` (null for other products).
 
+### Security
+
+MCP server audit (prompt injection, excessive agency, access control and input handling):
+
+- **The untrusted-data envelope can no longer be closed early.** Text planted in a record could end the `<untrusted-data>` envelope with a nested tag (`</untrusted-<untrusted-data>data>`), fullwidth brackets, an invisible character or an unterminated tag, and continue as apparently trusted output. Stripping now repeats until nothing changes and catches those forms.
+- **More people-entered text is labelled.** Customer, product, supplier, contact, category, location and warehouse names, order and PO line names, shipment addresses, the carrier's tracking status text, and approval summaries and notes now come back wrapped, with the notice. Before, an approver's agent read a customer-typed name, unlabelled, next to `decide_approval`.
+- **`create_shipment` cannot be used to phish customers.** It emailed the order's customer, with a tracking link the agent chose, even at an address the agent had typed itself. Now the customer is emailed only at an address on file, and `tracking_url` must be an https link on a known carrier's site.
+- **`create_order` no longer takes `source`.** An agent could mark an order as an import, which sends staff no new-order alert. MCP orders are always `mcp`. Order discounts are capped as on REST.
+- **`lookup_barcode` and the REST barcode lookup respect warehouse restrictions on storage locations,** as the location list already did.
+- **`list_warehouses` returns addresses only with `view_warehouses`,** as REST does; `view_products` alone gives the id, name and code to pick by.
+- **`list_pending_approvals` returns at most 100 items,** so a large backlog is not loaded and authorized on every call.
+- List tools validate their arguments (search text, statuses, dates, flags) before they reach a query, and a refused resource read answers with its reason instead of a logged internal error.
+- `email_order_invoice` and `send_purchase_order` tell the agent to confirm the recipients and message with the user first.
+- A plugin can no longer silently replace another plugin's MCP tool through an overlapping name prefix; the second registration fails.
+- `who_am_i` now lists the permissions the token actually holds, as its description promised.
+
 ### Changed
 
+- MCP tools share one base class (`App\Mcp\Tools\McpTool`) for organization-scoped lookups, pagination, list-argument rules and responses, so a new tool gets those rules by default.
 - The top-bar switcher links to **All organizations** and **New organization** when available. Users with pending invitations for their verified email can accept or decline them there, including users with a single organization.
 - Purchase order receiving now fires `purchase_order_receipt_recorded` once per delivery that books stock, including successive partial deliveries. Each line identifies the quantity, destination location and stock adjustment. The existing `purchase_order_received` hook still follows status changes.
 - The read-only MCP tool `who_am_i` now lists the user's active organizations with `id`, `name` and `is_home`. Its top-level `organization_id` identifies the token's organization.

@@ -4,23 +4,21 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
+use App\Enums\Permission;
+use App\Http\Middleware\CheckApiPermission;
 use App\Models\Auth\Organization;
 use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Auth\AuthenticationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class WhoAmITool extends Tool
+class WhoAmITool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'who_am_i';
 
-    protected string $description = 'Identify the authenticated user, their role in the token organization, and the active organizations they belong to.';
+    protected string $description = 'Identify the authenticated user, their role in the token organization, the active organizations they belong to, and the permissions this token holds. Run this first to confirm the token is wired up correctly and to see which tools it may use.';
 
     public function handle(Request $request): Response
     {
@@ -30,7 +28,18 @@ class WhoAmITool extends Tool
             return Response::error($e->getMessage());
         }
 
-        return Response::json([
+        $token = $user->currentAccessToken();
+        $tokenAllows = CheckApiPermission::tokenAllows($token);
+
+        // What this token can actually do: the user's role permissions that
+        // the token's declared abilities also allow (the rule every tool
+        // checks), so an agent can see its scope before acting.
+        $permissions = array_values(array_filter(
+            Permission::values(),
+            fn (string $permission): bool => $user->hasPermission($permission) && $tokenAllows($permission),
+        ));
+
+        return $this->json([
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -41,11 +50,13 @@ class WhoAmITool extends Tool
             'organizations' => app(OrganizationMembershipService::class)->organizationsFor($user)
                 ->map(fn (Organization $organization) => [
                     'id' => $organization->id,
-                    'name' => $organization->name,
+                    'name' => $this->untrusted($organization->name),
                     'is_home' => $organization->id === $user->homeOrganizationId(),
-                ]),
+                ])->values()->all(),
             'is_admin' => (bool) $user->is_admin,
             'is_manager' => (bool) $user->is_manager,
+            'token_scoped' => CheckApiPermission::declaredAbilities($token) !== null,
+            'permissions' => $permissions,
         ]);
     }
 }

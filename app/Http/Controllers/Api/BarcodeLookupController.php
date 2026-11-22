@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Inventory\ProductVariant;
 use App\Services\ScanLookupService;
+use App\Services\WarehouseAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -56,6 +57,14 @@ class BarcodeLookupController extends Controller
     private function find(Request $request, string $code): JsonResponse
     {
         $match = $this->scans->resolve((int) $request->user()->organization_id, $code);
+
+        // A storage location in a warehouse the user may not access answers
+        // like an unknown code, as the location list and REST location
+        // endpoints do (and the lookup_barcode MCP tool).
+        if ($match !== null && $match['type'] === 'location'
+            && ! app(WarehouseAccessService::class)->canAccessLocation($request->user(), $match['location'])) {
+            $match = null;
+        }
 
         if ($match === null) {
             return response()->json([

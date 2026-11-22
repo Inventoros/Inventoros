@@ -4,20 +4,16 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Models\Inventory\Product;
 use App\Support\PageSize;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class ListLowStockTool extends Tool
+class ListLowStockTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'list_low_stock';
 
     protected string $description = 'List products at or below their min_stock threshold for the authenticated organization. The agent uses this to suggest reorders.';
@@ -54,12 +50,12 @@ class ListLowStockTool extends Tool
             ->limit($limit)
             ->get();
 
-        return Response::json([
+        return $this->json([
             'count' => $products->count(),
             'products' => $products->map(fn (Product $p) => [
                 'id' => $p->id,
                 'sku' => $p->sku,
-                'name' => $p->name,
+                'name' => $this->untrusted($p->name),
                 'stock' => $p->total_stock,
                 'min_stock' => $p->min_stock,
                 'reorder_point' => $p->reorder_point,

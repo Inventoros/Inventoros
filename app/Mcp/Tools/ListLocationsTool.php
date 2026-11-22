@@ -4,21 +4,16 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
-use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\ProductLocation;
 use App\Support\PageSize;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class ListLocationsTool extends Tool
+class ListLocationsTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'list_locations';
 
     protected string $description = 'List storage locations (bins, shelves, zones) for the authenticated organization. Filterable by warehouse.';
@@ -33,7 +28,11 @@ class ListLocationsTool extends Tool
 
     public function handle(Request $request): Response
     {
+        // view_products is accepted on purpose: product pages already give
+        // every catalog reader the location id and name to pick by.
         $this->authorize(['manage_locations', 'view_products']);
+
+        $request->validate(['warehouse_id' => ['nullable', 'integer']]);
 
         $limit = PageSize::resolve($request->get('limit'), 100, 500);
 
@@ -45,10 +44,14 @@ class ListLocationsTool extends Tool
             ->limit($limit)
             ->get(['id', 'name', 'description', 'warehouse_id']);
 
-        return Response::json([
+        return $this->json([
             'count' => $locations->count(),
-            'locations' => $locations->map(fn (ProductLocation $l) => UntrustedText::wrapKeys($l->toArray(), ['description']))->all(),
-            UntrustedText::NOTICE_KEY => UntrustedText::NOTICE,
+            'locations' => $locations->map(fn (ProductLocation $l) => [
+                'id' => $l->id,
+                'name' => $this->untrusted($l->name),
+                'description' => $this->untrusted($l->description),
+                'warehouse_id' => $l->warehouse_id,
+            ])->all(),
         ]);
     }
 }

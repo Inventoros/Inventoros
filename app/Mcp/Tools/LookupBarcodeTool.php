@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
+use App\Mcp\Support\UntrustedText;
 use App\Services\ScanLookupService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class LookupBarcodeTool extends Tool
+class LookupBarcodeTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'lookup_barcode';
 
     protected string $description = 'Look up a scanned code: a product or variant by exact barcode/SKU/UPC, a product QR deep link, or a storage location by its QR code (LOC:<code>) or location code. Same resolution as the in-app scanner.';
@@ -38,14 +35,22 @@ class LookupBarcodeTool extends Tool
         $scans = app(ScanLookupService::class);
         $match = $scans->resolve((int) $this->organizationId(), $code);
 
+        // A location in a warehouse the user may not access answers like an
+        // unknown code, as list_locations and the REST location endpoints do.
         if ($match !== null && $match['type'] === 'location') {
-            return Response::json(['match' => 'location'] + $scans->locationSummary($match['location']));
+            if (! $this->warehouseAccess()->canAccessLocation($this->user(), $match['location'])) {
+                return Response::error("No product or variant found for code [{$code}] in this organization, and no storage location matches it.");
+            }
+
+            $summary = $scans->locationSummary($match['location']);
+
+            return $this->json(['match' => 'location'] + UntrustedText::wrapKeys($summary, ['name', 'description', 'warehouse_name']));
         }
 
         if ($match !== null && $match['variant'] !== null) {
             $variant = $match['variant'];
 
-            return Response::json([
+            return $this->json([
                 'match' => 'variant',
                 'id' => $variant->id,
                 'sku' => $variant->sku,
@@ -53,18 +58,18 @@ class LookupBarcodeTool extends Tool
                 'stock' => $variant->stock,
                 'available_stock' => $variant->available_stock,
                 'price' => $variant->price,
-                'product' => $match['product']->only(['id', 'name']),
+                'product' => ['id' => $match['product']->id, 'name' => $this->untrusted($match['product']->name)],
             ]);
         }
 
         if ($match !== null) {
             $product = $match['product'];
 
-            return Response::json([
+            return $this->json([
                 'match' => 'product',
                 'id' => $product->id,
                 'sku' => $product->sku,
-                'name' => $product->name,
+                'name' => $this->untrusted($product->name),
                 'barcode' => $product->barcode,
                 'stock' => $product->stock,
                 'total_stock' => $product->total_stock,

@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\BusinessRuleException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\StockTransfer;
 use App\Services\StockTransferService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class TransitionStockTransferTool extends Tool
+class TransitionStockTransferTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'transition_stock_transfer';
 
     protected string $description = 'Prepare (reserve source stock), ship (remove source stock), complete (receive into destination), or cancel an unshipped warehouse transfer. Requires transfer_stock and access to the warehouse performing the action.';
@@ -44,10 +40,7 @@ class TransitionStockTransferTool extends Tool
             'id' => ['required', 'integer'], 'action' => ['required', 'in:prepare,ship,complete,cancel'],
             'tracking_number' => ['nullable', 'string', 'max:255'], 'shipping_method' => ['nullable', 'string', 'max:255'],
         ]);
-        $transfer = StockTransfer::forOrganization($this->organizationId())->find($data['id']);
-        if ($transfer === null) {
-            return Response::error('Stock transfer not found in this organization.');
-        }
+        $transfer = $this->findInOrganization(StockTransfer::class, $data['id'], 'Stock transfer');
         $service = app(StockTransferService::class);
         try {
             $result = $data['action'] === 'ship'
@@ -56,6 +49,7 @@ class TransitionStockTransferTool extends Tool
         } catch (BusinessRuleException $error) {
             return Response::error($error->getMessage());
         }
-        return Response::json(['id' => $result->id, 'transfer_number' => $result->transfer_number, 'status' => $result->status]);
+
+        return $this->json(['id' => $result->id, 'transfer_number' => $result->transfer_number, 'status' => $result->status]);
     }
 }
