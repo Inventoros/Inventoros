@@ -2199,6 +2199,10 @@
           "label": "Usuwanie użytkowników",
           "description": "Może usuwać użytkowników"
         },
+        "manage_members": {
+          "label": "Zarządzanie członkami",
+          "description": "Może dodawać członków do tej organizacji, zapraszać nowe osoby, zmieniać uprawnienia członków i odbierać im członkostwo"
+        },
         "view_roles": {
           "label": "Przeglądanie ról",
           "description": "Może przeglądać role i uprawnienia"

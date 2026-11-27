@@ -2070,6 +2070,10 @@
           "label": "Delete Users",
           "description": "Can delete users"
         },
+        "manage_members": {
+          "label": "Manage Members",
+          "description": "Can add, invite, change and withdraw the members of this organization"
+        },
         "view_roles": {
           "label": "View Roles",
           "description": "Can view roles and permissions"

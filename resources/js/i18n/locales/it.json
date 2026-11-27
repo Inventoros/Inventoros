@@ -2199,6 +2199,10 @@
           "label": "Elimina utenti",
           "description": "Può eliminare gli utenti"
         },
+        "manage_members": {
+          "label": "Gestisci membri",
+          "description": "Può aggiungere e invitare membri in questa organizzazione, modificarne i diritti di accesso e rimuoverli"
+        },
         "view_roles": {
           "label": "Visualizza ruoli",
           "description": "Può visualizzare ruoli e permessi"

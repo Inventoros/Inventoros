@@ -2199,6 +2199,10 @@
           "label": "删除用户",
           "description": "可以删除用户"
         },
+        "manage_members": {
+          "label": "管理成员",
+          "description": "可以向本组织添加或邀请成员、更改成员的访问权限以及将成员移出组织"
+        },
         "view_roles": {
           "label": "查看角色",
           "description": "可以查看角色和权限"

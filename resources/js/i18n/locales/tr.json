@@ -2199,6 +2199,10 @@
           "label": "Kullanıcıları Sil",
           "description": "Kullanıcıları silebilir"
         },
+        "manage_members": {
+          "label": "Üyeleri Yönet",
+          "description": "Bu organizasyona üye ekleyebilir, üye davet edebilir, üyelerin erişim yetkilerini değiştirebilir ve üyeleri organizasyondan çıkarabilir"
+        },
         "view_roles": {
           "label": "Rolleri Görüntüle",
           "description": "Rolleri ve izinleri görüntüleyebilir"

@@ -2199,6 +2199,10 @@
           "label": "ユーザーを削除",
           "description": "ユーザーを削除できます"
         },
+        "manage_members": {
+          "label": "メンバーを管理",
+          "description": "この組織へのメンバーの追加や招待、アクセス権の変更、組織からの除名ができます"
+        },
         "view_roles": {
           "label": "ロールを表示",
           "description": "ロールと権限を表示できます"

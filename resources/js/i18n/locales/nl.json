@@ -2199,6 +2199,10 @@
           "label": "Gebruikers verwijderen",
           "description": "Kan gebruikers verwijderen"
         },
+        "manage_members": {
+          "label": "Leden beheren",
+          "description": "Kan leden aan deze organisatie toevoegen, hen uitnodigen, hun toegangsrechten wijzigen en hun lidmaatschap beëindigen"
+        },
         "view_roles": {
           "label": "Rollen bekijken",
           "description": "Kan rollen en machtigingen bekijken"

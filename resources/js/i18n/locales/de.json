@@ -2199,6 +2199,10 @@
           "label": "Benutzer löschen",
           "description": "Kann Benutzer löschen"
         },
+        "manage_members": {
+          "label": "Mitglieder verwalten",
+          "description": "Kann Mitglieder zu dieser Organisation hinzufügen, sie einladen, ihre Zugriffsrechte ändern und sie aus der Organisation entfernen"
+        },
         "view_roles": {
           "label": "Rollen anzeigen",
           "description": "Kann Rollen und Berechtigungen anzeigen"

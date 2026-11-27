@@ -20,6 +20,7 @@ enum Permission: string
     case CREATE_USERS = 'create_users';
     case EDIT_USERS = 'edit_users';
     case DELETE_USERS = 'delete_users';
+    case MANAGE_MEMBERS = 'manage_members';
 
     // Role Management
     case VIEW_ROLES = 'view_roles';
@@ -111,16 +112,15 @@ enum Permission: string
 
     /**
      * Get permission label for display.
-     *
-     * @return string
      */
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::VIEW_USERS => 'View Users',
             self::CREATE_USERS => 'Create Users',
             self::EDIT_USERS => 'Edit Users',
             self::DELETE_USERS => 'Delete Users',
+            self::MANAGE_MEMBERS => 'Manage Members',
 
             self::VIEW_ROLES => 'View Roles',
             self::CREATE_ROLES => 'Create Roles',
@@ -198,16 +198,15 @@ enum Permission: string
 
     /**
      * Get permission description.
-     *
-     * @return string
      */
     public function description(): string
     {
-        return match($this) {
+        return match ($this) {
             self::VIEW_USERS => 'Can view user list and details',
             self::CREATE_USERS => 'Can create new users',
             self::EDIT_USERS => 'Can edit existing users',
             self::DELETE_USERS => 'Can delete users',
+            self::MANAGE_MEMBERS => 'Can add, invite, change and withdraw the members of this organization',
 
             self::VIEW_ROLES => 'Can view roles and permissions',
             self::CREATE_ROLES => 'Can create new roles',
@@ -285,13 +284,11 @@ enum Permission: string
 
     /**
      * Get permission category.
-     *
-     * @return string
      */
     public function category(): string
     {
-        return match($this) {
-            self::VIEW_USERS, self::CREATE_USERS, self::EDIT_USERS, self::DELETE_USERS => 'User Management',
+        return match ($this) {
+            self::VIEW_USERS, self::CREATE_USERS, self::EDIT_USERS, self::DELETE_USERS, self::MANAGE_MEMBERS => 'User Management',
             self::VIEW_ROLES, self::CREATE_ROLES, self::EDIT_ROLES, self::DELETE_ROLES => 'Role Management',
             self::VIEW_PRODUCTS, self::CREATE_PRODUCTS, self::EDIT_PRODUCTS, self::DELETE_PRODUCTS,
             self::MANAGE_STOCK, self::TRANSFER_STOCK, self::MANAGE_CATEGORIES, self::MANAGE_LOCATIONS,
