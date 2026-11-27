@@ -529,6 +529,21 @@ final class HookRegistry
                 'parameters' => ['$membership', '$from', '$actor'],
                 'example' => "add_action('organization_member_role_changed', function (\$membership, \$from, \$actor) { /* ... */ });",
             ],
+            'organization_invitation_sent' => [
+                'description' => 'Fired after commit when an invitation is sent or refreshed',
+                'parameters' => ['$invitation', '$actor'],
+                'example' => "add_action('organization_invitation_sent', function (\$invitation, \$actor) { /* ... */ });",
+            ],
+            'organization_invitation_accepted' => [
+                'description' => 'Fired after commit when the recipient accepts an invitation',
+                'parameters' => ['$invitation', '$user'],
+                'example' => "add_action('organization_invitation_accepted', function (\$invitation, \$user) { /* ... */ });",
+            ],
+            'organization_invitation_revoked' => [
+                'description' => 'Fired after commit when an invitation is revoked by a manager or declined by the recipient',
+                'parameters' => ['$invitation', '$actor'],
+                'example' => "add_action('organization_invitation_revoked', function (\$invitation, \$actor) { /* ... */ });",
+            ],
             'organization_member_access_changed' => [
                 'description' => 'Fired after commit when syncAccess changes roles or warehouse assignments. Both roles and warehouses list attached and detached IDs',
                 'parameters' => ['$organizationId', '$user', '$changes', '$actor'],

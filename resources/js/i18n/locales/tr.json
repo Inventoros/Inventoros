@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "{organization} kuruluşuna katıl",
+    "createAccount": "Hesap oluştur",
+    "wrongAccount": "Oturumu kapatın, daveti yeniden açın ve davetin gönderildiği e-posta adresiyle oturum açın.",
+    "accept": "Daveti kabul et",
+    "decline": "Daveti reddet"
+  },
   "auth": {
     "login": {
       "title": "Giriş Yap",

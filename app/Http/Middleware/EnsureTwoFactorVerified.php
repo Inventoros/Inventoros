@@ -51,12 +51,12 @@ class EnsureTwoFactorVerified
         $user = $request->user();
 
         // Skip if not authenticated
-        if (!$user) {
+        if (! $user) {
             return $next($request);
         }
 
         // Skip if 2FA is not enabled for this user
-        if (!$user->two_factor_enabled) {
+        if (! $user->two_factor_enabled) {
             return $next($request);
         }
 
@@ -69,6 +69,10 @@ class EnsureTwoFactorVerified
         $currentRoute = $request->route()?->getName();
         if ($currentRoute && in_array($currentRoute, $this->except)) {
             return $next($request);
+        }
+
+        if ($request->routeIs('invitations.show') && $request->hasValidSignature()) {
+            $request->session()->put('url.intended', $request->fullUrl());
         }
 
         return redirect()->route('two-factor.challenge');

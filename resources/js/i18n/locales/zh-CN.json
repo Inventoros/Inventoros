@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "加入{organization}",
+    "createAccount": "创建账户",
+    "wrongAccount": "请先退出登录，然后重新打开邀请，使用收到邀请的邮箱地址登录。",
+    "accept": "接受邀请",
+    "decline": "拒绝邀请"
+  },
   "auth": {
     "login": {
       "title": "登录",

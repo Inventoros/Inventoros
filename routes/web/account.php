@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\OrganizationInvitationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Import\ImportExportController;
 use App\Http\Controllers\NotificationController;
@@ -20,6 +21,12 @@ use Illuminate\Support\Facades\Route;
 Route::post('/organizations/switch', OrganizationSwitchController::class)
     ->middleware('throttle:30,1')
     ->name('organizations.switch');
+
+Route::prefix('account/invitations/{invitation}')->whereNumber('invitation')->name('account.invitations.')
+    ->middleware('throttle:10,1')->group(function () {
+        Route::post('/accept', [OrganizationInvitationController::class, 'acceptInApp'])->name('accept');
+        Route::post('/decline', [OrganizationInvitationController::class, 'decline'])->name('decline');
+    });
 
 // Global Search
 Route::get('/search', [SearchController::class, 'search'])->name('search');

@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "Unirse a {organization}",
+    "createAccount": "Crear una cuenta",
+    "wrongAccount": "Cierra la sesión, vuelve a abrir la invitación e inicia sesión con la dirección de correo invitada.",
+    "accept": "Aceptar invitación",
+    "decline": "Rechazar invitación"
+  },
   "auth": {
     "login": {
       "title": "Iniciar sesión",

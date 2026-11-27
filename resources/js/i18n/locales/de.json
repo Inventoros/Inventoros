@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "{organization} beitreten",
+    "createAccount": "Konto erstellen",
+    "wrongAccount": "Melden Sie sich ab, öffnen Sie die Einladung erneut und melden Sie sich mit der eingeladenen E-Mail-Adresse an.",
+    "accept": "Einladung annehmen",
+    "decline": "Einladung ablehnen"
+  },
   "auth": {
     "login": {
       "title": "Anmelden",

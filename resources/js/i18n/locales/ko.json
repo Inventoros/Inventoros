@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "{organization} 가입",
+    "createAccount": "계정 만들기",
+    "wrongAccount": "로그아웃한 다음 초대를 다시 열고 초대받은 이메일 주소로 로그인하세요.",
+    "accept": "초대 수락",
+    "decline": "초대 거절"
+  },
   "auth": {
     "login": {
       "title": "로그인",

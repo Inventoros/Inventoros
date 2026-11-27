@@ -11,6 +11,7 @@ use App\Mail\ApprovalEmail;
 use App\Mail\LowStockEmail;
 use App\Mail\OrderApprovalEmail;
 use App\Mail\OrderStatusEmail;
+use App\Models\Auth\OrganizationInvitation;
 use App\Models\CustomerContact;
 use App\Models\DataExport;
 use App\Models\Inventory\Product;
@@ -35,6 +36,23 @@ use Illuminate\Support\Facades\Mail;
  */
 final class NotificationService
 {
+    public static function createOrganizationInvitationNotification(User $invitee, OrganizationInvitation $invitation): void
+    {
+        if ($invitee->homeOrganizationId() === null) {
+            return;
+        }
+
+        $locale = $invitee->notification_preferences['preferences']['language'] ?? null;
+        Notification::create([
+            'organization_id' => $invitee->homeOrganizationId(),
+            'user_id' => $invitee->id,
+            'type' => 'organization_invitation',
+            'title' => __('Organization invitation', [], $locale),
+            'message' => __('You are invited to join :organization.', ['organization' => $invitation->organization()->value('name')], $locale),
+            'data' => ['invitation_id' => $invitation->id, 'organization_id' => $invitation->organization_id],
+        ]);
+    }
+
     /**
      * Members of the organization holding $permission there (home users and
      * members added from other organizations), each loaded into it, so

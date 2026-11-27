@@ -85,6 +85,8 @@ Organization hooks run after commit. `organization_created($organization, $actor
 
 `organization_member_role_changed($membership, $from, $actor)` supplies the previous base role and the updated membership. `organization_member_access_changed($organizationId, $user, $changes, $actor)` identifies the member whose custom roles or warehouse assignments changed. Each of `roles` and `warehouses` in the changes array lists the attached and detached IDs.
 
+`organization_invitation_sent($invitation, $actor)`, `organization_invitation_accepted($invitation, $user)` and `organization_invitation_revoked($invitation, $actor)` run after commit. Use the invitation's `organization_id` to identify the inviting organization. Declining an invitation fires the revoked hook with the recipient as the actor.
+
 Use `purchase_order_receipt_recorded($purchaseOrder, $lines, $actor)` to count every committed receipt, including successive partial deliveries. Each line contains `item_id`, the booked `quantity`, the nullable `location_id` and `stock_adjustment_id`. Attribute the receipt to `$purchaseOrder->organization_id`.
 
 ## Reservations

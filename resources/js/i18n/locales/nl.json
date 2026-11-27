@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "Lid worden van {organization}",
+    "createAccount": "Account aanmaken",
+    "wrongAccount": "Log uit, open de uitnodiging opnieuw en log in met het uitgenodigde e-mailadres.",
+    "accept": "Uitnodiging accepteren",
+    "decline": "Uitnodiging afwijzen"
+  },
   "auth": {
     "login": {
       "title": "Inloggen",

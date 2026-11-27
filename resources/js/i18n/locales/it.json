@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "Entra in {organization}",
+    "createAccount": "Crea un account",
+    "wrongAccount": "Esci, riapri l’invito e accedi con l’indirizzo email che ha ricevuto l’invito.",
+    "accept": "Accetta l’invito",
+    "decline": "Rifiuta l’invito"
+  },
   "auth": {
     "login": {
       "title": "Accedi",

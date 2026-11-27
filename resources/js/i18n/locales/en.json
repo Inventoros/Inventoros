@@ -2373,6 +2373,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "Join {organization}",
+    "createAccount": "Create an account",
+    "wrongAccount": "Sign out, then reopen the invitation and sign in with the invited email address.",
+    "accept": "Accept invitation",
+    "decline": "Decline invitation"
+  },
   "auth": {
     "login": {
       "title": "Log in",

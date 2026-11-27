@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "Dołącz do {organization}",
+    "createAccount": "Utwórz konto",
+    "wrongAccount": "Wyloguj się, ponownie otwórz zaproszenie i zaloguj się przy użyciu adresu e-mail, na który je wysłano.",
+    "accept": "Przyjmij zaproszenie",
+    "decline": "Odrzuć zaproszenie"
+  },
   "auth": {
     "login": {
       "title": "Zaloguj się",

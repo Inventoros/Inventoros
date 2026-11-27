@@ -2502,6 +2502,13 @@
       }
     }
   },
+  "invitations": {
+    "join": "{organization} に参加",
+    "createAccount": "アカウントを作成",
+    "wrongAccount": "ログアウトして招待を開き直し、招待先のメールアドレスでログインしてください。",
+    "accept": "招待を承諾",
+    "decline": "招待を辞退"
+  },
   "auth": {
     "login": {
       "title": "ログイン",
