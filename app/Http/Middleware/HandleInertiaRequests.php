@@ -9,9 +9,10 @@ use App\Services\ApprovalService;
 use App\Services\Organizations\OrganizationMembershipService;
 use App\Services\PluginService;
 use App\Services\PluginUIService;
+use App\Support\OrganizationCalendar;
+use App\Support\OrganizationCreation;
 use App\Support\StorageAdministration;
 use App\Support\UpdateAdministration;
-use App\Support\OrganizationCalendar;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -61,6 +62,7 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $user ? $user->getAllPermissions() : [],
                 'canManageUpdates' => fn () => UpdateAdministration::canManage($user),
                 'canManageStorage' => fn () => StorageAdministration::canManage($user),
+                'canCreateOrganizations' => fn () => OrganizationCreation::allows($user),
                 // The organization this page was rendered for (sent back on
                 // writes, see EnsureActiveOrganizationMatches) and the ones the
                 // user can switch to; the switcher shows only with two or more.
