@@ -81,6 +81,12 @@ add_action('stock_changed', function ($product, $variant, $change) {
 });
 ```
 
+Organization hooks run after commit. `organization_created($organization, $actor, $context)` includes the creation source (default `service`) and any caller-supplied origin organization ID and plugin fields. `organization_status_changed($organization, $active, $actor)` reports enablement and disablement, with `false` on deletion. The actor can be null. Use the organization passed to the listener to identify the tenant.
+
+`organization_member_role_changed($membership, $from, $actor)` supplies the previous base role and the updated membership. `organization_member_access_changed($organizationId, $user, $changes, $actor)` identifies the member whose custom roles or warehouse assignments changed. Each of `roles` and `warehouses` in the changes array lists the attached and detached IDs.
+
+Use `purchase_order_receipt_recorded($purchaseOrder, $lines, $actor)` to count every committed receipt, including successive partial deliveries. Each line contains `item_id`, the booked `quantity`, the nullable `location_id` and `stock_adjustment_id`. Attribute the receipt to `$purchaseOrder->organization_id`.
+
 ## Reservations
 
 A plugin that promises stock (a rental booking, a pick wave, a kit run, units published to a sales channel) holds it with a stock reservation, so nothing else in Inventoros sells, transfers out of a held bin, allocates or writes off those units. Available to promise is on hand less the active holds, checked under the same lock as every stock movement. With no holds, available equals on hand.

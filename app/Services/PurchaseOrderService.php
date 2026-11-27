@@ -256,9 +256,7 @@ final class PurchaseOrderService
             throw new InvalidStateException('This purchase order cannot receive items.', 'cannot_receive');
         }
 
-        $receivedCount = 0;
-
-        DB::transaction(function () use ($items, $purchaseOrder, $actor, &$receivedCount) {
+        return DB::transaction(function () use ($items, $purchaseOrder, $actor) {
             // Re-read the PO under a row lock so two concurrent receive calls
             // (a double-submit, a retried timeout, or two integration workers)
             // serialize here; the second observes the post-receive
@@ -271,6 +269,7 @@ final class PurchaseOrderService
                 throw new InvalidStateException('This purchase order cannot receive items.', 'cannot_receive');
             }
 
+            $lines = [];
             foreach ($items as $index => $itemData) {
                 if ($itemData['quantity_to_receive'] > 0) {
                     $item = PurchaseOrderItem::where('id', $itemData['id'])
@@ -295,7 +294,8 @@ final class PurchaseOrderService
                         // before the transaction starts.
                         $this->warehouseAccess->authorizeLocation($actor, $locationId);
 
-                        if ($item->receive((int) $itemData['quantity_to_receive'], $override) === null) {
+                        $adjustment = $item->receive((int) $itemData['quantity_to_receive'], $override);
+                        if ($adjustment === null) {
                             // A product or variant may have been deleted after
                             // this PO was sent. Refuse the whole delivery so a
                             // skipped line cannot be reported as received, or
@@ -304,13 +304,22 @@ final class PurchaseOrderService
                                 'items' => "The product or variant for {$item->product_name} is no longer available. Restore it before receiving this line.",
                             ]);
                         }
-                        $receivedCount++;
+                        $lines[] = [
+                            'item_id' => $item->id,
+                            'quantity' => $adjustment->adjustment_quantity,
+                            'location_id' => $adjustment->location_id,
+                            'stock_adjustment_id' => $adjustment->id,
+                        ];
                     }
                 }
             }
-        });
+            if ($lines !== []) {
+                $po->refresh();
+                DB::afterCommit(fn () => do_action('purchase_order_receipt_recorded', $po, $lines, $actor));
+            }
 
-        return $receivedCount;
+            return count($lines);
+        });
     }
 
     /**

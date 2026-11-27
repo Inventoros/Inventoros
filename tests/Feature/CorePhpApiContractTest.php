@@ -127,11 +127,14 @@ final class CorePhpApiContractTest extends TestCase
         'App\Services\Organizations\OrganizationMembershipService::changeRole' => ['returns' => 'App\Models\Auth\OrganizationMembership', 'params' => [
             'App\Models\Auth\Organization $organization', 'App\Models\User $user', 'string $role', '?App\Models\User $actor = NULL',
         ]],
+        'App\Services\Organizations\OrganizationMembershipService::syncAccess' => ['returns' => 'array', 'params' => [
+            'App\Models\Auth\Organization $organization', 'App\Models\User $user', 'array $roleIds', '?array $warehouseIds', '?App\Models\User $actor = NULL',
+        ]],
         'App\Services\Organizations\OrganizationMembershipService::remove' => ['returns' => 'void', 'params' => [
             'App\Models\Auth\Organization $organization', 'App\Models\User $user', '?App\Models\User $actor = NULL',
         ]],
         'App\Services\Organizations\OrganizationMembershipService::createOrganization' => ['returns' => 'App\Models\Auth\Organization', 'params' => [
-            'array $attributes', 'App\Models\User $admin', '?App\Models\User $actor = NULL',
+            'array $attributes', 'App\Models\User $admin', '?App\Models\User $actor = NULL', "array \$context = array (\n)",
         ]],
         'App\Services\Organizations\ActiveOrganization::userIn' => ['returns' => '?App\Models\User', 'params' => ['App\Models\User|int $user', 'int $organizationId']],
         'App\Services\Organizations\ActiveOrganization::membersIn' => ['returns' => 'Illuminate\Database\Eloquent\Collection', 'params' => [

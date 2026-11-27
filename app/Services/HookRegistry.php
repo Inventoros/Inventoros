@@ -277,9 +277,14 @@ final class HookRegistry
                 'example' => "add_action('purchase_order_deleted', function (\$purchase_order, \$user) { /* ... */ });",
             ],
             'purchase_order_received' => [
-                'description' => 'Fired when a purchase order becomes fully received',
+                'description' => 'Fired when a purchase order changes status to partial or received',
                 'parameters' => ['$purchase_order', '$user'],
                 'example' => "add_action('purchase_order_received', function (\$purchase_order, \$user) { /* ... */ });",
+            ],
+            'purchase_order_receipt_recorded' => [
+                'description' => 'Fired after commit for each receipt that booked stock. Each line gives item_id, quantity actually received, location_id and stock_adjustment_id',
+                'parameters' => ['$purchaseOrder', '$lines', '$actor'],
+                'example' => "add_action('purchase_order_receipt_recorded', function (\$purchaseOrder, \$lines, \$actor) { /* ... */ });",
             ],
             'purchase_order_cancelled' => [
                 'description' => 'Fired when a purchase order is cancelled',
@@ -499,6 +504,16 @@ final class HookRegistry
             // ========================================
             // ORGANIZATION HOOKS
             // ========================================
+            'organization_created' => [
+                'description' => 'Fired after the organization and its administrator membership commit. Context includes the creation source (service by default)',
+                'parameters' => ['$organization', '$actor', '$context'],
+                'example' => "add_action('organization_created', function (\$organization, \$actor, \$context) { /* ... */ });",
+            ],
+            'organization_status_changed' => [
+                'description' => 'Fired after commit when is_active changes or the organization is deleted. Deletion reports false',
+                'parameters' => ['$organization', '$active', '$actor'],
+                'example' => "add_action('organization_status_changed', function (\$organization, \$active, \$actor) { /* ... */ });",
+            ],
             'organization_switched' => [
                 'description' => 'Fired after a signed-in user switches their session to another organization they belong to. $user already works in $to_organization_id',
                 'parameters' => ['$user', '$from_organization_id', '$to_organization_id'],
@@ -508,6 +523,16 @@ final class HookRegistry
                 'description' => 'Fired after commit when a user is given a membership of an organization other than their home one (OrganizationMembershipService::add)',
                 'parameters' => ['$membership', '$actor'],
                 'example' => "add_action('organization_member_added', function (\$membership, \$actor) { /* ... */ });",
+            ],
+            'organization_member_role_changed' => [
+                'description' => 'Fired after commit when a membership changes base role. The membership carries the new role and $from is the previous role',
+                'parameters' => ['$membership', '$from', '$actor'],
+                'example' => "add_action('organization_member_role_changed', function (\$membership, \$from, \$actor) { /* ... */ });",
+            ],
+            'organization_member_access_changed' => [
+                'description' => 'Fired after commit when syncAccess changes roles or warehouse assignments. Both roles and warehouses list attached and detached IDs',
+                'parameters' => ['$organizationId', '$user', '$changes', '$actor'],
+                'example' => "add_action('organization_member_access_changed', function (\$organizationId, \$user, \$changes, \$actor) { /* ... */ });",
             ],
             'inter_company_transfer_completed' => [
                 'description' => 'Fired after commit when stock moved between two organizations (InterCompanyTransferService::transfer). $transfer holds both organization ids and its lines with both adjustment ids and the serials and batches each moved',

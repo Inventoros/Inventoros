@@ -8,10 +8,13 @@ use App\Enums\SecurityEvent;
 use App\Models\Auth\Organization;
 use App\Models\Auth\OrganizationMembership;
 use App\Models\PersonalAccessToken;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\SecurityEventLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -201,8 +204,90 @@ final class OrganizationMembershipService
                 'to' => $role,
             ], organizationId: (int) $organization->getKey());
 
+            DB::afterCommit(fn () => do_action('organization_member_role_changed', $membership, $previous, $actor));
+
             return $membership;
         });
+    }
+
+    /**
+     * Replace a member's custom roles and, when supplied, warehouse assignments in this organization.
+     * The caller authorizes the grants and withdrawals.
+     *
+     * @param  int[]  $roleIds
+     * @param  int[]|null  $warehouseIds  Null preserves the member's warehouse assignments.
+     * @return array{roles: array{attached: int[], detached: int[]}, warehouses: array{attached: int[], detached: int[]}}
+     *
+     * @api
+     */
+    public function syncAccess(Organization $organization, User $user, array $roleIds, ?array $warehouseIds, ?User $actor = null): array
+    {
+        $organizationId = $organization->id;
+
+        return DB::transaction(function () use ($organization, $organizationId, $user, $roleIds, $warehouseIds, $actor) {
+            // Serialize with another sync or withdrawal, including for a home membership.
+            $this->lockedMembership($organization, $user);
+            $member = app(ActiveOrganization::class)->userIn($user->id, $organizationId);
+            if ($member === null) {
+                throw ValidationException::withMessages(['user' => 'This user is not a member of an active organization with that ID.']);
+            }
+
+            $roles = Role::query()
+                ->where(fn (Builder $q) => $q->where('organization_id', $organizationId)->orWhereNull('organization_id'))
+                ->whereIn('id', $roleIds)->pluck('id')->all();
+            if (array_diff($roleIds, $roles) !== []) {
+                throw ValidationException::withMessages(['role_ids' => 'Choose roles available in this organization.']);
+            }
+
+            $unchanged = ['attached' => [], 'detached' => []];
+            $changes = [
+                'roles' => $this->syncAssignments($member->roles(), $roles),
+                'warehouses' => $warehouseIds === null ? $unchanged : $this->syncWarehouses($member, $organizationId, $warehouseIds),
+            ];
+            if ($changes['roles'] === $unchanged && $changes['warehouses'] === $unchanged) {
+                return $changes;
+            }
+
+            if ($changes['roles'] !== $unchanged) {
+                $names = Role::whereIn('id', array_merge($changes['roles']['attached'], $changes['roles']['detached']))->pluck('name', 'id');
+                $this->security->record(SecurityEvent::USER_ROLES_SYNCED, $member, $actor, [
+                    'roles_added' => $names->only($changes['roles']['attached'])->values()->all(),
+                    'roles_removed' => $names->only($changes['roles']['detached'])->values()->all(),
+                ], organizationId: $organizationId);
+            }
+
+            $this->security->record(SecurityEvent::MEMBERSHIP_ACCESS_CHANGED, $member, $actor, $changes, organizationId: $organizationId);
+            DB::afterCommit(fn () => do_action('organization_member_access_changed', $organizationId, $member, $changes, $actor));
+
+            return $changes;
+        });
+    }
+
+    /**
+     * @param  int[]  $warehouseIds
+     * @return array{attached: int[], detached: int[]}
+     */
+    private function syncWarehouses(User $member, int $organizationId, array $warehouseIds): array
+    {
+        $warehouses = DB::table('warehouses')->where('organization_id', $organizationId);
+        $requested = (clone $warehouses)->whereNull('deleted_at')->whereIn('id', $warehouseIds)->pluck('id')->all();
+        if (array_diff($warehouseIds, $requested) !== []) {
+            throw ValidationException::withMessages(['warehouse_ids' => 'Choose warehouses in this organization.']);
+        }
+
+        // The pivot has no organization_id. Scope the pivots sync may detach as well as the IDs it may attach.
+        return $this->syncAssignments($member->warehouses()->wherePivotIn('warehouse_id', $warehouses->select('id')), $requested);
+    }
+
+    /**
+     * @param  int[]  $ids
+     * @return array{attached: int[], detached: int[]}
+     */
+    private function syncAssignments(BelongsToMany $assignments, array $ids): array
+    {
+        $changes = $assignments->sync($ids);
+
+        return ['attached' => $changes['attached'], 'detached' => array_values($changes['detached'])];
     }
 
     /**
@@ -260,15 +345,23 @@ final class OrganizationMembershipService
      * membership: $admin keeps their own home organization).
      *
      * @param  array<string, mixed>  $attributes  Organization attributes (name required)
+     * @param  array<string, mixed>  $context  Creation source and caller-supplied plugin context
      *
      * @api
      */
-    public function createOrganization(array $attributes, User $admin, ?User $actor = null): Organization
+    public function createOrganization(array $attributes, User $admin, ?User $actor = null, array $context = []): Organization
     {
-        return DB::transaction(function () use ($attributes, $admin, $actor) {
+        $actor ??= $admin;
+        $context += ['source' => 'service'];
+
+        return DB::transaction(function () use ($attributes, $admin, $actor, $context) {
             $organization = Organization::query()->create(['is_active' => true] + $attributes);
 
-            $this->add($organization, $admin, 'admin', $actor ?? $admin);
+            $this->add($organization, $admin, 'admin', $actor);
+            $this->security->record(SecurityEvent::ORGANIZATION_CREATED, $organization, $actor,
+                Arr::only($context, ['source', 'created_from_organization_id']), organizationId: $organization->id);
+
+            DB::afterCommit(fn () => do_action('organization_created', $organization, $actor, $context));
 
             return $organization;
         });

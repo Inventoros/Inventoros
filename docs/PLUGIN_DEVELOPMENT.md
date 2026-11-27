@@ -303,7 +303,8 @@ add_action('stock_changed', function ($product, $variant, array $change) {
 | `purchase_order_created` | `$purchase_order`, `$user` | A purchase order is created on any surface (web, REST, GraphQL, MCP, reorder suggestions), after commit. |
 | `purchase_order_updated` | `$purchase_order`, `$user` | A purchase order is edited, sent, received or cancelled on any surface, once per transaction, after commit. |
 | `purchase_order_deleted` | `$purchase_order`, `$user` | A purchase order is deleted on any surface, after commit. |
-| `purchase_order_received` | `$purchase_order`, `$user` | A purchase order becomes fully received. |
+| `purchase_order_received` | `$purchase_order`, `$user` | A purchase order changes status to partial or received. |
+| `purchase_order_receipt_recorded` | `$purchaseOrder`, `$lines`, `$actor` | Fires once after commit for each receipt that booked stock, including successive partial receipts. Each line has the purchase order `item_id`, the `quantity` actually received, the nullable destination `location_id` and the `stock_adjustment_id`. Use the purchase order's `organization_id` for the receiving organization. |
 | `purchase_order_cancelled` | `$purchase_order`, `$user` | A purchase order is cancelled. |
 | `customer_created` | `$customer`, `$user` | A customer is created on any surface (web, REST, GraphQL, order import), after commit. |
 | `customer_updated` | `$customer`, `$user` | A customer is updated on any surface, once per transaction, after commit. |
@@ -340,6 +341,10 @@ add_action('stock_changed', function ($product, $variant, array $change) {
 | `webhook_delivery_attempted` | `$delivery`, `$webhook`, `$result` | Once per outbound webhook delivery attempt: success, HTTP error, refused private destination or connection failure. `$result` is `[successful, status, duration_ms, error, attempt, will_retry]`. See [Outbound webhook events](#outbound-webhook-events). |
 | `organization_switched` | `$user`, `$from_organization_id`, `$to_organization_id` | A signed-in user switched their session to another organization they belong to. `$user` already works in the new one. See [Organizations and memberships](#organizations-and-memberships). |
 | `organization_member_added` | `$membership`, `$actor` | A user was given a membership of an organization other than their home one (after commit). |
+| `organization_created` | `$organization`, `$actor`, `$context` | The organization and its administrator membership have committed. The actor defaults to the founding administrator. Context contains `source` (defaults to `service`) and can include `created_from_organization_id` and validated fields under `plugins`, keyed by plugin slug. |
+| `organization_status_changed` | `$organization`, `$active`, `$actor` | Fires after commit when `is_active` changes or the organization is deleted. Deletion reports `false`. The actor can be null for a background change. |
+| `organization_member_role_changed` | `$membership`, `$from`, `$actor` | A member's base role changed. The committed membership contains the new role and its `organization_id`. |
+| `organization_member_access_changed` | `$organizationId`, `$user`, `$changes`, `$actor` | Fires after `syncAccess()` commits changes for a home or added member. Both `$changes['roles']` and `$changes['warehouses']` contain the `attached` and `detached` IDs in that organization. |
 | `inter_company_transfer_completed` | `$transfer`, `$actor` | Stock moved between two organizations (after commit). `$transfer` is an `InterCompanyTransfer` with `from_organization_id`, `to_organization_id` and its `lines`, each with the adjustment booked on each side and the `serials` and `batches` it moved. |
 | `organization_member_removed` | `$organization_id`, `$user`, `$actor` | A membership was withdrawn (after commit). The user's roles, warehouse assignments and API tokens in that organization are already gone. |
 
@@ -940,7 +945,7 @@ Users and installs with one organization see no change: the switcher is hidden, 
 
 1. **Never trust a stored user row for the organization.** `User::find($id)->organization_id` is the home organization. In a queued job, record the organization the user acted in when you dispatch, and load the user into it with `app(ActiveOrganization::class)->userIn($userId, $organizationId)`, which returns null once they are no longer a member.
 2. **Work in another organization only through `runAs()` or `authorize()`.** They check the membership and the permissions in that organization, and `runAs()` confines every scoped query, and every new tenant row, to it for the duration of the callback. Pass the user the callback receives to core services; never read `auth()->user()` inside it.
-3. **Change memberships only through `OrganizationMembershipService`.** It refuses to touch the home organization (that is the user screens' job) or to remove an organization's last administrator, cleans up roles, warehouse assignments and tokens, writes the security log and fires the `organization_member_*` actions. Who may add or remove members is the caller's decision: check it first (for example `manage_organization` in the target organization through `authorize()`).
+3. **Change memberships through `OrganizationMembershipService`.** The user screens own the home membership and its base role. Use `syncAccess()` for either a home or an added member's custom roles and warehouse assignments. Passing null for warehouse IDs preserves existing assignments. Withdrawing an added member clears that organization's roles, warehouses and tokens. The service protects the last administrator, writes the security log and fires the `organization_member_*` actions. The caller checks the actor's permissions in the target organization before making any change.
 4. **Key caches and stored state by organization**, and pass the organization explicitly to everything that runs outside a request.
 5. **Address an organization's members, not its home users.** To notify, assign or list "the users of an organization", use `app(ActiveOrganization::class)->membersIn($organizationId, $permissions)`: its home users and the members added from other organizations, each loaded into it so the permissions are those held there, with withdrawn members left out. `User::query()->memberOf($organizationId)` is the same set as a query (for a picker of ids and names), and the `App\Rules\OrganizationMember` rule validates a picked id. `User::where('organization_id', ...)` lists home users only, which is what the Users screens show.
 
@@ -1113,7 +1118,7 @@ Resolve services from the container (`app(OrderService::class)`). Methods that t
 | `App\Services\TrackedStockAllocationService` | `allocateForOrderItem()`, `releaseForOrderItem()` |
 | `App\Services\ScanLookupService` | `resolve()`, `locationSummary()` |
 | `App\Services\ReorderService` | `primarySupplier()`, `suggestedQuantity()`, `createDraftPurchaseOrder()` |
-| `App\Services\Organizations\OrganizationMembershipService` | `isMember()`, `roleIn()`, `organizationsFor()`, `members()`, `add()`, `changeRole()`, `remove()`, `createOrganization()` |
+| `App\Services\Organizations\OrganizationMembershipService` | `isMember()`, `roleIn()`, `organizationsFor()`, `members()`, `add()`, `changeRole()`, `syncAccess()`, `remove()`, `createOrganization()` |
 | `App\Services\Organizations\ActiveOrganization` | `userIn()`, `membersIn()`, `runAs()`, `authorize()` |
 | `App\Services\Organizations\InterCompanyTransferService` | `transfer()` |
 
