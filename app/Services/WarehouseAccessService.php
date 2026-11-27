@@ -17,6 +17,7 @@ use Illuminate\Contracts\Database\Query\Builder as QueryBuilderContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The single place that decides which warehouses a user may see and act on.
@@ -110,6 +111,41 @@ final class WarehouseAccessService
         }
 
         return $warehouseId !== null && in_array($warehouseId, $ids, true);
+    }
+
+    /**
+     * Check members in the active organization who are losing assignments.
+     * An empty assignment list can widen access to every warehouse.
+     *
+     * @param  iterable<User>  $members
+     * @param  int[]  $removedWarehouseIds
+     */
+    public function guardLastAssignments(User $actor, iterable $members, array $removedWarehouseIds, string $field): void
+    {
+        if ($actor->hasPermission(Permission::ACCESS_ALL_WAREHOUSES)) {
+            return;
+        }
+
+        $widened = [];
+        foreach ($members as $member) {
+            $ids = $this->accessibleWarehouseIds($member);
+            if (! $ids || array_diff($ids, $removedWarehouseIds) !== []) {
+                continue;
+            }
+
+            if ($member->is($actor)) {
+                throw ValidationException::withMessages([$field => __('You cannot remove your own last warehouse assignment.')]);
+            }
+            $widened[] = $member->name;
+        }
+
+        if ($widened !== [] && ! $this->organizationRestrictsToAssigned((int) $actor->organization_id)) {
+            throw ValidationException::withMessages([
+                $field => __('This change would leave :names with no warehouse assignment, which would give them access to every warehouse. Assign them to another warehouse first, or ask an administrator.', [
+                    'names' => implode(', ', $widened),
+                ]),
+            ]);
+        }
     }
 
     /**

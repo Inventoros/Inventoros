@@ -128,11 +128,16 @@ final class RoleAssignmentGuard
      */
     public static function targetViolation(User $target, User $actor, bool $changesAccount = true): ?string
     {
+        $unrestrictedAdmin = self::isUnrestrictedAdmin($actor);
+        if (! $changesAccount && $unrestrictedAdmin) {
+            return null;
+        }
+
         $outside = self::outsideMembers($target, $actor->organization_id === null ? null : (int) $actor->organization_id);
 
         $fullAccessToken = CheckApiPermission::grantsFullAccess($actor->currentAccessToken());
 
-        if (! self::isUnrestrictedAdmin($actor)) {
+        if (! $unrestrictedAdmin) {
             // An administrator here is acting through a scoped token.
             $scopedAdmin = $actor->isAdmin();
 
@@ -196,7 +201,8 @@ final class RoleAssignmentGuard
 
     /**
      * Copies of $user working in each organization they belong to besides
-     * $except and their home, whether or not that organization is active.
+     * $except and the organization already represented by $user, including
+     * their home when managing a guest membership.
      *
      * @return array<int, User>
      */
@@ -205,7 +211,7 @@ final class RoleAssignmentGuard
         $members = [];
 
         foreach (app(OrganizationMembershipService::class)->allMemberships($user) as $organizationId => $role) {
-            if ($organizationId !== $except && $organizationId !== $user->homeOrganizationId()) {
+            if ($organizationId !== $except && $organizationId !== $user->organization_id) {
                 $members[$organizationId] = (clone $user)->useOrganization($organizationId, $role);
             }
         }

@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\AccountSettingsController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ApiTokenController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrganizationInvitationController;
 use App\Http\Controllers\Admin\OrganizationLogoController;
+use App\Http\Controllers\Admin\OrganizationMemberController;
 use App\Http\Controllers\Admin\OrganizationSettingsController;
 use App\Http\Controllers\Admin\PluginController;
 use App\Http\Controllers\Admin\PluginMarketplaceController;
@@ -36,6 +38,18 @@ Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.e
 Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update')->middleware('permission:edit_users');
 Route::patch('/users/{user}', [UserController::class, 'update'])->middleware('permission:edit_users');
 Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy')->middleware('permission:delete_users');
+
+Route::prefix('organization')->name('organization.')->middleware('permission:manage_members')->group(function () {
+    Route::get('members', [OrganizationMemberController::class, 'index'])->name('members.index');
+    Route::get('members/addable', [OrganizationMemberController::class, 'addable'])->middleware('throttle:60,1')->name('members.addable');
+    Route::post('members', [OrganizationMemberController::class, 'store'])->name('members.store');
+    Route::patch('members/{member}', [OrganizationMemberController::class, 'update'])->whereNumber('member')->name('members.update');
+    Route::delete('members/{member}', [OrganizationMemberController::class, 'destroy'])->whereNumber('member')->name('members.destroy');
+
+    Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:20,1')->name('invitations.store');
+    Route::post('invitations/{invitation}/resend', [OrganizationInvitationController::class, 'resend'])->whereNumber('invitation')->name('invitations.resend');
+    Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->whereNumber('invitation')->name('invitations.destroy');
+});
 
 // Role Management - Permission based
 Route::get('/roles', [RoleController::class, 'index'])->name('roles.index')->middleware('permission:view_roles');

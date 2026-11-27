@@ -1122,6 +1122,7 @@ Resolve services from the container (`app(OrderService::class)`). Methods that t
 | `App\Services\ScanLookupService` | `resolve()`, `locationSummary()` |
 | `App\Services\ReorderService` | `primarySupplier()`, `suggestedQuantity()`, `createDraftPurchaseOrder()` |
 | `App\Services\Organizations\OrganizationMembershipService` | `isMember()`, `roleIn()`, `organizationsFor()`, `members()`, `add()`, `changeRole()`, `syncAccess()`, `remove()`, `createOrganization()` |
+| `App\Services\Organizations\MemberManagementService` | `list()`, `addable()`, `add()`, `update()`, `remove()` |
 | `App\Services\Organizations\ActiveOrganization` | `userIn()`, `membersIn()`, `runAs()`, `authorize()` |
 | `App\Services\Organizations\InterCompanyTransferService` | `transfer()` |
 
