@@ -2833,6 +2833,13 @@
       "hint": "Your entries are kept. Fix the issues below and try again."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Create organization",
+      "firstWarehouse": "Create a first warehouse",
+      "mainWarehouse": "Main warehouse"
+    }
+  },
   "warehouses": {
     "title": "Warehouses",
     "addWarehouse": "Add Warehouse",

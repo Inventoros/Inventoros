@@ -2962,6 +2962,13 @@
       "hint": "Vos saisies sont conservées. Corrigez les problèmes ci-dessous et réessayez."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Créer une organisation",
+      "firstWarehouse": "Créer un premier entrepôt",
+      "mainWarehouse": "Entrepôt principal"
+    }
+  },
   "warehouses": {
     "title": "Entrepôts",
     "addWarehouse": "Ajouter un entrepôt",

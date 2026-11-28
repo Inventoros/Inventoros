@@ -9,8 +9,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Auth\Organization;
 use App\Support\ApprovalSettings;
 use App\Support\BackorderSettings;
+use App\Support\Currencies;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,8 +27,7 @@ class OrganizationSettingsController extends Controller
     /**
      * Display the organization settings page.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
     public function index(Request $request): Response
     {
@@ -54,7 +55,7 @@ class OrganizationSettingsController extends Controller
                 'login_url' => $organization ? route('portal.login', ['organization' => $organization->slug]) : null,
             ],
             // Regional settings are picked from these lists.
-            'currencies' => collect(self::currencyCodes($organization?->currency))
+            'currencies' => collect(Currencies::currencyCodes($organization?->currency))
                 ->map(fn (string $code) => ['code' => $code, 'name' => config("currencies.supported.{$code}.name") ?? $code])
                 ->values()
                 ->all(),
@@ -63,28 +64,9 @@ class OrganizationSettingsController extends Controller
     }
 
     /**
-     * The currencies an organization can use: the supported list, plus the
-     * one it already has (an older install may hold a code outside it).
-     *
-     * @return array<int, string>
-     */
-    private static function currencyCodes(?string $current): array
-    {
-        $codes = array_keys((array) config('currencies.supported', []));
-        $current = strtoupper(trim((string) $current));
-
-        if ($current !== '' && ! in_array($current, $codes, true)) {
-            $codes[] = $current;
-        }
-
-        return $codes;
-    }
-
-    /**
      * Turn the customer portal on or off for the organization.
      *
-     * @param Request $request The incoming HTTP request
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request
      */
     public function updatePortal(Request $request): RedirectResponse
     {
@@ -169,8 +151,7 @@ class OrganizationSettingsController extends Controller
     /**
      * Update organization general settings.
      *
-     * @param Request $request The incoming HTTP request containing organization data
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing organization data
      */
     public function updateGeneral(Request $request): RedirectResponse
     {
@@ -200,8 +181,7 @@ class OrganizationSettingsController extends Controller
     /**
      * Update organization regional settings.
      *
-     * @param Request $request The incoming HTTP request containing regional settings
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing regional settings
      */
     public function updateRegional(Request $request): RedirectResponse
     {
@@ -212,7 +192,7 @@ class OrganizationSettingsController extends Controller
         }
 
         $validated = $request->validate([
-            'currency' => ['required', 'string', \Illuminate\Validation\Rule::in(self::currencyCodes($user->organization?->currency))],
+            'currency' => ['required', 'string', Rule::in(Currencies::currencyCodes($user->organization?->currency))],
             'timezone' => ['required', 'string', 'timezone:all'],
             'date_format' => 'nullable|string|max:50',
             'time_format' => 'nullable|string|max:50',

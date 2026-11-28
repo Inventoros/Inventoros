@@ -2962,6 +2962,13 @@
       "hint": "Je invoer blijft bewaard. Los de onderstaande problemen op en probeer het opnieuw."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Organisatie aanmaken",
+      "firstWarehouse": "Eerste magazijn aanmaken",
+      "mainWarehouse": "Hoofdmagazijn"
+    }
+  },
   "warehouses": {
     "title": "Magazijnen",
     "addWarehouse": "Magazijn toevoegen",

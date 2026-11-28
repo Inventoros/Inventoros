@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\OrganizationInvitationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Import\ImportExportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Route;
  * notifications, import/export. Loaded inside the `auth` group in
  * routes/web.php.
  */
+
+Route::get('/organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
+Route::post('/organizations', [OrganizationController::class, 'store'])
+    ->middleware('throttle:10,1')->name('organizations.store');
 
 // Organization switcher (users who belong to more than one organization)
 Route::post('/organizations/switch', OrganizationSwitchController::class)

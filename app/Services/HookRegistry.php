@@ -580,6 +580,11 @@ final class HookRegistry
                 'parameters' => ['$documentOrNull', '$provider', '$order', '$forCustomerPortal'],
                 'example' => "add_filter('order_invoice_document', function (\$document, \$provider, \$order, \$forCustomerPortal) { return \$document; });",
             ],
+            'organization_store_validation_rules' => [
+                'description' => 'Additional rules for plugins.{slug}.* fields on the organization creation form',
+                'parameters' => ['$rules', '$request'],
+                'example' => "add_filter('organization_store_validation_rules', function (\$rules, \$request) { \$rules['plugins.billing.plan'] = 'required|string'; return \$rules; });",
+            ],
             'customer_form_data' => [
                 'description' => 'Initial namespaced customer form values',
                 'parameters' => ['$values', '$customerOrNull', '$request'],

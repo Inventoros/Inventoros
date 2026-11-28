@@ -2962,6 +2962,13 @@
       "hint": "تم الاحتفاظ ببياناتك. صحح المشكلات أدناه وحاول مجدداً."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "إنشاء مؤسسة",
+      "firstWarehouse": "إنشاء المستودع الأول",
+      "mainWarehouse": "المستودع الرئيسي"
+    }
+  },
   "warehouses": {
     "title": "المستودعات",
     "addWarehouse": "إضافة مستودع",

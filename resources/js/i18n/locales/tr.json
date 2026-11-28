@@ -2962,6 +2962,13 @@
       "hint": "Girdileriniz korunur. Aşağıdaki sorunları düzeltip tekrar deneyin."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Organizasyon oluştur",
+      "firstWarehouse": "İlk depoyu oluştur",
+      "mainWarehouse": "Ana depo"
+    }
+  },
   "warehouses": {
     "title": "Depolar",
     "addWarehouse": "Depo Ekle",

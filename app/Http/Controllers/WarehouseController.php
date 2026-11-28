@@ -15,6 +15,7 @@ use App\Rules\OrganizationMember;
 use App\Services\Organizations\ActiveOrganization;
 use App\Services\WarehouseAccessService;
 use App\Services\WarehouseDeletionService;
+use App\Services\WarehouseService;
 use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,22 +114,9 @@ class WarehouseController extends Controller
     /**
      * Store a newly created warehouse.
      */
-    public function store(StoreWarehouseRequest $request)
+    public function store(StoreWarehouseRequest $request, WarehouseService $warehouses)
     {
-        $organizationId = $request->user()->organization_id;
-
-        $validated = $request->validated();
-
-        $validated['organization_id'] = $organizationId;
-        $validated['is_active'] = $validated['is_active'] ?? true;
-
-        // If this is the first warehouse for the org, set it as default
-        $existingCount = Warehouse::forOrganization($organizationId)->count();
-        if ($existingCount === 0) {
-            $validated['is_default'] = true;
-        }
-
-        $warehouse = Warehouse::create($validated);
+        $warehouse = $warehouses->create($request->user(), $request->validated());
 
         if ($request->wantsJson()) {
             return response()->json([

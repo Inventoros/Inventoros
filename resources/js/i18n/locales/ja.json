@@ -2962,6 +2962,13 @@
       "hint": "入力内容は保持されています。以下の問題を修正して、もう一度お試しください。"
     }
   },
+  "organizations": {
+    "create": {
+      "title": "組織を作成",
+      "firstWarehouse": "最初の倉庫を作成する",
+      "mainWarehouse": "メイン倉庫"
+    }
+  },
   "warehouses": {
     "title": "倉庫",
     "addWarehouse": "倉庫を追加",

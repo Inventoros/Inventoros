@@ -2962,6 +2962,13 @@
       "hint": "已保留您的输入。请修正以下问题后重试。"
     }
   },
+  "organizations": {
+    "create": {
+      "title": "创建组织",
+      "firstWarehouse": "创建第一个仓库",
+      "mainWarehouse": "主仓库"
+    }
+  },
   "warehouses": {
     "title": "仓库",
     "addWarehouse": "添加仓库",

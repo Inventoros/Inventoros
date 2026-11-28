@@ -2962,6 +2962,13 @@
       "hint": "Seus dados foram mantidos. Corrija os problemas abaixo e tente novamente."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Criar organização",
+      "firstWarehouse": "Criar o primeiro depósito",
+      "mainWarehouse": "Depósito principal"
+    }
+  },
   "warehouses": {
     "title": "Depósitos",
     "addWarehouse": "Adicionar Depósito",

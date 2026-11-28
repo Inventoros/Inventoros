@@ -2962,6 +2962,13 @@
       "hint": "Ihre Eingaben bleiben erhalten. Beheben Sie die folgenden Probleme und versuchen Sie es erneut."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Organisation erstellen",
+      "firstWarehouse": "Erstes Lager anlegen",
+      "mainWarehouse": "Hauptlager"
+    }
+  },
   "warehouses": {
     "title": "Lager",
     "addWarehouse": "Lager hinzufügen",

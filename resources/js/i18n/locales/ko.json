@@ -2962,6 +2962,13 @@
       "hint": "입력한 내용은 유지됩니다. 아래 문제를 수정하고 다시 시도하세요."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "조직 만들기",
+      "firstWarehouse": "첫 번째 창고 만들기",
+      "mainWarehouse": "기본 창고"
+    }
+  },
   "warehouses": {
     "title": "창고",
     "addWarehouse": "창고 추가",

@@ -2962,6 +2962,13 @@
       "hint": "Wprowadzone dane zostały zachowane. Popraw poniższe problemy i spróbuj ponownie."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Utwórz organizację",
+      "firstWarehouse": "Utwórz pierwszy magazyn",
+      "mainWarehouse": "Magazyn główny"
+    }
+  },
   "warehouses": {
     "title": "Magazyny",
     "addWarehouse": "Dodaj magazyn",

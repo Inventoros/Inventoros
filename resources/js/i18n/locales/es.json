@@ -2962,6 +2962,13 @@
       "hint": "Tus datos se conservan. Corrige los problemas siguientes e inténtalo de nuevo."
     }
   },
+  "organizations": {
+    "create": {
+      "title": "Crear organización",
+      "firstWarehouse": "Crear un primer almacén",
+      "mainWarehouse": "Almacén principal"
+    }
+  },
   "warehouses": {
     "title": "Almacenes",
     "addWarehouse": "Agregar almacén",
