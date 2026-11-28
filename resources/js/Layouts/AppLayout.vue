@@ -269,6 +269,7 @@ const sections = computed(() => [
         label: t('nav.sections.admin'),
         items: [
             { icon: IconUsers, name: t('nav.users'), href: route('users.index'), active: ['users.*'], perm: 'view_users' },
+            { icon: IconUsers, name: t('nav.members'), href: route('organization.members.index'), active: ['organization.members.*'], perm: 'manage_members' },
             { icon: IconRoles, name: t('nav.roles'), href: route('roles.index'), active: ['roles.*'], perm: 'view_roles' },
             { icon: IconPlugins, name: t('nav.plugins'), href: route('plugins.index'), active: ['plugins.*'], perm: 'view_plugins' },
             {

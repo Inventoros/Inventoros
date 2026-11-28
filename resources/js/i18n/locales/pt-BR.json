@@ -338,6 +338,7 @@
     "close": "Fechar"
   },
   "nav": {
+    "members": "Membros",
     "dashboard": "Painel",
     "inventory": "Estoque",
     "orders": "Pedidos",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Adicionar membro",
+      "colleague": "Alguém com quem você trabalha",
+      "inviteByEmail": "Convidar por e-mail",
+      "searchPeople": "Pesquisar por nome ou e-mail",
+      "lookupFailed": "Não foi possível carregar a lista de colegas.",
+      "customRoles": "Funções personalizadas",
+      "home": "Organização de origem",
+      "from": "De {organization}",
+      "added": "Membro adicionado",
+      "editAccess": "Editar acesso",
+      "editAccessFor": "Editar o acesso de {name}",
+      "withdraw": "Retirar acesso",
+      "withdrawHint": "Ao retirar o acesso de {name}, você remove as funções, as atribuições a depósitos e os tokens de API dessa pessoa nesta organização.",
+      "manageAccount": "Gerenciar conta",
+      "pending": "Convites pendentes",
+      "noPending": "Nenhum convite pendente.",
+      "confirmRevoke": "Revogar o convite para {email}?",
+      "addedCount": "Também trabalha aqui {count} pessoa de outra organização. | Também trabalham aqui {count} pessoas de outras organizações.",
+      "otherCount": "Também trabalha em {count} outra organização. | Também trabalha em {count} outras organizações.",
+      "credentialsHint": "Para alterar o e-mail ou a senha desta conta, você precisa ser administrador de todas as organizações em que essa pessoa trabalha."
+    },
     "users": {
       "title": "Usuários",
       "addUser": "Adicionar Usuário",

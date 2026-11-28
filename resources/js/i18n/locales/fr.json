@@ -338,6 +338,7 @@
     "close": "Fermer"
   },
   "nav": {
+    "members": "Membres",
     "dashboard": "Tableau de bord",
     "inventory": "Inventaire",
     "orders": "Commandes",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Ajouter un membre",
+      "colleague": "Une personne avec qui vous travaillez",
+      "inviteByEmail": "Inviter par e-mail",
+      "searchPeople": "Rechercher par nom ou par e-mail",
+      "lookupFailed": "Impossible de charger la liste des collègues.",
+      "customRoles": "Rôles personnalisés",
+      "home": "Organisation d’origine",
+      "from": "De {organization}",
+      "added": "Membre ajouté",
+      "editAccess": "Modifier les accès",
+      "editAccessFor": "Modifier les accès de {name}",
+      "withdraw": "Retirer",
+      "withdrawHint": "Retirer {name} supprime ses rôles, ses affectations aux entrepôts et ses jetons API dans cette organisation.",
+      "manageAccount": "Gérer le compte",
+      "pending": "Invitations en attente",
+      "noPending": "Aucune invitation en attente.",
+      "confirmRevoke": "Révoquer l’invitation pour {email} ?",
+      "addedCount": "{count} personne d’une autre organisation travaille également ici. | {count} personnes d’autres organisations travaillent également ici.",
+      "otherCount": "Travaille également dans {count} autre organisation. | Travaille également dans {count} autres organisations.",
+      "credentialsHint": "Pour modifier l’adresse e-mail ou le mot de passe de ce compte, vous devez être administrateur de chaque organisation où travaille cette personne."
+    },
     "users": {
       "title": "Utilisateurs",
       "addUser": "Ajouter un utilisateur",

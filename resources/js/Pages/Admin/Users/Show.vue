@@ -21,6 +21,7 @@ const props = defineProps({
     user: Object,
     permissions: { type: Object, default: () => ({}) },
     effectivePermissions: { type: Array, default: () => [] },
+    otherOrganizationCount: Number,
 });
 
 const { t, te } = useI18n();
@@ -121,6 +122,10 @@ const roleVariant = (role) =>
                                 </dd>
                             </div>
                         </dl>
+                        <div v-if="otherOrganizationCount" class="mt-4 space-y-1 border-t border-border-subtle pt-4 text-sm">
+                            <p class="font-medium text-text-primary">{{ t('admin.members.otherCount', otherOrganizationCount) }}</p>
+                            <p class="text-text-secondary">{{ t('admin.members.credentialsHint') }}</p>
+                        </div>
                     </div>
                 </Card>
 

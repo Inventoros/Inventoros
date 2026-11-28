@@ -338,6 +338,7 @@
     "close": "Kapat"
   },
   "nav": {
+    "members": "Üyeler",
     "dashboard": "Gösterge Paneli",
     "inventory": "Envanter",
     "orders": "Siparişler",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Üye ekle",
+      "colleague": "Birlikte çalıştığınız biri",
+      "inviteByEmail": "E-posta ile davet et",
+      "searchPeople": "Ada veya e-posta adresine göre ara",
+      "lookupFailed": "Çalışma arkadaşları yüklenemedi.",
+      "customRoles": "Özel roller",
+      "home": "Ana kuruluş",
+      "from": "{organization} kuruluşundan",
+      "added": "Eklenen üye",
+      "editAccess": "Erişimi düzenle",
+      "editAccessFor": "{name} için erişimi düzenle",
+      "withdraw": "Erişimi kaldır",
+      "withdrawHint": "{name} adlı kişinin erişimini kaldırdığınızda bu kuruluştaki rolleri, depo atamaları ve API belirteçleri silinir.",
+      "manageAccount": "Hesabı yönet",
+      "pending": "Bekleyen davetler",
+      "noPending": "Bekleyen davet yok.",
+      "confirmRevoke": "{email} için gönderilen davet iptal edilsin mi?",
+      "addedCount": "Başka bir kuruluştan {count} kişi de burada çalışıyor. | Diğer kuruluşlardan {count} kişi de burada çalışıyor.",
+      "otherCount": "Ayrıca {count} başka kuruluşta çalışıyor. | Ayrıca {count} başka kuruluşta çalışıyor.",
+      "credentialsHint": "Bu hesabın e-posta adresini veya parolasını değiştirmek için kişinin çalıştığı her kuruluşta yönetici olmanız gerekir."
+    },
     "users": {
       "title": "Kullanıcılar",
       "addUser": "Kullanıcı Ekle",

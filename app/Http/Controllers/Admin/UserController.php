@@ -59,6 +59,9 @@ class UserController extends Controller
             'users' => $users,
             'roles' => $roles,
             'filters' => $request->only(['search', 'role']),
+            'addedMemberCount' => $user->organization_id === null ? 0 : User::memberOf($user->organization_id)
+                ->where(fn ($query) => $query->where('users.organization_id', '!=', $user->organization_id)->orWhereNull('users.organization_id'))
+                ->count(),
         ]);
     }
 
@@ -116,6 +119,8 @@ class UserController extends Controller
             'user' => $user,
             'permissions' => Permission::grouped(),
             'effectivePermissions' => $user->getAllPermissions(),
+            'otherOrganizationCount' => $user->organizationMemberships()->where('organization_id', '!=', $user->organization_id)
+                ->whereHas('organization')->count(),
         ]);
     }
 

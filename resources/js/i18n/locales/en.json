@@ -209,6 +209,7 @@
     "close": "Close"
   },
   "nav": {
+    "members": "Members",
     "dashboard": "Dashboard",
     "inventory": "Inventory",
     "orders": "Orders",
@@ -1773,6 +1774,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Add member",
+      "colleague": "Someone you work with",
+      "inviteByEmail": "Invite by email",
+      "searchPeople": "Search by name or email",
+      "lookupFailed": "Could not load colleagues.",
+      "customRoles": "Custom roles",
+      "home": "Home",
+      "from": "From {organization}",
+      "added": "Added member",
+      "editAccess": "Edit access",
+      "editAccessFor": "Edit access for {name}",
+      "withdraw": "Withdraw",
+      "withdrawHint": "Withdrawing {name} removes their roles, warehouse assignments and API tokens in this organization.",
+      "manageAccount": "Manage account",
+      "pending": "Pending invitations",
+      "noPending": "No pending invitations.",
+      "confirmRevoke": "Revoke the invitation for {email}?",
+      "addedCount": "{count} person from another organization also works here. | {count} people from other organizations also work here.",
+      "otherCount": "Also works in {count} other organization. | Also works in {count} other organizations.",
+      "credentialsHint": "Changing this account’s email or password requires administrator access in every organization where this person works."
+    },
     "users": {
       "title": "Users",
       "addUser": "Add User",

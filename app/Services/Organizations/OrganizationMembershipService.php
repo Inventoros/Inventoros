@@ -144,7 +144,7 @@ final class OrganizationMembershipService
         $this->assertNotHome($organization, $user);
 
         if ($organization->trashed() || ! $organization->is_active) {
-            throw ValidationException::withMessages(['organization' => 'Members cannot be added to an inactive organization.']);
+            throw ValidationException::withMessages(['organization' => __('Members cannot be added to an inactive organization.')]);
         }
 
         $existing = OrganizationMembership::query()
@@ -229,14 +229,14 @@ final class OrganizationMembershipService
             $this->lockedMembership($organization, $user);
             $member = app(ActiveOrganization::class)->userIn($user->id, $organizationId);
             if ($member === null) {
-                throw ValidationException::withMessages(['user' => 'This user is not a member of an active organization with that ID.']);
+                throw ValidationException::withMessages(['user' => __('This user is not a member of an active organization with that ID.')]);
             }
 
             $roles = Role::query()
                 ->where(fn (Builder $q) => $q->where('organization_id', $organizationId)->orWhereNull('organization_id'))
                 ->whereIn('id', $roleIds)->pluck('id')->all();
             if (array_diff($roleIds, $roles) !== []) {
-                throw ValidationException::withMessages(['role_ids' => 'Choose roles available in this organization.']);
+                throw ValidationException::withMessages(['role_ids' => __('Choose roles available in this organization.')]);
             }
 
             $unchanged = ['attached' => [], 'detached' => []];
@@ -272,7 +272,7 @@ final class OrganizationMembershipService
         $warehouses = DB::table('warehouses')->where('organization_id', $organizationId);
         $requested = (clone $warehouses)->whereNull('deleted_at')->whereIn('id', $warehouseIds)->pluck('id')->all();
         if (array_diff($warehouseIds, $requested) !== []) {
-            throw ValidationException::withMessages(['warehouse_ids' => 'Choose warehouses in this organization.']);
+            throw ValidationException::withMessages(['warehouse_ids' => __('Choose warehouses in this organization.')]);
         }
 
         // The pivot has no organization_id. Scope the pivots sync may detach as well as the IDs it may attach.
@@ -410,7 +410,7 @@ final class OrganizationMembershipService
             ->first();
 
         if ($membership === null) {
-            throw ValidationException::withMessages(['user' => 'This user is not a member of the organization.']);
+            throw ValidationException::withMessages(['user' => __('This user is not a member of the organization.')]);
         }
 
         return $membership;
@@ -419,7 +419,7 @@ final class OrganizationMembershipService
     private function assertRole(string $role): void
     {
         if (! in_array($role, self::ROLES, true)) {
-            throw ValidationException::withMessages(['role' => 'The role must be admin, manager or member.']);
+            throw ValidationException::withMessages(['role' => __('The role must be admin, manager or member.')]);
         }
     }
 
@@ -427,7 +427,7 @@ final class OrganizationMembershipService
     {
         if ((int) $organization->getKey() === $user->homeOrganizationId()) {
             throw ValidationException::withMessages([
-                'organization' => 'This is the user\'s home organization; change their role or account through the user screens.',
+                'organization' => __('This is the user\'s home organization; change their role or account through the user screens.'),
             ]);
         }
     }
@@ -445,7 +445,7 @@ final class OrganizationMembershipService
             ->exists();
 
         if (! $otherAdmins) {
-            throw ValidationException::withMessages(['role' => 'Cannot remove the last administrator of the organization.']);
+            throw ValidationException::withMessages(['role' => __('Cannot remove the last administrator of the organization.')]);
         }
     }
 }

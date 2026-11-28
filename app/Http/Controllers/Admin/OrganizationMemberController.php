@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Services\Organizations\MemberManagementService;
 use App\Services\Organizations\OrganizationMembershipService;
 use App\Services\WarehouseAccessService;
+use App\Support\RoleAssignmentGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,14 +27,18 @@ final class OrganizationMemberController extends Controller
     {
         $actor = $request->user();
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:255']]);
+        $admin = $actor->isAdmin();
+        $roles = Role::forOrganization($actor->organization_id)->custom()->orderBy('name')->get(['id', 'name', 'slug']);
 
         return Inertia::render('Admin/Members/Index', [
             'members' => $this->members->list($actor, $filters['search'] ?? null),
-            'filters' => $filters,
-            'roles' => Role::forOrganization($actor->organization_id)->custom()->orderBy('name')->get(['id', 'name']),
+            'filters' => ['search' => $filters['search'] ?? null],
+            'baseRoles' => $admin ? OrganizationMembershipService::ROLES : ['member'],
+            'roles' => $admin ? $roles : $roles->filter(fn (Role $role) => RoleAssignmentGuard::violation([$role->id], $actor) === null)->values(),
             'warehouses' => $warehouses->accessibleWarehousesQuery($actor)->orderBy('name')->get(['id', 'name']),
             'pendingInvitations' => OrganizationInvitation::pending()->where('organization_id', $actor->organization_id)
                 ->latest('id')->get(['id', 'email', 'name', 'role', 'created_at', 'expires_at']),
+            'pluginComponents' => plugin_slots('organization.members.index', ['header', 'footer', 'member-actions']),
         ]);
     }
 

@@ -338,6 +338,7 @@
     "close": "Zamknij"
   },
   "nav": {
+    "members": "Członkowie",
     "dashboard": "Panel główny",
     "inventory": "Magazyn",
     "orders": "Zamówienia",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Dodaj członka",
+      "colleague": "Osoba, z którą pracujesz",
+      "inviteByEmail": "Zaproś e-mailem",
+      "searchPeople": "Szukaj według imienia i nazwiska lub adresu e-mail",
+      "lookupFailed": "Nie udało się wczytać listy współpracowników.",
+      "customRoles": "Role niestandardowe",
+      "home": "Organizacja macierzysta",
+      "from": "Z organizacji {organization}",
+      "added": "Dodany członek",
+      "editAccess": "Edytuj dostęp",
+      "editAccessFor": "Edytuj dostęp dla {name}",
+      "withdraw": "Odbierz dostęp",
+      "withdrawHint": "Odebranie dostępu osobie {name} spowoduje usunięcie jej ról, przypisań do magazynów oraz tokenów API w tej organizacji.",
+      "manageAccount": "Zarządzaj kontem",
+      "pending": "Oczekujące zaproszenia",
+      "noPending": "Brak oczekujących zaproszeń.",
+      "confirmRevoke": "Wycofać zaproszenie wysłane na adres {email}?",
+      "addedCount": "Pracuje tu także {count} osoba z innej organizacji. | Liczba osób z innych organizacji, które również tu pracują: {count}.",
+      "otherCount": "Pracuje także w {count} innej organizacji. | Liczba innych organizacji, w których pracuje ta osoba: {count}.",
+      "credentialsHint": "Aby zmienić adres e-mail lub hasło do tego konta, musisz mieć uprawnienia administratora w każdej organizacji, w której pracuje ta osoba."
+    },
     "users": {
       "title": "Użytkownicy",
       "addUser": "Dodaj użytkownika",

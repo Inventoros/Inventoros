@@ -338,6 +338,7 @@
     "close": "닫기"
   },
   "nav": {
+    "members": "구성원",
     "dashboard": "대시보드",
     "inventory": "재고",
     "orders": "주문",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "구성원 추가",
+      "colleague": "함께 일하는 사람",
+      "inviteByEmail": "이메일로 초대",
+      "searchPeople": "이름 또는 이메일로 검색",
+      "lookupFailed": "동료 목록을 불러올 수 없습니다.",
+      "customRoles": "사용자 지정 역할",
+      "home": "소속 조직",
+      "from": "{organization} 소속",
+      "added": "추가된 구성원",
+      "editAccess": "접근 권한 편집",
+      "editAccessFor": "{name}님의 접근 권한 편집",
+      "withdraw": "접근 권한 철회",
+      "withdrawHint": "{name}님의 접근 권한을 철회하면 이 조직에서 부여한 역할, 창고 배정 및 API 토큰이 삭제됩니다.",
+      "manageAccount": "계정 관리",
+      "pending": "대기 중인 초대",
+      "noPending": "대기 중인 초대가 없습니다.",
+      "confirmRevoke": "{email}에 보낸 초대를 취소하시겠습니까?",
+      "addedCount": "다른 조직 소속인 {count}명도 여기에서 일합니다. | 다른 조직 소속인 {count}명도 여기에서 일합니다.",
+      "otherCount": "다른 조직 {count}곳에서도 일합니다. | 다른 조직 {count}곳에서도 일합니다.",
+      "credentialsHint": "이 계정의 이메일이나 비밀번호를 변경하려면 이 사람이 일하는 모든 조직에서 관리자 권한이 있어야 합니다."
+    },
     "users": {
       "title": "사용자",
       "addUser": "사용자 추가",

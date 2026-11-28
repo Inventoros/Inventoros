@@ -59,7 +59,7 @@ final class MemberManagementService
             ->where('role_user.organization_id', $orgId)
             ->where(fn ($q) => $q->where('roles.organization_id', $orgId)->orWhereNull('roles.organization_id'))
             ->whereIn('role_user.user_id', $members->getCollection()->modelKeys())
-            ->orderBy('roles.name')->get(['roles.id', 'roles.name', 'role_user.user_id'])->groupBy('user_id');
+            ->orderBy('roles.name')->get(['roles.id', 'roles.name', 'roles.slug', 'role_user.user_id'])->groupBy('user_id');
 
         return $members->through(function (User $user) use ($actor, $orgId, $roles) {
             $home = $user->homeOrganizationId() === $orgId;
@@ -72,7 +72,7 @@ final class MemberManagementService
                 'kind' => $home ? 'home' : 'added',
                 'home_organization' => $user->organization?->only(['id', 'name']),
                 'role' => $member->role,
-                'roles' => $roles->get($user->id, collect())->map->only(['id', 'name'])->values(),
+                'roles' => $roles->get($user->id, collect())->map->only(['id', 'name', 'slug'])->values(),
                 'warehouses' => $user->warehouses->map->only(['id', 'name']),
                 'joined_at' => $home ? $user->created_at : $membership?->created_at,
                 'can' => [

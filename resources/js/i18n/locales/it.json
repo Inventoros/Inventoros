@@ -338,6 +338,7 @@
     "close": "Chiudi"
   },
   "nav": {
+    "members": "Membri",
     "dashboard": "Dashboard",
     "inventory": "Inventario",
     "orders": "Ordini",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Aggiungi membro",
+      "colleague": "Una persona con cui lavori",
+      "inviteByEmail": "Invita via e-mail",
+      "searchPeople": "Cerca per nome o e-mail",
+      "lookupFailed": "Impossibile caricare l’elenco dei colleghi.",
+      "customRoles": "Ruoli personalizzati",
+      "home": "Organizzazione di origine",
+      "from": "Da {organization}",
+      "added": "Membro aggiunto",
+      "editAccess": "Modifica accesso",
+      "editAccessFor": "Modifica l’accesso di {name}",
+      "withdraw": "Ritira accesso",
+      "withdrawHint": "Ritirando l’accesso di {name}, eliminerai i suoi ruoli, le assegnazioni ai magazzini e i token API in questa organizzazione.",
+      "manageAccount": "Gestisci account",
+      "pending": "Inviti in sospeso",
+      "noPending": "Nessun invito in sospeso.",
+      "confirmRevoke": "Revocare l’invito per {email}?",
+      "addedCount": "Qui lavora anche {count} persona di un’altra organizzazione. | Qui lavorano anche {count} persone di altre organizzazioni.",
+      "otherCount": "Lavora anche in {count} altra organizzazione. | Lavora anche in {count} altre organizzazioni.",
+      "credentialsHint": "Per modificare l’e-mail o la password di questo account devi essere amministratore di tutte le organizzazioni in cui lavora questa persona."
+    },
     "users": {
       "title": "Utenti",
       "addUser": "Aggiungi utente",

@@ -338,6 +338,7 @@
     "close": "Schließen"
   },
   "nav": {
+    "members": "Mitglieder",
     "dashboard": "Dashboard",
     "inventory": "Bestand",
     "orders": "Bestellungen",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Mitglied hinzufügen",
+      "colleague": "Jemand, mit dem Sie zusammenarbeiten",
+      "inviteByEmail": "Per E-Mail einladen",
+      "searchPeople": "Nach Name oder E-Mail suchen",
+      "lookupFailed": "Die Liste der Mitarbeitenden konnte nicht geladen werden.",
+      "customRoles": "Benutzerdefinierte Rollen",
+      "home": "Heimatorganisation",
+      "from": "Aus {organization}",
+      "added": "Hinzugefügtes Mitglied",
+      "editAccess": "Zugriff bearbeiten",
+      "editAccessFor": "Zugriff für {name} bearbeiten",
+      "withdraw": "Mitgliedschaft entziehen",
+      "withdrawHint": "Wenn Sie {name} die Mitgliedschaft entziehen, werden die Rollen, Lagerzuweisungen und API-Token dieser Person in dieser Organisation entfernt.",
+      "manageAccount": "Konto verwalten",
+      "pending": "Ausstehende Einladungen",
+      "noPending": "Keine ausstehenden Einladungen.",
+      "confirmRevoke": "Einladung für {email} widerrufen?",
+      "addedCount": "Hier arbeitet auch {count} Person aus einer anderen Organisation. | Hier arbeiten auch {count} Personen aus anderen Organisationen.",
+      "otherCount": "Arbeitet auch in {count} weiteren Organisation. | Arbeitet auch in {count} weiteren Organisationen.",
+      "credentialsHint": "Um die E-Mail-Adresse oder das Passwort dieses Kontos zu ändern, benötigen Sie Administratorrechte in jeder Organisation, in der diese Person arbeitet."
+    },
     "users": {
       "title": "Benutzer",
       "addUser": "Benutzer hinzufügen",

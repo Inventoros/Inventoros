@@ -338,6 +338,7 @@
     "close": "Sluiten"
   },
   "nav": {
+    "members": "Leden",
     "dashboard": "Dashboard",
     "inventory": "Voorraad",
     "orders": "Bestellingen",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Lid toevoegen",
+      "colleague": "Iemand met wie je samenwerkt",
+      "inviteByEmail": "Uitnodigen via e-mail",
+      "searchPeople": "Zoeken op naam of e-mailadres",
+      "lookupFailed": "De lijst met collega’s kon niet worden geladen.",
+      "customRoles": "Aangepaste rollen",
+      "home": "Thuisorganisatie",
+      "from": "Van {organization}",
+      "added": "Toegevoegd lid",
+      "editAccess": "Toegang bewerken",
+      "editAccessFor": "Toegang van {name} bewerken",
+      "withdraw": "Toegang intrekken",
+      "withdrawHint": "Als je de toegang van {name} intrekt, worden de rollen, magazijntoewijzingen en API-tokens van deze persoon in deze organisatie verwijderd.",
+      "manageAccount": "Account beheren",
+      "pending": "Openstaande uitnodigingen",
+      "noPending": "Geen openstaande uitnodigingen.",
+      "confirmRevoke": "De uitnodiging voor {email} intrekken?",
+      "addedCount": "Hier werkt ook {count} persoon uit een andere organisatie. | Hier werken ook {count} mensen uit andere organisaties.",
+      "otherCount": "Werkt ook in {count} andere organisatie. | Werkt ook in {count} andere organisaties.",
+      "credentialsHint": "Om het e-mailadres of wachtwoord van dit account te wijzigen, moet je beheerder zijn van elke organisatie waar deze persoon werkt."
+    },
     "users": {
       "title": "Gebruikers",
       "addUser": "Gebruiker toevoegen",

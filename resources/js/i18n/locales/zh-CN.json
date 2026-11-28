@@ -338,6 +338,7 @@
     "close": "关闭"
   },
   "nav": {
+    "members": "成员",
     "dashboard": "仪表盘",
     "inventory": "库存",
     "orders": "订单",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "添加成员",
+      "colleague": "与您共事的人",
+      "inviteByEmail": "通过电子邮件邀请",
+      "searchPeople": "按姓名或电子邮箱搜索",
+      "lookupFailed": "无法加载同事列表。",
+      "customRoles": "自定义角色",
+      "home": "所属组织",
+      "from": "来自{organization}",
+      "added": "外部成员",
+      "editAccess": "编辑访问权限",
+      "editAccessFor": "编辑{name}的访问权限",
+      "withdraw": "撤销成员资格",
+      "withdrawHint": "撤销{name}的成员资格后，其在本组织中的角色、仓库分配和 API 令牌都将被移除。",
+      "manageAccount": "管理账户",
+      "pending": "待处理的邀请",
+      "noPending": "没有待处理的邀请。",
+      "confirmRevoke": "要撤销发给 {email} 的邀请吗？",
+      "addedCount": "另有 {count} 位来自其他组织的人员也在这里工作。 | 另有 {count} 位来自其他组织的人员也在这里工作。",
+      "otherCount": "还在其他 {count} 个组织工作。 | 还在其他 {count} 个组织工作。",
+      "credentialsHint": "要更改此账户的电子邮箱或密码，您必须拥有此人工作的每个组织的管理员权限。"
+    },
     "users": {
       "title": "用户",
       "addUser": "添加用户",

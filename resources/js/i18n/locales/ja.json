@@ -338,6 +338,7 @@
     "close": "閉じる"
   },
   "nav": {
+    "members": "メンバー",
     "dashboard": "ダッシュボード",
     "inventory": "在庫",
     "orders": "注文",
@@ -1902,6 +1903,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "メンバーを追加",
+      "colleague": "一緒に働いている人",
+      "inviteByEmail": "メールで招待",
+      "searchPeople": "名前またはメールアドレスで検索",
+      "lookupFailed": "同僚の一覧を読み込めませんでした。",
+      "customRoles": "カスタムロール",
+      "home": "所属組織",
+      "from": "{organization} 所属",
+      "added": "追加メンバー",
+      "editAccess": "アクセス権を編集",
+      "editAccessFor": "{name} のアクセス権を編集",
+      "withdraw": "メンバーから外す",
+      "withdrawHint": "{name} をメンバーから外すと、この組織でのロール、倉庫の割り当て、API トークンが削除されます。",
+      "manageAccount": "アカウントを管理",
+      "pending": "保留中の招待",
+      "noPending": "保留中の招待はありません。",
+      "confirmRevoke": "{email} への招待を取り消しますか？",
+      "addedCount": "他の組織に所属する {count} 人もここで働いています。 | 他の組織に所属する {count} 人もここで働いています。",
+      "otherCount": "他にも {count} 件の組織で働いています。 | 他にも {count} 件の組織で働いています。",
+      "credentialsHint": "このアカウントのメールアドレスやパスワードを変更するには、本人が働いているすべての組織で管理者権限が必要です。"
+    },
     "users": {
       "title": "ユーザー",
       "addUser": "ユーザーを追加",
