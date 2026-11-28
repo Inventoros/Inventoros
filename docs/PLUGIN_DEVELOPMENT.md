@@ -371,6 +371,7 @@ A filter callback receives the value first, then the listed context, and must re
 | `customer_form_data` | `$values`, `$customerOrNull`, `$request` | Initial namespaced extension values for customer forms. |
 | `order_invoice_document` | `$documentOrNull`, `$provider`, `$order`, `$forCustomerPortal` | For orders with `metadata.invoice_document_provider`, return `['view' => 'plugin::invoice', 'data' => [...]]` to render the issued snapshot. An unavailable renderer returns 409 instead of substituting a different invoice. Downloads, email attachments and customer portal PDFs share this path. |
 | `organization_store_validation_rules` | `$rules`, `$request` | Add validation rules for `plugins.{slug}.*` fields on the create organization form. The `before-submit` slot on `organizations.create` receives `{ form }`. Validated plugin fields reach `organization_created` in `$context['plugins']`. |
+| `organization_overview_metrics` | `$metrics`, `$organization`, `$member` | Figures for one row of the Organizations overview. Runs inside that organization (`runAs()`), with `$member` as the viewer there; check its permissions before adding a figure. |
 | `customer_store_validation_rules` | `$rules`, `$request` | Customer create rules on web and REST. |
 | `customer_update_validation_rules` | `$rules`, `$customer`, `$request` | Customer update rules on web and REST. |
 | `customer_store_data` | `$data`, `$request` | Validated customer create payload, before persistence. |

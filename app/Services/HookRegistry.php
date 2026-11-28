@@ -585,6 +585,11 @@ final class HookRegistry
                 'parameters' => ['$rules', '$request'],
                 'example' => "add_filter('organization_store_validation_rules', function (\$rules, \$request) { \$rules['plugins.billing.plan'] = 'required|string'; return \$rules; });",
             ],
+            'organization_overview_metrics' => [
+                'description' => 'Figures shown for one organization on the Organizations overview, computed inside that organization',
+                'parameters' => ['$metrics', '$organization', '$member'],
+                'example' => "add_filter('organization_overview_metrics', function (\$metrics, \$organization, \$member) { \$metrics['open_invoices'] = 0; return \$metrics; });",
+            ],
             'customer_form_data' => [
                 'description' => 'Initial namespaced customer form values',
                 'parameters' => ['$values', '$customerOrNull', '$request'],
