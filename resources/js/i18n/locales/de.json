@@ -1717,6 +1717,8 @@
       "description": "Verwalten Sie das Profil und die regionalen Einstellungen Ihrer Organisation."
     },
     "account": {
+      "leave": "Verlassen",
+      "confirmLeave": "{organization} verlassen? Sie verlieren den Zugriff und Ihre API-Tokens für diese Organisation werden widerrufen.",
       "title": "Kontoeinstellungen",
       "profile": "Profil",
       "password": "Passwort",

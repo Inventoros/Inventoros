@@ -1717,6 +1717,8 @@
       "description": "管理组织的资料和区域偏好设置。"
     },
     "account": {
+      "leave": "退出",
+      "confirmLeave": "确定要退出“{organization}”吗？你将失去访问权限，你在该组织的 API 令牌也会被撤销。",
       "title": "账户设置",
       "profile": "个人资料",
       "password": "密码",

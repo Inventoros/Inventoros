@@ -1717,6 +1717,8 @@
       "description": "組織のプロフィールと地域設定を管理します。"
     },
     "account": {
+      "leave": "脱退",
+      "confirmLeave": "「{organization}」から脱退しますか？アクセス権が失われ、この組織用の API トークンは失効します。",
       "title": "アカウント設定",
       "profile": "プロフィール",
       "password": "パスワード",

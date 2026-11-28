@@ -11,6 +11,8 @@ use App\Mail\ApprovalEmail;
 use App\Mail\LowStockEmail;
 use App\Mail\OrderApprovalEmail;
 use App\Mail\OrderStatusEmail;
+use App\Mail\OrganizationAccessEmail;
+use App\Models\Auth\Organization;
 use App\Models\Auth\OrganizationInvitation;
 use App\Models\CustomerContact;
 use App\Models\DataExport;
@@ -25,6 +27,7 @@ use App\Models\Warehouse;
 use App\Services\Organizations\ActiveOrganization;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -36,6 +39,32 @@ use Illuminate\Support\Facades\Mail;
  */
 final class NotificationService
 {
+    /** @param 'added'|'withdrawn' $kind */
+    public static function createOrganizationAccessNotification(User $member, Organization $organization, string $kind): void
+    {
+        $locale = $member->notification_preferences['preferences']['language'] ?? app()->getLocale();
+        $data = ['organization_id' => $organization->id, 'kind' => $kind];
+        $message = match ($kind) {
+            'added' => __('You now have access to :organization.', ['organization' => $organization->name], $locale),
+            'withdrawn' => __('Your access to :organization has been withdrawn.', ['organization' => $organization->name], $locale),
+        };
+
+        if ($member->homeOrganizationId() !== null) {
+            Notification::create([
+                'organization_id' => $member->homeOrganizationId(),
+                'user_id' => $member->id,
+                'type' => 'organization_access',
+                'title' => __('Organization access', [], $locale),
+                'message' => $message,
+                'data' => $data,
+                'action_url' => route('settings.account.index', ['tab' => 'organizations'], absolute: false),
+            ]);
+        }
+
+        // Access changes are account mail, including for members without a home inbox.
+        DB::afterCommit(fn () => Mail::to($member->email)->locale($locale)->queue(new OrganizationAccessEmail($data, $message)));
+    }
+
     public static function createOrganizationInvitationNotification(User $invitee, OrganizationInvitation $invitation): void
     {
         if ($invitee->homeOrganizationId() === null) {

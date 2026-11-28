@@ -1717,6 +1717,8 @@
       "description": "Gestisci il profilo della tua organizzazione e le preferenze regionali."
     },
     "account": {
+      "leave": "Lascia",
+      "confirmLeave": "Vuoi lasciare {organization}? Perderai l’accesso e i tuoi token API per questa organizzazione saranno revocati.",
       "title": "Impostazioni dell'account",
       "profile": "Profilo",
       "password": "Password",

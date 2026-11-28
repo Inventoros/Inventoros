@@ -1717,6 +1717,8 @@
       "description": "Organizasyonunuzun profilini ve bölgesel tercihlerini yönetin."
     },
     "account": {
+      "leave": "Ayrıl",
+      "confirmLeave": "{organization} kuruluşundan ayrılmak istiyor musunuz? Erişiminizi kaybedeceksiniz ve bu kuruluş için kullandığınız API belirteçleri iptal edilecek.",
       "title": "Hesap Ayarları",
       "profile": "Profil",
       "password": "Şifre",

@@ -1,4 +1,8 @@
 {
+    "Organization access": "Accès à l’organisation",
+    "You now have access to :organization.": "Vous avez désormais accès à :organization.",
+    "Your access to :organization has been withdrawn.": "Votre accès à :organization a été révoqué.",
+    "You left :organization.": "Vous avez quitté :organization.",
     "Switched to :name.": "Vous êtes maintenant dans l’organisation :name.",
     "Organization created successfully.": "L’organisation a été créée avec succès.",
     "Member added.": "Membre ajouté.",

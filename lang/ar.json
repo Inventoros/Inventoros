@@ -1,4 +1,8 @@
 {
+    "Organization access": "الوصول إلى المؤسسة",
+    "You now have access to :organization.": "أصبح بإمكانك الآن الوصول إلى :organization.",
+    "Your access to :organization has been withdrawn.": "أُلغي وصولك إلى :organization.",
+    "You left :organization.": "لقد غادرت :organization.",
     "Switched to :name.": "تم التبديل إلى :name.",
     "Organization created successfully.": "تم إنشاء المؤسسة بنجاح.",
     "Member added.": "تمت إضافة العضو.",

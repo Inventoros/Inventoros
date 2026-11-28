@@ -1717,6 +1717,8 @@
       "description": "Beheer het profiel en de regionale voorkeuren van uw organisatie."
     },
     "account": {
+      "leave": "Verlaten",
+      "confirmLeave": "Wil je {organization} verlaten? Je verliest de toegang en je API-tokens voor deze organisatie worden ingetrokken.",
       "title": "Accountinstellingen",
       "profile": "Profiel",
       "password": "Wachtwoord",

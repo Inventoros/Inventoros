@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AccountSettingsController;
 use App\Http\Controllers\Auth\OrganizationInvitationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Import\ImportExportController;
@@ -34,6 +35,9 @@ Route::prefix('account/invitations/{invitation}')->whereNumber('invitation')->na
         Route::post('/accept', [OrganizationInvitationController::class, 'acceptInApp'])->name('accept');
         Route::post('/decline', [OrganizationInvitationController::class, 'decline'])->name('decline');
     });
+
+Route::delete('/account/organizations/{organization}', [AccountSettingsController::class, 'leaveOrganization'])
+    ->whereNumber('organization')->middleware('password.confirm')->name('account.organizations.leave');
 
 // Global Search
 Route::get('/search', [SearchController::class, 'search'])->name('search');

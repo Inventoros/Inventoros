@@ -1,4 +1,8 @@
 {
+    "Organization access": "組織へのアクセス",
+    "You now have access to :organization.": "「:organization」にアクセスできるようになりました。",
+    "Your access to :organization has been withdrawn.": "「:organization」へのアクセス権が取り消されました。",
+    "You left :organization.": "「:organization」から脱退しました。",
     "Switched to :name.": "「:name」に切り替えました。",
     "Organization created successfully.": "組織を作成しました。",
     "Member added.": "メンバーを追加しました。",

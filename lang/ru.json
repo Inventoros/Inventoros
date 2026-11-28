@@ -1,4 +1,8 @@
 {
+    "Organization access": "Доступ к организации",
+    "You now have access to :organization.": "Теперь у вас есть доступ к организации «:organization».",
+    "Your access to :organization has been withdrawn.": "Ваш доступ к организации «:organization» отозван.",
+    "You left :organization.": "Вы вышли из организации «:organization».",
     "Switched to :name.": "Вы перешли в организацию «:name».",
     "Organization created successfully.": "Организация успешно создана.",
     "Member added.": "Участник добавлен.",

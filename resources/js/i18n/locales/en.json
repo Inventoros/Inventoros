@@ -1588,6 +1588,8 @@
       "description": "Manage your organization's profile and regional preferences."
     },
     "account": {
+      "leave": "Leave",
+      "confirmLeave": "Leave {organization}? You will lose access and your API tokens for this organization will be revoked.",
       "title": "Account Settings",
       "profile": "Profile",
       "password": "Password",

@@ -1,4 +1,8 @@
 {
+    "Organization access": "Toegang tot de organisatie",
+    "You now have access to :organization.": "Je hebt nu toegang tot :organization.",
+    "Your access to :organization has been withdrawn.": "Je toegang tot :organization is ingetrokken.",
+    "You left :organization.": "Je hebt :organization verlaten.",
     "Switched to :name.": "Je bent overgeschakeld naar :name.",
     "Organization created successfully.": "De organisatie is aangemaakt.",
     "Member added.": "Lid toegevoegd.",

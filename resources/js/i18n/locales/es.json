@@ -1717,6 +1717,8 @@
       "description": "Gestiona el perfil de tu organización y las preferencias regionales."
     },
     "account": {
+      "leave": "Salir",
+      "confirmLeave": "¿Quieres salir de {organization}? Perderás el acceso y se revocarán tus tokens de API para esta organización.",
       "title": "Configuración de la cuenta",
       "profile": "Perfil",
       "password": "Contraseña",

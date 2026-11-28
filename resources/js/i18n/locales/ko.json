@@ -1717,6 +1717,8 @@
       "description": "조직의 프로필과 지역 환경설정을 관리합니다."
     },
     "account": {
+      "leave": "탈퇴",
+      "confirmLeave": "{organization}에서 탈퇴하시겠습니까? 접근 권한을 잃게 되며 이 조직용 API 토큰이 폐기됩니다.",
       "title": "계정 설정",
       "profile": "프로필",
       "password": "비밀번호",

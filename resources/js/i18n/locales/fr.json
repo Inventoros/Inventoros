@@ -1717,6 +1717,8 @@
       "description": "Gérez le profil de votre organisation et vos préférences régionales."
     },
     "account": {
+      "leave": "Quitter",
+      "confirmLeave": "Quitter {organization} ? Vous perdrez votre accès et vos jetons d’API pour cette organisation seront révoqués.",
       "title": "Paramètres du compte",
       "profile": "Profil",
       "password": "Mot de passe",

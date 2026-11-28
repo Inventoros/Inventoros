@@ -1,4 +1,8 @@
 {
+    "Organization access": "Kuruluşa erişim",
+    "You now have access to :organization.": "Artık :organization kuruluşuna erişebilirsiniz.",
+    "Your access to :organization has been withdrawn.": ":organization kuruluşuna erişiminiz kaldırıldı.",
+    "You left :organization.": ":organization kuruluşundan ayrıldınız.",
     "Switched to :name.": "Etkin kuruluşunuz artık :name.",
     "Organization created successfully.": "Organizasyon başarıyla oluşturuldu.",
     "Member added.": "Üye eklendi.",

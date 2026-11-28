@@ -1717,6 +1717,8 @@
       "description": "Zarządzaj profilem organizacji i ustawieniami regionalnymi."
     },
     "account": {
+      "leave": "Opuść",
+      "confirmLeave": "Opuścić organizację {organization}? Utracisz dostęp, a Twoje tokeny API dla tej organizacji zostaną unieważnione.",
       "title": "Ustawienia konta",
       "profile": "Profil",
       "password": "Hasło",

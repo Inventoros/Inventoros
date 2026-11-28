@@ -1,4 +1,8 @@
 {
+    "Organization access": "组织访问权限",
+    "You now have access to :organization.": "你现在可以访问“:organization”。",
+    "Your access to :organization has been withdrawn.": "你对“:organization”的访问权限已被撤销。",
+    "You left :organization.": "你已退出“:organization”。",
     "Switched to :name.": "已切换到 :name。",
     "Organization created successfully.": "组织已成功创建。",
     "Member added.": "已添加成员。",

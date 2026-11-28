@@ -11,6 +11,7 @@ use App\Models\Auth\OrganizationMembership;
 use App\Models\Role;
 use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\WarehouseAccessService;
 use App\Support\RoleAssignmentGuard;
 use App\Support\Search;
@@ -135,6 +136,7 @@ final class MemberManagementService
             $warehouseIds = $this->warehouseAssignments($actor, null, $warehouseIds);
             $membership = $this->memberships->add($actor->organization, $user, $role, $actor);
             $this->memberships->syncAccess($actor->organization, $user, $roleIds, $warehouseIds, $actor);
+            NotificationService::createOrganizationAccessNotification($user, $actor->organization, 'added');
 
             return $membership;
         });
@@ -168,7 +170,9 @@ final class MemberManagementService
     {
         DB::transaction(function () use ($actor, $member): void {
             $actor = $this->manager($actor, lock: true);
-            $this->memberships->remove($actor->organization, $this->editableMember($actor, $member), $actor);
+            $member = $this->editableMember($actor, $member);
+            $this->memberships->remove($actor->organization, $member, $actor);
+            NotificationService::createOrganizationAccessNotification($member, $actor->organization, 'withdrawn');
         });
     }
 
