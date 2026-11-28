@@ -15,7 +15,7 @@ final class UpdateMemberRequest extends MemberAccessRequest
     protected function prepareForValidation(): void
     {
         $this->member = app(OrganizationMembershipService::class)->members((int) $this->user()->organization_id)
-            ->findOrFail($this->route('member'));
+            ->findOrFail($this->route('member') ?? $this->route('user'));
     }
 
     public function rules(): array

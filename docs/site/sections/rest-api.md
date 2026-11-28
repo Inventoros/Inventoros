@@ -1,4 +1,4 @@
-Inventoros offers programmatic access to every resource: products, stock, orders, customers, returns, stock transfers, stock audits, suppliers, purchase orders, work orders, webhooks, users, and more. Data is available over a REST API and an equivalent GraphQL endpoint.
+Inventoros provides REST and GraphQL access to products, stock, orders, customers and other inventory resources. Staff provisioning is available through REST.
 
 ## Endpoints at a glance
 
@@ -60,6 +60,7 @@ Routes are guarded by `api.permission:` middleware, one permission per verb (rea
 - Warehouses: `view_warehouses`, `create_warehouses`, `edit_warehouses`, `delete_warehouses`
 - Approvals: deciding needs the matching `approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`
 - Users: `view_users`, `create_users`, `edit_users`; webhooks: `manage_organization`
+- Organization members and invitations require `manage_members`. Assigning warehouses also requires `manage_warehouse_users`.
 - Saved reports: `view_reports`; permission sets: `view_roles`, `create_roles`, `edit_roles`, `delete_roles`
 
 A request lacking the required permission returns `403 forbidden`.
@@ -134,6 +135,22 @@ All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 - Saved Reports: CRUD plus `GET /reports/{id}/export`
 
 Users assigned to specific warehouses only see and act on locations, stock adjustments, stock audits, stock transfers (either end), returns (by where their goods are restocked) and purchase order receiving in those warehouses, over REST and GraphQL alike; anything else returns `403`. Admins and roles with `access_all_warehouses` are never restricted.
+
+### Organization members and invitations
+
+Use these endpoints to manage staff access in the organization the token was issued for. Both lists support `page` and `per_page`.
+
+| Method and path | Behavior |
+| --- | --- |
+| `GET /organization/members` | List home and added members, their roles and their warehouses visible to the caller. Use `search` to filter by name or email. |
+| `POST /organization/members` | Add a colleague by `user_id` and `role`, with optional `role_ids` and `warehouse_ids`. The colleague must belong to another organization where you hold `manage_members`. |
+| `PATCH /organization/members/{user}` | Send the complete `role_ids` list, including `[]` to clear it. For an added member, you may also send a new base `role`. Omit `warehouse_ids` to keep warehouse assignments. |
+| `DELETE /organization/members/{user}` | Withdraw an added member. Their roles, warehouse assignments and tokens for this organization are removed immediately. |
+| `GET /organization/invitations` | List pending invitations, newest first. Each entry contains its `id`, `email`, `name`, `role`, `created_at` and `expires_at`. |
+| `POST /organization/invitations` | Send `email` and `role`, with optional `name`, `role_ids` and `warehouse_ids`. New addresses and existing accounts outside this organization receive the same `201` response with a message. The recipient gains access on acceptance. |
+| `DELETE /organization/invitations/{invitation}` | Revoke a pending invitation. An expired, accepted, revoked or foreign invitation returns `404`. |
+
+Base roles are `admin`, `manager` and `member`. Granting `admin` or `manager` requires an administrator with a full-access token. Other role grants are limited to permissions held by both the user and the token. Use the Users endpoints to change a home user's base role. Organization creation is available in the web app.
 
 ## Examples
 

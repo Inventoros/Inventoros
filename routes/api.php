@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\BatchTrackingController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderPaymentController;
+use App\Http\Controllers\Api\OrganizationInvitationController;
+use App\Http\Controllers\Api\OrganizationMemberController;
 use App\Http\Controllers\Api\PermissionSetController;
 use App\Http\Controllers\Api\ProductCategoryController;
 use App\Http\Controllers\Api\ProductComponentController;
@@ -87,6 +89,16 @@ Route::prefix('v1')->as('api.')->middleware('throttle:api')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/tokens', [AuthController::class, 'createToken']);
         Route::delete('/tokens/{tokenId}', [AuthController::class, 'revokeToken']);
+
+        Route::prefix('organization')->name('organization.')->middleware('api.permission:manage_members')->group(function () {
+            Route::get('members', [OrganizationMemberController::class, 'index'])->name('members.index');
+            Route::post('members', [OrganizationMemberController::class, 'store'])->name('members.store');
+            Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user')->name('members.update');
+            Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user')->name('members.destroy');
+            Route::get('invitations', [OrganizationInvitationController::class, 'index'])->name('invitations.index');
+            Route::post('invitations', [OrganizationInvitationController::class, 'store'])->name('invitations.store');
+            Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->whereNumber('invitation')->name('invitations.destroy');
+        });
 
         Route::prefix('variant-replenishment')->name('variant-replenishment.')->group(function () {
             Route::get('/', [VariantReplenishmentController::class, 'index'])->name('index')->middleware('api.permission:view_products');

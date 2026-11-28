@@ -32,10 +32,14 @@ The REST API is available at `/api/v1/` with Sanctum token authentication.
 | Work Orders | `GET`, `POST`, `GET/{id}`, `DELETE/{id}`, `POST/start`, `POST/complete`, `POST/cancel` |
 | Webhooks | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `POST/regenerate-secret`, `GET/deliveries` |
 | Users | `GET`, `POST`, `GET/{id}`, `PUT/{id}` |
+| Organization members | `GET /organization/members`, `POST /organization/members`, `PATCH /organization/members/{user}`, `DELETE /organization/members/{user}` |
+| Organization invitations | `GET /organization/invitations`, `POST /organization/invitations`, `DELETE /organization/invitations/{invitation}` |
 | Saved Reports | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/{id}/export` |
 | Permission Sets | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/categories` |
 | Barcode Lookup | `GET/{code}` |
 
 </details>
+
+Member and invitation endpoints require `manage_members` in the token's organization and in its abilities. Add colleagues you already manage by user ID, or invite someone by email. Withdrawing a member immediately revokes their tokens for that organization.
 
 The **GraphQL API** is available at `/graphql` with Sanctum bearer token authentication. The [API guide](api/README.md) covers authentication, permissions, webhooks and GraphQL, and [docs/api/openapi.yaml](api/openapi.yaml) is the full spec. A running install also serves an interactive reference at `/docs/api` on its own domain; outside `local` it requires a signed-in user unless `API_DOCS_PUBLIC=true`. Guides are also published at [inventoros.com/docs](https://inventoros.com/docs).

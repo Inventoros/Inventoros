@@ -118,7 +118,7 @@ Call `who_am_i` first to confirm the token works.
 
 | Tool | Permissions | Purpose |
 |---|---|---|
-| `who_am_i` | none | Returns the authenticated user, organization, role, and the permissions this token holds. Run this first to confirm the token is wired up. |
+| `who_am_i` | none | Returns the authenticated user and role, the token's `organization_id`, and an `organizations` list with `id`, `name` and `is_home` for each active organization the user belongs to. All subsequent tool calls use the token's organization. |
 
 ### Catalog (read)
 

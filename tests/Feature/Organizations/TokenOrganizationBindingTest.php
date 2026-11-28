@@ -266,10 +266,19 @@ final class TokenOrganizationBindingTest extends TestCase
 
     public function test_mcp_works_in_the_token_organization_only(): void
     {
+        $this->organization('Unrelated');
+        $disabled = $this->organization('Disabled');
+        $this->addMember($disabled, $this->user);
+        $disabled->update(['is_active' => false]);
         $beta = $this->tokenFor($this->beta);
 
         $whoami = $this->mcp($beta, 'who_am_i')->assertOk();
-        $this->assertSame($this->beta->id, json_decode($whoami->json('result.content.0.text'), true)['organization_id']);
+        $identity = json_decode($whoami->json('result.content.0.text'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($this->beta->id, $identity['organization_id']);
+        $this->assertSame([
+            ['id' => $this->alpha->id, 'name' => $this->alpha->name, 'is_home' => true],
+            ['id' => $this->beta->id, 'name' => $this->beta->name, 'is_home' => false],
+        ], $identity['organizations']);
 
         $listed = $this->mcp($beta, 'list_products')->assertOk()->json('result.content.0.text');
         $this->assertStringContainsString('BETA-1', $listed);
