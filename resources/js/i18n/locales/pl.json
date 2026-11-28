@@ -2963,6 +2963,18 @@
     }
   },
   "organizations": {
+    "overview": {
+      "all": "Wszystkie organizacje",
+      "new": "Nowa organizacja",
+      "search": "Szukaj według nazwy organizacji",
+      "switch": "Przełącz",
+      "none": "Brak aktywnej organizacji",
+      "noneHint": "Poproś administratora organizacji o zaproszenie. Jeśli masz już zaproszenie, otwórz link w wiadomości e-mail.",
+      "activeProducts": "Aktywne produkty",
+      "orders30d": "Utworzone zamówienia (30 dni)",
+      "shipments30d": "Nadane przesyłki (30 dni)",
+      "receipts30d": "Przyjęcia zakupionych towarów (30 dni)"
+    },
     "create": {
       "title": "Utwórz organizację",
       "firstWarehouse": "Utwórz pierwszy magazyn",

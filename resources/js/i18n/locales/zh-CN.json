@@ -2963,6 +2963,18 @@
     }
   },
   "organizations": {
+    "overview": {
+      "all": "所有组织",
+      "new": "新建组织",
+      "search": "按组织名称搜索",
+      "switch": "切换",
+      "none": "没有可用的组织",
+      "noneHint": "请联系组织管理员，邀请您加入组织。如果您已收到邀请，请打开电子邮件中的链接。",
+      "activeProducts": "启用的产品",
+      "orders30d": "已创建订单（近 30 天）",
+      "shipments30d": "已发货件（近 30 天）",
+      "receipts30d": "采购收货记录（近 30 天）"
+    },
     "create": {
       "title": "创建组织",
       "firstWarehouse": "创建第一个仓库",

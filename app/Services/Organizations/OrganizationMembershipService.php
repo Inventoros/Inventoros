@@ -97,9 +97,15 @@ final class OrganizationMembershipService
      */
     public function organizationsFor(User $user): Collection
     {
+        return $this->organizationsForQuery($user)->get(['id', 'name', 'slug']);
+    }
+
+    /** @return Builder<Organization> */
+    public function organizationsForQuery(User $user): Builder
+    {
         $home = $user->homeOrganizationId();
 
-        $organizations = Organization::query()
+        return Organization::query()
             ->where('is_active', true)
             ->where(function (Builder $q) use ($user, $home): void {
                 $q->whereIn('id', OrganizationMembership::query()->select('organization_id')->where('user_id', $user->getKey()));
@@ -108,10 +114,8 @@ final class OrganizationMembershipService
                     $q->orWhere('id', $home);
                 }
             })
-            ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
-
-        return $organizations->sortBy(fn (Organization $o) => $o->id === $home ? 0 : 1)->values();
+            ->when($home !== null, fn (Builder $q) => $q->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$home]))
+            ->orderBy('name')->orderBy('id');
     }
 
     /**

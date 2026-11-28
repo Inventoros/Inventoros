@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Auth\Organization;
+use App\Models\Auth\OrganizationInvitation;
 use App\Services\ApprovalService;
+use App\Services\Organizations\OrganizationInvitationService;
 use App\Services\Organizations\OrganizationMembershipService;
 use App\Services\PluginService;
 use App\Services\PluginUIService;
@@ -65,7 +67,7 @@ class HandleInertiaRequests extends Middleware
                 'canCreateOrganizations' => fn () => OrganizationCreation::allows($user),
                 // The organization this page was rendered for (sent back on
                 // writes, see EnsureActiveOrganizationMatches) and the ones the
-                // user can switch to; the switcher shows only with two or more.
+                // user can switch to.
                 'organization' => fn () => $user?->organization_id
                     ? ['id' => (int) $user->organization_id, 'name' => $user->organization?->name, 'logo_url' => $user->organization?->logo_url]
                     : null,
@@ -75,6 +77,16 @@ class HandleInertiaRequests extends Middleware
                         ->values()
                         ->all()
                     : [],
+                'pendingInvitations' => function () use ($user): array {
+                    // An unverified profile address is not proof that these invitations belong to the viewer.
+                    $items = $user?->hasVerifiedEmail() ? app(OrganizationInvitationService::class)->pendingFor($user)
+                        ->map(fn (OrganizationInvitation $invitation) => [
+                            'id' => $invitation->id,
+                            'organization' => $invitation->organization->name,
+                        ])->all() : [];
+
+                    return ['count' => count($items), 'items' => $items];
+                },
             ],
             'pluginMenuItems' => $pluginMenuItems,
             // Pre-built runtime UI bundles of active plugins; app.js import()s

@@ -10,6 +10,7 @@ use App\Models\Auth\Organization;
 use App\Models\User;
 use App\Services\Organizations\ActiveOrganization;
 use App\Services\Organizations\OrganizationMembershipService;
+use App\Services\Organizations\OrganizationOverviewService;
 use App\Services\WarehouseService;
 use App\Support\OrganizationCreation;
 use DateTimeZone;
@@ -22,6 +23,48 @@ use Inertia\Response;
 
 final class OrganizationController extends Controller
 {
+    public function index(
+        Request $request,
+        OrganizationMembershipService $memberships,
+        ActiveOrganization $active,
+        OrganizationOverviewService $overview,
+    ): Response {
+        $viewer = $request->user();
+        $query = $memberships->organizationsForQuery($viewer);
+        abort_unless(OrganizationCreation::allows($viewer) || (clone $query)->limit(2)->pluck('id')->count() === 2, 403);
+
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:255']]);
+        $search = $filters['search'] ?? '';
+        $page = $query->when($search !== '', fn ($q) => $q->whereLike('name', '%'.$search.'%'))
+            ->paginate(25)->withQueryString();
+        $organizations = collect($page->items());
+
+        return Inertia::render('Organizations/Index', [
+            'organizations' => fn () => $page->through(function (Organization $organization) use ($viewer, $active): array {
+                $member = $active->userIn($viewer, $organization->id);
+
+                return [
+                    'id' => $organization->id,
+                    'name' => $organization->name,
+                    'home' => $organization->id === $viewer->homeOrganizationId(),
+                    'role' => $member?->role,
+                    'canManageMembers' => $member?->hasPermission(Permission::MANAGE_MEMBERS) ?? false,
+                    'canViewSettings' => $member?->hasPermission(Permission::VIEW_SETTINGS) ?? false,
+                ];
+            }),
+            'filters' => ['search' => $search],
+            'metrics' => Inertia::defer(fn () => $overview->metrics($viewer, $organizations)),
+            'pluginComponents' => fn () => plugin_slots('organizations.index', ['header', 'organization-actions']),
+        ]);
+    }
+
+    public function none(Request $request): Response|RedirectResponse
+    {
+        return $request->user()->organization_id === null
+            ? Inertia::render('Organizations/None')
+            : to_route('dashboard');
+    }
+
     public function create(Request $request): Response
     {
         abort_unless(OrganizationCreation::allows($request->user()), 403);

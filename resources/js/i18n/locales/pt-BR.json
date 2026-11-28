@@ -2963,6 +2963,18 @@
     }
   },
   "organizations": {
+    "overview": {
+      "all": "Todas as organizações",
+      "new": "Nova organização",
+      "search": "Buscar pelo nome da organização",
+      "switch": "Alternar",
+      "none": "Nenhuma organização ativa",
+      "noneHint": "Peça a um administrador que convide você para a organização. Se já recebeu um convite, abra o link no e-mail.",
+      "activeProducts": "Produtos ativos",
+      "orders30d": "Pedidos criados (30 dias)",
+      "shipments30d": "Remessas enviadas (30 dias)",
+      "receipts30d": "Recebimentos de compras (30 dias)"
+    },
     "create": {
       "title": "Criar organização",
       "firstWarehouse": "Criar o primeiro depósito",

@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Route;
  * routes/web.php.
  */
 
+Route::get('/organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+Route::get('/organizations/none', [OrganizationController::class, 'none'])->name('organizations.none');
 Route::get('/organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
 Route::post('/organizations', [OrganizationController::class, 'store'])
     ->middleware('throttle:10,1')->name('organizations.store');

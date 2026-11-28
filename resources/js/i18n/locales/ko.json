@@ -2963,6 +2963,18 @@
     }
   },
   "organizations": {
+    "overview": {
+      "all": "모든 조직",
+      "new": "새 조직",
+      "search": "조직 이름으로 검색",
+      "switch": "전환",
+      "none": "이용 가능한 조직이 없습니다",
+      "noneHint": "조직 관리자에게 초대를 요청하세요. 이미 초대를 받았다면 이메일의 링크를 여세요.",
+      "activeProducts": "활성 제품",
+      "orders30d": "생성된 주문 (최근 30일)",
+      "shipments30d": "발송 건수 (최근 30일)",
+      "receipts30d": "구매 입고 건수 (최근 30일)"
+    },
     "create": {
       "title": "조직 만들기",
       "firstWarehouse": "첫 번째 창고 만들기",

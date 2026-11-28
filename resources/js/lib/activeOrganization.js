@@ -8,6 +8,14 @@
 
 export const ORGANIZATION_HEADER = 'X-Inventoros-Organization';
 
+export function canViewOrganizations(auth) {
+    return (auth?.organizations?.length ?? 0) > 1 || !!auth?.canCreateOrganizations;
+}
+
+export function showOrganizationSwitcher(auth) {
+    return canViewOrganizations(auth) || (auth?.pendingInvitations?.count ?? 0) > 0;
+}
+
 let activeOrganizationId = null;
 
 /**

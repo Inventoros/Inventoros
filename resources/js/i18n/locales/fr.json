@@ -2963,6 +2963,18 @@
     }
   },
   "organizations": {
+    "overview": {
+      "all": "Toutes les organisations",
+      "new": "Nouvelle organisation",
+      "search": "Rechercher par nom d’organisation",
+      "switch": "Changer",
+      "none": "Aucune organisation active",
+      "noneHint": "Demandez à un administrateur de vous inviter dans son organisation. Si vous avez déjà reçu une invitation, ouvrez le lien dans le courriel.",
+      "activeProducts": "Produits actifs",
+      "orders30d": "Commandes créées (30 jours)",
+      "shipments30d": "Expéditions envoyées (30 jours)",
+      "receipts30d": "Réceptions d’achats (30 jours)"
+    },
     "create": {
       "title": "Créer une organisation",
       "firstWarehouse": "Créer un premier entrepôt",
