@@ -941,23 +941,23 @@ The organization is the tenant boundary: every tenant row carries `organization_
 
 - **Home organization**: `users.organization_id`, with the base role `users.role`. It owns the account; its administrators edit and delete the user on the Users screens. Changing the email or password of, or deleting, an account that also works in other organizations needs an administrator of each of them, and a delegated user manager may manage only users who hold no admin, manager or extra permission in any of their organizations.
 - **Memberships**: further organizations the account may work in, each with its own base role (`admin`, `manager` or `member`), its own custom roles and its own warehouse assignments. Roles held in one organization grant nothing in another.
-- **Active organization**: `$user->organization_id` on the signed-in user is the organization they work in now, so every existing check applies to it. A browser session starts in the home organization and changes with the organization switcher in the top bar (shown only to members of two or more); the session id and CSRF token are regenerated and the active warehouse is cleared on every switch. An API token (REST, GraphQL, MCP) works in the organization that was active when it was created, whatever the browser later switches to, and stops working when that membership is withdrawn. `POST /api/v1/login` takes an optional `organization_id`; `GET /api/v1/user` lists the user's `organizations`.
+- **Active organization**. On the signed-in user, `$user->organization_id` identifies the organization they are working in. A browser session starts in the home organization when available. Switching renews the session ID and CSRF token and clears the active warehouse. An API token (REST, GraphQL, MCP) works in the organization that was active when it was created and stops working when that membership is withdrawn. `POST /api/v1/login` takes an optional `organization_id`. Both `GET /api/v1/user` and the MCP tool `who_am_i` list the user's organizations.
 - `$user->homeOrganizationId()` and `$user->homeRole()` read the stored home values; `$user->isInGuestOrganization()` says whether the user works outside their home organization.
 
-Users and installs with one organization see no change: the switcher is hidden, and every existing user was given a membership of their home organization when upgrading.
+The switcher appears when the user belongs to multiple active organizations, can create one, or has a pending invitation for their verified email. Core provides the organization overview, creation and Members screens. The web creation policy is separate from the authority to manage members inside an organization.
 
 ### Rules for plugins
 
 1. **Never trust a stored user row for the organization.** `User::find($id)->organization_id` is the home organization. In a queued job, record the organization the user acted in when you dispatch, and load the user into it with `app(ActiveOrganization::class)->userIn($userId, $organizationId)`, which returns null once they are no longer a member.
 2. **Work in another organization only through `runAs()` or `authorize()`.** They check the membership and the permissions in that organization, and `runAs()` confines every scoped query, and every new tenant row, to it for the duration of the callback. Pass the user the callback receives to core services; never read `auth()->user()` inside it.
-3. **Change memberships through `OrganizationMembershipService`.** The user screens own the home membership and its base role. Use `syncAccess()` for either a home or an added member's custom roles and warehouse assignments. Passing null for warehouse IDs preserves existing assignments. Withdrawing an added member clears that organization's roles, warehouses and tokens. The service protects the last administrator, writes the security log and fires the `organization_member_*` actions. The caller checks the actor's permissions in the target organization before making any change.
+3. **Use `MemberManagementService` for staff administration.** It applies the same eligibility, role and warehouse checks as Members. A plugin calling the lower-level `OrganizationMembershipService` directly must authorize its own grants and withdrawals. Its `syncAccess()` updates roles for a home or added member and preserves warehouse assignments when passed null for warehouse IDs. Withdrawing an added member clears that organization's roles, warehouse assignments and tokens. The Users screens own the home account and its base role.
 4. **Key caches and stored state by organization**, and pass the organization explicitly to everything that runs outside a request.
 5. **Address an organization's members, not its home users.** To notify, assign or list "the users of an organization", use `app(ActiveOrganization::class)->membersIn($organizationId, $permissions)`: its home users and the members added from other organizations, each loaded into it so the permissions are those held there, with withdrawn members left out. `User::query()->memberOf($organizationId)` is the same set as a query (for a picker of ids and names), and the `App\Rules\OrganizationMember` rule validates a picked id. `User::where('organization_id', ...)` lists home users only, which is what the Users screens show.
 
 ```php
 use App\Enums\Permission;
 use App\Services\Organizations\ActiveOrganization;
-use App\Services\Organizations\OrganizationMembershipService;
+use App\Services\Organizations\MemberManagementService;
 
 $organizations = app(ActiveOrganization::class);
 
@@ -966,10 +966,27 @@ $onHand = $organizations->runAs($user, $sisterId, Permission::VIEW_PRODUCTS, fun
     return \App\Models\Inventory\Product::where('sku', $sku)->value('stock'); // scoped to $sisterId
 });
 
-// Add a member (the caller must be allowed to manage that organization).
-$organizations->authorize($actor, $organization->id, Permission::MANAGE_ORGANIZATION);
-app(OrganizationMembershipService::class)->add($organization, $user, 'member', $actor);
+// Add an eligible colleague to the actor's active organization with the same checks as Members.
+app(MemberManagementService::class)->add($actor, $colleague, 'member');
 ```
+
+### Building on organizations
+
+Use the organization ID supplied by the action or its record when recording a charge. For organization model events, use `$organization->id`. An after-commit listener can run after the caller's organization context has ended.
+
+| Plugin need | Core contract |
+| --- | --- |
+| Open a client account | `organization_created($organization, $actor, $context)` fires after `createOrganization()` commits the organization and founding administrator membership. Direct service calls default to `source = service`. The web form sends `source = web`, `created_from_organization_id` and validated fields under `$context['plugins']`. Use `organization_store_validation_rules` for fields under `plugins.{slug}.*`. A plugin calling the service authorizes creation itself. |
+| Suspend or resume billing | `organization_status_changed($organization, $active, $actor)` fires after a model change to `is_active` or a deletion. Deletion reports `false`. The actor can be null, for example in a job. |
+| Track staff seats and access | `organization_member_added` supplies the added membership and actor. `organization_member_removed` supplies the organization ID, user and actor. For an added member's base role change, `organization_member_role_changed($membership, $from, $actor)` supplies the previous role and the membership with its new role. When `syncAccess()` changes assignments, `organization_member_access_changed($organizationId, $user, $changes, $actor)` gives attached and detached IDs under both `roles` and `warehouses`. These actions fire after commit. |
+| Track invitations | The after-commit actions are `organization_invitation_sent($invitation, $actor)` on send or resend, `organization_invitation_accepted($invitation, $user)` when the recipient joins, and `organization_invitation_revoked($invitation, $actor)` on revocation or decline. Acceptance covers new home accounts as well as added memberships. |
+| Charge for a delivery | `purchase_order_receipt_recorded($purchaseOrder, $lines, $actor)` fires once after commit per `PurchaseOrderService::receive()` call that booked stock. Web, REST, GraphQL and MCP all use it. Each line gives `item_id`, `quantity`, nullable `location_id` and `stock_adjustment_id`. Two deliveries against the same partially received order produce two events. `purchase_order_received` signals a status change to partial or received. `stock_adjusted` identifies individual purchase adjustments by type `purchase`. |
+| Track fulfillment, returns and transfers | Use `order_created`, `shipment_created`, `shipment_shipped`, `shipment_delivered`, `return_received` and `transfer_completed` for the corresponding documents. `inter_company_transfer_completed` carries a transfer with both `from_organization_id` and `to_organization_id`. A return records its status but has no receipt timestamp. Count `return_received` in the plugin for a period total. |
+| Reconcile activity for a period | Call `app(\App\Services\Organizations\OrganizationActivitySummary::class)->for($organizationId, $from, $to)` with an organization ID and two `Carbon\CarbonInterface` dates. It works in a queued job. The returned array covers the inclusive period for `orders_created`, `shipments_shipped`, `purchase_receipts` (one per purchase stock adjustment), `units_received` (sum of their quantities) and `stock_adjustments`. It also includes current counts for `members`, `warehouses` and `active_products`. |
+| Show client figures and actions | The `organization_overview_metrics` filter receives `$metrics`, `$organization` and `$member` inside `runAs()` for each row. Check the member's permission there before adding a figure. The `organizations.index` slots are `header` and `organization-actions` (row context `organization`). Use `before-submit` on `organizations.create` (context `form`), or `header`, `footer` and `member-actions` on `organization.members.index` (row context `member`). |
+| Publish a billing event | Declare the plugin event with `register_webhook_event()` and send it for the client organization with `dispatch_webhook_event()`. |
+
+The plugin owns rate cards, storage snapshots, billable events, invoices and payments for its services, along with client contracts and SLA tracking.
 
 ### Moving stock between organizations
 

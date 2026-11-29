@@ -54,6 +54,8 @@
 - Export any report to CSV, Excel or PDF, and email saved reports on a daily, weekly or monthly schedule
 
 ### User & Access Management
+- Staff can switch organizations and see activity figures for each one according to their permissions. Authorized administrators can create an organization with an optional first warehouse. See [Organizations and members](site/sections/organizations.md).
+- Staff with `manage_members` can add colleagues, invite people by email and manage roles and warehouse assignments per organization. Members can leave an organization they joined from Account Settings.
 - Role-based access control with 30+ granular permissions
 - Custom roles with reusable permission set templates
 - Two-factor authentication (TOTP with setup wizard, QR code, and recovery codes)

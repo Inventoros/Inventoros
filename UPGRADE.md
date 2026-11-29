@@ -1,5 +1,24 @@
 # Upgrade Guide
 
+## Upgrading from v2.8.0 to v2.9.0
+
+Back up the installation and apply the update using your usual deployment method. Run
+`php artisan migrate --force` on source installs. The Docker app runs migrations on
+startup. One migration creates `organization_invitations`. The other adds
+`manage_members` to the system Administrator role only.
+
+Base administrators already have this permission. Grant `manage_members` to a
+custom role in each organization where staff should manage members and invitations.
+Staff who assign warehouses also need `manage_warehouse_users`.
+
+Review `INVENTOROS_ORGANIZATION_CREATION` before making the new screens available.
+The default, `installation`, allows creation from a browser session with the base
+`admin` role and `manage_organization` in the installation administrator
+organization (`INVENTOROS_PLUGIN_ADMIN_ORG`, or the first organization when unset).
+Choose `administrators` to allow those administrators in any active organization
+to create one, or `off` to disable web creation. Rebuild the configuration cache
+if your deployment caches configuration. See [Organizations and members](docs/site/sections/organizations.md).
+
 ## Upgrading from v2.7.1 to v2.8.0
 
 Requirements are unchanged and there are no migrations. Back up first, then
