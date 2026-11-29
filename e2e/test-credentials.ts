@@ -13,6 +13,12 @@ export const E2E_TEST_ORGANIZATION = {
     name: 'E2E Test Organization',
 };
 
+export const E2E_CLIENT_ORGANIZATION = {
+    name: 'E2E Client Organization',
+    memberEmail: 'e2e-client-member@inventoros.test',
+    invitationEmail: 'e2e-client-invite@inventoros.test',
+};
+
 /**
  * A member holding only the Warehouse Staff permission set (E2ETestSeeder),
  * with an order and a purchase order to look at.

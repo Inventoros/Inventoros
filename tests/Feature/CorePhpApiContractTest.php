@@ -127,12 +127,24 @@ final class CorePhpApiContractTest extends TestCase
         'App\Services\Organizations\OrganizationMembershipService::changeRole' => ['returns' => 'App\Models\Auth\OrganizationMembership', 'params' => [
             'App\Models\Auth\Organization $organization', 'App\Models\User $user', 'string $role', '?App\Models\User $actor = NULL',
         ]],
+        'App\Services\Organizations\OrganizationMembershipService::syncAccess' => ['returns' => 'array', 'params' => [
+            'App\Models\Auth\Organization $organization', 'App\Models\User $user', 'array $roleIds', '?array $warehouseIds', '?App\Models\User $actor = NULL',
+        ]],
         'App\Services\Organizations\OrganizationMembershipService::remove' => ['returns' => 'void', 'params' => [
             'App\Models\Auth\Organization $organization', 'App\Models\User $user', '?App\Models\User $actor = NULL',
         ]],
         'App\Services\Organizations\OrganizationMembershipService::createOrganization' => ['returns' => 'App\Models\Auth\Organization', 'params' => [
-            'array $attributes', 'App\Models\User $admin', '?App\Models\User $actor = NULL',
+            'array $attributes', 'App\Models\User $admin', '?App\Models\User $actor = NULL', "array \$context = array (\n)",
         ]],
+        'App\Services\Organizations\MemberManagementService::list' => ['returns' => 'Illuminate\Contracts\Pagination\LengthAwarePaginator', 'params' => ['App\Models\User $actor', '?string $search = NULL', 'int $perPage = 25']],
+        'App\Services\Organizations\MemberManagementService::addable' => ['returns' => 'Illuminate\Support\Collection', 'params' => ['App\Models\User $actor', 'string $search']],
+        'App\Services\Organizations\MemberManagementService::add' => ['returns' => 'App\Models\Auth\OrganizationMembership', 'params' => [
+            'App\Models\User $actor', 'App\Models\User $user', 'string $role', "array \$roleIds = array (\n)", '?array $warehouseIds = NULL',
+        ]],
+        'App\Services\Organizations\MemberManagementService::update' => ['returns' => 'void', 'params' => [
+            'App\Models\User $actor', 'App\Models\User $member', '?string $role', 'array $roleIds', '?array $warehouseIds',
+        ]],
+        'App\Services\Organizations\MemberManagementService::remove' => ['returns' => 'void', 'params' => ['App\Models\User $actor', 'App\Models\User $member']],
         'App\Services\Organizations\ActiveOrganization::userIn' => ['returns' => '?App\Models\User', 'params' => ['App\Models\User|int $user', 'int $organizationId']],
         'App\Services\Organizations\ActiveOrganization::membersIn' => ['returns' => 'Illuminate\Database\Eloquent\Collection', 'params' => [
             'int $organizationId', "App\\Enums\\Permission|array|string \$permissions = array (\n)", '?callable $constrain = NULL',

@@ -72,6 +72,7 @@ class NavigationWiringTest extends TestCase
             'stock-transfers.index' => "'transfer_stock'",
             'import-export.index' => "['export_data', 'import_data']",
             'users.index' => "'view_users'",
+            'organization.members.index' => "'manage_members'",
             'roles.index' => "'view_roles'",
             'plugins.index' => "'view_plugins'",
             'customers.index' => "'view_customers'",

@@ -288,6 +288,9 @@ async function routes(page: Page): Promise<Route[]> {
         { name: 'reports-index', url: '/reports' },
         { name: 'reports-sales-analysis', url: '/reports/sales-analysis' },
         { name: 'settings-organization', url: '/settings/organization' },
+        { name: 'organizations-index', url: '/organizations' },
+        { name: 'organizations-create', url: '/organizations/create' },
+        { name: 'organization-members', url: '/organization/members' },
         { name: 'global-search', url: '/products', prepare: openSearch, scope: 'dialog[open], [role="dialog"]' },
     ];
     return list.filter((route): route is Route => route !== null);

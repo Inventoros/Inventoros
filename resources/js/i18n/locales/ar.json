@@ -338,6 +338,7 @@
     "close": "إغلاق"
   },
   "nav": {
+    "members": "الأعضاء",
     "dashboard": "لوحة التحكم",
     "inventory": "المخزون",
     "orders": "الطلبات",
@@ -1716,6 +1717,8 @@
       "description": "أدِر ملف مؤسستك وتفضيلاتها الإقليمية."
     },
     "account": {
+      "leave": "مغادرة",
+      "confirmLeave": "هل تريد مغادرة {organization}؟ ستفقد إمكانية الوصول إليها وستُلغى رموز API الخاصة بك لهذه المؤسسة.",
       "title": "إعدادات الحساب",
       "profile": "الملف الشخصي",
       "password": "كلمة المرور",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "إضافة عضو",
+      "colleague": "شخص تعمل معه",
+      "inviteByEmail": "دعوة عبر البريد الإلكتروني",
+      "searchPeople": "البحث بالاسم أو البريد الإلكتروني",
+      "lookupFailed": "تعذّر تحميل قائمة الزملاء.",
+      "customRoles": "الأدوار المخصصة",
+      "home": "المؤسسة الأصلية",
+      "from": "من {organization}",
+      "added": "عضو مضاف",
+      "editAccess": "تعديل صلاحيات الوصول",
+      "editAccessFor": "تعديل صلاحيات الوصول الخاصة بـ {name}",
+      "withdraw": "سحب العضوية",
+      "withdrawHint": "يؤدي سحب عضوية {name} إلى إزالة أدواره وتعييناته في المستودعات ورموز API الخاصة به في هذه المؤسسة.",
+      "manageAccount": "إدارة الحساب",
+      "pending": "الدعوات المعلّقة",
+      "noPending": "لا توجد دعوات معلّقة.",
+      "confirmRevoke": "هل تريد إلغاء الدعوة المرسلة إلى {email}؟",
+      "addedCount": "عدد العاملين هنا أيضًا من مؤسسة أخرى: {count}. | عدد العاملين هنا أيضًا من مؤسسات أخرى: {count}.",
+      "otherCount": "عدد المؤسسات الأخرى التي يعمل فيها أيضًا: {count}. | عدد المؤسسات الأخرى التي يعمل فيها أيضًا: {count}.",
+      "credentialsHint": "لتغيير البريد الإلكتروني أو كلمة المرور لهذا الحساب، يجب أن تكون مسؤولًا في كل مؤسسة يعمل فيها هذا الشخص."
+    },
     "users": {
       "title": "المستخدمون",
       "addUser": "إضافة مستخدم",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "إعادة طلب سريعة",
         "return_lines_updated": "تم تحديث بنود الإرجاع",
         "portal_return_requested": "طُلب إرجاع من البوابة",
-        "pre_tracking_marked_paid": "تم تعليم طلب قديم كمدفوع"
+        "pre_tracking_marked_paid": "تم تعليم طلب قديم كمدفوع",
+        "organization_switched": "تم تبديل المؤسسة",
+        "organization_created": "تم إنشاء مؤسسة",
+        "organization_status_changed": "تغيرت حالة المؤسسة",
+        "membership_added": "تمت إضافة عضو إلى المؤسسة",
+        "membership_role_changed": "تغير دور عضو المؤسسة",
+        "membership_access_changed": "تغيرت صلاحيات وصول عضو المؤسسة",
+        "membership_removed": "تمت إزالة عضو من المؤسسة",
+        "invitation_sent": "تم إرسال دعوة للانضمام إلى المؤسسة",
+        "invitation_accepted": "تم قبول دعوة الانضمام إلى المؤسسة",
+        "invitation_revoked": "تم إلغاء دعوة الانضمام إلى المؤسسة",
+        "user_roles_synced": "تغيرت الأدوار المخصصة للمستخدم"
       },
       "subjects": {
         "Customer": "عميل",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "تحويل مخزون",
         "Supplier": "مورد",
         "User": "مستخدم",
-        "Warehouse": "مستودع"
+        "Warehouse": "مستودع",
+        "OrganizationInvitation": "دعوة للانضمام إلى مؤسسة",
+        "Organization": "المؤسسة"
       },
       "title": "سجل النشاط",
       "searchPlaceholder": "البحث في أوصاف النشاط...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "عرض {count} تغيير | عرض {count} تغييرات",
       "daysAgo": "منذ {count} يوم | منذ {count} أيام",
       "hoursAgo": "منذ {count} ساعة | منذ {count} ساعات",
-      "minutesAgo": "منذ {count} دقيقة | منذ {count} دقائق"
+      "minutesAgo": "منذ {count} دقيقة | منذ {count} دقائق",
+      "fields": {
+        "created_from_organization_id": "المؤسسة التي تم الإنشاء منها",
+        "from_organization_id": "المؤسسة السابقة",
+        "to_organization_id": "المؤسسة الجديدة",
+        "roles_added": "الأدوار المضافة",
+        "roles_removed": "الأدوار المُزالة",
+        "warehouses_added": "المستودعات المضافة",
+        "warehouses_removed": "المستودعات المُزالة"
+      }
     },
     "update": {
       "title": "تحديث النظام",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "حذف المستخدمين",
           "description": "يمكنه حذف المستخدمين"
+        },
+        "manage_members": {
+          "label": "إدارة الأعضاء",
+          "description": "يمكنه إضافة أعضاء إلى هذه المؤسسة ودعوتهم وتعديل صلاحياتهم وإلغاء عضويتهم"
         },
         "view_roles": {
           "label": "عرض الأدوار",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "الانضمام إلى {organization}",
+    "createAccount": "إنشاء حساب",
+    "wrongAccount": "سجّل الخروج، ثم افتح الدعوة مجددًا وسجّل الدخول بعنوان البريد الإلكتروني الذي تلقّى الدعوة.",
+    "accept": "قبول الدعوة",
+    "decline": "رفض الدعوة",
+    "pendingCount": "الدعوات المعلّقة ({count})"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "المؤسسة: {name}",
       "listLabel": "المؤسسات",
-      "heading": "تبديل المؤسسة"
+      "heading": "تبديل المؤسسة",
+      "withInvitations": "المؤسسة: {name}، الدعوات المعلّقة: {count}"
     },
     "emptyState": {
       "filteredHint": "جرّب بحثاً آخر أو امسح عوامل التصفية."
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "تحقق من هذه الحقول",
       "hint": "تم الاحتفاظ ببياناتك. صحح المشكلات أدناه وحاول مجدداً."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "كل المؤسسات",
+      "new": "مؤسسة جديدة",
+      "search": "البحث باسم المؤسسة",
+      "switch": "تبديل",
+      "none": "لا توجد مؤسسة نشطة",
+      "noneHint": "اطلب من مسؤول المؤسسة دعوتك للانضمام إليها. إذا تلقيت دعوة بالفعل، فافتح الرابط في بريدك الإلكتروني.",
+      "activeProducts": "المنتجات النشطة",
+      "orders30d": "الطلبات المنشأة (آخر 30 يومًا)",
+      "shipments30d": "الشحنات المرسلة (آخر 30 يومًا)",
+      "receipts30d": "عمليات استلام المشتريات (آخر 30 يومًا)"
+    },
+    "create": {
+      "title": "إنشاء مؤسسة",
+      "firstWarehouse": "إنشاء المستودع الأول",
+      "mainWarehouse": "المستودع الرئيسي"
     }
   },
   "warehouses": {

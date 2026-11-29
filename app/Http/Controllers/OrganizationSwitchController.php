@@ -6,15 +6,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Auth\Organization;
 use App\Services\Organizations\ActiveOrganization;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Switches the signed-in session to another organization the user belongs to
  * (the organization switcher in the top bar). The session id and CSRF token
- * are regenerated and the user lands on the dashboard: the page they were on
- * belongs to the previous organization.
+ * are regenerated before redirecting to a page in the chosen organization.
  */
 class OrganizationSwitchController extends Controller
 {
@@ -22,16 +21,19 @@ class OrganizationSwitchController extends Controller
     {
         $validated = $request->validate([
             'organization_id' => ['required', 'integer', 'min:1'],
+            'destination' => ['sometimes', Rule::in(['organization.members.index', 'settings.organization.index'])],
         ]);
 
-        try {
-            $organizations->switchTo($request, $request->user(), (int) $validated['organization_id']);
-        } catch (AuthorizationException) {
-            abort(403, 'You are not a member of that organization.');
+        $organizationId = (int) $validated['organization_id'];
+        // Resolve the row in this session, including when another tab has switched since it was rendered.
+        if (isset($validated['destination']) && $request->user()->organization_id === $organizationId) {
+            return to_route($validated['destination']);
         }
+
+        $organizations->switchTo($request, $request->user(), $organizationId);
 
         $name = Organization::query()->whereKey($validated['organization_id'])->value('name');
 
-        return redirect()->route('dashboard')->with('success', "Switched to {$name}.");
+        return redirect()->route($validated['destination'] ?? 'dashboard')->with('success', __('Switched to :name.', ['name' => $name]));
     }
 }

@@ -1,6 +1,10 @@
 {
   "page_templates": [
     "Admin/ActivityLog/Index",
+    "Admin/Members/Index",
+    "Admin/Members/Partials/AddMemberDialog",
+    "Admin/Members/Partials/MemberAccessForm",
+    "Admin/Members/Partials/WithdrawMemberDialog",
     "Admin/Roles/Create",
     "Admin/Roles/Edit",
     "Admin/Roles/Index",
@@ -11,6 +15,7 @@
     "Admin/Users/Index",
     "Admin/Users/Show",
     "Approvals/Index",
+    "Auth/AcceptInvitation",
     "Auth/ConfirmPassword",
     "Auth/ForgotPassword",
     "Auth/Login",
@@ -39,6 +44,9 @@
     "Orders/Edit",
     "Orders/Index",
     "Orders/Show",
+    "Organizations/Create",
+    "Organizations/Index",
+    "Organizations/None",
     "Plugins/Index",
     "Portal/Auth/AcceptInvitation",
     "Portal/Auth/ForgotPassword",
@@ -395,6 +403,51 @@
       "uri": "notifications",
       "pages": [
         "Notifications/Index"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate"
+      ]
+    },
+    {
+      "name": "invitations.show",
+      "uri": "invitations/{token}",
+      "pages": [
+        "Auth/AcceptInvitation"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Routing\\Middleware\\ThrottleRequests:10,1"
+      ]
+    },
+    {
+      "name": "organization.members.index",
+      "uri": "organization/members",
+      "pages": [
+        "Admin/Members/Index"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\CheckPermission:manage_members"
+      ]
+    },
+    {
+      "name": "organizations.index",
+      "uri": "organizations",
+      "pages": [
+        "Organizations/Index"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate"
+      ]
+    },
+    {
+      "name": "organizations.create",
+      "uri": "organizations/create",
+      "pages": [
+        "Organizations/Create"
       ],
       "middleware": [
         "web",
@@ -1538,7 +1591,11 @@
     }
   ],
   "unmapped_templates": [
+    "Admin/Members/Partials/AddMemberDialog",
+    "Admin/Members/Partials/MemberAccessForm",
+    "Admin/Members/Partials/WithdrawMemberDialog",
     "Errors/403",
+    "Organizations/None",
     "Profile/Partials/DeleteUserForm",
     "Profile/Partials/UpdatePasswordForm",
     "Profile/Partials/UpdateProfileInformationForm",
@@ -1546,6 +1603,9 @@
     "Settings/Partials/NotificationPreferences"
   ],
   "dialog_sources": [
+    "resources/js/Pages/Admin/Members/Index.vue",
+    "resources/js/Pages/Admin/Members/Partials/AddMemberDialog.vue",
+    "resources/js/Pages/Admin/Members/Partials/WithdrawMemberDialog.vue",
     "resources/js/Components/BarcodeScannerModal.vue",
     "resources/js/Components/ImageGallery.vue",
     "resources/js/Components/Modal.vue",
@@ -1572,6 +1632,11 @@
     "resources/js/Pages/Settings/Webhooks/Show.vue"
   ],
   "form_sources": [
+    "resources/js/Pages/Admin/Members/Index.vue",
+    "resources/js/Pages/Admin/Members/Partials/AddMemberDialog.vue",
+    "resources/js/Pages/Auth/AcceptInvitation.vue",
+    "resources/js/Pages/Organizations/Create.vue",
+    "resources/js/Pages/Organizations/Index.vue",
     "resources/js/Components/ApprovalPanel.vue",
     "resources/js/Components/SendDocumentModal.vue",
     "resources/js/Components/WarehouseStockLevels.vue",
@@ -1657,6 +1722,7 @@
     "resources/js/Pages/StockAudits/CycleCounts/Form.vue"
   ],
   "table_sources": [
+    "resources/js/Pages/Admin/Members/Index.vue",
     "resources/js/Components/BatchList.vue",
     "resources/js/Components/ProductVariantManager.vue",
     "resources/js/Components/SerialList.vue",
@@ -1723,6 +1789,9 @@
     "Errors/403"
   ],
   "embedded_partials": [
+    "Admin/Members/Partials/AddMemberDialog",
+    "Admin/Members/Partials/MemberAccessForm",
+    "Admin/Members/Partials/WithdrawMemberDialog",
     "Profile/Partials/DeleteUserForm",
     "Profile/Partials/UpdatePasswordForm",
     "Profile/Partials/UpdateProfileInformationForm",
@@ -1740,5 +1809,5 @@
     "plugins/tax-billing/ui/src/InvoiceLink.vue",
     "plugins/tax-billing/ui/src/Settings.vue"
   ],
-  "discovery_note": "Initial source inventory; invokable controllers and conditional return selection normalized during verification. Partials are embedded, and Errors/403 is an exception response. Plugin pages depend on installed plugin state."
+  "discovery_note": "Initial source inventory; invokable controllers and conditional return selection normalized during verification. Partials are embedded, and Errors/403 is an exception response. Organizations/None at /organizations/none requires a user with no active organization. Plugin pages depend on installed plugin state."
 }

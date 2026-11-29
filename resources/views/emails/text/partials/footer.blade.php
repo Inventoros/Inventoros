@@ -1,7 +1,10 @@
 
 --
 @if(! empty($transactional))
-This email was sent by {!! $brandName ?? config('app.name', 'Inventoros') !!}.@if(! empty($brandEmail)) Questions? Reply to this email or contact {!! $brandEmail !!}.@endif
+{!! __('This email was sent by :organization.', ['organization' => $brandName ?? config('app.name', 'Inventoros')]) !!}
+@if(! empty($brandEmail))
+{!! __('Questions? Reply to this email or contact :email.', ['email' => $brandEmail]) !!}
+@endif
 
 @else
 You're receiving this because you have email notifications enabled.

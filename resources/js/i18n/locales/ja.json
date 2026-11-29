@@ -338,6 +338,7 @@
     "close": "閉じる"
   },
   "nav": {
+    "members": "メンバー",
     "dashboard": "ダッシュボード",
     "inventory": "在庫",
     "orders": "注文",
@@ -1716,6 +1717,8 @@
       "description": "組織のプロフィールと地域設定を管理します。"
     },
     "account": {
+      "leave": "脱退",
+      "confirmLeave": "「{organization}」から脱退しますか？アクセス権が失われ、この組織用の API トークンは失効します。",
       "title": "アカウント設定",
       "profile": "プロフィール",
       "password": "パスワード",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "メンバーを追加",
+      "colleague": "一緒に働いている人",
+      "inviteByEmail": "メールで招待",
+      "searchPeople": "名前またはメールアドレスで検索",
+      "lookupFailed": "同僚の一覧を読み込めませんでした。",
+      "customRoles": "カスタムロール",
+      "home": "所属組織",
+      "from": "{organization} 所属",
+      "added": "追加メンバー",
+      "editAccess": "アクセス権を編集",
+      "editAccessFor": "{name} のアクセス権を編集",
+      "withdraw": "メンバーから外す",
+      "withdrawHint": "{name} をメンバーから外すと、この組織でのロール、倉庫の割り当て、API トークンが削除されます。",
+      "manageAccount": "アカウントを管理",
+      "pending": "保留中の招待",
+      "noPending": "保留中の招待はありません。",
+      "confirmRevoke": "{email} への招待を取り消しますか？",
+      "addedCount": "他の組織に所属する {count} 人もここで働いています。 | 他の組織に所属する {count} 人もここで働いています。",
+      "otherCount": "他にも {count} 件の組織で働いています。 | 他にも {count} 件の組織で働いています。",
+      "credentialsHint": "このアカウントのメールアドレスやパスワードを変更するには、本人が働いているすべての組織で管理者権限が必要です。"
+    },
     "users": {
       "title": "ユーザー",
       "addUser": "ユーザーを追加",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "クイック再発注",
         "return_lines_updated": "返品明細を更新",
         "portal_return_requested": "ポータルで返品申請",
-        "pre_tracking_marked_paid": "以前の注文を支払済みに設定"
+        "pre_tracking_marked_paid": "以前の注文を支払済みに設定",
+        "organization_switched": "組織を切り替えました",
+        "organization_created": "組織を作成しました",
+        "organization_status_changed": "組織の状態を変更しました",
+        "membership_added": "組織にメンバーを追加しました",
+        "membership_role_changed": "組織メンバーのロールを変更しました",
+        "membership_access_changed": "組織メンバーのアクセス権を変更しました",
+        "membership_removed": "組織からメンバーを削除しました",
+        "invitation_sent": "組織への招待を送信しました",
+        "invitation_accepted": "組織への招待が承諾されました",
+        "invitation_revoked": "組織への招待を取り消しました",
+        "user_roles_synced": "ユーザーのカスタムロールを変更しました"
       },
       "subjects": {
         "Customer": "顧客",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "在庫移動",
         "Supplier": "仕入先",
         "User": "ユーザー",
-        "Warehouse": "倉庫"
+        "Warehouse": "倉庫",
+        "OrganizationInvitation": "組織への招待",
+        "Organization": "組織"
       },
       "title": "アクティビティログ",
       "searchPlaceholder": "アクティビティの説明を検索...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "{count}件の変更を表示 | {count}件の変更を表示",
       "daysAgo": "{count}日前 | {count}日前",
       "hoursAgo": "{count}時間前 | {count}時間前",
-      "minutesAgo": "{count}分前 | {count}分前"
+      "minutesAgo": "{count}分前 | {count}分前",
+      "fields": {
+        "created_from_organization_id": "作成元の組織",
+        "from_organization_id": "切り替え前の組織",
+        "to_organization_id": "切り替え先の組織",
+        "roles_added": "追加されたロール",
+        "roles_removed": "削除されたロール",
+        "warehouses_added": "追加された倉庫",
+        "warehouses_removed": "削除された倉庫"
+      }
     },
     "update": {
       "title": "システム更新",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "ユーザーを削除",
           "description": "ユーザーを削除できます"
+        },
+        "manage_members": {
+          "label": "メンバーを管理",
+          "description": "この組織へのメンバーの追加や招待、アクセス権の変更、組織からの除名ができます"
         },
         "view_roles": {
           "label": "ロールを表示",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "{organization} に参加",
+    "createAccount": "アカウントを作成",
+    "wrongAccount": "ログアウトして招待を開き直し、招待先のメールアドレスでログインしてください。",
+    "accept": "招待を承諾",
+    "decline": "招待を辞退",
+    "pendingCount": "保留中の招待（{count} 件）"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "組織: {name}",
       "listLabel": "組織",
-      "heading": "組織を切り替え"
+      "heading": "組織を切り替え",
+      "withInvitations": "組織：{name}、保留中の招待：{count} 件"
     },
     "emptyState": {
       "filteredHint": "別の条件で検索するか、フィルターを解除してください。"
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "次の項目を確認してください",
       "hint": "入力内容は保持されています。以下の問題を修正して、もう一度お試しください。"
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "すべての組織",
+      "new": "新しい組織",
+      "search": "組織名で検索",
+      "switch": "切り替え",
+      "none": "利用できる組織がありません",
+      "noneHint": "組織の管理者に招待を依頼してください。すでに招待を受け取っている場合は、メール内のリンクを開いてください。",
+      "activeProducts": "有効な商品",
+      "orders30d": "作成された注文（過去30日間）",
+      "shipments30d": "出荷件数（過去30日間）",
+      "receipts30d": "仕入入荷件数（過去30日間）"
+    },
+    "create": {
+      "title": "組織を作成",
+      "firstWarehouse": "最初の倉庫を作成する",
+      "mainWarehouse": "メイン倉庫"
     }
   },
   "warehouses": {

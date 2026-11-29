@@ -6,8 +6,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
+use App\Models\Auth\Organization;
+use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -25,23 +28,47 @@ class AccountSettingsController extends Controller
     /**
      * Display the account settings page.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
-    public function index(Request $request): Response
+    public function index(Request $request, OrganizationMembershipService $memberships): Response
     {
         $user = $request->user();
+        $roles = $memberships->allMemberships($user);
 
         return Inertia::render('Settings/Account/Index', [
             'user' => $user,
+            'organizations' => $memberships->organizationsFor($user)->map(function (Organization $organization) use ($user, $roles) {
+                $home = $organization->id === $user->homeOrganizationId();
+
+                return [
+                    'id' => $organization->id,
+                    'name' => $organization->name,
+                    'role' => $home ? $user->homeRole() : $roles[$organization->id] ?? null,
+                    'home' => $home,
+                ];
+            }),
         ]);
+    }
+
+    public function leaveOrganization(Request $request, int $organization, OrganizationMembershipService $memberships): RedirectResponse
+    {
+        $user = $request->user();
+        $org = DB::transaction(function () use ($organization, $user, $memberships) {
+            // Take the same organization lock as member management before checking the last administrator.
+            $org = $memberships->organizationsForQuery($user)->lockForUpdate()->findOrFail($organization);
+            $memberships->remove($org, $user, $user);
+
+            return $org;
+        });
+
+        return to_route('settings.account.index', ['tab' => 'organizations'])
+            ->with('success', __('You left :organization.', ['organization' => $org->name]));
     }
 
     /**
      * Update user profile information.
      *
-     * @param Request $request The incoming HTTP request containing profile data
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing profile data
      */
     public function updateProfile(Request $request): RedirectResponse
     {
@@ -61,7 +88,7 @@ class AccountSettingsController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|email|max:255|unique:users,email,'.$user->id,
             // Changing the sign-in email needs the current password.
             'current_password' => $changesEmail ? ['required', 'string', 'current_password'] : ['exclude'],
         ]);
@@ -82,8 +109,7 @@ class AccountSettingsController extends Controller
     /**
      * Update user password.
      *
-     * @param Request $request The incoming HTTP request containing password data
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing password data
      */
     public function updatePassword(Request $request): RedirectResponse
     {
@@ -95,7 +121,7 @@ class AccountSettingsController extends Controller
         ]);
 
         // Verify current password
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], $user->password)) {
             return redirect()->back()->withErrors(['current_password' => __('auth.password')]);
         }
 
@@ -109,8 +135,7 @@ class AccountSettingsController extends Controller
     /**
      * Update notification preferences.
      *
-     * @param Request $request The incoming HTTP request containing notification preferences
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing notification preferences
      */
     public function updateNotifications(Request $request): RedirectResponse
     {
@@ -139,8 +164,7 @@ class AccountSettingsController extends Controller
     /**
      * Update user preferences.
      *
-     * @param Request $request The incoming HTTP request containing user preferences
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing user preferences
      */
     public function updatePreferences(Request $request): RedirectResponse
     {
@@ -165,8 +189,7 @@ class AccountSettingsController extends Controller
      *
      * Only the language changes; the user's other preferences are kept.
      *
-     * @param Request $request The incoming HTTP request containing the locale
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing the locale
      */
     public function updateLocale(Request $request): RedirectResponse
     {

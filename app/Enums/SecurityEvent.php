@@ -38,9 +38,15 @@ enum SecurityEvent: string
     case PORTAL_INVITE_SENT = 'portal.invite_sent';
     case PORTAL_ACCESS_REVOKED = 'portal.access_revoked';
     case ORGANIZATION_SWITCHED = 'organization.switched';
+    case ORGANIZATION_CREATED = 'organization.created';
+    case ORGANIZATION_STATUS_CHANGED = 'organization.status_changed';
     case MEMBERSHIP_ADDED = 'membership.added';
     case MEMBERSHIP_ROLE_CHANGED = 'membership.role_changed';
+    case MEMBERSHIP_ACCESS_CHANGED = 'membership.access_changed';
     case MEMBERSHIP_REMOVED = 'membership.removed';
+    case INVITATION_SENT = 'invitation.sent';
+    case INVITATION_ACCEPTED = 'invitation.accepted';
+    case INVITATION_REVOKED = 'invitation.revoked';
 
     /**
      * Human-readable label for display.
@@ -71,9 +77,15 @@ enum SecurityEvent: string
             self::PORTAL_INVITE_SENT => 'Customer portal invitation sent',
             self::PORTAL_ACCESS_REVOKED => 'Customer portal access revoked',
             self::ORGANIZATION_SWITCHED => 'Switched organization',
+            self::ORGANIZATION_CREATED => 'Organization created',
+            self::ORGANIZATION_STATUS_CHANGED => 'Organization status changed',
             self::MEMBERSHIP_ADDED => 'Organization member added',
             self::MEMBERSHIP_ROLE_CHANGED => 'Organization member role changed',
+            self::MEMBERSHIP_ACCESS_CHANGED => 'Organization member access changed',
             self::MEMBERSHIP_REMOVED => 'Organization member removed',
+            self::INVITATION_SENT => 'Organization invitation sent',
+            self::INVITATION_ACCEPTED => 'Organization invitation accepted',
+            self::INVITATION_REVOKED => 'Organization invitation revoked',
         };
     }
 

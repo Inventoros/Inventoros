@@ -105,7 +105,7 @@ Add an entry to `~/.cursor/mcp.json` (or the workspace-level `.cursor/mcp.json`)
 
 Identity:
 
-- `who_am_i` (no permission required). Identify the authenticated user, organization, role, and the permissions this token holds. Run first to confirm wiring.
+- `who_am_i` (no permission required). Read the user's identity and role in the token's `organization_id`. The `organizations` list gives the `id`, `name` and `is_home` of each active organization the user belongs to. To work in another organization, use a token issued for it.
 
 Catalog (read):
 

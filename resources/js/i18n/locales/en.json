@@ -209,6 +209,7 @@
     "close": "Close"
   },
   "nav": {
+    "members": "Members",
     "dashboard": "Dashboard",
     "inventory": "Inventory",
     "orders": "Orders",
@@ -1587,6 +1588,8 @@
       "description": "Manage your organization's profile and regional preferences."
     },
     "account": {
+      "leave": "Leave",
+      "confirmLeave": "Leave {organization}? You will lose access and your API tokens for this organization will be revoked.",
       "title": "Account Settings",
       "profile": "Profile",
       "password": "Password",
@@ -1773,6 +1776,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Add member",
+      "colleague": "Someone you work with",
+      "inviteByEmail": "Invite by email",
+      "searchPeople": "Search by name or email",
+      "lookupFailed": "Could not load colleagues.",
+      "customRoles": "Custom roles",
+      "home": "Home",
+      "from": "From {organization}",
+      "added": "Added member",
+      "editAccess": "Edit access",
+      "editAccessFor": "Edit access for {name}",
+      "withdraw": "Withdraw",
+      "withdrawHint": "Withdrawing {name} removes their roles, warehouse assignments and API tokens in this organization.",
+      "manageAccount": "Manage account",
+      "pending": "Pending invitations",
+      "noPending": "No pending invitations.",
+      "confirmRevoke": "Revoke the invitation for {email}?",
+      "addedCount": "{count} person from another organization also works here. | {count} people from other organizations also work here.",
+      "otherCount": "Also works in {count} other organization. | Also works in {count} other organizations.",
+      "credentialsHint": "Changing this account’s email or password requires administrator access in every organization where this person works."
+    },
     "users": {
       "title": "Users",
       "addUser": "Add User",
@@ -1968,7 +1993,18 @@
         "quick_reorder": "Quick reorder",
         "return_lines_updated": "Return lines updated",
         "portal_return_requested": "Return requested in portal",
-        "pre_tracking_marked_paid": "Older order marked paid"
+        "pre_tracking_marked_paid": "Older order marked paid",
+        "organization_switched": "Switched organization",
+        "organization_created": "Organization created",
+        "organization_status_changed": "Organization status changed",
+        "membership_added": "Organization member added",
+        "membership_role_changed": "Organization member role changed",
+        "membership_access_changed": "Organization member access changed",
+        "membership_removed": "Organization member removed",
+        "invitation_sent": "Organization invitation sent",
+        "invitation_accepted": "Organization invitation accepted",
+        "invitation_revoked": "Organization invitation revoked",
+        "user_roles_synced": "User custom roles changed"
       },
       "subjects": {
         "Customer": "Customer",
@@ -1987,7 +2023,9 @@
         "StockTransfer": "Stock transfer",
         "Supplier": "Supplier",
         "User": "User",
-        "Warehouse": "Warehouse"
+        "Warehouse": "Warehouse",
+        "OrganizationInvitation": "Organization invitation",
+        "Organization": "Organization"
       },
       "description": "Audit trail of every change across your workspace.",
       "exportCsv": "Export CSV",
@@ -1997,7 +2035,16 @@
       "viewChanges": "View {count} Change | View {count} Changes",
       "daysAgo": "{count} day ago | {count} days ago",
       "hoursAgo": "{count} hour ago | {count} hours ago",
-      "minutesAgo": "{count} minute ago | {count} minutes ago"
+      "minutesAgo": "{count} minute ago | {count} minutes ago",
+      "fields": {
+        "created_from_organization_id": "Created from organization",
+        "from_organization_id": "Previous organization",
+        "to_organization_id": "New organization",
+        "roles_added": "Roles added",
+        "roles_removed": "Roles removed",
+        "warehouses_added": "Warehouses added",
+        "warehouses_removed": "Warehouses removed"
+      }
     },
     "update": {
       "title": "System Update",
@@ -2069,6 +2116,10 @@
         "delete_users": {
           "label": "Delete Users",
           "description": "Can delete users"
+        },
+        "manage_members": {
+          "label": "Manage Members",
+          "description": "Can add, invite, change and withdraw the members of this organization"
         },
         "view_roles": {
           "label": "View Roles",
@@ -2368,6 +2419,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "Join {organization}",
+    "createAccount": "Create an account",
+    "wrongAccount": "Sign out, then reopen the invitation and sign in with the invited email address.",
+    "accept": "Accept invitation",
+    "decline": "Decline invitation",
+    "pendingCount": "Pending invitations ({count})"
   },
   "auth": {
     "login": {
@@ -2746,7 +2805,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organization: {name}",
       "listLabel": "Organizations",
-      "heading": "Switch organization"
+      "heading": "Switch organization",
+      "withInvitations": "Organization: {name}, pending invitations: {count}"
     },
     "emptyState": {
       "filteredHint": "Try another search or clear the filters."
@@ -2797,6 +2857,25 @@
     "formFeedback": {
       "title": "Check these fields",
       "hint": "Your entries are kept. Fix the issues below and try again."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "All organizations",
+      "new": "New organization",
+      "search": "Search by organization name",
+      "switch": "Switch",
+      "none": "No active organization",
+      "noneHint": "Ask an organization administrator to invite you. If you already received an invitation, open the link in your email.",
+      "activeProducts": "Active products",
+      "orders30d": "Orders created (30 days)",
+      "shipments30d": "Shipments sent (30 days)",
+      "receipts30d": "Purchase receipts (30 days)"
+    },
+    "create": {
+      "title": "Create organization",
+      "firstWarehouse": "Create a first warehouse",
+      "mainWarehouse": "Main warehouse"
     }
   },
   "warehouses": {

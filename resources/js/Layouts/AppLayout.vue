@@ -269,6 +269,7 @@ const sections = computed(() => [
         label: t('nav.sections.admin'),
         items: [
             { icon: IconUsers, name: t('nav.users'), href: route('users.index'), active: ['users.*'], perm: 'view_users' },
+            { icon: IconUsers, name: t('nav.members'), href: route('organization.members.index'), active: ['organization.members.*'], perm: 'manage_members' },
             { icon: IconRoles, name: t('nav.roles'), href: route('roles.index'), active: ['roles.*'], perm: 'view_roles' },
             { icon: IconPlugins, name: t('nav.plugins'), href: route('plugins.index'), active: ['plugins.*'], perm: 'view_plugins' },
             {
@@ -538,7 +539,7 @@ const searchKeys = isMac ? 'Meta+K' : 'Control+K';
             <div class="workspace-topbar app-topbar sticky top-0 z-30 h-14 flex items-center justify-between gap-3 px-4 md:px-8 bg-surface-raised border-b border-border-subtle">
                 <div class="app-breadcrumb flex-1 min-w-0">
                     <slot name="header">
-                        <span class="text-xs text-text-tertiary">{{ workspaceName }}</span>
+                        <span class="block truncate text-xs text-text-tertiary" :title="workspaceName">{{ workspaceName }}</span>
                     </slot>
                 </div>
                 <!-- Global search: Cmd/Ctrl+K anywhere, or "/" outside a field. -->

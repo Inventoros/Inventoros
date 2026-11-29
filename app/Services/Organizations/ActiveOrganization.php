@@ -16,6 +16,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 
@@ -96,7 +97,7 @@ final class ActiveOrganization
      * deleted. For notification recipients, assignees and pickers.
      *
      * @param  Permission|string|array<int, Permission|string>  $permissions
-     * @param  (callable(\Illuminate\Database\Eloquent\Builder<User>): mixed)|null  $constrain  Narrows the user query (by email, say) before permissions are checked
+     * @param  (callable(Builder<User>): mixed)|null  $constrain  Narrows the user query (by email, say) before permissions are checked
      * @return EloquentCollection<int, User>
      *
      * @api
@@ -166,13 +167,13 @@ final class ActiveOrganization
         $member = $this->userIn($user, $organizationId);
 
         if ($member === null) {
-            throw new AuthorizationException('You are not a member of that organization.');
+            throw new AuthorizationException(__('You are not a member of that organization.'));
         }
 
         $permissions = is_array($permissions) ? $permissions : [$permissions];
 
         if ($permissions !== [] && ! $member->hasAllPermissions($permissions)) {
-            throw new AuthorizationException('You do not have permission to do that in that organization.');
+            throw new AuthorizationException(__('You do not have permission to do that in that organization.'));
         }
 
         return $member;
@@ -192,7 +193,7 @@ final class ActiveOrganization
         $from = $user->organization_id === null ? null : (int) $user->organization_id;
 
         if (! $this->activate($user, $organizationId)) {
-            throw new AuthorizationException('You are not a member of that organization.');
+            throw new AuthorizationException(__('You are not a member of that organization.'));
         }
 
         $session = $request->session();
@@ -319,25 +320,20 @@ final class ActiveOrganization
     {
         $home = $user->homeOrganizationId();
 
-        if ($home === null) {
-            if ($user->isInGuestOrganization()) {
-                $user->useOrganization(null, $user->homeRole());
-            }
-
+        if ($home !== null && $this->activate($user, $home)) {
             return;
         }
 
-        if ($this->activate($user, $home)) {
-            return;
-        }
-
+        // An account registered without a home can still have joined an organization by invitation.
         foreach ($this->memberships->organizationsFor($user) as $organization) {
             if ($this->activate($user, (int) $organization->id)) {
                 return;
             }
         }
 
-        $user->useOrganization(null, null);
+        if ($home !== null || $user->isInGuestOrganization()) {
+            $user->useOrganization(null, null);
+        }
     }
 
     private function session(): ?Session

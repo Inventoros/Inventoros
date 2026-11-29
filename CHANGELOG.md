@@ -6,10 +6,22 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+Two additive migrations support organization administration. One creates `organization_invitations`. The other grants `manage_members` to the system Administrator role.
+
 ### Added
 
+- **Organizations overview and creation.** Search the organizations you belong to, see figures allowed by your role in each, and switch directly to its dashboard, Members or Settings. Eligible administrators can create an organization with a currency, time zone and optional first warehouse.
+- **Members and invitations.** Staff with the new `manage_members` permission can add colleagues, invite people by email, edit local roles and warehouse assignments, and withdraw added members. People can leave an organization they joined from **Account Settings > Organizations**.
+- **Member administration over REST.** The `/api/v1/organization/members` and `/api/v1/organization/invitations` endpoints manage access in the token's organization.
+- **Organization hooks for plugins.** Plugins can follow organization creation and status, member role and access changes, and invitation sends, acceptances and revocations. New page slots let plugins add fields and actions. The `organization_overview_metrics` filter and `OrganizationActivitySummary` expose per-organization figures.
 - **What holds a kit back.** A kit now names the component that runs out first. The product list shows "Can make 3, limited by Part A" (or "and 2 more" when several components tie). The order product picker shows the same. The kit's components table gains an "Allows kits" column, marks the limiting components, and says how many more units one more kit needs. Free stock is on hand less reservations, as for "Can make".
 - **Kit availability over the API and MCP.** `GET /api/v1/products/{product}/components` for a kit adds `meta.kit`: `available`, `problem` (why the kit cannot be sold, or null), and per component `free`, `per_kit`, `allows`, `limiting` and `needed_for_next`. The `get_product` MCP tool returns the same as `kit` (null for other products).
+
+### Changed
+
+- The top-bar switcher links to **All organizations** and **New organization** when available. Users with pending invitations for their verified email can accept or decline them there, including users with a single organization.
+- Purchase order receiving now fires `purchase_order_receipt_recorded` once per delivery that books stock, including successive partial deliveries. Each line identifies the quantity, destination location and stock adjustment. The existing `purchase_order_received` hook still follows status changes.
+- The read-only MCP tool `who_am_i` now lists the user's active organizations with `id`, `name` and `is_home`. Its top-level `organization_id` identifies the token's organization.
 
 ### Fixed
 

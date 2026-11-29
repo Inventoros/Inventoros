@@ -16,6 +16,7 @@ defineProps({
     users: Object,
     roles: Array,
     filters: Object,
+    addedMemberCount: Number,
 });
 
 const { t } = useI18n();
@@ -46,6 +47,13 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium text-text-secondary'
                 </Button>
             </template>
         </PageHeader>
+
+        <p v-if="addedMemberCount" class="px-4 pb-3 text-sm text-text-secondary">
+            <Link v-if="canVisit('organization.members.index')" :href="route('organization.members.index')" class="text-brand hover:underline">
+                {{ t('admin.members.addedCount', addedMemberCount) }}
+            </Link>
+            <span v-else>{{ t('admin.members.addedCount', addedMemberCount) }}</span>
+        </p>
 
         <!-- Users table -->
         <TableViewport class="mt-6 w-full overflow-x-auto rounded-lg border border-border-subtle bg-surface-raised">

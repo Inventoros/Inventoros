@@ -23,6 +23,7 @@ use App\Support\CurrencyTotals;
 use App\Support\PaymentVisibility;
 use App\Support\SchedulerHealth;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,13 +38,14 @@ class DashboardController extends Controller
 {
     /**
      * Display the admin dashboard.
-     *
-     * @return Response
      */
-    public function index()
+    public function index(): Response|RedirectResponse
     {
         $user = auth()->user();
         $orgId = $user->organization_id;
+        if ($orgId === null) {
+            return to_route('organizations.none');
+        }
 
         // A dashboard tile must not disclose what the page it summarises would
         // refuse to show. Every figure below is gated on the permission that

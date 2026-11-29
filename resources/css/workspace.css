@@ -224,12 +224,10 @@
 @media (min-width: 1100px) {
     .workspace-search { display: flex; }
     .workspace-search-icon { display: none; }
-    /* Search centred; breadcrumbs take the rest; controls keep their width. */
+    /* Keep search centred when space allows and reserve room for both switchers. */
     .workspace-main .workspace-topbar {
         display: grid;
-        /* Search gives way first (to 36% of the bar), so the breadcrumb and
-         * controls keep their text at laptop widths. */
-        grid-template-columns: minmax(0, 1fr) minmax(180px, min(440px, 36%)) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(180px, min(440px, 36%)) minmax(max-content, 1fr);
         gap: 16px;
     }
     .workspace-topbar .workspace-search { width: 100%; margin-inline: 0; }
@@ -250,6 +248,10 @@
 }
 .workspace-topbar .app-breadcrumb { font-size: 12px; }
 .workspace-global-controls { gap: 4px; }
+@media (max-width: 639.98px) {
+    .workspace-main .workspace-topbar { gap: 4px; padding-inline: 8px; }
+    .workspace-global-controls { gap: 0; }
+}
 .workspace-main > main:not(.app-table-page) { padding-block: 28px; }
 .workspace-main .page-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.035em; }
 .workspace-main .app-table-page .page-header h1 { font-size: 18px; }

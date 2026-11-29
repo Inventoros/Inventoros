@@ -118,6 +118,12 @@ export const ROUTE_PERMISSIONS = {
     "orders.show": [
         "view_orders"
     ],
+    "organization.members.addable": [
+        "manage_members"
+    ],
+    "organization.members.index": [
+        "manage_members"
+    ],
     "plugins.index": [
         "view_plugins"
     ],

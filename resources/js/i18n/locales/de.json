@@ -338,6 +338,7 @@
     "close": "Schließen"
   },
   "nav": {
+    "members": "Mitglieder",
     "dashboard": "Dashboard",
     "inventory": "Bestand",
     "orders": "Bestellungen",
@@ -1716,6 +1717,8 @@
       "description": "Verwalten Sie das Profil und die regionalen Einstellungen Ihrer Organisation."
     },
     "account": {
+      "leave": "Verlassen",
+      "confirmLeave": "{organization} verlassen? Sie verlieren den Zugriff und Ihre API-Tokens für diese Organisation werden widerrufen.",
       "title": "Kontoeinstellungen",
       "profile": "Profil",
       "password": "Passwort",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Mitglied hinzufügen",
+      "colleague": "Jemand, mit dem Sie zusammenarbeiten",
+      "inviteByEmail": "Per E-Mail einladen",
+      "searchPeople": "Nach Name oder E-Mail suchen",
+      "lookupFailed": "Die Liste der Mitarbeitenden konnte nicht geladen werden.",
+      "customRoles": "Benutzerdefinierte Rollen",
+      "home": "Heimatorganisation",
+      "from": "Aus {organization}",
+      "added": "Hinzugefügtes Mitglied",
+      "editAccess": "Zugriff bearbeiten",
+      "editAccessFor": "Zugriff für {name} bearbeiten",
+      "withdraw": "Mitgliedschaft entziehen",
+      "withdrawHint": "Wenn Sie {name} die Mitgliedschaft entziehen, werden die Rollen, Lagerzuweisungen und API-Token dieser Person in dieser Organisation entfernt.",
+      "manageAccount": "Konto verwalten",
+      "pending": "Ausstehende Einladungen",
+      "noPending": "Keine ausstehenden Einladungen.",
+      "confirmRevoke": "Einladung für {email} widerrufen?",
+      "addedCount": "Hier arbeitet auch {count} Person aus einer anderen Organisation. | Hier arbeiten auch {count} Personen aus anderen Organisationen.",
+      "otherCount": "Arbeitet auch in {count} weiteren Organisation. | Arbeitet auch in {count} weiteren Organisationen.",
+      "credentialsHint": "Um die E-Mail-Adresse oder das Passwort dieses Kontos zu ändern, benötigen Sie Administratorrechte in jeder Organisation, in der diese Person arbeitet."
+    },
     "users": {
       "title": "Benutzer",
       "addUser": "Benutzer hinzufügen",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "Schnelle Nachbestellung",
         "return_lines_updated": "Retourenpositionen aktualisiert",
         "portal_return_requested": "Retoure im Portal angefordert",
-        "pre_tracking_marked_paid": "Ältere Bestellung als bezahlt markiert"
+        "pre_tracking_marked_paid": "Ältere Bestellung als bezahlt markiert",
+        "organization_switched": "Organisation gewechselt",
+        "organization_created": "Organisation erstellt",
+        "organization_status_changed": "Status der Organisation geändert",
+        "membership_added": "Organisationsmitglied hinzugefügt",
+        "membership_role_changed": "Rolle eines Organisationsmitglieds geändert",
+        "membership_access_changed": "Zugriffsrechte eines Organisationsmitglieds geändert",
+        "membership_removed": "Organisationsmitglied entfernt",
+        "invitation_sent": "Einladung zur Organisation gesendet",
+        "invitation_accepted": "Einladung zur Organisation angenommen",
+        "invitation_revoked": "Einladung zur Organisation widerrufen",
+        "user_roles_synced": "Benutzerdefinierte Rollen des Benutzers geändert"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "Umlagerung",
         "Supplier": "Lieferant",
         "User": "Benutzer",
-        "Warehouse": "Lager"
+        "Warehouse": "Lager",
+        "OrganizationInvitation": "Einladung zur Organisation",
+        "Organization": "Organisation"
       },
       "title": "Aktivitätsprotokoll",
       "searchPlaceholder": "Aktivitätsbeschreibungen durchsuchen...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "{count} Änderung ansehen | {count} Änderungen ansehen",
       "daysAgo": "vor {count} Tag | vor {count} Tagen",
       "hoursAgo": "vor {count} Stunde | vor {count} Stunden",
-      "minutesAgo": "vor {count} Minute | vor {count} Minuten"
+      "minutesAgo": "vor {count} Minute | vor {count} Minuten",
+      "fields": {
+        "created_from_organization_id": "Erstellt aus Organisation",
+        "from_organization_id": "Vorherige Organisation",
+        "to_organization_id": "Neue Organisation",
+        "roles_added": "Hinzugefügte Rollen",
+        "roles_removed": "Entfernte Rollen",
+        "warehouses_added": "Hinzugefügte Lager",
+        "warehouses_removed": "Entfernte Lager"
+      }
     },
     "update": {
       "title": "Systemaktualisierung",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "Benutzer löschen",
           "description": "Kann Benutzer löschen"
+        },
+        "manage_members": {
+          "label": "Mitglieder verwalten",
+          "description": "Kann Mitglieder zu dieser Organisation hinzufügen, sie einladen, ihre Zugriffsrechte ändern und sie aus der Organisation entfernen"
         },
         "view_roles": {
           "label": "Rollen anzeigen",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "{organization} beitreten",
+    "createAccount": "Konto erstellen",
+    "wrongAccount": "Melden Sie sich ab, öffnen Sie die Einladung erneut und melden Sie sich mit der eingeladenen E-Mail-Adresse an.",
+    "accept": "Einladung annehmen",
+    "decline": "Einladung ablehnen",
+    "pendingCount": "Ausstehende Einladungen ({count})"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organisation: {name}",
       "listLabel": "Organisationen",
-      "heading": "Organisation wechseln"
+      "heading": "Organisation wechseln",
+      "withInvitations": "Organisation: {name}, ausstehende Einladungen: {count}"
     },
     "emptyState": {
       "filteredHint": "Versuchen Sie eine andere Suche oder setzen Sie die Filter zurück."
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "Prüfen Sie diese Felder",
       "hint": "Ihre Eingaben bleiben erhalten. Beheben Sie die folgenden Probleme und versuchen Sie es erneut."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "Alle Organisationen",
+      "new": "Neue Organisation",
+      "search": "Nach Organisationsnamen suchen",
+      "switch": "Wechseln",
+      "none": "Keine aktive Organisation",
+      "noneHint": "Bitten Sie einen Administrator, Sie in seine Organisation einzuladen. Wenn Sie bereits eine Einladung erhalten haben, öffnen Sie den Link in der E-Mail.",
+      "activeProducts": "Aktive Produkte",
+      "orders30d": "Erstellte Aufträge (30 Tage)",
+      "shipments30d": "Versandte Sendungen (30 Tage)",
+      "receipts30d": "Wareneingänge aus Bestellungen (30 Tage)"
+    },
+    "create": {
+      "title": "Organisation erstellen",
+      "firstWarehouse": "Erstes Lager anlegen",
+      "mainWarehouse": "Hauptlager"
     }
   },
   "warehouses": {

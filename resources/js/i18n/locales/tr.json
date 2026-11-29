@@ -338,6 +338,7 @@
     "close": "Kapat"
   },
   "nav": {
+    "members": "Üyeler",
     "dashboard": "Gösterge Paneli",
     "inventory": "Envanter",
     "orders": "Siparişler",
@@ -1716,6 +1717,8 @@
       "description": "Organizasyonunuzun profilini ve bölgesel tercihlerini yönetin."
     },
     "account": {
+      "leave": "Ayrıl",
+      "confirmLeave": "{organization} kuruluşundan ayrılmak istiyor musunuz? Erişiminizi kaybedeceksiniz ve bu kuruluş için kullandığınız API belirteçleri iptal edilecek.",
       "title": "Hesap Ayarları",
       "profile": "Profil",
       "password": "Şifre",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Üye ekle",
+      "colleague": "Birlikte çalıştığınız biri",
+      "inviteByEmail": "E-posta ile davet et",
+      "searchPeople": "Ada veya e-posta adresine göre ara",
+      "lookupFailed": "Çalışma arkadaşları yüklenemedi.",
+      "customRoles": "Özel roller",
+      "home": "Ana kuruluş",
+      "from": "{organization} kuruluşundan",
+      "added": "Eklenen üye",
+      "editAccess": "Erişimi düzenle",
+      "editAccessFor": "{name} için erişimi düzenle",
+      "withdraw": "Erişimi kaldır",
+      "withdrawHint": "{name} adlı kişinin erişimini kaldırdığınızda bu kuruluştaki rolleri, depo atamaları ve API belirteçleri silinir.",
+      "manageAccount": "Hesabı yönet",
+      "pending": "Bekleyen davetler",
+      "noPending": "Bekleyen davet yok.",
+      "confirmRevoke": "{email} için gönderilen davet iptal edilsin mi?",
+      "addedCount": "Başka bir kuruluştan {count} kişi de burada çalışıyor. | Diğer kuruluşlardan {count} kişi de burada çalışıyor.",
+      "otherCount": "Ayrıca {count} başka kuruluşta çalışıyor. | Ayrıca {count} başka kuruluşta çalışıyor.",
+      "credentialsHint": "Bu hesabın e-posta adresini veya parolasını değiştirmek için kişinin çalıştığı her kuruluşta yönetici olmanız gerekir."
+    },
     "users": {
       "title": "Kullanıcılar",
       "addUser": "Kullanıcı Ekle",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "Hızlı yeniden sipariş",
         "return_lines_updated": "İade satırları güncellendi",
         "portal_return_requested": "Portalda iade talep edildi",
-        "pre_tracking_marked_paid": "Eski sipariş ödendi olarak işaretlendi"
+        "pre_tracking_marked_paid": "Eski sipariş ödendi olarak işaretlendi",
+        "organization_switched": "Kuruluş değiştirildi",
+        "organization_created": "Kuruluş oluşturuldu",
+        "organization_status_changed": "Kuruluşun durumu değiştirildi",
+        "membership_added": "Kuruluşa üye eklendi",
+        "membership_role_changed": "Kuruluş üyesinin rolü değiştirildi",
+        "membership_access_changed": "Kuruluş üyesinin erişim yetkileri değiştirildi",
+        "membership_removed": "Üye kuruluştan çıkarıldı",
+        "invitation_sent": "Kuruluş daveti gönderildi",
+        "invitation_accepted": "Kuruluş daveti kabul edildi",
+        "invitation_revoked": "Kuruluş daveti iptal edildi",
+        "user_roles_synced": "Kullanıcının özel rolleri değiştirildi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "Stok transferi",
         "Supplier": "Tedarikçi",
         "User": "Kullanıcı",
-        "Warehouse": "Depo"
+        "Warehouse": "Depo",
+        "OrganizationInvitation": "Kuruluş daveti",
+        "Organization": "Organizasyon"
       },
       "title": "Etkinlik Günlüğü",
       "searchPlaceholder": "Etkinlik açıklamalarında ara...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "{count} Değişikliği Görüntüle | {count} Değişikliği Görüntüle",
       "daysAgo": "{count} gün önce | {count} gün önce",
       "hoursAgo": "{count} saat önce | {count} saat önce",
-      "minutesAgo": "{count} dakika önce | {count} dakika önce"
+      "minutesAgo": "{count} dakika önce | {count} dakika önce",
+      "fields": {
+        "created_from_organization_id": "Oluşturma işleminin yapıldığı kuruluş",
+        "from_organization_id": "Önceki kuruluş",
+        "to_organization_id": "Yeni kuruluş",
+        "roles_added": "Eklenen roller",
+        "roles_removed": "Kaldırılan roller",
+        "warehouses_added": "Eklenen depolar",
+        "warehouses_removed": "Kaldırılan depolar"
+      }
     },
     "update": {
       "title": "Sistem Güncellemesi",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "Kullanıcıları Sil",
           "description": "Kullanıcıları silebilir"
+        },
+        "manage_members": {
+          "label": "Üyeleri Yönet",
+          "description": "Bu organizasyona üye ekleyebilir, üye davet edebilir, üyelerin erişim yetkilerini değiştirebilir ve üyeleri organizasyondan çıkarabilir"
         },
         "view_roles": {
           "label": "Rolleri Görüntüle",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "{organization} kuruluşuna katıl",
+    "createAccount": "Hesap oluştur",
+    "wrongAccount": "Oturumu kapatın, daveti yeniden açın ve davetin gönderildiği e-posta adresiyle oturum açın.",
+    "accept": "Daveti kabul et",
+    "decline": "Daveti reddet",
+    "pendingCount": "Bekleyen davetler ({count})"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Kuruluş: {name}",
       "listLabel": "Kuruluşlar",
-      "heading": "Kuruluş değiştir"
+      "heading": "Kuruluş değiştir",
+      "withInvitations": "Kuruluş: {name}, bekleyen davet sayısı: {count}"
     },
     "emptyState": {
       "filteredHint": "Başka bir arama deneyin veya filtreleri temizleyin."
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "Bu alanları kontrol edin",
       "hint": "Girdileriniz korunur. Aşağıdaki sorunları düzeltip tekrar deneyin."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "Tüm kuruluşlar",
+      "new": "Yeni kuruluş",
+      "search": "Kuruluş adına göre ara",
+      "switch": "Geçiş yap",
+      "none": "Etkin kuruluş yok",
+      "noneHint": "Bir kuruluş yöneticisinden sizi davet etmesini isteyin. Zaten bir davet aldıysanız e-postadaki bağlantıyı açın.",
+      "activeProducts": "Etkin ürünler",
+      "orders30d": "Oluşturulan siparişler (30 gün)",
+      "shipments30d": "Gönderilen sevkiyatlar (30 gün)",
+      "receipts30d": "Satın alma mal kabulleri (30 gün)"
+    },
+    "create": {
+      "title": "Organizasyon oluştur",
+      "firstWarehouse": "İlk depoyu oluştur",
+      "mainWarehouse": "Ana depo"
     }
   },
   "warehouses": {

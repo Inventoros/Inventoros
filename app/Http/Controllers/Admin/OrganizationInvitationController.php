@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Organizations\StoreInvitationRequest;
+use App\Models\Auth\OrganizationInvitation;
+use App\Services\Organizations\OrganizationInvitationService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+final class OrganizationInvitationController extends Controller
+{
+    public function __construct(private readonly OrganizationInvitationService $invitations) {}
+
+    public function store(StoreInvitationRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $this->invitations->invite($request->user(), $data['email'], $data['name'] ?? null, $data['role'], $data['role_ids'] ?? [], $data['warehouse_ids'] ?? null);
+
+        return to_route('organization.members.index')->with('success', __('Invitation sent.'));
+    }
+
+    public function resend(Request $request, OrganizationInvitation $invitation): RedirectResponse
+    {
+        $this->invitations->resend($request->user(), $invitation);
+
+        return to_route('organization.members.index')->with('success', __('Invitation sent.'));
+    }
+
+    public function destroy(Request $request, OrganizationInvitation $invitation): RedirectResponse
+    {
+        $this->invitations->revoke($request->user(), $invitation);
+
+        return to_route('organization.members.index')->with('success', __('Invitation revoked.'));
+    }
+}

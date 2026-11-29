@@ -19,6 +19,7 @@ use App\Services\Organizations\OrganizationMembershipService;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Organizations\Concerns\BuildsOrganizations;
 use Tests\TestCase;
 
@@ -80,7 +81,7 @@ final class OrganizationSwitchingTest extends TestCase
         return $this;
     }
 
-    private function switchTo(Organization $organization): \Illuminate\Testing\TestResponse
+    private function switchTo(Organization $organization): TestResponse
     {
         $response = $this->post(route('organizations.switch'), ['organization_id' => $organization->id]);
         $this->nextRequest();
@@ -97,14 +98,17 @@ final class OrganizationSwitchingTest extends TestCase
         return collect($response->viewData('page')['props']['products']['data'])->pluck('sku')->all();
     }
 
-    public function test_a_user_of_one_organization_sees_no_switcher_and_works_as_before(): void
+    public function test_a_single_organization_user_without_creation_access_works_as_before(): void
     {
+        config(['organizations.creation' => 'off']);
         $this->signIn();
 
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('auth.organization.id', $this->alpha->id)
+                ->where('auth.canCreateOrganizations', false)
+                ->where('auth.pendingInvitations.count', 0)
                 ->has('auth.organizations', 1));
         $this->nextRequest();
 

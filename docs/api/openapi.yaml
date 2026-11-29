@@ -94,6 +94,10 @@ tags:
   - name: Stock Transfers
   - name: Webhooks
   - name: Users
+  - name: Organization Members
+    description: Manage access in the organization the token was issued for. Both the user and the token must have manage_members.
+  - name: Organization Invitations
+    description: Manage pending invitations in the organization the token was issued for. Both the user and the token must have manage_members.
   - name: Approvals
 
 paths:
@@ -2050,6 +2054,144 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /organization/members:
+    get:
+      tags: [Organization Members]
+      summary: List home and added members with their access in this organization
+      parameters:
+        - { name: search, in: query, description: Search by name or email, schema: { type: string, maxLength: 255 } }
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated members
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginationEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/OrganizationMember' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Organization Members]
+      summary: Add a user who belongs to another organization where the caller manages members
+      description: Assigning admin or manager requires an administrator with a full-access token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/OrganizationAccessInput'
+                - type: object
+                  required: [user_id, role]
+                  properties:
+                    user_id: { type: integer }
+                    role: { type: string, enum: [admin, manager, member] }
+      responses:
+        '201':
+          description: Membership created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      user_id: { type: integer }
+                      organization_id: { type: integer }
+                      role: { type: string, enum: [admin, manager, member] }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /organization/members/{user}:
+    parameters:
+      - { name: user, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Organization Members]
+      summary: Update a member's access in this organization
+      description: Send the complete role_ids list. Omit role to keep the base role. Only added members can change base role here.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/OrganizationAccessInput'
+                - type: object
+                  required: [role_ids]
+                  properties:
+                    role: { type: string, nullable: true, enum: [admin, manager, member, null] }
+      responses:
+        '200': { description: Member access updated, content: { application/json: { schema: { $ref: '#/components/schemas/MessageResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Organization Members]
+      summary: Withdraw an added member and revoke their tokens for this organization
+      responses:
+        '200': { description: Member withdrawn, content: { application/json: { schema: { $ref: '#/components/schemas/MessageResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /organization/invitations:
+    get:
+      tags: [Organization Invitations]
+      summary: List pending invitations in this organization, newest first
+      parameters:
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Paginated pending invitations
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginationEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/OrganizationInvitation' } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Organization Invitations]
+      summary: Invite someone by email
+      description: New addresses and existing accounts outside this organization receive the same acknowledgment. Inviting a current member is a validation error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/OrganizationAccessInput'
+                - type: object
+                  required: [email, role]
+                  properties:
+                    email: { type: string, format: email, maxLength: 255 }
+                    name: { type: string, nullable: true, maxLength: 255 }
+                    role: { type: string, enum: [admin, manager, member] }
+      responses:
+        '201': { description: Invitation sent, content: { application/json: { schema: { $ref: '#/components/schemas/MessageResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /organization/invitations/{invitation}:
+    parameters:
+      - { name: invitation, in: path, required: true, schema: { type: integer } }
+    delete:
+      tags: [Organization Invitations]
+      summary: Revoke a pending invitation
+      responses:
+        '200': { description: Invitation revoked, content: { application/json: { schema: { $ref: '#/components/schemas/MessageResponse' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /barcode/{code}:
     parameters:
       - { name: code, in: path, required: true, schema: { type: string }, description: "Barcode value or SKU." }
@@ -3044,6 +3186,45 @@ components:
         roles:
           type: array
           items: { type: object, properties: { id: { type: integer }, name: { type: string }, slug: { type: string } } }
+
+    OrganizationAccessInput:
+      type: object
+      properties:
+        role_ids:
+          type: array
+          items: { type: integer }
+          uniqueItems: true
+          description: Roles the caller can grant in this organization. An empty list clears the assignments on update.
+        warehouse_ids:
+          type: array
+          nullable: true
+          items: { type: integer }
+          uniqueItems: true
+          description: Accessible warehouses to assign. Supplying a list requires manage_warehouse_users. Omit or send null to preserve existing assignments.
+
+    OrganizationMember:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        kind: { type: string, enum: [home, added] }
+        home_organization: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        role: { type: string, nullable: true, enum: [admin, manager, member, null] }
+        roles: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string }, slug: { type: string } } } }
+        warehouses: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string } } } }
+        joined_at: { type: string, format: date-time, nullable: true }
+        can: { type: object, properties: { edit: { type: boolean }, remove: { type: boolean } } }
+
+    OrganizationInvitation:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        name: { type: string, nullable: true }
+        role: { type: string, enum: [admin, manager, member] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
 
     UserInput:
       type: object

@@ -1,22 +1,25 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ActionError from '@/Components/ActionError.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import '../../../../css/settings.css';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { availableLocales } from '@/i18n';
-import { UserCircle, KeyRound, Bell, SlidersHorizontal } from '@lucide/vue';
+import { UserCircle, KeyRound, Bell, SlidersHorizontal, Building2 } from '@lucide/vue';
 
 const { t } = useI18n();
 
 const props = defineProps({
     user: Object,
+    organizations: Array,
 });
 
 // Deep-linkable tabs (e.g. the settings hub links to ?tab=notifications).
-const tabs = ['profile', 'password', 'notifications', 'preferences'];
+const tabs = ['profile', 'password', 'notifications', 'preferences', 'organizations'];
 const requestedTab = new URLSearchParams(window.location.search).get('tab');
 const activeTab = ref(tabs.includes(requestedTab) ? requestedTab : 'profile');
 const tabId = `account-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -35,7 +38,16 @@ const tabItems = computed(() => [
     { key: 'password', label: t('settings.account.password'), icon: KeyRound },
     { key: 'notifications', label: t('settings.account.notifications'), icon: Bell },
     { key: 'preferences', label: t('settings.account.preferences'), icon: SlidersHorizontal },
+    { key: 'organizations', label: t('components.organizationSwitcher.listLabel'), icon: Building2 },
 ]);
+// Keep the entry column when moving vertically through a full-width final tab.
+let gridColumn = tabs.indexOf(activeTab.value) % 2;
+const selectTab = (tab, column = tabs.indexOf(tab) % 2) => {
+    gridColumn = column;
+    activeTab.value = tab;
+    // Password confirmation returns to this URL before the member retries Leave.
+    router.replace({ url: route('settings.account.index', { tab }, false), preserveState: true, preserveScroll: true });
+};
 const handleTabKeydown = async (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -43,9 +55,15 @@ const handleTabKeydown = async (event) => {
     const rtl = document.documentElement.dir === 'rtl';
     let offset = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
     if (['ArrowRight', 'ArrowLeft'].includes(event.key) && rtl) offset *= -1;
-    if (!verticalTabs.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) offset *= 2;
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(activeTab.value) + offset + tabs.length) % tabs.length;
-    activeTab.value = tabs[index];
+    const current = tabs.indexOf(activeTab.value);
+    if (!verticalTabs.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        const rows = Math.ceil(tabs.length / 2);
+        const row = (Math.floor(current / 2) + offset + rows) % rows;
+        selectTab(tabs[Math.min(row * 2 + gridColumn, tabs.length - 1)], gridColumn);
+    } else {
+        const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + offset + tabs.length) % tabs.length;
+        selectTab(tabs[index]);
+    }
     await nextTick();
     tabButtons.value[activeTab.value]?.focus();
 };
@@ -121,6 +139,13 @@ const fieldLabel = 'settings-field-label';
 const fieldInput = 'settings-field-input ds-focus-ring';
 const fieldError = 'settings-field-error';
 
+const leaveForm = useForm({});
+const leave = (organization) => {
+    if (!leaveForm.processing && window.confirm(t('settings.account.confirmLeave', { organization: organization.name }))) {
+        leaveForm.delete(route('account.organizations.leave', organization.id), { preserveScroll: true });
+    }
+};
+
 const toggles = [
     { key: 'email_notifications', label: 'settings.account.emailNotifications', desc: 'settings.account.emailNotificationsDesc' },
     { key: 'low_stock_alerts', label: 'settings.account.lowStockAlerts', desc: 'settings.account.lowStockAlertsDesc' },
@@ -152,13 +177,37 @@ const toggles = [
         <!-- Tabs -->
         <div class="settings-account-shell">
             <nav class="settings-section-nav" role="tablist" :aria-label="t('settings.account.title')" :aria-orientation="verticalTabs ? 'vertical' : 'horizontal'" @keydown="handleTabKeydown">
-                <button v-for="tab in tabItems" :key="tab.key" :ref="element => tabButtons[tab.key] = element" :id="`${tabId}-tab-${tab.key}`" type="button" role="tab" :aria-selected="activeTab === tab.key" :aria-controls="`${tabId}-panel-${tab.key}`" :tabindex="activeTab === tab.key ? 0 : -1" class="settings-section-tab ds-focus-ring" :class="{ 'is-active': activeTab === tab.key }" @click="activeTab = tab.key">
+                <button v-for="tab in tabItems" :key="tab.key" :ref="element => tabButtons[tab.key] = element" :id="`${tabId}-tab-${tab.key}`" type="button" role="tab" :aria-selected="activeTab === tab.key" :aria-controls="`${tabId}-panel-${tab.key}`" :tabindex="activeTab === tab.key ? 0 : -1" class="settings-section-tab ds-focus-ring" :class="{ 'is-active': activeTab === tab.key }" @click="selectTab(tab.key)">
                     <component :is="tab.icon" :size="16" aria-hidden="true" />
                     <span>{{ tab.label }}</span>
                 </button>
             </nav>
 
         <div class="settings-account-panels">
+
+        <div v-show="activeTab === 'organizations'" :id="`${tabId}-panel-organizations`" role="tabpanel" :aria-labelledby="`${tabId}-tab-organizations`" class="settings-account-panel">
+            <section class="settings-form-surface">
+                <div class="settings-form-heading">
+                    <h2>{{ t('components.organizationSwitcher.listLabel') }}</h2>
+                </div>
+                <div class="settings-form-body">
+                    <ActionError :errors="leaveForm.errors" />
+                    <ul v-if="organizations.length" class="settings-notification-list">
+                        <li v-for="organization in organizations" :key="organization.id" class="settings-notification-row">
+                            <div class="min-w-0">
+                                <span class="break-words font-medium text-text-primary">{{ organization.name }}</span>
+                                <Badge v-if="organization.home" class="ms-2" size="sm">{{ t('admin.members.home') }}</Badge>
+                                <p v-if="organization.role" class="text-sm text-text-secondary">{{ t(`admin.users.roles.${organization.role}`) }}</p>
+                            </div>
+                            <Button v-if="!organization.home" size="sm" variant="outline" :disabled="leaveForm.processing" @click="leave(organization)">
+                                {{ t('settings.account.leave') }}<span class="sr-only"> {{ organization.name }}</span>
+                            </Button>
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-text-secondary">{{ t('organizations.overview.none') }}</p>
+                </div>
+            </section>
+        </div>
 
         <!-- Profile Tab -->
         <div v-show="activeTab === 'profile'" :id="`${tabId}-panel-profile`" role="tabpanel" :aria-labelledby="`${tabId}-tab-profile`" class="settings-account-panel">

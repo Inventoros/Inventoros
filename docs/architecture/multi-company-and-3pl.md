@@ -3,7 +3,7 @@
 > Original design for this feature, kept as background for the code that cites it. Where it and the code differ, the code and the published docs (`docs/site/`) are current.
 
 
-Status: memberships and switching implemented (Inventoros#257); inter-company transfers implemented in the change stacked on it (#258), extended to serial- and batch-tracked units and kits for 2.1; 3PL needs no further core primitive (decision below). Plugin SDK gap G11, and the core capability the Multi-Company (`multi-company`) and 3PL Management (`3pl`) plugins depend on.
+Core provides memberships and switching (#257), inter-company stock transfers (#258, extended to tracked units and kits in 2.1), and the organization creation, staffing and overview screens. The Multi-Company (`multi-company`) and 3PL Management (`3pl`) plugins build on these services.
 
 ## Why
 
@@ -18,7 +18,7 @@ Neither can be built safely in a plugin alone: who the user is "working as" is d
 
 ## Constraints
 
-1. Single-organization users and installs behave exactly as before: same data, same permissions, no new UI, no new failure modes.
+1. An installation can operate with a single organization. Staff with `manage_members` can use Members there. Creating another organization is an installation-level decision.
 2. The organization stays the isolation boundary. No change may let a query, a write, a token, a job or a cached value reach an organization the user is not a member of.
 3. Minimal and generic: core gains "a user can belong to several organizations and works in one at a time", plus a way for core services to work inside an organization the actor has been authorized for. Grouping, consolidated reporting, inter-company pricing, client billing and the like stay in the plugins.
 
@@ -51,6 +51,7 @@ Neither can be built safely in a plugin alone: who the user is "working as" is d
 | `organization_user` (new) | `organization_id`, `user_id`, `role` (admin, manager, member: the base role in that organization), unique per pair. Every existing user gets a row for their home organization; `User` keeps that row in step with `users.organization_id` / `users.role`. Infrastructure like `users` and `roles`: no `OrganizationScope`. |
 | `role_user.organization_id` (new) | Custom and system role assignments belong to one organization. Backfilled with the user's home organization. `User::roles()` reads, attaches, syncs and detaches within the active organization, so the Administrator system role held in one organization grants nothing in another. The unique index becomes `(role_id, user_id, organization_id)`. Eager loading (`User::with('roles')`, used by user lists) matches each user's home organization. |
 | `personal_access_tokens.organization_id` (new) | The organization the token works in. Backfilled with the token owner's home organization. |
+| `organization_invitations` | Holds the inviting organization, inviter, recipient email, proposed access, token hash, expiry and acceptance or revocation. A new account is created on acceptance. |
 
 ### Permissions
 
@@ -61,19 +62,22 @@ The home organization owns the account. Its administrators edit, reset and delet
 - A non-admin (a delegated user manager) may manage a user only if that user holds no admin or manager role, and no permission the manager lacks, in ANY organization they belong to. Without this, a user manager could reset the password of a home user who administers another organization and sign in there.
 - Changing the email or password of, or deleting, an account that belongs to other organizations needs an administrator of each of them (an organization's last administrator is never deleted). The name and the home base role stay editable by home administrators. The user changes their own email and password from their profile as before.
 
-Organizations themselves can be disabled (`is_active`): nobody works in a disabled or deleted organization, home included. A session lands in another organization the user belongs to (or in none, with no tenant data and no role), and tokens bound to it, and legacy tokens of its users, stop authenticating. Memberships of other organizations are granted and withdrawn through `OrganizationMembershipService` (the multi-company plugin provides the screens), which refuses the home organization and the last administrator, removes the user's roles, warehouse assignments and API tokens in that organization with the membership, writes the security log in that organization and fires `organization_member_added` / `organization_member_removed`.
+**Members** lists home and added members in the active organization. The web and REST controllers use `MemberManagementService` for member changes and `OrganizationInvitationService` for invitations. Both require `manage_members`. Delegated role grants are bounded by the actor's permissions, and warehouse grants also require `manage_warehouse_users` and access to the warehouse. Direct additions are limited to colleagues in another organization the actor manages. An invitation gives access on acceptance.
+
+`OrganizationMembershipService` protects the home membership and the last administrator. Withdrawal removes the member's local role assignments, warehouse assignments and bound tokens, records the change in that organization's security log and fires `organization_member_removed`. If an organization is disabled or deleted, its bound tokens stop authenticating. A session that loses access falls back to an available membership or shows **No active organization**.
 
 ### Sessions and the browser
 
-- `POST /organizations/switch` checks the membership, stores the choice, clears `active_warehouse_id` (it belongs to the previous organization), regenerates the session id and the CSRF token and destroys the old session (a session id or form captured before the switch is useless after it), logs `organization.switched` in both organizations, fires `organization_switched` and lands on the dashboard (the page the user was on belongs to the previous organization).
-- The top bar shows the organization switcher only to members of two or more organizations.
+- When the active organization changes, `POST /organizations/switch` checks the membership, stores the choice, clears `active_warehouse_id`, renews the session ID and CSRF token, and fires `organization_switched`. It records the switch in the destination and, when present, the previous organization. The default destination is the dashboard. The overview can also request Members or Organization Settings, where the destination's permission checks apply.
+- The switcher appears for users with multiple active organizations, permission to create one, or a pending invitation for their verified email. The first two groups also have access to the searchable overview. Its deferred figures are computed per organization inside `runAs()`.
 - A switch applies to the whole session, so a second tab opened earlier still shows the previous organization's forms. Every Inertia visit and axios request carries the organization its page was rendered for (`X-Inventoros-Organization`); `EnsureActiveOrganizationMatches` refuses a write whose header names another organization (409 for JSON, otherwise back to the dashboard with a warning) instead of letting it land in the active one. Switching and signing out work from any tab.
 
 ### Known limits (deliberate, for the plugins to extend)
 
 - Organization-wide notifications (low stock, new orders, returns, approval requests, account activity alerts), scheduled report recipients and the user pickers (cycle count assignee, warehouse assignments, stock adjustment and activity log filters) address the organization's members: its home users and the members added from other organizations (`User::scopeMemberOf()`, `ActiveOrganization::membersIn()`, the `OrganizationMember` validation rule). Each recipient is loaded into that organization first, so permission filters use the roles held there (stock and new order alerts, as before, only count roles assigned there, not the base role), notifications are created there and emails use its mail settings and the member's current address. A withdrawn member stops receiving them and leaves the pickers at once. The Users screens still list home users only, since the home organization owns the account.
-- After-commit hooks fired by a core service called inside `runAs()` (`stock_changed`, `stock_adjusted`, ...) run in the request's active organization. Listeners must use the record's own `organization_id`, which they already must in queued jobs.
-- Core has no screens to add members or create organizations; that is the Multi-Company plugin's job (`OrganizationMembershipService::add()`, `createOrganization()`).
+- After-commit listeners may run after the `runAs()` context ends. Use the organization ID passed to the hook or carried by its record. The organization model itself carries `id`, and inter-company transfers identify both sides.
+- Core owns the overview, creation, Members and invitation screens. `INVENTOROS_ORGANIZATION_CREATION` governs the web creation flow. Plugins calling `createOrganization()` authorize their own callers. Changing `is_active` through the model or deleting the model fires `organization_status_changed`. A plugin can use this to follow a client's status.
+- Plugins can follow `organization_created`, `organization_member_added`, `organization_member_removed`, `organization_member_role_changed`, `organization_member_access_changed` and the `organization_invitation_sent`, `organization_invitation_accepted` and `organization_invitation_revoked` actions. For receiving charges, `purchase_order_receipt_recorded` supplies every booked delivery, including successive partials. The overview exposes `organization_overview_metrics` for per-client figures. See [Building on organizations](../PLUGIN_DEVELOPMENT.md#building-on-organizations) for payloads, counts and page slots.
 - Activity log entries belong to the organization of their subject (a user account's entries to its home organization; work done inside `runAs()` to that organization), not to the organization the actor happened to have active.
 - A request already in flight when the user switches in another tab finishes in the organization it started in, and with the array, file or database session drivers it may write the old session data back after the switch (Laravel saves the whole session at the end of each request). The stored choice is re-checked against the memberships on the next request, so this can never reach an organization the user does not belong to; at worst the next page shows the previous organization again.
 - The stale-tab guard compares the header with the active organization. After an Inertia reload the tab adopts the new organization and its header with it, so a form re-submitted from that page is sent to the new organization; its records then answer 404 there (they belong to the previous one) rather than being changed. The guard is a safety net for writes, not an isolation boundary: the boundary is the scope and the membership checks.
@@ -178,6 +182,6 @@ Consequently there is **no core ownership primitive** (no `owner_party` column, 
 
 ### What the Multi-Company plugin must do
 
-- `plg_multi_company_groups` and group membership of organizations; screens to create companies (`createOrganization()`) and manage members (`add()`, `changeRole()`, `remove()`), checking `manage_organization` in the target organization first (`ActiveOrganization::authorize()`).
+- Maintain `plg_multi_company_groups` and the organizations in each group. Direct operators to the core Create organization and Members screens for company creation, invitations and staff access.
 - Consolidated, read-only reporting that reads each company through `runAs()` with the viewer's permissions there, never with `withoutGlobalScope()`.
 - Inter-company documents and pricing on top of `InterCompanyTransferService`.

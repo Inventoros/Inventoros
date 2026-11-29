@@ -27,6 +27,17 @@ export const ACTION_KEYS = [
     'return.lines_updated',
     'portal.return_requested',
     'pre_tracking_marked_paid',
+    'organization.switched',
+    'organization.created',
+    'organization.status_changed',
+    'membership.added',
+    'membership.role_changed',
+    'membership.access_changed',
+    'membership.removed',
+    'invitation.sent',
+    'invitation.accepted',
+    'invitation.revoked',
+    'user.roles_synced',
 ];
 
 // Model basenames that appear as activity subjects.
@@ -34,6 +45,8 @@ export const SUBJECT_KEYS = [
     'Customer',
     'CycleCountSchedule',
     'Order',
+    'Organization',
+    'OrganizationInvitation',
     'Product',
     'ProductCategory',
     'ProductLocation',
@@ -77,14 +90,13 @@ export function humanizeClass(type) {
 
 /**
  * Label for an action. `t` / `te` are vue-i18n's translate / exists.
- * `overrides` maps raw keys to server-provided labels (security events).
+ * `securityLabels` supplies default labels for uncatalogued security events.
  */
-export function actionLabel(action, { t, te, overrides = {} } = {}) {
+export function actionLabel(action, { t, te, securityLabels = {} } = {}) {
     if (!action) return '';
-    if (overrides[action]) return overrides[action];
     const path = `admin.activityLog.actions.${actionMessageKey(action)}`;
     if (t && te && te(path)) return t(path);
-    return humanizeKey(action);
+    return securityLabels[action] ?? humanizeKey(action);
 }
 
 /** Label for a subject type (a class name or basename). */

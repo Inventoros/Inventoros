@@ -338,6 +338,7 @@
     "close": "닫기"
   },
   "nav": {
+    "members": "구성원",
     "dashboard": "대시보드",
     "inventory": "재고",
     "orders": "주문",
@@ -1716,6 +1717,8 @@
       "description": "조직의 프로필과 지역 환경설정을 관리합니다."
     },
     "account": {
+      "leave": "탈퇴",
+      "confirmLeave": "{organization}에서 탈퇴하시겠습니까? 접근 권한을 잃게 되며 이 조직용 API 토큰이 폐기됩니다.",
       "title": "계정 설정",
       "profile": "프로필",
       "password": "비밀번호",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "구성원 추가",
+      "colleague": "함께 일하는 사람",
+      "inviteByEmail": "이메일로 초대",
+      "searchPeople": "이름 또는 이메일로 검색",
+      "lookupFailed": "동료 목록을 불러올 수 없습니다.",
+      "customRoles": "사용자 지정 역할",
+      "home": "소속 조직",
+      "from": "{organization} 소속",
+      "added": "추가된 구성원",
+      "editAccess": "접근 권한 편집",
+      "editAccessFor": "{name}님의 접근 권한 편집",
+      "withdraw": "접근 권한 철회",
+      "withdrawHint": "{name}님의 접근 권한을 철회하면 이 조직에서 부여한 역할, 창고 배정 및 API 토큰이 삭제됩니다.",
+      "manageAccount": "계정 관리",
+      "pending": "대기 중인 초대",
+      "noPending": "대기 중인 초대가 없습니다.",
+      "confirmRevoke": "{email}에 보낸 초대를 취소하시겠습니까?",
+      "addedCount": "다른 조직 소속인 {count}명도 여기에서 일합니다. | 다른 조직 소속인 {count}명도 여기에서 일합니다.",
+      "otherCount": "다른 조직 {count}곳에서도 일합니다. | 다른 조직 {count}곳에서도 일합니다.",
+      "credentialsHint": "이 계정의 이메일이나 비밀번호를 변경하려면 이 사람이 일하는 모든 조직에서 관리자 권한이 있어야 합니다."
+    },
     "users": {
       "title": "사용자",
       "addUser": "사용자 추가",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "빠른 재주문",
         "return_lines_updated": "반품 품목 업데이트됨",
         "portal_return_requested": "포털에서 반품 요청됨",
-        "pre_tracking_marked_paid": "이전 주문을 결제 완료로 표시"
+        "pre_tracking_marked_paid": "이전 주문을 결제 완료로 표시",
+        "organization_switched": "조직 전환",
+        "organization_created": "조직 생성",
+        "organization_status_changed": "조직 상태 변경",
+        "membership_added": "조직 구성원 추가",
+        "membership_role_changed": "조직 구성원 역할 변경",
+        "membership_access_changed": "조직 구성원 접근 권한 변경",
+        "membership_removed": "조직 구성원 제외",
+        "invitation_sent": "조직 초대 발송",
+        "invitation_accepted": "조직 초대 수락",
+        "invitation_revoked": "조직 초대 취소",
+        "user_roles_synced": "사용자의 사용자 지정 역할 변경"
       },
       "subjects": {
         "Customer": "고객",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "재고 이동",
         "Supplier": "공급업체",
         "User": "사용자",
-        "Warehouse": "창고"
+        "Warehouse": "창고",
+        "OrganizationInvitation": "조직 초대",
+        "Organization": "조직"
       },
       "title": "활동 로그",
       "searchPlaceholder": "활동 설명 검색...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "변경 {count}건 보기 | 변경 {count}건 보기",
       "daysAgo": "{count}일 전 | {count}일 전",
       "hoursAgo": "{count}시간 전 | {count}시간 전",
-      "minutesAgo": "{count}분 전 | {count}분 전"
+      "minutesAgo": "{count}분 전 | {count}분 전",
+      "fields": {
+        "created_from_organization_id": "생성을 요청한 조직",
+        "from_organization_id": "이전 조직",
+        "to_organization_id": "새 조직",
+        "roles_added": "추가된 역할",
+        "roles_removed": "제거된 역할",
+        "warehouses_added": "추가된 창고",
+        "warehouses_removed": "제거된 창고"
+      }
     },
     "update": {
       "title": "시스템 업데이트",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "사용자 삭제",
           "description": "사용자를 삭제할 수 있습니다"
+        },
+        "manage_members": {
+          "label": "구성원 관리",
+          "description": "이 조직에 구성원을 추가하거나 초대하고, 구성원의 접근 권한을 변경하거나 구성원을 제외할 수 있습니다"
         },
         "view_roles": {
           "label": "역할 보기",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "{organization} 가입",
+    "createAccount": "계정 만들기",
+    "wrongAccount": "로그아웃한 다음 초대를 다시 열고 초대받은 이메일 주소로 로그인하세요.",
+    "accept": "초대 수락",
+    "decline": "초대 거절",
+    "pendingCount": "대기 중인 초대({count}건)"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "조직: {name}",
       "listLabel": "조직",
-      "heading": "조직 전환"
+      "heading": "조직 전환",
+      "withInvitations": "조직: {name}, 대기 중인 초대: {count}건"
     },
     "emptyState": {
       "filteredHint": "다른 검색어를 사용하거나 필터를 지우세요."
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "다음 항목을 확인하세요",
       "hint": "입력한 내용은 유지됩니다. 아래 문제를 수정하고 다시 시도하세요."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "모든 조직",
+      "new": "새 조직",
+      "search": "조직 이름으로 검색",
+      "switch": "전환",
+      "none": "이용 가능한 조직이 없습니다",
+      "noneHint": "조직 관리자에게 초대를 요청하세요. 이미 초대를 받았다면 이메일의 링크를 여세요.",
+      "activeProducts": "활성 제품",
+      "orders30d": "생성된 주문 (최근 30일)",
+      "shipments30d": "발송 건수 (최근 30일)",
+      "receipts30d": "구매 입고 건수 (최근 30일)"
+    },
+    "create": {
+      "title": "조직 만들기",
+      "firstWarehouse": "첫 번째 창고 만들기",
+      "mainWarehouse": "기본 창고"
     }
   },
   "warehouses": {

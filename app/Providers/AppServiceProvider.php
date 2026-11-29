@@ -8,6 +8,7 @@ use App\Listeners\DocumentEmailDelivered;
 use App\Listeners\SecurityEventSubscriber;
 use App\Listeners\BackorderReconcileSubscriber;
 use App\Listeners\WebhookEventSubscriber;
+use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
@@ -26,6 +27,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Observers\CustomerObserver;
 use App\Observers\OrderObserver;
+use App\Observers\OrganizationObserver;
 use App\Observers\ProductCategoryObserver;
 use App\Observers\ProductLocationObserver;
 use App\Observers\ProductLocationStockObserver;
@@ -169,6 +171,7 @@ class AppServiceProvider extends ServiceProvider
         // Security audit trail: sign-ins, 2FA, API tokens, account and role changes
         Event::subscribe(SecurityEventSubscriber::class);
         User::observe(UserSecurityObserver::class);
+        Organization::observe(OrganizationObserver::class);
         Role::observe(RoleSecurityObserver::class);
 
         // A purchase order, invoice or shipment email is "sent" when it is

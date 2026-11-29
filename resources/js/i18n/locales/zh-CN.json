@@ -338,6 +338,7 @@
     "close": "关闭"
   },
   "nav": {
+    "members": "成员",
     "dashboard": "仪表盘",
     "inventory": "库存",
     "orders": "订单",
@@ -1716,6 +1717,8 @@
       "description": "管理组织的资料和区域偏好设置。"
     },
     "account": {
+      "leave": "退出",
+      "confirmLeave": "确定要退出“{organization}”吗？你将失去访问权限，你在该组织的 API 令牌也会被撤销。",
       "title": "账户设置",
       "profile": "个人资料",
       "password": "密码",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "添加成员",
+      "colleague": "与您共事的人",
+      "inviteByEmail": "通过电子邮件邀请",
+      "searchPeople": "按姓名或电子邮箱搜索",
+      "lookupFailed": "无法加载同事列表。",
+      "customRoles": "自定义角色",
+      "home": "所属组织",
+      "from": "来自{organization}",
+      "added": "外部成员",
+      "editAccess": "编辑访问权限",
+      "editAccessFor": "编辑{name}的访问权限",
+      "withdraw": "撤销成员资格",
+      "withdrawHint": "撤销{name}的成员资格后，其在本组织中的角色、仓库分配和 API 令牌都将被移除。",
+      "manageAccount": "管理账户",
+      "pending": "待处理的邀请",
+      "noPending": "没有待处理的邀请。",
+      "confirmRevoke": "要撤销发给 {email} 的邀请吗？",
+      "addedCount": "另有 {count} 位来自其他组织的人员也在这里工作。 | 另有 {count} 位来自其他组织的人员也在这里工作。",
+      "otherCount": "还在其他 {count} 个组织工作。 | 还在其他 {count} 个组织工作。",
+      "credentialsHint": "要更改此账户的电子邮箱或密码，您必须拥有此人工作的每个组织的管理员权限。"
+    },
     "users": {
       "title": "用户",
       "addUser": "添加用户",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "快速补货",
         "return_lines_updated": "已更新退货明细",
         "portal_return_requested": "已在门户申请退货",
-        "pre_tracking_marked_paid": "旧订单已标记为已付款"
+        "pre_tracking_marked_paid": "旧订单已标记为已付款",
+        "organization_switched": "已切换组织",
+        "organization_created": "已创建组织",
+        "organization_status_changed": "已更改组织状态",
+        "membership_added": "已添加组织成员",
+        "membership_role_changed": "已更改组织成员角色",
+        "membership_access_changed": "已更改组织成员的访问权限",
+        "membership_removed": "已移除组织成员",
+        "invitation_sent": "已发送组织邀请",
+        "invitation_accepted": "已接受组织邀请",
+        "invitation_revoked": "已撤销组织邀请",
+        "user_roles_synced": "已更改用户的自定义角色"
       },
       "subjects": {
         "Customer": "客户",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "库存调拨",
         "Supplier": "供应商",
         "User": "用户",
-        "Warehouse": "仓库"
+        "Warehouse": "仓库",
+        "OrganizationInvitation": "组织邀请",
+        "Organization": "组织"
       },
       "title": "活动日志",
       "searchPlaceholder": "搜索活动描述...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "查看 {count} 项更改 | 查看 {count} 项更改",
       "daysAgo": "{count} 天前 | {count} 天前",
       "hoursAgo": "{count} 小时前 | {count} 小时前",
-      "minutesAgo": "{count} 分钟前 | {count} 分钟前"
+      "minutesAgo": "{count} 分钟前 | {count} 分钟前",
+      "fields": {
+        "created_from_organization_id": "发起创建的组织",
+        "from_organization_id": "切换前的组织",
+        "to_organization_id": "切换后的组织",
+        "roles_added": "已添加的角色",
+        "roles_removed": "已移除的角色",
+        "warehouses_added": "已添加的仓库",
+        "warehouses_removed": "已移除的仓库"
+      }
     },
     "update": {
       "title": "系统更新",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "删除用户",
           "description": "可以删除用户"
+        },
+        "manage_members": {
+          "label": "管理成员",
+          "description": "可以向本组织添加或邀请成员、更改成员的访问权限以及将成员移出组织"
         },
         "view_roles": {
           "label": "查看角色",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "加入{organization}",
+    "createAccount": "创建账户",
+    "wrongAccount": "请先退出登录，然后重新打开邀请，使用收到邀请的邮箱地址登录。",
+    "accept": "接受邀请",
+    "decline": "拒绝邀请",
+    "pendingCount": "待处理的邀请（{count} 份）"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "组织：{name}",
       "listLabel": "组织",
-      "heading": "切换组织"
+      "heading": "切换组织",
+      "withInvitations": "组织：{name}，待处理的邀请：{count} 份"
     },
     "emptyState": {
       "filteredHint": "请尝试其他搜索条件或清除筛选。"
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "请检查这些字段",
       "hint": "已保留您的输入。请修正以下问题后重试。"
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "所有组织",
+      "new": "新建组织",
+      "search": "按组织名称搜索",
+      "switch": "切换",
+      "none": "没有可用的组织",
+      "noneHint": "请联系组织管理员，邀请您加入组织。如果您已收到邀请，请打开电子邮件中的链接。",
+      "activeProducts": "启用的产品",
+      "orders30d": "已创建订单（近 30 天）",
+      "shipments30d": "已发货件（近 30 天）",
+      "receipts30d": "采购收货记录（近 30 天）"
+    },
+    "create": {
+      "title": "创建组织",
+      "firstWarehouse": "创建第一个仓库",
+      "mainWarehouse": "主仓库"
     }
   },
   "warehouses": {

@@ -102,6 +102,7 @@
     transition: color 120ms, background-color 120ms, border-color 120ms;
 }
 .settings-section-tab svg { flex-shrink: 0; }
+.settings-section-tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .settings-section-tab span { min-width: 0; overflow-wrap: anywhere; }
 .settings-section-tab:hover { background: hsl(var(--surface-overlay)); color: hsl(var(--text-primary)); }
 .settings-section-tab.is-active {

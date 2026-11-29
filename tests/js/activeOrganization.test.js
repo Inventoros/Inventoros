@@ -6,8 +6,25 @@ import {
     ORGANIZATION_HEADER,
     activeOrganization,
     applyActiveOrganization,
+    canViewOrganizations,
+    showOrganizationSwitcher,
     withOrganizationHeader,
 } from '../../resources/js/lib/activeOrganization.js';
+
+test('the switcher appears for multiple memberships, creation access or a pending invitation', () => {
+    const single = { organizations: [{ id: 1 }], pendingInvitations: { count: 0 } };
+    assert.equal(showOrganizationSwitcher(undefined), false);
+    assert.equal(showOrganizationSwitcher(single), false);
+    assert.equal(showOrganizationSwitcher({ ...single, organizations: [{ id: 1 }, { id: 2 }] }), true);
+    assert.equal(showOrganizationSwitcher({ ...single, canCreateOrganizations: true }), true);
+    assert.equal(showOrganizationSwitcher({ ...single, pendingInvitations: { count: 1 } }), true);
+});
+
+test('an invitation alone does not grant access to the overview', () => {
+    assert.equal(canViewOrganizations({ organizations: [{ id: 1 }], pendingInvitations: { count: 2 } }), false);
+    assert.equal(canViewOrganizations({ organizations: [{ id: 1 }], canCreateOrganizations: true }), true);
+    assert.equal(canViewOrganizations({ organizations: [{ id: 1 }, { id: 2 }] }), true);
+});
 
 test('the header carries the organization the page was rendered for', () => {
     applyActiveOrganization({ organization: { id: 7, name: 'Acme' } });

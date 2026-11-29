@@ -338,6 +338,7 @@
     "close": "Chiudi"
   },
   "nav": {
+    "members": "Membri",
     "dashboard": "Dashboard",
     "inventory": "Inventario",
     "orders": "Ordini",
@@ -1716,6 +1717,8 @@
       "description": "Gestisci il profilo della tua organizzazione e le preferenze regionali."
     },
     "account": {
+      "leave": "Lascia",
+      "confirmLeave": "Vuoi lasciare {organization}? Perderai l’accesso e i tuoi token API per questa organizzazione saranno revocati.",
       "title": "Impostazioni dell'account",
       "profile": "Profilo",
       "password": "Password",
@@ -1902,6 +1905,28 @@
     }
   },
   "admin": {
+    "members": {
+      "add": "Aggiungi membro",
+      "colleague": "Una persona con cui lavori",
+      "inviteByEmail": "Invita via e-mail",
+      "searchPeople": "Cerca per nome o e-mail",
+      "lookupFailed": "Impossibile caricare l’elenco dei colleghi.",
+      "customRoles": "Ruoli personalizzati",
+      "home": "Organizzazione di origine",
+      "from": "Da {organization}",
+      "added": "Membro aggiunto",
+      "editAccess": "Modifica accesso",
+      "editAccessFor": "Modifica l’accesso di {name}",
+      "withdraw": "Ritira accesso",
+      "withdrawHint": "Ritirando l’accesso di {name}, eliminerai i suoi ruoli, le assegnazioni ai magazzini e i token API in questa organizzazione.",
+      "manageAccount": "Gestisci account",
+      "pending": "Inviti in sospeso",
+      "noPending": "Nessun invito in sospeso.",
+      "confirmRevoke": "Revocare l’invito per {email}?",
+      "addedCount": "Qui lavora anche {count} persona di un’altra organizzazione. | Qui lavorano anche {count} persone di altre organizzazioni.",
+      "otherCount": "Lavora anche in {count} altra organizzazione. | Lavora anche in {count} altre organizzazioni.",
+      "credentialsHint": "Per modificare l’e-mail o la password di questo account devi essere amministratore di tutte le organizzazioni in cui lavora questa persona."
+    },
     "users": {
       "title": "Utenti",
       "addUser": "Aggiungi utente",
@@ -2072,7 +2097,18 @@
         "quick_reorder": "Riordino rapido",
         "return_lines_updated": "Righe del reso aggiornate",
         "portal_return_requested": "Reso richiesto dal portale",
-        "pre_tracking_marked_paid": "Ordine precedente segnato come pagato"
+        "pre_tracking_marked_paid": "Ordine precedente segnato come pagato",
+        "organization_switched": "Cambio di organizzazione",
+        "organization_created": "Organizzazione creata",
+        "organization_status_changed": "Stato dell’organizzazione modificato",
+        "membership_added": "Membro aggiunto all’organizzazione",
+        "membership_role_changed": "Ruolo di un membro dell’organizzazione modificato",
+        "membership_access_changed": "Accesso di un membro dell’organizzazione modificato",
+        "membership_removed": "Membro rimosso dall’organizzazione",
+        "invitation_sent": "Invito all’organizzazione inviato",
+        "invitation_accepted": "Invito all’organizzazione accettato",
+        "invitation_revoked": "Invito all’organizzazione revocato",
+        "user_roles_synced": "Ruoli personalizzati dell’utente modificati"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2091,7 +2127,9 @@
         "StockTransfer": "Trasferimento di scorte",
         "Supplier": "Fornitore",
         "User": "Utente",
-        "Warehouse": "Magazzino"
+        "Warehouse": "Magazzino",
+        "OrganizationInvitation": "Invito all’organizzazione",
+        "Organization": "Organizzazione"
       },
       "title": "Registro attività",
       "searchPlaceholder": "Cerca nelle descrizioni delle attività...",
@@ -2126,7 +2164,16 @@
       "viewChanges": "Vedi {count} modifica | Vedi {count} modifiche",
       "daysAgo": "{count} giorno fa | {count} giorni fa",
       "hoursAgo": "{count} ora fa | {count} ore fa",
-      "minutesAgo": "{count} minuto fa | {count} minuti fa"
+      "minutesAgo": "{count} minuto fa | {count} minuti fa",
+      "fields": {
+        "created_from_organization_id": "Organizzazione da cui è stata creata",
+        "from_organization_id": "Organizzazione precedente",
+        "to_organization_id": "Nuova organizzazione",
+        "roles_added": "Ruoli aggiunti",
+        "roles_removed": "Ruoli rimossi",
+        "warehouses_added": "Magazzini aggiunti",
+        "warehouses_removed": "Magazzini rimossi"
+      }
     },
     "update": {
       "title": "Aggiornamento del sistema",
@@ -2198,6 +2245,10 @@
         "delete_users": {
           "label": "Elimina utenti",
           "description": "Può eliminare gli utenti"
+        },
+        "manage_members": {
+          "label": "Gestisci membri",
+          "description": "Può aggiungere e invitare membri in questa organizzazione, modificarne i diritti di accesso e rimuoverli"
         },
         "view_roles": {
           "label": "Visualizza ruoli",
@@ -2497,6 +2548,14 @@
         }
       }
     }
+  },
+  "invitations": {
+    "join": "Entra in {organization}",
+    "createAccount": "Crea un account",
+    "wrongAccount": "Esci, riapri l’invito e accedi con l’indirizzo email che ha ricevuto l’invito.",
+    "accept": "Accetta l’invito",
+    "decline": "Rifiuta l’invito",
+    "pendingCount": "Inviti in sospeso ({count})"
   },
   "auth": {
     "login": {
@@ -2875,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organizzazione: {name}",
       "listLabel": "Organizzazioni",
-      "heading": "Cambia organizzazione"
+      "heading": "Cambia organizzazione",
+      "withInvitations": "Organizzazione: {name}, inviti in sospeso: {count}"
     },
     "emptyState": {
       "filteredHint": "Prova un’altra ricerca o cancella i filtri."
@@ -2926,6 +2986,25 @@
     "formFeedback": {
       "title": "Controlla questi campi",
       "hint": "I dati inseriti sono conservati. Correggi i problemi seguenti e riprova."
+    }
+  },
+  "organizations": {
+    "overview": {
+      "all": "Tutte le organizzazioni",
+      "new": "Nuova organizzazione",
+      "search": "Cerca per nome dell’organizzazione",
+      "switch": "Cambia",
+      "none": "Nessuna organizzazione attiva",
+      "noneHint": "Chiedi a un amministratore di invitarti nella sua organizzazione. Se hai già ricevuto un invito, apri il link nell’email.",
+      "activeProducts": "Prodotti attivi",
+      "orders30d": "Ordini creati (30 giorni)",
+      "shipments30d": "Spedizioni effettuate (30 giorni)",
+      "receipts30d": "Ricezioni di acquisti (30 giorni)"
+    },
+    "create": {
+      "title": "Crea organizzazione",
+      "firstWarehouse": "Crea il primo magazzino",
+      "mainWarehouse": "Magazzino principale"
     }
   },
   "warehouses": {
