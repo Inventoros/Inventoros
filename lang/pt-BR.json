@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "Abra o convite no seu e-mail para confirmar o endereço.",
     "Invitation accepted.": "Convite aceito.",
     "Invitation declined.": "Convite recusado.",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "Escolha pelo menos um dos seus armazéns. Sem isso, essa pessoa poderia acessar todos os armazéns.",
     "You cannot grant this warehouse access.": "Você não pode conceder esse acesso aos armazéns.",
     "You cannot assign a role from another organization.": "Você não pode atribuir uma função de outra organização.",
     "You do not have permission to assign this role.": "Você não tem permissão para atribuir essa função.",

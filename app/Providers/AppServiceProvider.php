@@ -119,6 +119,15 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Named, so the counters are separate: plain throttle:N,1 limits share
+        // one counter per user (or per IP address for guests).
+        RateLimiter::for('member-lookup', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('organization-invitations', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('invitation-links', fn (Request $request) => [
+            Limit::perMinute(10)->by($request->ip().'|'.hash('sha256', (string) $request->route('token'))),
+            Limit::perMinute(60)->by($request->ip()),
+        ]);
+
         // Register observers
         Product::observe(ProductObserver::class);
         ProductVariant::observe(ProductVariantObserver::class);

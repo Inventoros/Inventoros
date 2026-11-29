@@ -102,6 +102,19 @@ final class WarehouseAccessService
         return null;
     }
 
+    /**
+     * Whether a new member given these warehouses would see every warehouse
+     * although the person adding them sees only some.
+     *
+     * @param  int[]|null  $warehouseIds
+     */
+    public function grantsMoreThan(User $actor, ?array $warehouseIds): bool
+    {
+        return ! $warehouseIds
+            && $this->isRestricted($actor)
+            && ! $this->organizationRestrictsToAssigned((int) $actor->organization_id);
+    }
+
     public function canAccessWarehouse(User $user, ?int $warehouseId): bool
     {
         $ids = $this->accessibleWarehouseIds($user);

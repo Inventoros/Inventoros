@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "メールに届いた招待を開いて、アドレスを確認してください。",
     "Invitation accepted.": "招待を承諾しました。",
     "Invitation declined.": "招待を辞退しました。",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "ご自身の倉庫を1つ以上選択してください。選択しないと、このユーザーはすべての倉庫にアクセスできます。",
     "You cannot grant this warehouse access.": "この倉庫へのアクセス権は付与できません。",
     "You cannot assign a role from another organization.": "他の組織のロールは割り当てられません。",
     "You do not have permission to assign this role.": "このロールを割り当てる権限がありません。",

@@ -86,6 +86,9 @@ final class OrganizationInvitationService
         if ($reason = $this->grantViolation($actor, $invitation)) {
             throw new AuthorizationException(__($reason));
         }
+        if ($this->warehouses->grantsMoreThan($actor, $invitation->warehouse_ids)) {
+            throw ValidationException::withMessages(['warehouse_ids' => __('Choose at least one of your warehouses. Without one, this person could access every warehouse.')]);
+        }
 
         $invitee = $this->accountFor($invitation);
         if ($invitee && $this->memberships->isMember($invitee, $invitation->organization_id)) {
@@ -149,6 +152,9 @@ final class OrganizationInvitationService
             }
 
             $inviter = $this->inviterForAcceptance($invitation);
+            // Accepted before the membership exists: adding a member revokes
+            // the invitations still pending for them.
+            $invitation->update(['accepted_at' => now(), 'accepted_user_id' => $user->id]);
             $membership = $this->memberships->add($invitation->organization, $user, $invitation->role, $inviter);
             $this->finishAcceptance($invitation, $user, $inviter);
 
@@ -189,11 +195,16 @@ final class OrganizationInvitationService
     private function inviterForAcceptance(OrganizationInvitation $invitation): User
     {
         $inviter = $invitation->invited_by === null ? null : $this->active->userIn($invitation->invited_by, $invitation->organization_id);
+        $namedWarehouses = (bool) $invitation->warehouse_ids;
         if ($invitation->warehouse_ids !== null) {
             $invitation->warehouse_ids = DB::table('warehouses')->where('organization_id', $invitation->organization_id)
                 ->whereNull('deleted_at')->whereIn('id', $invitation->warehouse_ids)->pluck('id')->all();
         }
-        if ($inviter === null || ! $inviter->hasPermission(Permission::MANAGE_MEMBERS)
+        // No warehouses means every warehouse, so an invitation that named some
+        // must not be accepted once they are all gone.
+        if (($namedWarehouses && $invitation->warehouse_ids === [])
+            || $inviter === null || ! $inviter->hasPermission(Permission::MANAGE_MEMBERS)
+            || $this->warehouses->grantsMoreThan($inviter, $invitation->warehouse_ids)
             || Role::whereKey($invitation->role_ids)->count() !== count($invitation->role_ids)
             || $this->grantViolation($inviter, $invitation)) {
             throw ValidationException::withMessages(['invitation' => __('Ask for a new invitation.')]);

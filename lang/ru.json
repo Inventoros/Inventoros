@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "Откройте приглашение в своей почте, чтобы подтвердить адрес.",
     "Invitation accepted.": "Приглашение принято.",
     "Invitation declined.": "Приглашение отклонено.",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "Выберите хотя бы один из ваших складов. Иначе этот пользователь получит доступ ко всем складам.",
     "You cannot grant this warehouse access.": "Вы не можете предоставить такой доступ к складам.",
     "You cannot assign a role from another organization.": "Вы не можете назначить роль другой организации.",
     "You do not have permission to assign this role.": "У вас нет разрешения назначать эту роль.",

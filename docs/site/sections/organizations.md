@@ -35,11 +35,11 @@ Invitations expire after seven days by default (`INVENTOROS_INVITATION_EXPIRES_D
 
 Use **Edit access** to change an added member's base role or either kind of member's custom roles. Only administrators can grant the `admin` or `manager` base role. Delegated managers can grant only permissions they hold and cannot edit a more privileged member. Members cannot edit their own access here.
 
-Warehouse assignments also apply per organization. Changing them requires `manage_warehouse_users` and is limited to warehouses you can access. By default a member with no assignments can access every warehouse. Enable **Restrict users to their assigned warehouses** on the Warehouses page to limit unassigned members to none. Administrators and holders of `access_all_warehouses` retain access to all warehouses there.
+Warehouse assignments also apply per organization. Changing them requires `manage_warehouse_users` and is limited to warehouses you can access. If you can access only some warehouses, give each new member at least one of them, unless unassigned members see none. By default a member with no assignments can access every warehouse. Enable **Restrict users to their assigned warehouses** on the Warehouses page to limit unassigned members to none. Administrators and holders of `access_all_warehouses` retain access to all warehouses there.
 
 ## Withdraw a member or leave
 
-Choose **Withdraw** on an added member to remove their membership, role assignments, warehouse assignments and API tokens for this organization. Directly adding or withdrawing a member sends them an email and, if they have a home organization, a notification there.
+Choose **Withdraw** on an added member to remove their membership, role assignments, warehouse assignments and API tokens for this organization. Adding or withdrawing someone also revokes any invitation still pending for them here. Directly adding or withdrawing a member sends them an email and, if they have a home organization, a notification there.
 
 To leave an organization you joined, open **Account Settings > Organizations**, choose **Leave** beside its name and confirm your password if prompted. Leaving removes the same access as withdrawal. You cannot leave or be withdrawn from your home organization. Before the last administrator can leave, be withdrawn or be demoted on Members, another member must hold the base administrator role.
 

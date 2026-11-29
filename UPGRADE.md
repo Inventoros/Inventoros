@@ -11,6 +11,10 @@ Base administrators already have this permission. Grant `manage_members` to a
 custom role in each organization where staff should manage members and invitations.
 Staff who assign warehouses also need `manage_warehouse_users`.
 
+API tokens created with every permission selected do not gain `manage_members`, so
+they no longer count as full-access tokens. Recreate those that manage administrators
+or members.
+
 Review `INVENTOROS_ORGANIZATION_CREATION` before making the new screens available.
 The default, `installation`, allows creation from a browser session with the base
 `admin` role and `manage_organization` in the installation administrator

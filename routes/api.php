@@ -96,7 +96,7 @@ Route::prefix('v1')->as('api.')->middleware('throttle:api')->group(function () {
             Route::patch('members/{user}', [OrganizationMemberController::class, 'update'])->whereNumber('user')->name('members.update');
             Route::delete('members/{user}', [OrganizationMemberController::class, 'destroy'])->whereNumber('user')->name('members.destroy');
             Route::get('invitations', [OrganizationInvitationController::class, 'index'])->name('invitations.index');
-            Route::post('invitations', [OrganizationInvitationController::class, 'store'])->name('invitations.store');
+            Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:organization-invitations')->name('invitations.store');
             Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->whereNumber('invitation')->name('invitations.destroy');
         });
 

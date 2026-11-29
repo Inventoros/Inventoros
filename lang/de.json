@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "Öffnen Sie die Einladung in Ihrem E-Mail-Postfach, um Ihre Adresse zu bestätigen.",
     "Invitation accepted.": "Einladung angenommen.",
     "Invitation declined.": "Einladung abgelehnt.",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "Wählen Sie mindestens eines Ihrer Lager. Ohne Auswahl hätte diese Person Zugriff auf alle Lager.",
     "You cannot grant this warehouse access.": "Sie können diesen Lagerzugriff nicht gewähren.",
     "You cannot assign a role from another organization.": "Sie können keine Rolle einer anderen Organisation zuweisen.",
     "You do not have permission to assign this role.": "Sie sind nicht berechtigt, diese Rolle zuzuweisen.",

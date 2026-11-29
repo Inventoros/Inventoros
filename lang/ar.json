@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "افتح الدعوة في بريدك الإلكتروني لتأكيد عنوانك.",
     "Invitation accepted.": "تم قبول الدعوة.",
     "Invitation declined.": "تم رفض الدعوة.",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "اختر مستودعًا واحدًا على الأقل من مستودعاتك. بدون ذلك، يمكن لهذا الشخص الوصول إلى جميع المستودعات.",
     "You cannot grant this warehouse access.": "لا يمكنك منح صلاحية الوصول هذه إلى المستودعات.",
     "You cannot assign a role from another organization.": "لا يمكنك إسناد دور تابع لمؤسسة أخرى.",
     "You do not have permission to assign this role.": "ليست لديك صلاحية إسناد هذا الدور.",
