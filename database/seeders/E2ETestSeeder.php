@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Auth\Organization;
+use App\Models\Auth\OrganizationInvitation;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
 use App\Models\Order\Order;
@@ -10,9 +11,11 @@ use App\Models\PermissionSet;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Organizations\OrganizationMembershipService;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class E2ETestSeeder extends Seeder
 {
@@ -23,18 +26,31 @@ class E2ETestSeeder extends Seeder
      * These are used by Playwright tests for authentication
      */
     public const TEST_EMAIL = 'e2e-test@inventoros.test';
+
     public const TEST_PASSWORD = 'E2ETestPassword123!';
+
     public const TEST_NAME = 'E2E Test User';
+
     public const TEST_ORG_NAME = 'E2E Test Organization';
+
     public const TEST_PRODUCT_SKU = 'E2E-PRODUCT-1';
+
+    public const CLIENT_ORG_NAME = 'E2E Client Organization';
+
+    public const CLIENT_MEMBER_EMAIL = 'e2e-client-member@inventoros.test';
+
+    public const CLIENT_INVITATION_EMAIL = 'e2e-client-invite@inventoros.test';
 
     /**
      * A member holding only the Warehouse Staff permission set, for specs
      * that check restricted users are not shown controls that 403.
      */
     public const STAFF_EMAIL = 'e2e-staff@inventoros.test';
+
     public const STAFF_PASSWORD = 'E2EStaffPassword123!';
+
     public const STAFF_ORDER_NUMBER = 'E2E-ORDER-1';
+
     public const STAFF_PO_NUMBER = 'E2E-PO-1';
 
     /**
@@ -95,10 +111,42 @@ class E2ETestSeeder extends Seeder
         );
 
         $this->seedWarehouseStaff($organization, $user);
+        $this->seedClientOrganization($user);
 
         $this->command->info('E2E test user created successfully.');
-        $this->command->info('Email: ' . self::TEST_EMAIL);
-        $this->command->info('Password: ' . self::TEST_PASSWORD);
+        $this->command->info('Email: '.self::TEST_EMAIL);
+        $this->command->info('Password: '.self::TEST_PASSWORD);
+    }
+
+    private function seedClientOrganization(User $admin): void
+    {
+        $client = Organization::updateOrCreate(['name' => self::CLIENT_ORG_NAME], ['is_active' => true]);
+        app(OrganizationMembershipService::class)->add($client, $admin, 'admin');
+
+        User::firstOrCreate(
+            ['email' => self::CLIENT_MEMBER_EMAIL],
+            [
+                'name' => 'E2E Client Member',
+                'organization_id' => $client->id,
+                'role' => 'member',
+                'password' => Hash::make(Str::random(32)),
+                'email_verified_at' => now(),
+            ],
+        );
+
+        OrganizationInvitation::updateOrCreate(
+            ['organization_id' => $client->id, 'email' => self::CLIENT_INVITATION_EMAIL],
+            [
+                'role' => 'member',
+                'role_ids' => [],
+                'invited_by' => $admin->id,
+                'token_hash' => hash('sha256', Str::random(64)),
+                'expires_at' => now()->addDays((int) config('organizations.invitation_expires_days')),
+                'accepted_at' => null,
+                'accepted_user_id' => null,
+                'revoked_at' => null,
+            ],
+        );
     }
 
     /**
@@ -186,6 +234,8 @@ class E2ETestSeeder extends Seeder
     {
         User::where('email', self::TEST_EMAIL)->delete();
         User::where('email', self::STAFF_EMAIL)->delete();
+        User::where('email', self::CLIENT_MEMBER_EMAIL)->delete();
+        Organization::where('name', self::CLIENT_ORG_NAME)->delete();
         Organization::where('name', self::TEST_ORG_NAME)->delete();
     }
 }

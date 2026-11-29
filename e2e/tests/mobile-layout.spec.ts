@@ -86,17 +86,33 @@ test.describe('staff pages at 375px', () => {
         ['purchase order show', () => `/purchase-orders/${fx.purchase_order}`],
         ['return show', () => `/returns/${fx.return}`],
         ['report builder show', () => `/reports/builder/${fx.report}`],
+        ['organizations overview', () => '/organizations'],
+        ['create organization', () => '/organizations/create'],
+        ['organization members', () => '/organization/members'],
         ['organization settings', () => '/settings/organization'],
         ['account settings', () => '/settings/account'],
     ];
 
     for (const [name, url] of pages) {
         test(`${name} fits the viewport`, async ({ page }) => {
-            await page.goto(url());
+            const response = await page.goto(url());
+            expect(response?.ok()).toBe(true);
+            await expect(page).toHaveURL(url());
             await expect(page.locator('h1').first()).toBeVisible();
             await expectFitsPhone(page);
         });
     }
+
+    test('the organization name leaves room for the top-bar controls', async ({ page }) => {
+        await page.goto('/organizations');
+        const name = page.locator('.app-breadcrumb > span');
+        const search = page.locator('.workspace-search-icon');
+        await expect(name).toBeVisible();
+        await expect(search).toBeVisible();
+        const nameBox = (await name.boundingBox())!;
+        const searchBox = (await search.boundingBox())!;
+        expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(searchBox.x);
+    });
 
     test('the order show page still fits in French', async ({ page, context, baseURL }) => {
         // Longer labels: the title used to be squeezed one word per line.
