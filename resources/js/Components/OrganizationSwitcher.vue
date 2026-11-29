@@ -62,15 +62,15 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside));
             ref="triggerRef"
             type="button"
             @click="isOpen = !isOpen"
-            class="relative z-50 flex items-center gap-1.5 h-8 px-2 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-colors ds-focus-ring"
+            class="relative z-50 flex items-center justify-center gap-1.5 size-11 sm:h-8 sm:w-auto px-2 rounded-md text-xs text-text-secondary hover:text-text-primary hover:bg-surface-overlay transition-colors ds-focus-ring"
             :aria-expanded="isOpen"
             :aria-label="triggerLabel"
             :title="active?.name || ''"
         >
             <Building2 :size="15" />
             <span class="hidden lg:inline max-w-[160px] truncate">{{ active?.name }}</span>
-            <span v-if="pending?.count" class="rounded-full bg-brand/10 px-1.5 text-brand">{{ n(pending.count) }}</span>
-            <ChevronDown :size="14" class="transition-transform duration-200" :class="isOpen ? 'rotate-180' : ''" />
+            <span v-if="pending?.count" class="max-sm:absolute max-sm:top-0 max-sm:end-0 rounded-full bg-brand/10 px-1.5 text-brand">{{ n(pending.count) }}</span>
+            <ChevronDown :size="14" class="hidden sm:block transition-transform duration-200" :class="isOpen ? 'rotate-180' : ''" />
         </button>
 
         <div v-if="isOpen" class="fixed inset-0 z-40" aria-hidden="true" @click="isOpen = false; triggerRef?.focus()" />

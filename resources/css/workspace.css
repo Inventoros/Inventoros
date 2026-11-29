@@ -248,6 +248,10 @@
 }
 .workspace-topbar .app-breadcrumb { font-size: 12px; }
 .workspace-global-controls { gap: 4px; }
+@media (max-width: 639.98px) {
+    .workspace-main .workspace-topbar { gap: 4px; padding-inline: 8px; }
+    .workspace-global-controls { gap: 0; }
+}
 .workspace-main > main:not(.app-table-page) { padding-block: 28px; }
 .workspace-main .page-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.035em; }
 .workspace-main .app-table-page .page-header h1 { font-size: 18px; }

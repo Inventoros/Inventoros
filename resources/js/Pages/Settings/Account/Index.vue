@@ -40,7 +40,10 @@ const tabItems = computed(() => [
     { key: 'preferences', label: t('settings.account.preferences'), icon: SlidersHorizontal },
     { key: 'organizations', label: t('components.organizationSwitcher.listLabel'), icon: Building2 },
 ]);
-const selectTab = (tab) => {
+// Keep the entry column when moving vertically through a full-width final tab.
+let gridColumn = tabs.indexOf(activeTab.value) % 2;
+const selectTab = (tab, column = tabs.indexOf(tab) % 2) => {
+    gridColumn = column;
     activeTab.value = tab;
     // Password confirmation returns to this URL before the member retries Leave.
     router.replace({ url: route('settings.account.index', { tab }, false), preserveState: true, preserveScroll: true });
@@ -52,9 +55,15 @@ const handleTabKeydown = async (event) => {
     const rtl = document.documentElement.dir === 'rtl';
     let offset = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
     if (['ArrowRight', 'ArrowLeft'].includes(event.key) && rtl) offset *= -1;
-    if (!verticalTabs.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) offset *= 2;
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(activeTab.value) + offset + tabs.length) % tabs.length;
-    selectTab(tabs[index]);
+    const current = tabs.indexOf(activeTab.value);
+    if (!verticalTabs.value && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        const rows = Math.ceil(tabs.length / 2);
+        const row = (Math.floor(current / 2) + offset + rows) % rows;
+        selectTab(tabs[Math.min(row * 2 + gridColumn, tabs.length - 1)], gridColumn);
+    } else {
+        const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (current + offset + tabs.length) % tabs.length;
+        selectTab(tabs[index]);
+    }
     await nextTick();
     tabButtons.value[activeTab.value]?.focus();
 };
