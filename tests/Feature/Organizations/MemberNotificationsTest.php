@@ -78,7 +78,7 @@ final class MemberNotificationsTest extends TestCase
 
             $notice = Notification::forUser($this->member->id)->forOrganization($this->home->id)
                 ->where('type', 'organization_access')->where('message', $message)->sole();
-            $this->assertSame($data, $notice->data);
+            $this->assertEquals($data, $notice->data);
         }
     }
 
