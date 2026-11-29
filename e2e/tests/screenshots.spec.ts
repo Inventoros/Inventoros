@@ -124,6 +124,7 @@ const readmeShots = [
     { name: 'dashboard', path: '/dashboard', waitFor: 'h1' },
     { name: 'products', path: '/products', waitFor: 'table' },
     { name: 'reports', path: '/reports', waitFor: 'main' },
+    { name: 'organizations', path: '/organizations', waitFor: 'main li:has(h2)' },
 ];
 
 test.describe('README set', () => {
@@ -137,6 +138,12 @@ test.describe('README set', () => {
                 await page.goto(shot.path, { waitUntil: 'networkidle' });
                 await expect(page.locator('h1')).toBeVisible();
                 await page.locator(shot.waitFor).first().waitFor({ state: 'visible' });
+                if (shot.name === 'organizations') {
+                    // The rows arrive before their deferred figures.
+                    for (const row of await page.locator(shot.waitFor).all()) {
+                        await expect(row.locator('dd').first()).toHaveText(/^\d+$/);
+                    }
+                }
                 if (mode === 'dark') await expect(page.locator('html')).toHaveClass(/dark/);
                 else await expect(page.locator('html')).not.toHaveClass(/dark/);
                 await page.evaluate(() => document.fonts.ready);
