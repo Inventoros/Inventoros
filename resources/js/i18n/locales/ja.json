@@ -2097,7 +2097,18 @@
         "quick_reorder": "クイック再発注",
         "return_lines_updated": "返品明細を更新",
         "portal_return_requested": "ポータルで返品申請",
-        "pre_tracking_marked_paid": "以前の注文を支払済みに設定"
+        "pre_tracking_marked_paid": "以前の注文を支払済みに設定",
+        "organization_switched": "組織を切り替えました",
+        "organization_created": "組織を作成しました",
+        "organization_status_changed": "組織の状態を変更しました",
+        "membership_added": "組織にメンバーを追加しました",
+        "membership_role_changed": "組織メンバーのロールを変更しました",
+        "membership_access_changed": "組織メンバーのアクセス権を変更しました",
+        "membership_removed": "組織からメンバーを削除しました",
+        "invitation_sent": "組織への招待を送信しました",
+        "invitation_accepted": "組織への招待が承諾されました",
+        "invitation_revoked": "組織への招待を取り消しました",
+        "user_roles_synced": "ユーザーのカスタムロールを変更しました"
       },
       "subjects": {
         "Customer": "顧客",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "在庫移動",
         "Supplier": "仕入先",
         "User": "ユーザー",
-        "Warehouse": "倉庫"
+        "Warehouse": "倉庫",
+        "OrganizationInvitation": "組織への招待",
+        "Organization": "組織"
       },
       "title": "アクティビティログ",
       "searchPlaceholder": "アクティビティの説明を検索...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "{count}件の変更を表示 | {count}件の変更を表示",
       "daysAgo": "{count}日前 | {count}日前",
       "hoursAgo": "{count}時間前 | {count}時間前",
-      "minutesAgo": "{count}分前 | {count}分前"
+      "minutesAgo": "{count}分前 | {count}分前",
+      "fields": {
+        "created_from_organization_id": "作成元の組織",
+        "from_organization_id": "切り替え前の組織",
+        "to_organization_id": "切り替え先の組織",
+        "roles_added": "追加されたロール",
+        "roles_removed": "削除されたロール",
+        "warehouses_added": "追加された倉庫",
+        "warehouses_removed": "削除された倉庫"
+      }
     },
     "update": {
       "title": "システム更新",
@@ -2532,7 +2554,8 @@
     "createAccount": "アカウントを作成",
     "wrongAccount": "ログアウトして招待を開き直し、招待先のメールアドレスでログインしてください。",
     "accept": "招待を承諾",
-    "decline": "招待を辞退"
+    "decline": "招待を辞退",
+    "pendingCount": "保留中の招待（{count} 件）"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "組織: {name}",
       "listLabel": "組織",
-      "heading": "組織を切り替え"
+      "heading": "組織を切り替え",
+      "withInvitations": "組織：{name}、保留中の招待：{count} 件"
     },
     "emptyState": {
       "filteredHint": "別の条件で検索するか、フィルターを解除してください。"

@@ -5,13 +5,13 @@ import ActionError from '@/Components/ActionError.vue';
 import Button from '@/Components/ui/Button.vue';
 
 defineProps({ invitations: { type: Array, required: true } });
-const { t } = useI18n();
+const { t, n } = useI18n();
 const form = useForm({});
 </script>
 
 <template>
     <section>
-        <h2 class="text-sm font-semibold text-text-primary">{{ t('admin.members.pending') }} ({{ invitations.length }})</h2>
+        <h2 class="text-sm font-semibold text-text-primary">{{ t('invitations.pendingCount', { count: n(invitations.length) }) }}</h2>
         <ActionError :errors="form.errors" />
         <ul class="divide-y divide-border-subtle">
             <li v-for="invitation in invitations" :key="invitation.id" class="space-y-2 py-2">

@@ -46,7 +46,7 @@ class EnsureActiveOrganizationMatches
             return $next($request);
         }
 
-        $message = 'You switched organization in another tab, so this change was not saved. Check the organization and try again.';
+        $message = __('You switched organization in another tab, so this change was not saved. Check the organization and try again.');
 
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['message' => $message, 'error' => 'organization_changed'], 409);

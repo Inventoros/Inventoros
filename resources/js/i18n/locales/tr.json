@@ -2097,7 +2097,18 @@
         "quick_reorder": "Hızlı yeniden sipariş",
         "return_lines_updated": "İade satırları güncellendi",
         "portal_return_requested": "Portalda iade talep edildi",
-        "pre_tracking_marked_paid": "Eski sipariş ödendi olarak işaretlendi"
+        "pre_tracking_marked_paid": "Eski sipariş ödendi olarak işaretlendi",
+        "organization_switched": "Kuruluş değiştirildi",
+        "organization_created": "Kuruluş oluşturuldu",
+        "organization_status_changed": "Kuruluşun durumu değiştirildi",
+        "membership_added": "Kuruluşa üye eklendi",
+        "membership_role_changed": "Kuruluş üyesinin rolü değiştirildi",
+        "membership_access_changed": "Kuruluş üyesinin erişim yetkileri değiştirildi",
+        "membership_removed": "Üye kuruluştan çıkarıldı",
+        "invitation_sent": "Kuruluş daveti gönderildi",
+        "invitation_accepted": "Kuruluş daveti kabul edildi",
+        "invitation_revoked": "Kuruluş daveti iptal edildi",
+        "user_roles_synced": "Kullanıcının özel rolleri değiştirildi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "Stok transferi",
         "Supplier": "Tedarikçi",
         "User": "Kullanıcı",
-        "Warehouse": "Depo"
+        "Warehouse": "Depo",
+        "OrganizationInvitation": "Kuruluş daveti",
+        "Organization": "Organizasyon"
       },
       "title": "Etkinlik Günlüğü",
       "searchPlaceholder": "Etkinlik açıklamalarında ara...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "{count} Değişikliği Görüntüle | {count} Değişikliği Görüntüle",
       "daysAgo": "{count} gün önce | {count} gün önce",
       "hoursAgo": "{count} saat önce | {count} saat önce",
-      "minutesAgo": "{count} dakika önce | {count} dakika önce"
+      "minutesAgo": "{count} dakika önce | {count} dakika önce",
+      "fields": {
+        "created_from_organization_id": "Oluşturma işleminin yapıldığı kuruluş",
+        "from_organization_id": "Önceki kuruluş",
+        "to_organization_id": "Yeni kuruluş",
+        "roles_added": "Eklenen roller",
+        "roles_removed": "Kaldırılan roller",
+        "warehouses_added": "Eklenen depolar",
+        "warehouses_removed": "Kaldırılan depolar"
+      }
     },
     "update": {
       "title": "Sistem Güncellemesi",
@@ -2532,7 +2554,8 @@
     "createAccount": "Hesap oluştur",
     "wrongAccount": "Oturumu kapatın, daveti yeniden açın ve davetin gönderildiği e-posta adresiyle oturum açın.",
     "accept": "Daveti kabul et",
-    "decline": "Daveti reddet"
+    "decline": "Daveti reddet",
+    "pendingCount": "Bekleyen davetler ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Kuruluş: {name}",
       "listLabel": "Kuruluşlar",
-      "heading": "Kuruluş değiştir"
+      "heading": "Kuruluş değiştir",
+      "withInvitations": "Kuruluş: {name}, bekleyen davet sayısı: {count}"
     },
     "emptyState": {
       "filteredHint": "Başka bir arama deneyin veya filtreleri temizleyin."

@@ -2097,7 +2097,18 @@
         "quick_reorder": "Schnelle Nachbestellung",
         "return_lines_updated": "Retourenpositionen aktualisiert",
         "portal_return_requested": "Retoure im Portal angefordert",
-        "pre_tracking_marked_paid": "Ältere Bestellung als bezahlt markiert"
+        "pre_tracking_marked_paid": "Ältere Bestellung als bezahlt markiert",
+        "organization_switched": "Organisation gewechselt",
+        "organization_created": "Organisation erstellt",
+        "organization_status_changed": "Status der Organisation geändert",
+        "membership_added": "Organisationsmitglied hinzugefügt",
+        "membership_role_changed": "Rolle eines Organisationsmitglieds geändert",
+        "membership_access_changed": "Zugriffsrechte eines Organisationsmitglieds geändert",
+        "membership_removed": "Organisationsmitglied entfernt",
+        "invitation_sent": "Einladung zur Organisation gesendet",
+        "invitation_accepted": "Einladung zur Organisation angenommen",
+        "invitation_revoked": "Einladung zur Organisation widerrufen",
+        "user_roles_synced": "Benutzerdefinierte Rollen des Benutzers geändert"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "Umlagerung",
         "Supplier": "Lieferant",
         "User": "Benutzer",
-        "Warehouse": "Lager"
+        "Warehouse": "Lager",
+        "OrganizationInvitation": "Einladung zur Organisation",
+        "Organization": "Organisation"
       },
       "title": "Aktivitätsprotokoll",
       "searchPlaceholder": "Aktivitätsbeschreibungen durchsuchen...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "{count} Änderung ansehen | {count} Änderungen ansehen",
       "daysAgo": "vor {count} Tag | vor {count} Tagen",
       "hoursAgo": "vor {count} Stunde | vor {count} Stunden",
-      "minutesAgo": "vor {count} Minute | vor {count} Minuten"
+      "minutesAgo": "vor {count} Minute | vor {count} Minuten",
+      "fields": {
+        "created_from_organization_id": "Erstellt aus Organisation",
+        "from_organization_id": "Vorherige Organisation",
+        "to_organization_id": "Neue Organisation",
+        "roles_added": "Hinzugefügte Rollen",
+        "roles_removed": "Entfernte Rollen",
+        "warehouses_added": "Hinzugefügte Lager",
+        "warehouses_removed": "Entfernte Lager"
+      }
     },
     "update": {
       "title": "Systemaktualisierung",
@@ -2532,7 +2554,8 @@
     "createAccount": "Konto erstellen",
     "wrongAccount": "Melden Sie sich ab, öffnen Sie die Einladung erneut und melden Sie sich mit der eingeladenen E-Mail-Adresse an.",
     "accept": "Einladung annehmen",
-    "decline": "Einladung ablehnen"
+    "decline": "Einladung ablehnen",
+    "pendingCount": "Ausstehende Einladungen ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organisation: {name}",
       "listLabel": "Organisationen",
-      "heading": "Organisation wechseln"
+      "heading": "Organisation wechseln",
+      "withInvitations": "Organisation: {name}, ausstehende Einladungen: {count}"
     },
     "emptyState": {
       "filteredHint": "Versuchen Sie eine andere Suche oder setzen Sie die Filter zurück."

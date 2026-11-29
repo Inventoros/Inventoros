@@ -2097,7 +2097,18 @@
         "quick_reorder": "Быстрый дозаказ",
         "return_lines_updated": "Строки возврата обновлены",
         "portal_return_requested": "Возврат запрошен через портал",
-        "pre_tracking_marked_paid": "Старый заказ отмечен как оплаченный"
+        "pre_tracking_marked_paid": "Старый заказ отмечен как оплаченный",
+        "organization_switched": "Переход в другую организацию",
+        "organization_created": "Создана организация",
+        "organization_status_changed": "Изменён статус организации",
+        "membership_added": "В организацию добавлен участник",
+        "membership_role_changed": "Изменена роль участника организации",
+        "membership_access_changed": "Изменены права доступа участника организации",
+        "membership_removed": "Участник исключён из организации",
+        "invitation_sent": "Отправлено приглашение в организацию",
+        "invitation_accepted": "Принято приглашение в организацию",
+        "invitation_revoked": "Отозвано приглашение в организацию",
+        "user_roles_synced": "Изменены пользовательские роли пользователя"
       },
       "subjects": {
         "Customer": "Клиент",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "Перемещение товара",
         "Supplier": "Поставщик",
         "User": "Пользователь",
-        "Warehouse": "Склад"
+        "Warehouse": "Склад",
+        "OrganizationInvitation": "Приглашение в организацию",
+        "Organization": "Организация"
       },
       "title": "Журнал активности",
       "searchPlaceholder": "Поиск по описаниям действий...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "Показать изменения ({count}) | Показать изменения ({count})",
       "daysAgo": "{count} дн. назад | {count} дн. назад",
       "hoursAgo": "{count} ч назад | {count} ч назад",
-      "minutesAgo": "{count} мин назад | {count} мин назад"
+      "minutesAgo": "{count} мин назад | {count} мин назад",
+      "fields": {
+        "created_from_organization_id": "Организация, из которой выполнено создание",
+        "from_organization_id": "Предыдущая организация",
+        "to_organization_id": "Новая организация",
+        "roles_added": "Добавленные роли",
+        "roles_removed": "Удалённые роли",
+        "warehouses_added": "Добавленные склады",
+        "warehouses_removed": "Удалённые склады"
+      }
     },
     "update": {
       "title": "Обновление системы",
@@ -2532,7 +2554,8 @@
     "createAccount": "Создать учётную запись",
     "wrongAccount": "Выйдите, снова откройте приглашение и войдите с адресом электронной почты, на который оно отправлено.",
     "accept": "Принять приглашение",
-    "decline": "Отклонить приглашение"
+    "decline": "Отклонить приглашение",
+    "pendingCount": "Ожидающие приглашения ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Организация: {name}",
       "listLabel": "Организации",
-      "heading": "Сменить организацию"
+      "heading": "Сменить организацию",
+      "withInvitations": "Организация: {name}, ожидающих приглашений: {count}"
     },
     "emptyState": {
       "filteredHint": "Попробуйте другой поиск или сбросьте фильтры."

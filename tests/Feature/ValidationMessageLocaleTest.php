@@ -128,6 +128,21 @@ class ValidationMessageLocaleTest extends TestCase
         $this->assertMatchesRegularExpression('/\(et \d+ erreurs de plus\)$/u', $message);
     }
 
+    public function test_organization_forms_name_warehouses_and_custom_roles_in_the_request_locale(): void
+    {
+        $this->actingAs($this->user)->postJson(route('organizations.store'), ['create_warehouse' => true])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.warehouse_name.0', 'Le champ nom de l’entrepôt est obligatoire.')
+            ->assertJsonPath('errors.timezone.0', 'Le champ fuseau horaire est obligatoire.');
+
+        $errors = $this->postJson(route('organization.invitations.store'), [
+            'role_ids' => [null], 'warehouse_ids' => [null],
+        ])->assertUnprocessable()->json('errors');
+
+        $this->assertSame('Le champ rôle personnalisé est obligatoire.', $errors['role_ids.0'][0]);
+        $this->assertSame('Le champ entrepôt est obligatoire.', $errors['warehouse_ids.0'][0]);
+    }
+
     public function test_english_messages_name_nested_fields_plainly(): void
     {
         $this->user->forceFill(['notification_preferences' => []])->save();

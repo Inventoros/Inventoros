@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "Tę wiadomość wysłała organizacja :organization.",
+    "Questions? Reply to this email or contact :email.": "Masz pytania? Odpowiedz na tę wiadomość lub napisz na adres :email.",
+    "All rights reserved.": "Wszelkie prawa zastrzeżone.",
+    "You are not a member of that organization.": "Nie należysz do tej organizacji.",
+    "You do not have permission to do that in that organization.": "Nie masz uprawnień do wykonania tej czynności w tej organizacji.",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "Zmieniono organizację w innej karcie, dlatego ta zmiana nie została zapisana. Sprawdź organizację i spróbuj ponownie.",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "Ten użytkownik pracuje również w innych organizacjach. Tylko osoba administrująca nimi wszystkimi może zmienić jego adres e-mail lub hasło albo usunąć konto.",
+    "This user is the last administrator of another organization.": "Ten użytkownik jest ostatnim administratorem innej organizacji.",
     "Organization access": "Dostęp do organizacji",
     "You now have access to :organization.": "Masz teraz dostęp do organizacji :organization.",
     "Your access to :organization has been withdrawn.": "Cofnięto Ci dostęp do organizacji :organization.",

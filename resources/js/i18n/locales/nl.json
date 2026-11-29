@@ -2097,7 +2097,18 @@
         "quick_reorder": "Snel nabestellen",
         "return_lines_updated": "Retourregels bijgewerkt",
         "portal_return_requested": "Retour aangevraagd via portaal",
-        "pre_tracking_marked_paid": "Oudere bestelling als betaald gemarkeerd"
+        "pre_tracking_marked_paid": "Oudere bestelling als betaald gemarkeerd",
+        "organization_switched": "Van organisatie gewisseld",
+        "organization_created": "Organisatie aangemaakt",
+        "organization_status_changed": "Organisatiestatus gewijzigd",
+        "membership_added": "Lid aan organisatie toegevoegd",
+        "membership_role_changed": "Rol van organisatielid gewijzigd",
+        "membership_access_changed": "Toegang van organisatielid gewijzigd",
+        "membership_removed": "Lid uit organisatie verwijderd",
+        "invitation_sent": "Uitnodiging voor organisatie verstuurd",
+        "invitation_accepted": "Uitnodiging voor organisatie geaccepteerd",
+        "invitation_revoked": "Uitnodiging voor organisatie ingetrokken",
+        "user_roles_synced": "Aangepaste rollen van gebruiker gewijzigd"
       },
       "subjects": {
         "Customer": "Klant",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "Voorraadoverdracht",
         "Supplier": "Leverancier",
         "User": "Gebruiker",
-        "Warehouse": "Magazijn"
+        "Warehouse": "Magazijn",
+        "OrganizationInvitation": "Uitnodiging voor organisatie",
+        "Organization": "Organisatie"
       },
       "title": "Activiteitenlogboek",
       "searchPlaceholder": "Activiteitsbeschrijvingen zoeken...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "{count} wijziging bekijken | {count} wijzigingen bekijken",
       "daysAgo": "{count} dag geleden | {count} dagen geleden",
       "hoursAgo": "{count} uur geleden | {count} uur geleden",
-      "minutesAgo": "{count} minuut geleden | {count} minuten geleden"
+      "minutesAgo": "{count} minuut geleden | {count} minuten geleden",
+      "fields": {
+        "created_from_organization_id": "Organisatie van waaruit deze is aangemaakt",
+        "from_organization_id": "Vorige organisatie",
+        "to_organization_id": "Nieuwe organisatie",
+        "roles_added": "Toegevoegde rollen",
+        "roles_removed": "Verwijderde rollen",
+        "warehouses_added": "Toegevoegde magazijnen",
+        "warehouses_removed": "Verwijderde magazijnen"
+      }
     },
     "update": {
       "title": "Systeemupdate",
@@ -2532,7 +2554,8 @@
     "createAccount": "Account aanmaken",
     "wrongAccount": "Log uit, open de uitnodiging opnieuw en log in met het uitgenodigde e-mailadres.",
     "accept": "Uitnodiging accepteren",
-    "decline": "Uitnodiging afwijzen"
+    "decline": "Uitnodiging afwijzen",
+    "pendingCount": "Openstaande uitnodigingen ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organisatie: {name}",
       "listLabel": "Organisaties",
-      "heading": "Wisselen van organisatie"
+      "heading": "Wisselen van organisatie",
+      "withInvitations": "Organisatie: {name}, openstaande uitnodigingen: {count}"
     },
     "emptyState": {
       "filteredHint": "Probeer een andere zoekopdracht of wis de filters."

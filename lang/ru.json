@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "Это письмо отправлено организацией :organization.",
+    "Questions? Reply to this email or contact :email.": "Есть вопросы? Ответьте на это письмо или напишите на :email.",
+    "All rights reserved.": "Все права защищены.",
+    "You are not a member of that organization.": "Вы не состоите в этой организации.",
+    "You do not have permission to do that in that organization.": "У вас нет прав на выполнение этого действия в этой организации.",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "Вы переключились на другую организацию в соседней вкладке, поэтому изменение не сохранено. Проверьте организацию и повторите попытку.",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "Этот пользователь также работает в других организациях. Изменить его адрес электронной почты или пароль либо удалить учётную запись может только администратор всех этих организаций.",
+    "This user is the last administrator of another organization.": "Этот пользователь является последним администратором другой организации.",
     "Organization access": "Доступ к организации",
     "You now have access to :organization.": "Теперь у вас есть доступ к организации «:organization».",
     "Your access to :organization has been withdrawn.": "Ваш доступ к организации «:organization» отозван.",

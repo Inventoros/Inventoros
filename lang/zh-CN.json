@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "此邮件由 :organization 发送。",
+    "Questions? Reply to this email or contact :email.": "如有疑问，请回复此邮件或联系 :email。",
+    "All rights reserved.": "保留所有权利。",
+    "You are not a member of that organization.": "你不是该组织的成员。",
+    "You do not have permission to do that in that organization.": "你无权在该组织中执行此操作。",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "你已在另一个标签页切换组织，因此此次更改未保存。请确认组织后重试。",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "该用户还在其他组织工作。只有同时担任这些组织管理员的人才能更改该用户的电子邮箱或密码，或删除其账户。",
+    "This user is the last administrator of another organization.": "该用户是另一个组织的最后一位管理员。",
     "Organization access": "组织访问权限",
     "You now have access to :organization.": "你现在可以访问“:organization”。",
     "Your access to :organization has been withdrawn.": "你对“:organization”的访问权限已被撤销。",

@@ -35,8 +35,12 @@ test('every core action and subject has an English label', () => {
     assert.deepEqual(missingSubjects, []);
 });
 
-test('labels come from the locale file, and server overrides win', () => {
+test('localized security actions take precedence over their stored English labels', () => {
+    const fr = JSON.parse(readFileSync(join(import.meta.dirname, '../../resources/js/i18n/locales/fr.json'), 'utf8'));
+    const securityLabels = { 'invitation.sent': 'Organization invitation sent', 'auth.failed': 'Failed sign-in' };
+    const french = (path) => path.split('.').reduce((node, key) => node[key], fr);
+    assert.equal(actionLabel('invitation.sent', { t: french, te, securityLabels }), 'Invitation à rejoindre une organisation envoyée');
     assert.equal(actionLabel('portal.return_requested', { t, te }), t('admin.activityLog.actions.portal_return_requested'));
     assert.equal(subjectLabel('App\\Models\\Order\\ReturnOrder', { t, te }), t('admin.activityLog.subjects.ReturnOrder'));
-    assert.equal(actionLabel('auth.failed', { t, te, overrides: { 'auth.failed': 'Failed sign-in' } }), 'Failed sign-in');
+    assert.equal(actionLabel('auth.failed', { t, te, securityLabels }), 'Failed sign-in');
 });

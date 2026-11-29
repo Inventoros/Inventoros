@@ -68,6 +68,11 @@ final class MemberNotificationsTest extends TestCase
             $mail->assertHasReplyTo($this->client->email, $this->client->name);
             $mail->assertSeeInHtml($message);
             $mail->assertSeeInText($message);
+            $mail->assertSeeInHtml('lang="fr"', false);
+            $mail->assertSeeInHtml('Ce message a été envoyé par Client.');
+            $mail->assertSeeInText('Ce message a été envoyé par Client.');
+            $mail->assertSeeInHtml('Tous droits réservés.');
+            $mail->assertSeeInText('Une question ? Répondez à ce message ou écrivez à '.$this->client->email.'.');
             $mail->assertDontSeeInHtml('Manage Email Preferences');
             $this->assertSame('organization_'.$this->client->id, $mail->mailer);
 

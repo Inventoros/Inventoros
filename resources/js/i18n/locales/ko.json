@@ -2097,7 +2097,18 @@
         "quick_reorder": "빠른 재주문",
         "return_lines_updated": "반품 품목 업데이트됨",
         "portal_return_requested": "포털에서 반품 요청됨",
-        "pre_tracking_marked_paid": "이전 주문을 결제 완료로 표시"
+        "pre_tracking_marked_paid": "이전 주문을 결제 완료로 표시",
+        "organization_switched": "조직 전환",
+        "organization_created": "조직 생성",
+        "organization_status_changed": "조직 상태 변경",
+        "membership_added": "조직 구성원 추가",
+        "membership_role_changed": "조직 구성원 역할 변경",
+        "membership_access_changed": "조직 구성원 접근 권한 변경",
+        "membership_removed": "조직 구성원 제외",
+        "invitation_sent": "조직 초대 발송",
+        "invitation_accepted": "조직 초대 수락",
+        "invitation_revoked": "조직 초대 취소",
+        "user_roles_synced": "사용자의 사용자 지정 역할 변경"
       },
       "subjects": {
         "Customer": "고객",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "재고 이동",
         "Supplier": "공급업체",
         "User": "사용자",
-        "Warehouse": "창고"
+        "Warehouse": "창고",
+        "OrganizationInvitation": "조직 초대",
+        "Organization": "조직"
       },
       "title": "활동 로그",
       "searchPlaceholder": "활동 설명 검색...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "변경 {count}건 보기 | 변경 {count}건 보기",
       "daysAgo": "{count}일 전 | {count}일 전",
       "hoursAgo": "{count}시간 전 | {count}시간 전",
-      "minutesAgo": "{count}분 전 | {count}분 전"
+      "minutesAgo": "{count}분 전 | {count}분 전",
+      "fields": {
+        "created_from_organization_id": "생성을 요청한 조직",
+        "from_organization_id": "이전 조직",
+        "to_organization_id": "새 조직",
+        "roles_added": "추가된 역할",
+        "roles_removed": "제거된 역할",
+        "warehouses_added": "추가된 창고",
+        "warehouses_removed": "제거된 창고"
+      }
     },
     "update": {
       "title": "시스템 업데이트",
@@ -2532,7 +2554,8 @@
     "createAccount": "계정 만들기",
     "wrongAccount": "로그아웃한 다음 초대를 다시 열고 초대받은 이메일 주소로 로그인하세요.",
     "accept": "초대 수락",
-    "decline": "초대 거절"
+    "decline": "초대 거절",
+    "pendingCount": "대기 중인 초대({count}건)"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "조직: {name}",
       "listLabel": "조직",
-      "heading": "조직 전환"
+      "heading": "조직 전환",
+      "withInvitations": "조직: {name}, 대기 중인 초대: {count}건"
     },
     "emptyState": {
       "filteredHint": "다른 검색어를 사용하거나 필터를 지우세요."

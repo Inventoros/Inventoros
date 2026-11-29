@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "이 이메일은 :organization 조직에서 보냈습니다.",
+    "Questions? Reply to this email or contact :email.": "궁금한 점이 있으면 이 이메일에 회신하거나 :email 주소로 문의하세요.",
+    "All rights reserved.": "모든 권리 보유.",
+    "You are not a member of that organization.": "해당 조직의 구성원이 아닙니다.",
+    "You do not have permission to do that in that organization.": "해당 조직에서 이 작업을 수행할 권한이 없습니다.",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "다른 탭에서 조직을 전환하여 변경 사항이 저장되지 않았습니다. 조직을 확인한 후 다시 시도하세요.",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "이 사용자는 다른 조직에서도 일합니다. 해당 조직을 모두 관리하는 관리자만 이 사용자의 이메일이나 비밀번호를 변경하거나 계정을 삭제할 수 있습니다.",
+    "This user is the last administrator of another organization.": "이 사용자는 다른 조직의 마지막 관리자입니다.",
     "Organization access": "조직 접근 권한",
     "You now have access to :organization.": "이제 :organization 조직에 접근할 수 있습니다.",
     "Your access to :organization has been withdrawn.": ":organization 조직에 대한 접근 권한이 철회되었습니다.",

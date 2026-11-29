@@ -240,7 +240,7 @@ final class RoleAssignmentGuard
         $violation = self::deletionViolation($target, $actor);
 
         if ($violation !== null) {
-            abort(403, $violation);
+            abort(403, __($violation));
         }
     }
 
@@ -252,7 +252,7 @@ final class RoleAssignmentGuard
         $violation = self::targetViolation($target, $actor, $changesAccount);
 
         if ($violation !== null) {
-            abort(403, $violation);
+            abort(403, __($violation));
         }
     }
 
@@ -266,7 +266,7 @@ final class RoleAssignmentGuard
         $violation = self::violation($roleIds, $actor, $baseRole);
 
         if ($violation !== null) {
-            abort(403, $violation);
+            abort(403, __($violation));
         }
     }
 }

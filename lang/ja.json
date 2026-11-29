@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "このメールは :organization から送信されました。",
+    "Questions? Reply to this email or contact :email.": "ご質問は、このメールに返信するか、:email までお寄せください。",
+    "All rights reserved.": "無断転載を禁じます。",
+    "You are not a member of that organization.": "その組織のメンバーではありません。",
+    "You do not have permission to do that in that organization.": "その組織でこの操作を行う権限がありません。",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "別のタブで組織を切り替えたため、変更は保存されませんでした。組織を確認してもう一度お試しください。",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "このユーザーは他の組織にも所属しています。メールアドレスやパスワードの変更、またはアカウントの削除を行うには、それらすべての組織の管理者である必要があります。",
+    "This user is the last administrator of another organization.": "このユーザーは別の組織の最後の管理者です。",
     "Organization access": "組織へのアクセス",
     "You now have access to :organization.": "「:organization」にアクセスできるようになりました。",
     "Your access to :organization has been withdrawn.": "「:organization」へのアクセス権が取り消されました。",

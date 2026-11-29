@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,9 +39,10 @@
                             @if(! empty($transactional))
                                 {{-- Documents sent to suppliers and customers: they have no account or preferences here. --}}
                                 <p style="margin: 0; color: #6b7280; font-size: 14px; line-height: 1.5; text-align: center;">
-                                    This email was sent by {{ $brandName ?? config('app.name', 'Inventoros') }}.
+                                    {{ __('This email was sent by :organization.', ['organization' => $brandName ?? config('app.name', 'Inventoros')]) }}
                                     @if(! empty($brandEmail))
-                                        Questions? Reply to this email or contact <a href="mailto:{{ $brandEmail }}" style="color: #667eea; text-decoration: none;">{{ $brandEmail }}</a>.
+                                        @php($contactLink = '<a href="mailto:'.e($brandEmail).'" style="color: #667eea; text-decoration: none;">'.e($brandEmail).'</a>')
+                                        {!! __('Questions? Reply to this email or contact :email.', ['email' => $contactLink]) !!}
                                     @endif
                                 </p>
                             @else
@@ -66,7 +67,7 @@
                 <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 600px; width: 100%; margin-top: 20px;">
                     <tr>
                         <td style="text-align: center; color: #9ca3af; font-size: 12px;">
-                            © {{ date('Y') }} {{ $brandName ?? config('app.name', 'Inventoros') }}. All rights reserved.
+                            © {{ date('Y') }} {{ $brandName ?? config('app.name', 'Inventoros') }}. {{ __('All rights reserved.') }}
                         </td>
                     </tr>
                 </table>

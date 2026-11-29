@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "This email was sent by :organization.",
+    "Questions? Reply to this email or contact :email.": "Questions? Reply to this email or contact :email.",
+    "All rights reserved.": "All rights reserved.",
+    "You are not a member of that organization.": "You are not a member of that organization.",
+    "You do not have permission to do that in that organization.": "You do not have permission to do that in that organization.",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "You switched organization in another tab, so this change was not saved. Check the organization and try again.",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.",
+    "This user is the last administrator of another organization.": "This user is the last administrator of another organization.",
     "Organization access": "Organization access",
     "You now have access to :organization.": "You now have access to :organization.",
     "Your access to :organization has been withdrawn.": "Your access to :organization has been withdrawn.",

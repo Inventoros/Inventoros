@@ -74,10 +74,10 @@ const securityLabels = Object.fromEntries(props.securityEvents.map((e) => [e.val
 // Security events that signal a problem rather than routine account activity.
 const securityWarnings = ['auth.failed', 'auth.lockout', 'two_factor.failed', 'two_factor.disabled', 'authz.denied', 'portal.failed'];
 
-// Human labels for raw action keys and model class names: security events
-// use the server's labels, core actions the locale file, anything else a
-// humanized form (never the raw key).
-const actionLabel = (actionType) => labelForAction(actionType, { t, te, overrides: securityLabels });
+const actionLabel = (actionType) => labelForAction(actionType, { t, te, securityLabels });
+// The logger stores its canonical label unless the author supplies a description.
+const description = (activity) => activity.category === 'security' && activity.description === securityLabels[activity.action]
+    ? actionLabel(activity.action) : activity.description;
 const subjectTypeLabel = (type) => subjectLabel(type, { t, te });
 
 const byLabel = (a, b) => a.label.localeCompare(b.label);
@@ -108,8 +108,16 @@ const showSecurity = () => {
 const securityDetails = (activity) => {
     if (activity.category !== 'security' || !activity.properties) return [];
     return Object.entries(activity.properties)
-        .filter(([, value]) => value !== null && value !== '' && !(Array.isArray(value) && value.length === 0))
-        .map(([key, value]) => ({ field: key, value }));
+        .flatMap(([field, value]) => {
+            if (activity.action === 'membership.access_changed' && ['roles', 'warehouses'].includes(field)) {
+                return [
+                    { field: `${field}_added`, value: value?.attached },
+                    { field: `${field}_removed`, value: value?.detached },
+                ];
+            }
+            return [{ field, value }];
+        })
+        .filter(({ value }) => value != null && value !== '' && !(Array.isArray(value) && value.length === 0));
 };
 
 const formatDate = (dateString) => {
@@ -132,7 +140,20 @@ const formatRelativeTime = (dateString) => {
     return t('admin.activityLog.justNow');
 };
 
+const fieldLabels = {
+    active: 'common.active',
+    source: 'orders.source',
+    organization_id: 'nav.organization',
+    role: 'admin.users.role',
+    roles: 'nav.roles',
+    warehouses: 'nav.warehouses',
+    from: 'stockTransfers.index.from',
+    to: 'stockTransfers.index.to',
+};
 const formatFieldName = (field) => {
+    if (Object.hasOwn(fieldLabels, field)) return t(fieldLabels[field]);
+    const key = `admin.activityLog.fields.${field}`;
+    if (te(key)) return t(key);
     return field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 };
 
@@ -141,6 +162,13 @@ const formatValue = (value) => {
     if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
     if (typeof value === 'object') return JSON.stringify(value);
     return String(value);
+};
+
+const securityValue = (detail) => {
+    if (['role', 'from', 'to'].includes(detail.field) && ['admin', 'manager', 'member'].includes(detail.value)) {
+        return t(`admin.users.roles.${detail.value}`);
+    }
+    return formatValue(detail.value);
 };
 
 const getChangedFields = (properties) => {
@@ -297,7 +325,7 @@ const selectClass =
                         <div class="min-w-0 flex-1">
                             <div class="flex items-start justify-between gap-4">
                                 <div class="flex-1">
-                                    <p class="text-sm font-medium text-text-primary">{{ activity.description }}</p>
+                                    <p class="text-sm font-medium text-text-primary">{{ description(activity) }}</p>
                                     <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-tertiary">
                                         <span class="flex items-center gap-1">
                                             <User :size="13" />
@@ -324,7 +352,7 @@ const selectClass =
                                         <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 rounded-lg border border-border-subtle bg-surface-canvas p-3 text-xs sm:grid-cols-[max-content_1fr]">
                                             <template v-for="detail in securityDetails(activity)" :key="detail.field">
                                                 <dt class="font-medium text-text-secondary">{{ formatFieldName(detail.field) }}</dt>
-                                                <dd class="break-all font-mono text-text-primary">{{ formatValue(detail.value) }}</dd>
+                                                <dd class="break-all font-mono text-text-primary">{{ securityValue(detail) }}</dd>
                                             </template>
                                         </dl>
                                         <p v-if="activity.user_agent" class="mt-1 break-all text-xs text-text-tertiary">{{ activity.user_agent }}</p>

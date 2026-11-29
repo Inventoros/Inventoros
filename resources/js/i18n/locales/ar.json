@@ -2097,7 +2097,18 @@
         "quick_reorder": "إعادة طلب سريعة",
         "return_lines_updated": "تم تحديث بنود الإرجاع",
         "portal_return_requested": "طُلب إرجاع من البوابة",
-        "pre_tracking_marked_paid": "تم تعليم طلب قديم كمدفوع"
+        "pre_tracking_marked_paid": "تم تعليم طلب قديم كمدفوع",
+        "organization_switched": "تم تبديل المؤسسة",
+        "organization_created": "تم إنشاء مؤسسة",
+        "organization_status_changed": "تغيرت حالة المؤسسة",
+        "membership_added": "تمت إضافة عضو إلى المؤسسة",
+        "membership_role_changed": "تغير دور عضو المؤسسة",
+        "membership_access_changed": "تغيرت صلاحيات وصول عضو المؤسسة",
+        "membership_removed": "تمت إزالة عضو من المؤسسة",
+        "invitation_sent": "تم إرسال دعوة للانضمام إلى المؤسسة",
+        "invitation_accepted": "تم قبول دعوة الانضمام إلى المؤسسة",
+        "invitation_revoked": "تم إلغاء دعوة الانضمام إلى المؤسسة",
+        "user_roles_synced": "تغيرت الأدوار المخصصة للمستخدم"
       },
       "subjects": {
         "Customer": "عميل",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "تحويل مخزون",
         "Supplier": "مورد",
         "User": "مستخدم",
-        "Warehouse": "مستودع"
+        "Warehouse": "مستودع",
+        "OrganizationInvitation": "دعوة للانضمام إلى مؤسسة",
+        "Organization": "المؤسسة"
       },
       "title": "سجل النشاط",
       "searchPlaceholder": "البحث في أوصاف النشاط...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "عرض {count} تغيير | عرض {count} تغييرات",
       "daysAgo": "منذ {count} يوم | منذ {count} أيام",
       "hoursAgo": "منذ {count} ساعة | منذ {count} ساعات",
-      "minutesAgo": "منذ {count} دقيقة | منذ {count} دقائق"
+      "minutesAgo": "منذ {count} دقيقة | منذ {count} دقائق",
+      "fields": {
+        "created_from_organization_id": "المؤسسة التي تم الإنشاء منها",
+        "from_organization_id": "المؤسسة السابقة",
+        "to_organization_id": "المؤسسة الجديدة",
+        "roles_added": "الأدوار المضافة",
+        "roles_removed": "الأدوار المُزالة",
+        "warehouses_added": "المستودعات المضافة",
+        "warehouses_removed": "المستودعات المُزالة"
+      }
     },
     "update": {
       "title": "تحديث النظام",
@@ -2532,7 +2554,8 @@
     "createAccount": "إنشاء حساب",
     "wrongAccount": "سجّل الخروج، ثم افتح الدعوة مجددًا وسجّل الدخول بعنوان البريد الإلكتروني الذي تلقّى الدعوة.",
     "accept": "قبول الدعوة",
-    "decline": "رفض الدعوة"
+    "decline": "رفض الدعوة",
+    "pendingCount": "الدعوات المعلّقة ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "المؤسسة: {name}",
       "listLabel": "المؤسسات",
-      "heading": "تبديل المؤسسة"
+      "heading": "تبديل المؤسسة",
+      "withInvitations": "المؤسسة: {name}، الدعوات المعلّقة: {count}"
     },
     "emptyState": {
       "filteredHint": "جرّب بحثاً آخر أو امسح عوامل التصفية."

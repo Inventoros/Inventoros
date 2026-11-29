@@ -12,7 +12,7 @@ import { disclosureKeydown } from '@/lib/disclosureKeyboard';
 import { canViewOrganizations, showOrganizationSwitcher } from '@/lib/activeOrganization';
 import PendingOrganizationInvitations from '@/Components/PendingOrganizationInvitations.vue';
 
-const { t } = useI18n();
+const { t, n } = useI18n();
 const page = usePage();
 const isOpen = ref(false);
 const dropdownRef = ref(null);
@@ -27,8 +27,14 @@ const organizations = computed(() => page.props.auth?.organizations || []);
 const active = computed(() => page.props.auth?.organization || null);
 const pending = computed(() => page.props.auth?.pendingInvitations);
 const triggerLabel = computed(() => {
-    const name = t('components.organizationSwitcher.ariaLabel', { name: active.value?.name || '' });
-    return pending.value?.count ? `${name}, ${t('admin.members.pending')} (${pending.value.count})` : name;
+    const name = active.value?.name;
+    if (pending.value?.count) {
+        const count = n(pending.value.count);
+        return name
+            ? t('components.organizationSwitcher.withInvitations', { name, count })
+            : t('invitations.pendingCount', { count });
+    }
+    return name ? t('components.organizationSwitcher.ariaLabel', { name }) : t('components.organizationSwitcher.listLabel');
 });
 
 const switchTo = (organization) => {
@@ -63,7 +69,7 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside));
         >
             <Building2 :size="15" />
             <span class="hidden lg:inline max-w-[160px] truncate">{{ active?.name }}</span>
-            <span v-if="pending?.count" class="rounded-full bg-brand/10 px-1.5 text-brand">{{ pending.count }}</span>
+            <span v-if="pending?.count" class="rounded-full bg-brand/10 px-1.5 text-brand">{{ n(pending.count) }}</span>
             <ChevronDown :size="14" class="transition-transform duration-200" :class="isOpen ? 'rotate-180' : ''" />
         </button>
 

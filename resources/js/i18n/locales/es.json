@@ -2097,7 +2097,18 @@
         "quick_reorder": "Reabastecimiento rápido",
         "return_lines_updated": "Líneas de devolución actualizadas",
         "portal_return_requested": "Devolución solicitada en el portal",
-        "pre_tracking_marked_paid": "Pedido antiguo marcado como pagado"
+        "pre_tracking_marked_paid": "Pedido antiguo marcado como pagado",
+        "organization_switched": "Cambio de organización",
+        "organization_created": "Organización creada",
+        "organization_status_changed": "Estado de la organización modificado",
+        "membership_added": "Miembro añadido a la organización",
+        "membership_role_changed": "Rol de un miembro de la organización modificado",
+        "membership_access_changed": "Acceso de un miembro de la organización modificado",
+        "membership_removed": "Miembro retirado de la organización",
+        "invitation_sent": "Invitación a la organización enviada",
+        "invitation_accepted": "Invitación a la organización aceptada",
+        "invitation_revoked": "Invitación a la organización revocada",
+        "user_roles_synced": "Roles personalizados del usuario modificados"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2116,7 +2127,9 @@
         "StockTransfer": "Transferencia de stock",
         "Supplier": "Proveedor",
         "User": "Usuario",
-        "Warehouse": "Almacén"
+        "Warehouse": "Almacén",
+        "OrganizationInvitation": "Invitación a la organización",
+        "Organization": "Organización"
       },
       "title": "Registro de actividad",
       "searchPlaceholder": "Buscar descripciones de actividad...",
@@ -2151,7 +2164,16 @@
       "viewChanges": "Ver {count} cambio | Ver {count} cambios",
       "daysAgo": "hace {count} día | hace {count} días",
       "hoursAgo": "hace {count} hora | hace {count} horas",
-      "minutesAgo": "hace {count} minuto | hace {count} minutos"
+      "minutesAgo": "hace {count} minuto | hace {count} minutos",
+      "fields": {
+        "created_from_organization_id": "Organización desde la que se creó",
+        "from_organization_id": "Organización anterior",
+        "to_organization_id": "Nueva organización",
+        "roles_added": "Roles añadidos",
+        "roles_removed": "Roles retirados",
+        "warehouses_added": "Almacenes añadidos",
+        "warehouses_removed": "Almacenes retirados"
+      }
     },
     "update": {
       "title": "Actualización del sistema",
@@ -2532,7 +2554,8 @@
     "createAccount": "Crear una cuenta",
     "wrongAccount": "Cierra la sesión, vuelve a abrir la invitación e inicia sesión con la dirección de correo invitada.",
     "accept": "Aceptar invitación",
-    "decline": "Rechazar invitación"
+    "decline": "Rechazar invitación",
+    "pendingCount": "Invitaciones pendientes ({count})"
   },
   "auth": {
     "login": {
@@ -2911,7 +2934,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organización: {name}",
       "listLabel": "Organizaciones",
-      "heading": "Cambiar de organización"
+      "heading": "Cambiar de organización",
+      "withInvitations": "Organización: {name}, invitaciones pendientes: {count}"
     },
     "emptyState": {
       "filteredHint": "Prueba otra búsqueda o borra los filtros."

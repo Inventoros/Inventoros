@@ -1,8 +1,7 @@
 <?php
 
-// Laravel's own English messages apply; these name the fields of the
-// order, product and purchase order forms (every other locale names the
-// same fields).
+// Laravel supplies the English messages. These labels give application
+// fields readable names in validation errors.
 
 return [
     'attributes' => [
@@ -58,5 +57,16 @@ return [
         'levels.*.max_stock'             => 'maximum stock',
         'levels.*.reorder_point'         => 'reorder point',
         'levels.*.reorder_quantity'      => 'reorder quantity',
+        'user_id' => 'user',
+        'role_ids' => 'custom roles',
+        'role_ids.*' => 'custom role',
+        'warehouse_ids' => 'warehouses',
+        'warehouse_ids.*' => 'warehouse',
+        'timezone' => 'time zone',
+        'create_warehouse' => 'option to create a first warehouse',
+        'warehouse_name' => 'warehouse name',
+        'organization_id' => 'organization',
+        'search' => 'search term',
+        'destination' => 'destination page',
     ],
 ];

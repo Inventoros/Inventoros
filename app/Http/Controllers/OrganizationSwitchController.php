@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Auth\Organization;
 use App\Services\Organizations\ActiveOrganization;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,11 +30,7 @@ class OrganizationSwitchController extends Controller
             return to_route($validated['destination']);
         }
 
-        try {
-            $organizations->switchTo($request, $request->user(), $organizationId);
-        } catch (AuthorizationException) {
-            abort(403, 'You are not a member of that organization.');
-        }
+        $organizations->switchTo($request, $request->user(), $organizationId);
 
         $name = Organization::query()->whereKey($validated['organization_id'])->value('name');
 

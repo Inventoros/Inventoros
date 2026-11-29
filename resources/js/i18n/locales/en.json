@@ -1993,7 +1993,18 @@
         "quick_reorder": "Quick reorder",
         "return_lines_updated": "Return lines updated",
         "portal_return_requested": "Return requested in portal",
-        "pre_tracking_marked_paid": "Older order marked paid"
+        "pre_tracking_marked_paid": "Older order marked paid",
+        "organization_switched": "Switched organization",
+        "organization_created": "Organization created",
+        "organization_status_changed": "Organization status changed",
+        "membership_added": "Organization member added",
+        "membership_role_changed": "Organization member role changed",
+        "membership_access_changed": "Organization member access changed",
+        "membership_removed": "Organization member removed",
+        "invitation_sent": "Organization invitation sent",
+        "invitation_accepted": "Organization invitation accepted",
+        "invitation_revoked": "Organization invitation revoked",
+        "user_roles_synced": "User custom roles changed"
       },
       "subjects": {
         "Customer": "Customer",
@@ -2012,7 +2023,9 @@
         "StockTransfer": "Stock transfer",
         "Supplier": "Supplier",
         "User": "User",
-        "Warehouse": "Warehouse"
+        "Warehouse": "Warehouse",
+        "OrganizationInvitation": "Organization invitation",
+        "Organization": "Organization"
       },
       "description": "Audit trail of every change across your workspace.",
       "exportCsv": "Export CSV",
@@ -2022,7 +2035,16 @@
       "viewChanges": "View {count} Change | View {count} Changes",
       "daysAgo": "{count} day ago | {count} days ago",
       "hoursAgo": "{count} hour ago | {count} hours ago",
-      "minutesAgo": "{count} minute ago | {count} minutes ago"
+      "minutesAgo": "{count} minute ago | {count} minutes ago",
+      "fields": {
+        "created_from_organization_id": "Created from organization",
+        "from_organization_id": "Previous organization",
+        "to_organization_id": "New organization",
+        "roles_added": "Roles added",
+        "roles_removed": "Roles removed",
+        "warehouses_added": "Warehouses added",
+        "warehouses_removed": "Warehouses removed"
+      }
     },
     "update": {
       "title": "System Update",
@@ -2403,7 +2425,8 @@
     "createAccount": "Create an account",
     "wrongAccount": "Sign out, then reopen the invitation and sign in with the invited email address.",
     "accept": "Accept invitation",
-    "decline": "Decline invitation"
+    "decline": "Decline invitation",
+    "pendingCount": "Pending invitations ({count})"
   },
   "auth": {
     "login": {
@@ -2782,7 +2805,8 @@
     "organizationSwitcher": {
       "ariaLabel": "Organization: {name}",
       "listLabel": "Organizations",
-      "heading": "Switch organization"
+      "heading": "Switch organization",
+      "withInvitations": "Organization: {name}, pending invitations: {count}"
     },
     "emptyState": {
       "filteredHint": "Try another search or clear the filters."

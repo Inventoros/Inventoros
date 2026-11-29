@@ -1,4 +1,12 @@
 {
+    "This email was sent by :organization.": "Deze e-mail is verzonden door :organization.",
+    "Questions? Reply to this email or contact :email.": "Vragen? Beantwoord deze e-mail of schrijf naar :email.",
+    "All rights reserved.": "Alle rechten voorbehouden.",
+    "You are not a member of that organization.": "Je bent geen lid van die organisatie.",
+    "You do not have permission to do that in that organization.": "Je hebt geen toestemming om deze actie in die organisatie uit te voeren.",
+    "You switched organization in another tab, so this change was not saved. Check the organization and try again.": "Je bent in een ander tabblad van organisatie gewisseld. Deze wijziging is daarom niet opgeslagen. Controleer de organisatie en probeer het opnieuw.",
+    "This user also works in other organizations. Only an administrator of each of them can change their email or password or delete the account.": "Deze gebruiker werkt ook in andere organisaties. Alleen iemand die al die organisaties beheert, kan het e-mailadres of wachtwoord wijzigen of het account verwijderen.",
+    "This user is the last administrator of another organization.": "Deze gebruiker is de laatste beheerder van een andere organisatie.",
     "Organization access": "Toegang tot de organisatie",
     "You now have access to :organization.": "Je hebt nu toegang tot :organization.",
     "Your access to :organization has been withdrawn.": "Je toegang tot :organization is ingetrokken.",

@@ -167,13 +167,13 @@ final class ActiveOrganization
         $member = $this->userIn($user, $organizationId);
 
         if ($member === null) {
-            throw new AuthorizationException('You are not a member of that organization.');
+            throw new AuthorizationException(__('You are not a member of that organization.'));
         }
 
         $permissions = is_array($permissions) ? $permissions : [$permissions];
 
         if ($permissions !== [] && ! $member->hasAllPermissions($permissions)) {
-            throw new AuthorizationException('You do not have permission to do that in that organization.');
+            throw new AuthorizationException(__('You do not have permission to do that in that organization.'));
         }
 
         return $member;
@@ -193,7 +193,7 @@ final class ActiveOrganization
         $from = $user->organization_id === null ? null : (int) $user->organization_id;
 
         if (! $this->activate($user, $organizationId)) {
-            throw new AuthorizationException('You are not a member of that organization.');
+            throw new AuthorizationException(__('You are not a member of that organization.'));
         }
 
         $session = $request->session();
