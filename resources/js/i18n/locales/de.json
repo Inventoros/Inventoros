@@ -2997,6 +2997,7 @@
       "none": "Keine aktive Organisation",
       "noneHint": "Bitten Sie einen Administrator, Sie in seine Organisation einzuladen. Wenn Sie bereits eine Einladung erhalten haben, öffnen Sie den Link in der E-Mail.",
       "activeProducts": "Aktive Produkte",
+      "lowStock": "Niedriger Bestand",
       "orders30d": "Erstellte Aufträge (30 Tage)",
       "shipments30d": "Versandte Sendungen (30 Tage)",
       "receipts30d": "Wareneingänge aus Bestellungen (30 Tage)"

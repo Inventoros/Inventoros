@@ -2997,6 +2997,7 @@
       "none": "Geen actieve organisatie",
       "noneHint": "Vraag een beheerder om je uit te nodigen voor de organisatie. Heb je al een uitnodiging ontvangen, open dan de link in de e-mail.",
       "activeProducts": "Actieve producten",
+      "lowStock": "Lage voorraad",
       "orders30d": "Aangemaakte orders (30 dagen)",
       "shipments30d": "Verzonden zendingen (30 dagen)",
       "receipts30d": "Inkoopontvangsten (30 dagen)"

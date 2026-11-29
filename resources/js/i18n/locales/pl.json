@@ -2997,6 +2997,7 @@
       "none": "Brak aktywnej organizacji",
       "noneHint": "Poproś administratora organizacji o zaproszenie. Jeśli masz już zaproszenie, otwórz link w wiadomości e-mail.",
       "activeProducts": "Aktywne produkty",
+      "lowStock": "Niski stan",
       "orders30d": "Utworzone zamówienia (30 dni)",
       "shipments30d": "Nadane przesyłki (30 dni)",
       "receipts30d": "Przyjęcia zakupionych towarów (30 dni)"

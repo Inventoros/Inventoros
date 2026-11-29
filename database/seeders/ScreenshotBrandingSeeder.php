@@ -40,7 +40,9 @@ class ScreenshotBrandingSeeder extends Seeder
         $organization->forceFill(['name' => self::DEMO_COMPANY])->save();
         $alex = User::where('email', E2ETestSeeder::TEST_EMAIL)->firstOrFail();
         $alex->forceFill(['name' => 'Alex Morgan', 'email' => self::SCREENSHOT_EMAIL])->save();
-        User::where('email', E2ETestSeeder::STAFF_EMAIL)->update(['name' => 'Sam Rivera']);
+        // A Northwind address, so the E2E global setup (which looks the staff user up
+        // by STAFF_EMAIL) cannot move Sam into its own organization.
+        User::where('email', E2ETestSeeder::STAFF_EMAIL)->update(['name' => 'Sam Rivera', 'email' => 'sam@northwind-supply.example']);
 
         Product::where('organization_id', $orgId)->where('sku', E2ETestSeeder::TEST_PRODUCT_SKU)
             ->update([
@@ -61,6 +63,9 @@ class ScreenshotBrandingSeeder extends Seeder
             ->update(['name' => 'Priya Shah', 'email' => 'priya@lakeshore-home.example']);
         OrganizationInvitation::where('organization_id', $lakeshore->id)->where('email', E2ETestSeeder::CLIENT_INVITATION_EMAIL)
             ->update(['email' => 'jordan@lakeshore-home.example']);
+
+        // The Organizations overview shows Northwind first: give it a warehouse.
+        Warehouse::firstOrCreate(['organization_id' => $orgId, 'name' => 'Riverside Distribution Center'], ['is_default' => true]);
 
         $pinecrest = Organization::create(['name' => 'Pinecrest Pet Supply', 'is_active' => true]);
         app(OrganizationMembershipService::class)->add($pinecrest, $alex, 'manager');

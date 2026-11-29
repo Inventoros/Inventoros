@@ -68,6 +68,18 @@
       Valuation, stock movement, dead stock, turnover, margins and ABC analysis. Extend it with plugins, a REST and GraphQL API, and webhooks.
     </td>
   </tr>
+  <tr>
+    <td width="40%">
+      <h3>Several companies, one install</h3>
+      Run each company, or each client you hold stock for, as its own organization with its own stock, warehouses and settings. Switch from the top bar, add colleagues or invite people by email, and give everyone a role and warehouses per organization.
+    </td>
+    <td width="60%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="screenshots/readme/organizations-dark.png">
+        <img src="screenshots/readme/organizations-light.png" alt="The Organizations overview listing three organizations with each one's members, warehouses, stock and order figures">
+      </picture>
+    </td>
+  </tr>
 </table>
 
 ## Features
@@ -197,7 +209,7 @@
 <td width="33%" valign="top">
 
 **Platform**
-- Multi-tenant organizations
+- Multiple organizations with members and invitations
 - Install wizard and update manager
 - Automatic backups before updates
 - Activity log with export

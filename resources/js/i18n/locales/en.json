@@ -2868,6 +2868,7 @@
       "none": "No active organization",
       "noneHint": "Ask an organization administrator to invite you. If you already received an invitation, open the link in your email.",
       "activeProducts": "Active products",
+      "lowStock": "Low stock",
       "orders30d": "Orders created (30 days)",
       "shipments30d": "Shipments sent (30 days)",
       "receipts30d": "Purchase receipts (30 days)"

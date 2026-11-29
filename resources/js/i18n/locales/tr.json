@@ -2997,6 +2997,7 @@
       "none": "Etkin kuruluş yok",
       "noneHint": "Bir kuruluş yöneticisinden sizi davet etmesini isteyin. Zaten bir davet aldıysanız e-postadaki bağlantıyı açın.",
       "activeProducts": "Etkin ürünler",
+      "lowStock": "Düşük stok",
       "orders30d": "Oluşturulan siparişler (30 gün)",
       "shipments30d": "Gönderilen sevkiyatlar (30 gün)",
       "receipts30d": "Satın alma mal kabulleri (30 gün)"

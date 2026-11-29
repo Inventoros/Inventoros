@@ -26,7 +26,7 @@ const metricLabels = {
     members: 'nav.members',
     warehouses: 'warehouses.title',
     active_products: 'organizations.overview.activeProducts',
-    low_stock: 'products.show.lowStock',
+    low_stock: 'organizations.overview.lowStock',
     open_orders: 'portal.dashboard.openOrders',
     orders_30d: 'organizations.overview.orders30d',
     shipments_30d: 'organizations.overview.shipments30d',
@@ -68,22 +68,22 @@ function visit(organization, destination) {
         <EmptyState v-if="!organizations.data.length" :title="t('common.noResults')" :filtered="!!filters.search" @clear="router.get(route('organizations.index'))" />
         <Card v-else :padded="false">
             <ul class="divide-y divide-border-subtle">
-                <li v-for="organization in organizations.data" :key="organization.id" class="flex flex-wrap items-start justify-between gap-4 p-4">
+                <li v-for="organization in organizations.data" :key="organization.id" class="grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
                     <div class="min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="break-words font-semibold text-text-primary">{{ organization.name }}</h2>
                             <Badge v-if="organization.home" size="sm">{{ t('admin.members.home') }}</Badge>
                             <span v-if="organization.role" class="text-sm text-text-secondary">{{ t(`admin.users.roles.${organization.role}`) }}</span>
                         </div>
-                        <dl v-if="metrics" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                            <div v-for="(value, key) in metrics[organization.id]" :key="key" class="flex gap-1.5">
-                                <dt class="text-text-secondary">{{ label(key) }}</dt>
-                                <dd class="font-medium tabular-nums text-text-primary">{{ typeof value === 'number' ? n(value) : value }}</dd>
+                        <dl v-if="metrics" class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                            <div v-for="(value, key) in metrics[organization.id]" :key="key" class="min-w-0">
+                                <dt class="text-xs text-text-secondary">{{ label(key) }}</dt>
+                                <dd class="mt-0.5 text-base font-semibold tabular-nums text-text-primary">{{ typeof value === 'number' ? n(value) : value }}</dd>
                             </div>
                         </dl>
                         <p v-else class="mt-2 text-xs text-text-tertiary">{{ t('common.loading') }}</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2 md:justify-end">
                         <Button v-if="organization.canManageMembers" variant="link" size="sm" @click="visit(organization, 'organization.members.index')">{{ t('nav.members') }}</Button>
                         <Button v-if="organization.canViewSettings" variant="link" size="sm" @click="visit(organization, 'settings.organization.index')">{{ t('nav.settings') }}</Button>
                         <PluginSlot slot="organization-actions" :components="pluginComponents?.organizationActions" :context="{ organization }" />
