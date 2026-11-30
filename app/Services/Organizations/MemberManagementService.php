@@ -133,6 +133,9 @@ final class MemberManagementService
             }
 
             $this->guardRoles($actor, $role, $roleIds);
+            if ($this->warehouses->grantsMoreThan($actor, $warehouseIds)) {
+                throw ValidationException::withMessages(['warehouse_ids' => __('Choose at least one of your warehouses. Without one, this person could access every warehouse.')]);
+            }
             $warehouseIds = $this->warehouseAssignments($actor, null, $warehouseIds);
             $membership = $this->memberships->add($actor->organization, $user, $role, $actor);
             $this->memberships->syncAccess($actor->organization, $user, $roleIds, $warehouseIds, $actor);

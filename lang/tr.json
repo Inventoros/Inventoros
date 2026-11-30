@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "Adresinizi doğrulamak için e-postanızdaki daveti açın.",
     "Invitation accepted.": "Davet kabul edildi.",
     "Invitation declined.": "Davet reddedildi.",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "Depolarınızdan en az birini seçin. Seçilmezse bu kişi tüm depolara erişebilir.",
     "You cannot grant this warehouse access.": "Bu depo erişimini veremezsiniz.",
     "You cannot assign a role from another organization.": "Başka bir kuruluşa ait bir rolü atayamazsınız.",
     "You do not have permission to assign this role.": "Bu rolü atama izniniz yok.",

@@ -305,7 +305,7 @@ final class OrganizationInvitationTest extends TestCase
         $user = $this->homeUser($this->organization('Home'));
         $invitation = $this->invitations->invite($this->admin, $user->email, null, 'admin');
         $this->addMember($this->organization, $user);
-        $this->actingAs($user)->post($this->signedPost('invitations.accept', $invitation))->assertSessionHasErrors('invitation');
+        $this->actingAs($user)->post($this->signedPost('invitations.accept', $invitation))->assertNotFound();
         $this->assertSame('member', app(OrganizationMembershipService::class)->roleIn($user, $this->organization->id));
         $this->expectException(ValidationException::class);
         $this->expectExceptionMessage('This person is already a member of this organization.');

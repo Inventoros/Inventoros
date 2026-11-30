@@ -6,6 +6,7 @@ namespace App\Services\Organizations;
 
 use App\Enums\SecurityEvent;
 use App\Models\Auth\Organization;
+use App\Models\Auth\OrganizationInvitation;
 use App\Models\Auth\OrganizationMembership;
 use App\Models\PersonalAccessToken;
 use App\Models\Role;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -166,6 +168,8 @@ final class OrganizationMembershipService
             'role' => $role,
         ]);
 
+        $this->revokePendingInvitations((int) $organization->getKey(), $user, $actor);
+
         $this->security->record(SecurityEvent::MEMBERSHIP_ADDED, $user, $actor, [
             'organization_id' => (int) $organization->getKey(),
             'role' => $role,
@@ -295,6 +299,22 @@ final class OrganizationMembershipService
     }
 
     /**
+     * End the invitations still open for someone who joined another way or was
+     * withdrawn, so an old one cannot let them in later.
+     */
+    private function revokePendingInvitations(int $organizationId, User $user, ?User $actor): void
+    {
+        $pending = OrganizationInvitation::pending()->where('organization_id', $organizationId)
+            ->where('email', Str::lower((string) $user->email))->lockForUpdate()->get();
+
+        foreach ($pending as $invitation) {
+            $invitation->update(['revoked_at' => now()]);
+            $this->security->record(SecurityEvent::INVITATION_REVOKED, $invitation, $actor, organizationId: $organizationId);
+            DB::afterCommit(fn () => do_action('organization_invitation_revoked', $invitation, $actor));
+        }
+    }
+
+    /**
      * Withdraw a membership. Everything the user held in that organization
      * goes with it: their roles and warehouse assignments there, and the API
      * tokens bound to it. Their account, home organization and other
@@ -334,6 +354,8 @@ final class OrganizationMembershipService
                 ->where('tokenable_id', $user->getKey())
                 ->where('organization_id', $organizationId)
                 ->delete();
+
+            $this->revokePendingInvitations($organizationId, $user, $actor);
 
             $this->security->record(SecurityEvent::MEMBERSHIP_REMOVED, $user, $actor, [
                 'organization_id' => $organizationId,

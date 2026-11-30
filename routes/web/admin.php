@@ -41,13 +41,13 @@ Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.
 
 Route::prefix('organization')->name('organization.')->middleware('permission:manage_members')->group(function () {
     Route::get('members', [OrganizationMemberController::class, 'index'])->name('members.index');
-    Route::get('members/addable', [OrganizationMemberController::class, 'addable'])->middleware('throttle:60,1')->name('members.addable');
+    Route::get('members/addable', [OrganizationMemberController::class, 'addable'])->middleware('throttle:member-lookup')->name('members.addable');
     Route::post('members', [OrganizationMemberController::class, 'store'])->name('members.store');
     Route::patch('members/{member}', [OrganizationMemberController::class, 'update'])->whereNumber('member')->name('members.update');
     Route::delete('members/{member}', [OrganizationMemberController::class, 'destroy'])->whereNumber('member')->name('members.destroy');
 
-    Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:20,1')->name('invitations.store');
-    Route::post('invitations/{invitation}/resend', [OrganizationInvitationController::class, 'resend'])->whereNumber('invitation')->name('invitations.resend');
+    Route::post('invitations', [OrganizationInvitationController::class, 'store'])->middleware('throttle:organization-invitations')->name('invitations.store');
+    Route::post('invitations/{invitation}/resend', [OrganizationInvitationController::class, 'resend'])->whereNumber('invitation')->middleware('throttle:organization-invitations')->name('invitations.resend');
     Route::delete('invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->whereNumber('invitation')->name('invitations.destroy');
 });
 

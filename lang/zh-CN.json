@@ -44,6 +44,7 @@
     "Open the invitation in your email to confirm your address.": "请打开邮箱中的邀请以确认您的邮箱地址。",
     "Invitation accepted.": "已接受邀请。",
     "Invitation declined.": "已拒绝邀请。",
+    "Choose at least one of your warehouses. Without one, this person could access every warehouse.": "请至少选择一个您的仓库。否则此人将可以访问所有仓库。",
     "You cannot grant this warehouse access.": "您无法授予此仓库访问权限。",
     "You cannot assign a role from another organization.": "您不能分配其他组织的角色。",
     "You do not have permission to assign this role.": "您没有权限分配此角色。",

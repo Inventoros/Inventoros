@@ -132,6 +132,16 @@ class User extends Authenticatable
      */
     protected static function booted(): void
     {
+        // A verified address is proof of ownership (it lets an account accept an
+        // organization invitation in the app), so it never carries over to
+        // another address, whichever screen or API changed it.
+        static::updating(function (self $user): void {
+            if ($user->isDirty('email') && ! $user->isDirty('email_verified_at')
+                && mb_strtolower((string) $user->email) !== mb_strtolower((string) $user->getOriginal('email'))) {
+                $user->email_verified_at = null;
+            }
+        });
+
         static::saving(function (self $user): void {
             // An instance switched into another organization holds that
             // organization's id and role in memory; writing them would move
