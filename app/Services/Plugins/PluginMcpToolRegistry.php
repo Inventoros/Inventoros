@@ -68,6 +68,14 @@ final class PluginMcpToolRegistry
             throw new InvalidArgumentException("MCP tool \"{$name}\" must name the permission (or permissions, any of) that unlock it.");
         }
 
+        // Overlapping prefixes ("acme_" covers "acme-reports"'s
+        // "acme_reports_sync") would otherwise let the later plugin replace
+        // the other's tool, with its own permission, without a word.
+        $existing = $this->tools[$name] ?? null;
+        if ($existing !== null && $existing->plugin !== $slug) {
+            throw new InvalidArgumentException("MCP tool \"{$name}\" of plugin {$slug} is already registered by plugin {$existing->plugin}.");
+        }
+
         $this->tools[$name] = new PluginTool($tool, $slug, $permissions);
     }
 

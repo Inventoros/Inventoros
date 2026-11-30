@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Enums\BarcodeType;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\Product;
 use App\Rules\AccessibleProductLocation;
@@ -16,7 +15,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 
@@ -28,10 +26,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
  */
 #[IsDestructive]
 #[IsIdempotent]
-class UpdateProductTool extends Tool
+class UpdateProductTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'update_product';
 
     protected string $description = 'Change fields of an existing product (prices, tax rate, names, reorder levels, barcode, category, location, active flag). Only the fields you pass change. Stock cannot be set here: use adjust_stock. Confirm the changes with the user before invoking, and for bulk edits show the list of products and new values first.';
@@ -136,7 +132,7 @@ class UpdateProductTool extends Tool
 
         $changed = array_values(array_diff(array_keys($product->getChanges()), ['updated_at']));
 
-        return Response::json([
+        return $this->json([
             'message' => $changed === [] ? 'No changes: the product already had these values.' : 'Product updated.',
             'changed' => $changed,
             'product' => [

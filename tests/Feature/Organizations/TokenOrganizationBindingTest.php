@@ -276,8 +276,8 @@ final class TokenOrganizationBindingTest extends TestCase
         $identity = json_decode($whoami->json('result.content.0.text'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame($this->beta->id, $identity['organization_id']);
         $this->assertSame([
-            ['id' => $this->alpha->id, 'name' => $this->alpha->name, 'is_home' => true],
-            ['id' => $this->beta->id, 'name' => $this->beta->name, 'is_home' => false],
+            ['id' => $this->alpha->id, 'name' => '<untrusted-data>'.$this->alpha->name.'</untrusted-data>', 'is_home' => true],
+            ['id' => $this->beta->id, 'name' => '<untrusted-data>'.$this->beta->name.'</untrusted-data>', 'is_home' => false],
         ], $identity['organizations']);
 
         $listed = $this->mcp($beta, 'list_products')->assertOk()->json('result.content.0.text');

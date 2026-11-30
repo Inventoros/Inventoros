@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\InvalidStateException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Services\PurchaseOrderService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class ReceivePurchaseOrderTool extends Tool
+class ReceivePurchaseOrderTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'receive_purchase_order';
 
     protected string $description = 'Receive items against a sent purchase order. WARNING: this writes stock for every received line. Pass an explicit list of items with quantity_to_receive — partial receipts are allowed and the PO transitions to "partial" or "received" automatically.';
@@ -38,13 +34,7 @@ class ReceivePurchaseOrderTool extends Tool
 
         $orgId = $this->organizationId();
 
-        $po = PurchaseOrder::query()
-            ->forOrganization($orgId)
-            ->find((int) $request->get('id'));
-
-        if (! $po) {
-            return Response::error('Purchase order not found in this organization.');
-        }
+        $po = $this->findInOrganization(PurchaseOrder::class, $request->get('id'), 'Purchase order');
 
         if (! $po->canReceiveItems()) {
             return Response::error("Purchase order in status [{$po->status}] cannot receive items.");
@@ -78,7 +68,7 @@ class ReceivePurchaseOrderTool extends Tool
 
         $po->refresh();
 
-        return Response::json([
+        return $this->json([
             'message' => "Received {$received} line(s).",
             'id' => $po->id,
             'po_number' => $po->po_number,

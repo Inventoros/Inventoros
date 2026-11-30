@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Models\Inventory\WorkOrder;
-use App\Support\PageSize;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class ListWorkOrdersTool extends Tool
+class ListWorkOrdersTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'list_work_orders';
+
+    private const SORTS = ['created_at', 'updated_at', 'work_order_number', 'status', 'quantity'];
 
     protected string $description = 'List manufacturing work orders. Filter by status or search by WO number / product.';
 
@@ -30,14 +27,17 @@ class ListWorkOrdersTool extends Tool
             'status' => $schema->string()->enum(['draft', 'pending', 'in_progress', 'completed', 'cancelled'])->description('Restrict to a status.'),
             'sort_by' => $schema->string()->enum(['created_at', 'updated_at', 'work_order_number', 'status', 'quantity'])->description('Sort column.'),
             'sort_dir' => $schema->string()->enum(['asc', 'desc'])->description('Sort direction (default desc).'),
-            'page' => $schema->integer()->description('1-indexed page.'),
-            'per_page' => $schema->integer()->min(1)->max(100)->description('Default 15, max 100.'),
+            ...$this->paginationSchema($schema),
         ];
     }
 
     public function handle(Request $request): Response
     {
         $this->authorize(['manage_stock']);
+
+        $request->validate($this->listRules(self::SORTS, [
+            'status' => ['nullable', 'string', 'in:draft,pending,in_progress,completed,cancelled'],
+        ]));
 
         $query = WorkOrder::with(['product:id,name,sku', 'creator:id,name'])
             ->forOrganization($this->organizationId())
@@ -52,34 +52,18 @@ class ListWorkOrdersTool extends Tool
             })
             ->when($request->get('status'), fn ($q, $s) => $q->byStatus($s));
 
-        $allowed = ['created_at', 'updated_at', 'work_order_number', 'status', 'quantity'];
-        $sortBy = in_array($request->get('sort_by'), $allowed, true) ? $request->get('sort_by') : 'created_at';
-        $sortDir = $request->get('sort_dir') === 'asc' ? 'asc' : 'desc';
-        $query->orderBy($sortBy, $sortDir);
+        $paginator = $this->paginate($this->sort($query, $request, self::SORTS), $request);
 
-        $perPage = PageSize::resolve($request->get('per_page'), 15, 100);
-        $page = max((int) ($request->get('page') ?? 1), 1);
-
-        $paginator = $query->paginate(perPage: $perPage, page: $page);
-
-        return Response::json([
-            'data' => collect($paginator->items())->map(fn (WorkOrder $w) => [
-                'id' => $w->id,
-                'work_order_number' => $w->work_order_number,
-                'status' => $w->status,
-                'quantity' => $w->quantity,
-                'quantity_produced' => $w->quantity_produced,
-                'product' => $w->product?->only(['id', 'name', 'sku']),
-                'creator' => $w->creator?->only(['id', 'name']),
-                'started_at' => $w->started_at?->toIso8601String(),
-                'completed_at' => $w->completed_at?->toIso8601String(),
-            ])->all(),
-            'pagination' => [
-                'page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'last_page' => $paginator->lastPage(),
-            ],
+        return $this->paginated($paginator, fn (WorkOrder $w) => [
+            'id' => $w->id,
+            'work_order_number' => $w->work_order_number,
+            'status' => $w->status,
+            'quantity' => $w->quantity,
+            'quantity_produced' => $w->quantity_produced,
+            'product' => $w->product ? ['id' => $w->product->id, 'name' => $this->untrusted($w->product->name), 'sku' => $w->product->sku] : null,
+            'creator' => $w->creator ? ['id' => $w->creator->id, 'name' => $this->untrusted($w->creator->name)] : null,
+            'started_at' => $w->started_at?->toIso8601String(),
+            'completed_at' => $w->completed_at?->toIso8601String(),
         ]);
     }
 }

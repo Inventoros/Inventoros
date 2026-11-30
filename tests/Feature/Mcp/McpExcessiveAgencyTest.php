@@ -442,6 +442,6 @@ class McpExcessiveAgencyTest extends TestCase
         InventorosServer::actingAs($this->operator)
             ->tool(ListCategoriesTool::class)
             ->assertOk()
-            ->assertSee(['"name":"Fasteners"', '"description":"<untrusted-data>Bolts and nuts</untrusted-data>"', '"untrusted_data_notice":']);
+            ->assertSee(['"name":"<untrusted-data>Fasteners</untrusted-data>"', '"description":"<untrusted-data>Bolts and nuts</untrusted-data>"', '"untrusted_data_notice":']);
     }
 }

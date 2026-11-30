@@ -61,6 +61,19 @@ final class McpRecipients
     }
 
     /**
+     * Whether an email to the order's customer_email may be triggered
+     * through MCP (the shipped notice). It may when that address is on file
+     * for the order by forOrder()'s rule: not when an agent typed it for an
+     * order it created, unless the customer record holds it too.
+     */
+    public static function allowsOrderCustomerEmail(Order $order): bool
+    {
+        $email = mb_strtolower(trim((string) $order->customer_email));
+
+        return $email !== '' && in_array($email, self::forOrder($order), true);
+    }
+
+    /**
      * The purchase order's supplier email.
      *
      * @return array<int, string>

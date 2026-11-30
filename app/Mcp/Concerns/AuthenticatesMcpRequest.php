@@ -48,22 +48,32 @@ trait AuthenticatesMcpRequest
      */
     protected function authorize(array $permissions): void
     {
-        $user = $this->user();
-
-        // Enforce the acting token's declared abilities as well as the user's
-        // role permissions, so a scoped ("read-only") token can't drive a
-        // destructive MCP tool. Unrestricted for session tokens, no declared
-        // scope, or a `*` token (see CheckApiPermission::tokenAllows).
-        $tokenAllows = CheckApiPermission::tokenAllows($user->currentAccessToken());
-
-        $granted = collect($permissions)->contains(
-            fn (string $p): bool => $user->hasPermission($p) && $tokenAllows($p)
-        );
-
-        if (! $granted) {
+        if (! $this->allows(...$permissions)) {
             throw new AuthorizationException(
                 'Token lacks any of the required permissions: '.implode(', ', $permissions)
             );
         }
+    }
+
+    /**
+     * Whether the acting user AND token hold any of these permissions.
+     *
+     * The acting token's declared abilities are enforced as well as the
+     * user's role permissions, so a scoped ("read-only") token can't drive a
+     * destructive MCP tool. Unrestricted for session tokens, no declared
+     * scope, or a `*` token (see CheckApiPermission::tokenAllows).
+     */
+    protected function allows(string ...$permissions): bool
+    {
+        $user = $this->user();
+        $tokenAllows = CheckApiPermission::tokenAllows($user->currentAccessToken());
+
+        foreach ($permissions as $permission) {
+            if ($user->hasPermission($permission) && $tokenAllows($permission)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

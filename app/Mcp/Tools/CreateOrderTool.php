@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\BusinessRuleException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
 use App\Services\OrderService;
@@ -13,14 +12,11 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class CreateOrderTool extends Tool
+class CreateOrderTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'create_order';
 
     protected string $description = 'Create a sales order. WARNING: this decrements stock for every line item; the call fails entirely if any item is short. Always confirm the customer, currency, and item list with the user first.';
@@ -32,7 +28,6 @@ class CreateOrderTool extends Tool
             'customer_email' => $schema->string()->description('Customer email (optional).'),
             'customer_address' => $schema->string()->description('Free-text shipping address.'),
             'currency' => $schema->string()->description('ISO 4217 currency code; defaults to the organization currency. Lines without unit_price are priced in this currency and fail if the product has no price in it.'),
-            'source' => $schema->string()->description('Source label, default "mcp".'),
             'status' => $schema->string()->enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled'])->description('Initial status, default pending.'),
             'order_date' => $schema->string()->description('ISO date, default today.'),
             'notes' => $schema->string()->description('Internal notes.'),
@@ -56,7 +51,6 @@ class CreateOrderTool extends Tool
             'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_address' => ['nullable', 'string', 'max:5000'],
             'currency' => ['nullable', 'string', 'max:3'],
-            'source' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
             'order_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:5000'],
@@ -68,9 +62,9 @@ class CreateOrderTool extends Tool
             'items.*.tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'items.*.tax_rate' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:100'],
             'items.*.discount_type' => ['nullable', 'string', 'in:percent,fixed'],
-            'items.*.discount_value' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'items.*.discount_value' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
             'discount_type' => ['nullable', 'string', 'in:percent,fixed'],
-            'discount_value' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'discount_value' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
         ]);
 
         $validated['status'] ??= 'pending';
@@ -88,7 +82,10 @@ class CreateOrderTool extends Tool
             $order = app(OrderService::class)->create(
                 $validated,
                 $this->user(),
-                $validated['source'] ?? 'mcp'
+                // Always "mcp": the source drives staff alerts (an "import"
+                // order sends none) and channel reports, so an agent must
+                // not pick it.
+                'mcp'
             );
         } catch (BusinessRuleException $e) {
             return Response::error($e->getMessage());
@@ -96,7 +93,7 @@ class CreateOrderTool extends Tool
 
         $result = $order->fresh('items');
 
-        return Response::json([
+        return $this->json([
             'message' => 'Order created.',
             'order' => [
                 'id' => $result->id,

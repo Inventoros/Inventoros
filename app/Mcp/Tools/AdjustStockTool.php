@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\InsufficientStockException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocation;
@@ -14,14 +13,11 @@ use App\Services\ApprovalService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class AdjustStockTool extends Tool
+class AdjustStockTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'adjust_stock';
 
     protected string $description = 'Adjust the on-hand stock of a product by a positive or negative integer, recording the reason. WARNING: this writes to inventory. Always confirm the product id and quantity with the user before invoking. Use type "manual" for plain corrections, "count" for cycle-count adjustments, "damage" for write-offs, "return" for customer returns, "transfer" for inter-warehouse moves. When the organization requires approval for this adjustment, nothing changes yet: the result has status "pending_approval" and stock moves once an approver approves it.';
@@ -54,13 +50,7 @@ class AdjustStockTool extends Tool
             'location_id' => ['nullable', 'integer'],
         ]);
 
-        $product = Product::query()
-            ->forOrganization($this->organizationId())
-            ->find($validated['product_id']);
-
-        if (! $product) {
-            return Response::error('Product not found in this organization.');
-        }
+        $product = $this->findInOrganization(Product::class, $validated['product_id'], 'Product');
 
         $locationId = isset($validated['location_id']) ? (int) $validated['location_id'] : null;
 
@@ -93,7 +83,7 @@ class AdjustStockTool extends Tool
         }
 
         if ($adjustment instanceof StockAdjustmentRequest) {
-            return Response::json([
+            return $this->json([
                 'message' => 'This adjustment needs approval. It was sent to an approver; stock has not changed yet.',
                 'status' => 'pending_approval',
                 'request' => $approvals->describe(ApprovalService::STOCK_ADJUSTMENT, $adjustment),
@@ -102,7 +92,7 @@ class AdjustStockTool extends Tool
 
         $product->refresh();
 
-        return Response::json([
+        return $this->json([
             'message' => 'Stock adjusted.',
             'adjustment' => [
                 'id' => $adjustment->id,

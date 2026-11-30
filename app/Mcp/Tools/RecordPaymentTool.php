@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Enums\PaymentMethod;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Order\Order;
 use App\Services\OrderPaymentService;
@@ -14,14 +13,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class RecordPaymentTool extends Tool
+class RecordPaymentTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'record_payment';
 
     protected string $description = 'Record a payment received against a sales order. Partial payments are fine. A payment larger than the balance due is rejected unless allow_overpayment is true. Payments cannot be recorded against cancelled orders. Confirm the order, amount and method with the user first.';
@@ -56,13 +52,7 @@ class RecordPaymentTool extends Tool
             'allow_overpayment' => ['nullable', 'boolean'],
         ]);
 
-        $order = Order::query()
-            ->forOrganization($this->organizationId())
-            ->find((int) $validated['order_id']);
-
-        if (! $order) {
-            return Response::error('Order not found in this organization.');
-        }
+        $order = $this->findInOrganization(Order::class, $validated['order_id'], 'Order');
 
         try {
             $payment = app(OrderPaymentService::class)->record($order, $this->user(), [
@@ -79,7 +69,7 @@ class RecordPaymentTool extends Tool
 
         $order->refresh();
 
-        return Response::json([
+        return $this->json([
             'message' => 'Payment recorded.',
             'payment' => [
                 'id' => $payment->id,

@@ -5,24 +5,23 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Exceptions\ShippingException;
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
+use App\Mcp\Support\McpRecipients;
+use App\Mcp\Support\ShipmentPayload;
 use App\Mcp\Support\UntrustedText;
 use App\Models\Order\Order;
 use App\Services\Shipping\ShipmentService;
+use App\Services\Shipping\TrackingUrls;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class CreateShipmentTool extends Tool
+class CreateShipmentTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'create_shipment';
 
-    protected string $description = 'Record a shipment for a sales order with manually entered tracking (label bought elsewhere). Omit items to ship every unit not yet in a shipment. With mark_shipped the order moves to shipped once all its units have shipped, which can email the customer. Confirm the order and tracking number with the user first.';
+    protected string $description = 'Record a shipment for a sales order with manually entered tracking (label bought elsewhere). Omit items to ship every unit not yet in a shipment. With mark_shipped the order moves to shipped once all its units have shipped, which can email the customer. A tracking_url must be on a known carrier\'s site (UPS, USPS, FedEx, DHL, Canada Post, Purolator); omit it to build one. The customer is emailed only at an address on file for the customer, never at one typed for an order created through MCP. Confirm the order and tracking number with the user first.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -60,10 +59,18 @@ class CreateShipmentTool extends Tool
             'notify_customer' => ['nullable', 'boolean'],
         ]);
 
-        $order = Order::forOrganization($this->organizationId())->find($validated['order_id']);
+        $order = $this->findInOrganization(Order::class, $validated['order_id'], 'Order');
 
-        if ($order === null) {
-            return Response::error("Order {$validated['order_id']} not found.");
+        // The shipped email goes to the customer with the tracking link as
+        // its button. An agent steered by planted text must not choose
+        // where that link points, nor send it to an address it typed itself
+        // (the McpRecipients rule for invoices and purchase orders).
+        if (! empty($validated['tracking_url']) && ! TrackingUrls::isKnownCarrierUrl($validated['tracking_url'])) {
+            return Response::error('tracking_url must be an https link on a known carrier\'s site (UPS, USPS, FedEx, DHL, Canada Post, Purolator). Omit it to build one from the carrier and tracking number, or set it in the web app.');
+        }
+
+        if (! McpRecipients::allowsOrderCustomerEmail($order)) {
+            $validated['notify_customer'] = false;
         }
 
         $service = app(ShipmentService::class);
@@ -78,9 +85,9 @@ class CreateShipmentTool extends Tool
             return Response::error($e->getMessage());
         }
 
-        return Response::json([
+        return $this->json([
             'message' => 'Shipment recorded.',
-            'shipment' => $shipment->fresh()->toPublicArray(),
+            'shipment' => ShipmentPayload::from($shipment->fresh()),
             'order_status' => $order->fresh()->status->value,
         ]);
     }

@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Models\Inventory\Product;
 use App\Services\StockReservationService;
-use App\Support\PageSize;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class ListProductsTool extends Tool
+class ListProductsTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'list_products';
+
+    private const SORTS = ['created_at', 'updated_at', 'name', 'sku', 'price', 'stock'];
 
     protected string $description = 'List products in the authenticated organization. Supports search by name/SKU/barcode, category and warehouse filters, low-stock filter, sorting and pagination.';
 
@@ -34,14 +31,20 @@ class ListProductsTool extends Tool
             'low_stock' => $schema->boolean()->description('Only products at or below their min_stock.'),
             'sort_by' => $schema->string()->enum(['created_at', 'updated_at', 'name', 'sku', 'price', 'stock'])->description('Sort column.'),
             'sort_dir' => $schema->string()->enum(['asc', 'desc'])->description('Sort direction (default: desc).'),
-            'page' => $schema->integer()->description('1-indexed page number.'),
-            'per_page' => $schema->integer()->min(1)->max(100)->description('Items per page (default 15, max 100).'),
+            ...$this->paginationSchema($schema),
         ];
     }
 
     public function handle(Request $request): Response
     {
         $this->authorize(['view_products']);
+
+        $request->validate($this->listRules(self::SORTS, [
+            'category_id' => ['nullable', 'integer'],
+            'warehouse_id' => ['nullable', 'integer'],
+            'is_active' => ['nullable', 'boolean'],
+            'low_stock' => ['nullable', 'boolean'],
+        ]));
 
         $orgId = $this->organizationId();
 
@@ -57,46 +60,30 @@ class ListProductsTool extends Tool
                 });
             })
             ->when($request->get('category_id'), fn ($q, $id) => $q->where('category_id', $id))
-            ->when($request->get('is_active') !== null, fn ($q) => $q->where('is_active', (bool) $request->get('is_active')))
-            ->when($request->get('low_stock'), fn ($q) => $q->lowStock());
+            ->when($request->get('is_active') !== null, fn ($q) => $q->where('is_active', filter_var($request->get('is_active'), FILTER_VALIDATE_BOOLEAN)))
+            ->when(filter_var($request->get('low_stock'), FILTER_VALIDATE_BOOLEAN), fn ($q) => $q->lowStock());
 
-        $allowedSort = ['created_at', 'updated_at', 'name', 'sku', 'price', 'stock'];
-        $sortBy = in_array($request->get('sort_by'), $allowedSort, true) ? $request->get('sort_by') : 'created_at';
-        $sortDir = $request->get('sort_dir') === 'asc' ? 'asc' : 'desc';
-        $query->orderBy($sortBy, $sortDir);
-
-        $perPage = PageSize::resolve($request->get('per_page'), 15, 100);
-        $page = max((int) ($request->get('page') ?? 1), 1);
-
-        $paginator = $query->paginate(perPage: $perPage, page: $page);
+        $paginator = $this->paginate($this->sort($query, $request, self::SORTS), $request);
         app(StockReservationService::class)->preloadReserved($paginator->items());
 
-        return Response::json([
-            'data' => collect($paginator->items())->map(fn (Product $p) => [
-                'id' => $p->id,
-                'sku' => $p->sku,
-                'name' => $p->name,
-                'barcode' => $p->barcode,
-                'price' => $p->price,
-                'selling_price' => $p->selling_price,
-                'tax_rate' => $p->tax_rate,
-                'stock' => $p->stock,
-                // Products sold by variant keep their stock on the variants.
-                'total_stock' => $p->total_stock,
-                'reserved_stock' => $p->reserved_stock,
-                'available_stock' => $p->available_stock,
-                'min_stock' => $p->min_stock,
-                'is_active' => (bool) $p->is_active,
-                'category' => $p->category?->only(['id', 'name']),
-                'location' => $p->location?->only(['id', 'name']),
-                'tracking_type' => $p->tracking_type?->value ?? 'none',
-            ])->all(),
-            'pagination' => [
-                'page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'last_page' => $paginator->lastPage(),
-            ],
+        return $this->paginated($paginator, fn (Product $p) => [
+            'id' => $p->id,
+            'sku' => $p->sku,
+            'name' => $this->untrusted($p->name),
+            'barcode' => $p->barcode,
+            'price' => $p->price,
+            'selling_price' => $p->selling_price,
+            'tax_rate' => $p->tax_rate,
+            'stock' => $p->stock,
+            // Products sold by variant keep their stock on the variants.
+            'total_stock' => $p->total_stock,
+            'reserved_stock' => $p->reserved_stock,
+            'available_stock' => $p->available_stock,
+            'min_stock' => $p->min_stock,
+            'is_active' => (bool) $p->is_active,
+            'category' => $p->category ? ['id' => $p->category->id, 'name' => $this->untrusted($p->category->name)] : null,
+            'location' => $p->location ? ['id' => $p->location->id, 'name' => $this->untrusted($p->location->name)] : null,
+            'tracking_type' => $p->tracking_type?->value ?? 'none',
         ]);
     }
 }

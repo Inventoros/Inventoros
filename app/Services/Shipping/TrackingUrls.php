@@ -20,6 +20,34 @@ final class TrackingUrls
         'purolator' => 'https://www.purolator.com/en/shipping/tracker?pin=%s',
     ];
 
+    /**
+     * Whether a URL is an https page on one of the known carriers' sites
+     * (the hosts the templates above link to, or a subdomain of one).
+     */
+    public static function isKnownCarrierUrl(?string $url): bool
+    {
+        if (blank($url)) {
+            return false;
+        }
+
+        $parts = parse_url((string) $url);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if ($scheme !== 'https' || $host === '' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        foreach (self::TEMPLATES as $template) {
+            $known = preg_replace('/^www\./', '', strtolower((string) parse_url($template, PHP_URL_HOST)));
+            if ($host === $known || str_ends_with($host, '.'.$known)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function guess(?string $carrierName, ?string $trackingNumber): ?string
     {
         if (blank($carrierName) || blank($trackingNumber)) {

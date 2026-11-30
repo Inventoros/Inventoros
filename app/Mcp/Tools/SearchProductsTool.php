@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Models\Inventory\Product;
 use App\Support\PageSize;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-class SearchProductsTool extends Tool
+class SearchProductsTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'search_products';
 
     protected string $description = 'Find a small set of products by free-text query. Optimized for the AI to look up "what is this thing" without paginating. Returns up to 10 matches with id, sku, name, stock and price.';
@@ -56,9 +52,9 @@ class SearchProductsTool extends Tool
             ->get()
             ->each(fn (Product $product) => $product->append('total_stock')->makeHidden('effective_stock'));
 
-        return Response::json([
+        return $this->json([
             'count' => $products->count(),
-            'matches' => $products->all(),
+            'matches' => $products->map(fn (Product $p) => ['name' => $this->untrusted($p->name)] + $p->toArray())->all(),
         ]);
     }
 }

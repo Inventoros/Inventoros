@@ -91,6 +91,18 @@ final class PluginMcpToolsTest extends TestCase
         $this->assertStringContainsString('Summary for 7 days in organization '.$this->org->id, $response->json('result.content.0.text'));
     }
 
+    public function test_a_plugin_cannot_take_over_another_plugins_tool(): void
+    {
+        register_mcp_tool('stock-insights', StockInsightsSummaryTool::class, 'view_products');
+
+        // "stock_" covers "stock_insights_summary" too; the later plugin must
+        // fail loudly, not replace the tool with its own permission.
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('already registered by plugin stock-insights');
+
+        register_mcp_tool('stock', StockInsightsSummaryTool::class, 'view_dashboard');
+    }
+
     public function test_the_listing_carries_the_plugin_tools_own_schema_and_description(): void
     {
         register_mcp_tool('stock-insights', new StockInsightsSummaryTool, 'view_products');

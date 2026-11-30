@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
 use App\Services\ProductService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
-use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[IsDestructive]
-class CreateProductTool extends Tool
+class CreateProductTool extends McpTool
 {
-    use AuthenticatesMcpRequest;
-
     protected string $name = 'create_product';
 
     protected string $description = 'Create a new product in the catalog. Always confirm SKU, name, and starting stock with the user before invoking.';
@@ -82,7 +78,7 @@ class CreateProductTool extends Tool
         // an opening ledger row with its bin, like every other surface.
         $product = app(ProductService::class)->create($validated);
 
-        return Response::json([
+        return $this->json([
             'message' => 'Product created.',
             'product' => [
                 'id' => $product->id,
