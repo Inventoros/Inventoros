@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "Не удалось обновить обменные курсы. Подробности смотрите в статусе синхронизации.",
     "Manual exchange rate saved.": "Ручной курс сохранен.",
     "Manual exchange rate deleted.": "Ручной курс удален.",
-    "Contains": "Содержит"
+    "Contains": "Содержит",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "Нельзя изменить адрес электронной почты или пароль пользователя, которому видны недоступные вам склады."
 }

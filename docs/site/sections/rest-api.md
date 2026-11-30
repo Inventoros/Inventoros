@@ -30,7 +30,7 @@ If the account has two-factor authentication turned on, also send `code` (the cu
 
 The response contains the `token` (with `token_type: "Bearer"` and a short `user` object), shown only once. Store it securely. A login token is not limited to a list of abilities: it carries the user's full permissions in the organization it was issued for.
 
-You can also create tokens in the app under **Settings > API tokens**. There you name the token and tick the permissions it may use, chosen from the permissions you hold; the token is shown once. The same page lists your tokens with when each was last used, and revokes them.
+You can also create tokens in the app under **Settings > API tokens**. There you name the token and tick the permissions it may use, chosen from the permissions you hold; the token is shown once. **Read-only** ticks every permission that only looks, and a token can expire after 30, 90 or 365 days (never, by default). The same page lists your tokens with when each was last used and when it expires, and revokes them.
 
 Token management endpoints:
 

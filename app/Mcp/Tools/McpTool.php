@@ -158,6 +158,17 @@ abstract class McpTool extends Tool
     }
 
     /**
+     * An ApprovalService::describe() row with its people-entered text wrapped.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    protected function approval(array $item): array
+    {
+        return UntrustedText::wrapKeys($item, ['title', 'summary', 'requester', 'approver', 'notes']);
+    }
+
+    /**
      * Wrap people-entered text for the agent (see UntrustedText).
      */
     protected function untrusted(?string $text): ?string

@@ -23,6 +23,9 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class ApiTokenController extends Controller
 {
+    /** The expiries offered, in days. No expiry is the default. */
+    private const EXPIRY_DAYS = [30, 90, 365];
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -43,9 +46,17 @@ class ApiTokenController extends Controller
             ])
             ->values();
 
+        $abilities = $this->grantableAbilities($request);
+
         return Inertia::render('Settings/ApiTokens/Index', [
             'tokens' => $tokens,
-            'availableAbilities' => $this->grantableAbilities($request),
+            'availableAbilities' => $abilities,
+            // Every permission to look at something is named view_*, a
+            // plugin's behind its own prefix.
+            'readOnlyAbilities' => collect($abilities)->flatten(1)->pluck('value')
+                ->filter(fn (string $value) => preg_match('/(^|\.)view_/', $value) === 1)->values()->all(),
+            'expiryDays' => self::EXPIRY_DAYS,
+            'mcpUrl' => url('/mcp'),
         ]);
     }
 
@@ -57,13 +68,19 @@ class ApiTokenController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'abilities' => ['required', 'array', 'min:1'],
             'abilities.*' => ['string', 'distinct', Rule::in($held)],
+            'expires_in_days' => ['nullable', 'integer', Rule::in(self::EXPIRY_DAYS)],
             // A token outlives the session, so minting one needs the password.
             'current_password' => ['required', 'string', 'current_password'],
         ], [
             'abilities.*.in' => __('You can only grant permissions you hold.'),
         ]);
 
-        $token = $request->user()->createToken($validated['name'], array_values($validated['abilities']));
+        $days = $validated['expires_in_days'] ?? null;
+        $token = $request->user()->createToken(
+            $validated['name'],
+            array_values($validated['abilities']),
+            $days === null ? null : now()->addDays((int) $days),
+        );
 
         return redirect()->route('settings.api-tokens.index')
             ->with('success', __('API token created. Copy it now, it will not be shown again.'))

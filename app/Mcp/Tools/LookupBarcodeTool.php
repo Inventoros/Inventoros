@@ -27,6 +27,9 @@ class LookupBarcodeTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['view_products']);
 
         $request->validate(['code' => ['required', 'string', 'min:1', 'max:2048']]);
@@ -44,7 +47,7 @@ class LookupBarcodeTool extends McpTool
 
             $summary = $scans->locationSummary($match['location']);
 
-            return $this->json(['match' => 'location'] + UntrustedText::wrapKeys($summary, ['name', 'description', 'warehouse_name']));
+            return $this->json(['match' => 'location'] + UntrustedText::wrapKeys($summary, ['name', 'description', 'warehouse']));
         }
 
         if ($match !== null && $match['variant'] !== null) {

@@ -86,7 +86,7 @@ class CreatePurchaseOrderTool extends McpTool
                 'id' => $po->id,
                 'po_number' => $po->po_number,
                 'status' => $po->status,
-                'supplier' => $po->supplier?->only(['id', 'name']),
+                'supplier' => $po->supplier ? UntrustedText::wrapKeys($po->supplier->only(['id', 'name']), ['name']) : null,
                 'subtotal' => $po->subtotal,
                 'tax' => $po->tax,
                 'total' => $po->total,

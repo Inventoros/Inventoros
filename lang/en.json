@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "Exchange rates could not be refreshed. See the synchronization status for details.",
     "Manual exchange rate saved.": "Manual exchange rate saved.",
     "Manual exchange rate deleted.": "Manual exchange rate deleted.",
-    "Contains": "Contains"
+    "Contains": "Contains",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "You cannot change the email or password of someone who can see warehouses you cannot."
 }

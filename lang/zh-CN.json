@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "无法刷新汇率。详情请查看同步状态。",
     "Manual exchange rate saved.": "已保存手动汇率。",
     "Manual exchange rate deleted.": "已删除手动汇率。",
-    "Contains": "包含"
+    "Contains": "包含",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "您不能更改可查看您无权查看的仓库的用户的邮箱或密码。"
 }

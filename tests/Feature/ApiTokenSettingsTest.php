@@ -112,6 +112,58 @@ class ApiTokenSettingsTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', ['id' => $mine->id]);
     }
 
+    private function create(array $data): \Illuminate\Testing\TestResponse
+    {
+        return $this->actingAs($this->member)->post(route('settings.api-tokens.store'), $data + [
+            'name' => 'Assistant', 'abilities' => ['view_orders'], 'current_password' => 'password',
+        ]);
+    }
+
+    public function test_a_token_never_expires_unless_an_expiry_is_chosen(): void
+    {
+        $this->create([])->assertSessionHasNoErrors();
+        $this->create(['expires_in_days' => null])->assertSessionHasNoErrors();
+
+        $this->assertSame([null, null], $this->member->tokens()->pluck('expires_at')->all());
+    }
+
+    public function test_a_token_stops_working_when_it_expires(): void
+    {
+        $this->freezeSecond();
+        $this->create(['expires_in_days' => 30])->assertSessionHasNoErrors();
+        $plaintext = session('newApiToken');
+
+        $this->assertTrue(now()->addDays(30)->equalTo($this->member->tokens()->sole()->expires_at));
+        auth()->forgetGuards();
+        $this->withToken($plaintext)->getJson('/api/v1/orders')->assertOk();
+        $this->travel(31)->days();
+        auth()->forgetGuards();
+        $this->withToken($plaintext)->getJson('/api/v1/orders')->assertUnauthorized();
+    }
+
+    public function test_only_the_offered_expiries_are_accepted(): void
+    {
+        $this->create(['expires_in_days' => 31])->assertSessionHasErrors('expires_in_days');
+        $this->create(['expires_in_days' => -30])->assertSessionHasErrors('expires_in_days');
+
+        $this->assertSame(0, $this->member->tokens()->count());
+    }
+
+    public function test_the_page_gives_the_mcp_address(): void
+    {
+        $this->actingAs($this->member)->get(route('settings.api-tokens.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('mcpUrl', url('/mcp'))->where('expiryDays', [30, 90, 365]));
+    }
+
+    public function test_the_read_only_preset_offers_only_permissions_that_change_nothing(): void
+    {
+        $member = $this->makeMember($this->org, ['view_products', 'view_orders', 'manage_stock', 'create_orders', 'export_data']);
+
+        $this->actingAs($member)->get(route('settings.api-tokens.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('readOnlyAbilities', fn ($values) => collect($values)->sort()->values()->all() === ['view_orders', 'view_products']));
+    }
+
     public function test_requires_authentication(): void
     {
         $this->get(route('settings.api-tokens.index'))->assertRedirect(route('login'));

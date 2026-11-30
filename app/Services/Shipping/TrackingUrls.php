@@ -22,7 +22,7 @@ final class TrackingUrls
 
     /**
      * Whether a URL is an https page on one of the known carriers' sites
-     * (the hosts the templates above link to, or a subdomain of one).
+     * (the domains the templates above link to, or a subdomain of one).
      */
     public static function isKnownCarrierUrl(?string $url): bool
     {
@@ -39,7 +39,7 @@ final class TrackingUrls
         }
 
         foreach (self::TEMPLATES as $template) {
-            $known = preg_replace('/^www\./', '', strtolower((string) parse_url($template, PHP_URL_HOST)));
+            $known = preg_replace('/^(www|tools)\./', '', strtolower((string) parse_url($template, PHP_URL_HOST)));
             if ($host === $known || str_ends_with($host, '.'.$known)) {
                 return true;
             }

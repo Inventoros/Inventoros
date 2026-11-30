@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\SecurityEventLogger;
+use App\Services\UserActivityAlertService;
 use App\Services\WarehouseAccessService;
 use App\Support\ApplicationUrl;
 use App\Support\RoleAssignmentGuard;
@@ -104,7 +105,8 @@ final class OrganizationInvitationService
             'expires_at' => now()->addDays($days),
         ])->save();
         $url = ApplicationUrl::temporarySignedRoute('invitations.show', $invitation->expires_at, ['token' => $token]);
-        if ($invitee !== null) {
+        // An unverified address proves nothing about who holds it.
+        if ($invitee?->hasVerifiedEmail()) {
             NotificationService::createOrganizationInvitationNotification($invitee, $invitation);
         }
 
@@ -178,6 +180,9 @@ final class OrganizationInvitationService
             $inviter = $this->inviterForAcceptance($invitation);
             $user = $this->accountFor($invitation);
             if ($user === null) {
+                // Accepted before the account exists: creating one revokes the
+                // invitations still pending for it.
+                $invitation->update(['accepted_at' => now()]);
                 // Another organization might invite the same address concurrently.
                 $user = User::query()->lockForUpdate()->createOrFirst(['email' => $invitation->email], [
                     'name' => $name, 'password' => $password, 'role' => $invitation->role,
@@ -194,6 +199,7 @@ final class OrganizationInvitationService
                 $this->security->record(SecurityEvent::USER_CREATED, $user, $inviter, [
                     'email' => $user->email, 'role' => $user->role,
                 ], organizationId: $invitation->organization_id);
+                DB::afterCommit(fn () => app(UserActivityAlertService::class)->notifyUserCreated($user, $inviter));
             }
             $this->finishAcceptance($invitation, $user, $inviter);
 

@@ -39,7 +39,7 @@ Warehouse assignments also apply per organization. Changing them requires `manag
 
 ## Withdraw a member or leave
 
-Choose **Withdraw** on an added member to remove their membership, role assignments, warehouse assignments and API tokens for this organization. Adding or withdrawing someone also revokes any invitation still pending for them here. Directly adding or withdrawing a member sends them an email and, if they have a home organization, a notification there.
+Choose **Withdraw** on an added member to remove their membership, role assignments, warehouse assignments and API tokens for this organization. Adding or withdrawing someone, or creating or deleting their account, also revokes any invitation still pending for them here. Directly adding or withdrawing a member sends them an email and, if they have a home organization, a notification there.
 
 To leave an organization you joined, open **Account Settings > Organizations**, choose **Leave** beside its name and confirm your password if prompted. Leaving removes the same access as withdrawal. You cannot leave or be withdrawn from your home organization. Before the last administrator can leave, be withdrawn or be demoted on Members, another member must hold the base administrator role.
 

@@ -60,7 +60,7 @@ class DecideApprovalTool extends McpTool
 
         return $this->json([
             'message' => 'Request '.($validated['decision'] === 'approve' ? 'approved' : 'rejected').'.',
-            'item' => $approvals->describe($validated['type'], $subject),
+            'item' => $this->approval($approvals->describe($validated['type'], $subject)),
         ]);
     }
 }

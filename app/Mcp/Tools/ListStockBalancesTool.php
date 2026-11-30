@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Support\UntrustedText;
 use App\Services\StockBalanceService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -29,6 +30,9 @@ class ListStockBalancesTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['view_products']);
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:255'], 'warehouse_id' => ['nullable', 'integer'], 'location_id' => ['nullable', 'integer'],
@@ -37,6 +41,12 @@ class ListStockBalancesTool extends McpTool
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        return $this->json(app(StockBalanceService::class)->paginate($this->user(), $data)->toArray());
+        $page = app(StockBalanceService::class)->paginate($this->user(), $data)->toArray();
+        $page['data'] = array_map(
+            fn (mixed $row) => UntrustedText::wrapKeys((array) $row, ['product_name', 'variant_title', 'location_name', 'warehouse_name']),
+            $page['data'],
+        );
+
+        return $this->json($page);
     }
 }

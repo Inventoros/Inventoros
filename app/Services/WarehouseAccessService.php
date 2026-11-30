@@ -126,6 +126,21 @@ final class WarehouseAccessService
         }
     }
 
+    /**
+     * Whether $user sees a warehouse $actor does not.
+     */
+    public function seesMoreThan(User $user, User $actor): bool
+    {
+        $allowed = $this->accessibleWarehouseIds($actor);
+        if ($allowed === null) {
+            return false;
+        }
+
+        $ids = $this->accessibleWarehouseIds($user);
+
+        return $ids === null || array_diff($ids, $allowed) !== [];
+    }
+
     public function canAccessWarehouse(User $user, ?int $warehouseId): bool
     {
         $ids = $this->accessibleWarehouseIds($user);
