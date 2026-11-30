@@ -105,6 +105,7 @@ final class MemberNotificationsTest extends TestCase
 
     public function test_accepting_an_invitation_only_sends_the_invitation_notice(): void
     {
+        $this->member->markEmailAsVerified();
         $invitations = app(OrganizationInvitationService::class);
         $invite = $invitations->invite($this->admin, $this->member->email, null, 'member');
         $invitations->acceptAsExisting($invite, $this->member);

@@ -623,15 +623,19 @@ final class ApprovalService
             }
 
             $query = $this->pendingQuery($type, $user->organization_id);
-            // GraphQL requests a bounded view; browser lists and counts keep
-            // their complete result when no limit is supplied. Bound before
-            // hydration rather than trimming an already unbounded collection.
-            if ($limit !== null) {
-                $query->limit(max(1, $limit));
-            }
-            foreach ($query->get() as $subject) {
-                if ($this->canDecide($user, $type, $subject)) {
-                    $items->push($this->describe($type, $subject) + ['can_decide' => true]);
+            $found = 0;
+            // GraphQL and MCP request a bounded view; browser lists and counts
+            // keep their complete result when no limit is supplied. The bound
+            // counts requests the user may decide, so their own do not use it
+            // up, and rows are read in batches rather than all at once.
+            foreach ($limit === null ? $query->get() : $query->oldest(self::REQUESTED_AT[$type])->oldest('id')->lazy(max(1, $limit)) as $subject) {
+                if (! $this->canDecide($user, $type, $subject)) {
+                    continue;
+                }
+
+                $items->push($this->describe($type, $subject) + ['can_decide' => true]);
+                if ($limit !== null && ++$found >= max(1, $limit)) {
+                    break;
                 }
             }
         }
@@ -688,6 +692,14 @@ final class ApprovalService
             ->take($limit)
             ->values();
     }
+
+    /** The column describe() reports as `requested_at`. */
+    private const REQUESTED_AT = [
+        self::PURCHASE_ORDER => 'approval_requested_at',
+        self::STOCK_TRANSFER => 'approval_requested_at',
+        self::STOCK_ADJUSTMENT => 'created_at',
+        self::SALES_ORDER => 'created_at',
+    ];
 
     private function pendingQuery(string $type, int $organizationId)
     {

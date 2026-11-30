@@ -8,6 +8,7 @@ use App\Models\Auth\Organization;
 use App\Models\Auth\OrganizationMembership;
 use App\Models\Concerns\HasRolesAndPermissions;
 use App\Models\Concerns\InteractsWithWarehouses;
+use App\Services\Organizations\OrganizationMembershipService;
 use App\Traits\LogsActivity;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -165,7 +166,12 @@ class User extends Authenticatable
 
         // Keep the home membership row in step with users.organization_id
         // and users.role, so organization_user lists every member.
-        static::created(fn (self $user) => $user->syncHomeMembership(null));
+        static::created(function (self $user): void {
+            $user->syncHomeMembership(null);
+            $user->endPendingInvitations();
+        });
+        // Before the memberships go with the account.
+        static::deleting(fn (self $user) => $user->endPendingInvitations());
         static::updated(function (self $user): void {
             if ($user->wasChanged(['organization_id', 'role'])) {
                 $previous = $user->getOriginal('organization_id');
@@ -198,6 +204,20 @@ class User extends Authenticatable
             ['organization_id' => (int) $organizationId, 'user_id' => $this->getKey()],
             ['role' => $this->getAttributes()['role'] ?? null],
         );
+    }
+
+    /**
+     * End the invitations to this address from organizations the account
+     * belongs to, so an old link cannot bring the account (or its role) back.
+     */
+    private function endPendingInvitations(): void
+    {
+        $memberships = app(OrganizationMembershipService::class);
+        $actor = auth()->user();
+
+        foreach (array_keys($memberships->allMemberships($this)) as $organizationId) {
+            $memberships->revokePendingInvitations($organizationId, $this, $actor instanceof self ? $actor : null);
+        }
     }
 
     /**

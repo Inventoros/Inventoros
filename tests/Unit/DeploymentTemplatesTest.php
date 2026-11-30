@@ -35,6 +35,17 @@ class DeploymentTemplatesTest extends TestCase
         $this->assertSame(1, substr_count($template, 'RUN_MIGRATIONS=true'), 'Only the app service migrates.');
     }
 
+    public function test_container_templates_pass_the_organization_settings_on(): void
+    {
+        $prod = (string) file_get_contents($this->root('docker-compose.prod.yml'));
+        $coolify = (string) file_get_contents($this->root('deploy/coolify/docker-compose.yml'));
+
+        foreach (['INVENTOROS_PLUGIN_ADMIN_ORG', 'INVENTOROS_ORGANIZATION_CREATION', 'INVENTOROS_INVITATION_EXPIRES_DAYS'] as $name) {
+            $this->assertSame(1, substr_count($prod, "    {$name}: \${".$name.':-'), $name);
+            $this->assertSame(3, substr_count($coolify, "- {$name}=\${".$name.':-'), $name);
+        }
+    }
+
     public function test_installer_is_executable_bash_with_strict_mode(): void
     {
         $script = (string) file_get_contents($this->root('scripts/install.sh'));

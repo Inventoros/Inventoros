@@ -6,6 +6,7 @@ namespace Tests\Feature\Organizations;
 
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
+use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\StockAdjustment;
 use App\Models\Order\Order;
 use App\Models\Shipping\Shipment;
@@ -170,5 +171,29 @@ final class OrganizationsOverviewTest extends TestCase
             ->assertRedirectToRoute($destination);
         $this->withCookie(config('session.cookie'), session()->getId())->get(route($destination))
             ->assertOk()->assertInertia(fn ($page) => $page->where('auth.organization.id', $client->id));
+    }
+
+    public function test_figures_count_only_the_viewers_warehouses(): void
+    {
+        $home = $this->organization('Home');
+        $viewer = $this->homeUser($home, 'member', 'Lim');
+        $this->grantInOrganization($viewer, $home, ['view_warehouses', 'view_purchase_orders']);
+        $warehouses = Warehouse::factory()->count(3)->create(['organization_id' => $home->id]);
+        $warehouses[0]->users()->attach($viewer);
+        $product = $this->product($home, 'P');
+        foreach ($warehouses as $i => $warehouse) {
+            $location = ProductLocation::withoutGlobalScopes()->create([
+                'organization_id' => $home->id, 'warehouse_id' => $warehouse->id, 'name' => "Bin {$i}", 'code' => "B{$i}", 'is_active' => true,
+            ]);
+            StockAdjustment::withoutGlobalScopes()->create([
+                'organization_id' => $home->id, 'product_id' => $product->id, 'user_id' => $viewer->id, 'type' => 'purchase',
+                'quantity_before' => 0, 'quantity_after' => 1, 'adjustment_quantity' => 1, 'location_id' => $location->id,
+            ]);
+        }
+
+        $metrics = app(OrganizationOverviewService::class)->metrics($viewer->fresh(), collect([$home]))[$home->id];
+
+        $this->assertSame(1, $metrics['warehouses']);
+        $this->assertSame(1, $metrics['receipts_30d']);
     }
 }

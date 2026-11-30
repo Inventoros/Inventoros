@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "Döviz kurları yenilenemedi. Ayrıntılar için eşitleme durumuna bakın.",
     "Manual exchange rate saved.": "Elle girilen kur kaydedildi.",
     "Manual exchange rate deleted.": "Elle girilen kur silindi.",
-    "Contains": "İçerir"
+    "Contains": "İçerir",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "Sizin göremediğiniz depoları görebilen birinin e-postasını veya parolasını değiştiremezsiniz."
 }

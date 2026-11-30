@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\Product;
 use App\Support\PageSize;
 use App\Support\Search;
@@ -29,6 +30,9 @@ class SearchProductsTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['view_products']);
 
         $request->validate([

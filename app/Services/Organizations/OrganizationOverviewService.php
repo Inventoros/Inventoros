@@ -13,6 +13,7 @@ use App\Models\Order\Order;
 use App\Models\Shipping\Shipment;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\WarehouseAccessService;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -21,6 +22,7 @@ final class OrganizationOverviewService
     public function __construct(
         private readonly ActiveOrganization $active,
         private readonly OrganizationMembershipService $memberships,
+        private readonly WarehouseAccessService $warehouses,
     ) {}
 
     /**
@@ -53,7 +55,7 @@ final class OrganizationOverviewService
             $metrics['members'] = $this->memberships->members($organization)->count();
         }
         if (isset($permissions[Permission::VIEW_WAREHOUSES->value])) {
-            $metrics['warehouses'] = Warehouse::count();
+            $metrics['warehouses'] = $this->warehouses->scopeWarehouses(Warehouse::query(), $member)->count();
         }
         if (isset($permissions[Permission::VIEW_PRODUCTS->value])) {
             $metrics['active_products'] = Product::active()->count();
@@ -68,7 +70,8 @@ final class OrganizationOverviewService
         }
         if (isset($permissions[Permission::VIEW_PURCHASE_ORDERS->value])) {
             $metrics['receipts_30d'] = StockAdjustment::forOrganization($organization->id)
-                ->where('type', 'purchase')->whereBetween('created_at', $period)->count();
+                ->where('type', 'purchase')->whereBetween('created_at', $period)
+                ->tap(fn ($query) => $this->warehouses->scopeByLocation($query, $member, 'stock_adjustments.location_id'))->count();
         }
 
         return apply_filters('organization_overview_metrics', $metrics, $organization, $member);

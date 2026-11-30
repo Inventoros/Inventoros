@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Support\UntrustedText;
 use App\Models\Inventory\WorkOrder;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -33,6 +34,9 @@ class ListWorkOrdersTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['manage_stock']);
 
         $request->validate($this->listRules(self::SORTS, [

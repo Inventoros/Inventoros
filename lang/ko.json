@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "환율을 새로 고치지 못했습니다. 자세한 내용은 동기화 상태를 확인하세요.",
     "Manual exchange rate saved.": "직접 입력 환율을 저장했습니다.",
     "Manual exchange rate deleted.": "직접 입력 환율을 삭제했습니다.",
-    "Contains": "포함"
+    "Contains": "포함",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "내가 볼 수 없는 창고를 볼 수 있는 사용자의 이메일이나 비밀번호는 변경할 수 없습니다."
 }
