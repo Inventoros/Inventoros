@@ -18,16 +18,19 @@ final class OrganizationInvitationController extends Controller
     public function store(StoreInvitationRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $this->invitations->invite($request->user(), $data['email'], $data['name'] ?? null, $data['role'], $data['role_ids'] ?? [], $data['warehouse_ids'] ?? null);
 
-        return to_route('organization.members.index')->with('success', __('Invitation sent.'));
+        return $this->sent($this->invitations->invite($request->user(), $data['email'], $data['name'] ?? null, $data['role'], $data['role_ids'] ?? [], $data['warehouse_ids'] ?? null));
     }
 
     public function resend(Request $request, OrganizationInvitation $invitation): RedirectResponse
     {
-        $this->invitations->resend($request->user(), $invitation);
+        return $this->sent($this->invitations->resend($request->user(), $invitation));
+    }
 
-        return to_route('organization.members.index')->with('success', __('Invitation sent.'));
+    private function sent(OrganizationInvitation $invitation): RedirectResponse
+    {
+        return to_route('organization.members.index')
+            ->with($invitation->emailFailed ? 'warning' : 'success', $invitation->sentMessage());
     }
 
     public function destroy(Request $request, OrganizationInvitation $invitation): RedirectResponse

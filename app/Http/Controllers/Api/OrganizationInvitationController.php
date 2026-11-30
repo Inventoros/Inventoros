@@ -33,9 +33,9 @@ final class OrganizationInvitationController extends Controller
     public function store(StoreInvitationRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $this->invitations->invite($request->user(), $data['email'], $data['name'] ?? null, $data['role'], $data['role_ids'] ?? [], $data['warehouse_ids'] ?? null);
+        $invitation = $this->invitations->invite($request->user(), $data['email'], $data['name'] ?? null, $data['role'], $data['role_ids'] ?? [], $data['warehouse_ids'] ?? null);
 
-        return response()->json(['message' => __('Invitation sent.')], 201);
+        return response()->json(['message' => $invitation->sentMessage()], 201);
     }
 
     public function destroy(Request $request, int $invitation): JsonResponse

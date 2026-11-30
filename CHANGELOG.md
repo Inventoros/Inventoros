@@ -47,6 +47,8 @@ MCP server audit (prompt injection, excessive agency, access control and input h
 - **Warehouse access of new members.** A member manager limited to some warehouses must give a new member at least one of them, unless unassigned people see no warehouse. An invitation whose warehouses have all been deleted can no longer be accepted.
 - **Old invitations end.** Adding someone directly, or withdrawing them, revokes their pending invitation to that organization.
 - **Invitation limits.** Resending an invitation is rate limited, and searching for colleagues no longer uses up the limit on inviting them.
+- **New accounts created by someone limited to some warehouses get those warehouses.** An account with no warehouses sees every warehouse, so a user manager limited to some could create or import one that saw them all.
+- **A mail failure no longer turns a saved invitation or access change into an error page.** The inviter is told the email was not sent and can resend it.
 - **Scan button no longer covers the pagination (#482).** On the Products page, the round barcode button fixed to the bottom corner sat on top of the pagination's Next button. It is now a Scan Barcode button in the page header, next to Add Product. Ctrl+B still opens the scanner.
 
 ## [2.8.0] - 2026-11-24

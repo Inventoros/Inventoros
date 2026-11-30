@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 final class OrganizationInvitationService
 {
@@ -110,7 +111,15 @@ final class OrganizationInvitationService
         $this->security->record(SecurityEvent::INVITATION_SENT, $invitation, $actor, organizationId: $invitation->organization_id);
         $locale = $invitee?->notification_preferences['preferences']['language'] ?? app()->getLocale();
         DB::afterCommit(function () use ($invitation, $actor, $url, $locale): void {
-            Mail::to($invitation->email)->locale($locale)->queue(new OrganizationInvitationEmail($invitation, $url));
+            try {
+                Mail::to($invitation->email)->locale($locale)->queue(new OrganizationInvitationEmail($invitation, $url));
+            } catch (Throwable $e) {
+                // The invitation is already saved and can be resent.
+                report($e);
+                $invitation->emailFailed = true;
+
+                return;
+            }
             do_action('organization_invitation_sent', $invitation, $actor);
         });
 

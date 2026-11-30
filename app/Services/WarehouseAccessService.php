@@ -115,6 +115,17 @@ final class WarehouseAccessService
             && ! $this->organizationRestrictsToAssigned((int) $actor->organization_id);
     }
 
+    /**
+     * Give a new account the warehouses of the person creating it, when
+     * leaving it without any would let it see more than they do.
+     */
+    public function limitNewUser(User $actor, User $newUser): void
+    {
+        if ($this->grantsMoreThan($actor, null)) {
+            $newUser->warehouses()->sync($this->accessibleWarehouseIds($actor));
+        }
+    }
+
     public function canAccessWarehouse(User $user, ?int $warehouseId): bool
     {
         $ids = $this->accessibleWarehouseIds($user);

@@ -16,6 +16,7 @@
     "Member added.": "已添加成员。",
     "Member access updated.": "已更新成员的访问权限。",
     "Member withdrawn.": "已撤销成员资格。",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "邀请已保存，但邮件未能发送。请检查邮件设置，然后重新发送。",
     "Invitation sent.": "已发送邀请。",
     "Invitation revoked.": "已撤销邀请。",
     "Choose someone you manage who is not already a member here.": "请选择一位由您管理且尚未加入本组织的人员。",
