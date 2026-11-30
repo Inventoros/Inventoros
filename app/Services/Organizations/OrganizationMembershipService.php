@@ -12,6 +12,7 @@ use App\Models\PersonalAccessToken;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\SecurityEventLogger;
+use App\Services\UserActivityAlertService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -175,6 +176,7 @@ final class OrganizationMembershipService
             'role' => $role,
         ], organizationId: (int) $organization->getKey());
 
+        $this->alertAdministrators(fn (UserActivityAlertService $alerts, User $member) => $alerts->notifyUserCreated($member, $actor), $organization, $user);
         DB::afterCommit(fn () => do_action('organization_member_added', $membership, $actor));
 
         return $membership;
@@ -212,6 +214,9 @@ final class OrganizationMembershipService
                 'to' => $role,
             ], organizationId: (int) $organization->getKey());
 
+            if ($role === 'admin') {
+                $this->alertAdministrators(fn (UserActivityAlertService $alerts, User $member) => $alerts->notifyPromotedToAdmin($member, $actor), $organization, $user);
+            }
             DB::afterCommit(fn () => do_action('organization_member_role_changed', $membership, $previous, $actor));
 
             return $membership;
@@ -262,6 +267,11 @@ final class OrganizationMembershipService
                     'roles_added' => $names->only($changes['roles']['attached'])->values()->all(),
                     'roles_removed' => $names->only($changes['roles']['detached'])->values()->all(),
                 ], organizationId: $organizationId);
+
+                if ($member->role !== 'admin'
+                    && Role::whereIn('id', $changes['roles']['attached'])->systemRole()->where('slug', 'system-administrator')->exists()) {
+                    $this->alertAdministrators(fn (UserActivityAlertService $alerts, User $member) => $alerts->notifyPromotedToAdmin($member, $actor), $organization, $user);
+                }
             }
 
             $this->security->record(SecurityEvent::MEMBERSHIP_ACCESS_CHANGED, $member, $actor, $changes, organizationId: $organizationId);
@@ -300,9 +310,10 @@ final class OrganizationMembershipService
 
     /**
      * End the invitations still open for someone who joined another way or was
-     * withdrawn, so an old one cannot let them in later.
+     * withdrawn, or whose account was created or deleted, so an old one cannot
+     * let them in later.
      */
-    private function revokePendingInvitations(int $organizationId, User $user, ?User $actor): void
+    public function revokePendingInvitations(int $organizationId, User $user, ?User $actor): void
     {
         $pending = OrganizationInvitation::pending()->where('organization_id', $organizationId)
             ->where('email', Str::lower((string) $user->email))->lockForUpdate()->get();
@@ -425,6 +436,23 @@ final class OrganizationMembershipService
         } catch (ValidationException) {
             return true;
         }
+    }
+
+    /**
+     * Send an account activity alert about $user as a member of $organization,
+     * once the change is committed.
+     *
+     * @param  \Closure(UserActivityAlertService, User): void  $alert
+     */
+    private function alertAdministrators(\Closure $alert, Organization $organization, User $user): void
+    {
+        DB::afterCommit(function () use ($alert, $organization, $user): void {
+            $member = app(ActiveOrganization::class)->userIn((int) $user->getKey(), (int) $organization->getKey());
+
+            if ($member !== null) {
+                $alert(app(UserActivityAlertService::class), $member);
+            }
+        });
     }
 
     private function lockedMembership(Organization $organization, User $user): OrganizationMembership

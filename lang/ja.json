@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "為替レートを更新できませんでした。詳細は同期状況を確認してください。",
     "Manual exchange rate saved.": "手動の為替レートを保存しました。",
     "Manual exchange rate deleted.": "手動の為替レートを削除しました。",
-    "Contains": "含む"
+    "Contains": "含む",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "あなたが閲覧できない倉庫を閲覧できるユーザーのメールアドレスやパスワードは変更できません。"
 }

@@ -9,11 +9,15 @@ import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { displayDateTime } from '@/lib/dates';
-import { Plus, KeyRound, Trash2, X, Info } from '@lucide/vue';
+import McpConnectDialog from './Partials/McpConnectDialog.vue';
+import { Plus, KeyRound, Trash2, X, Info, Plug } from '@lucide/vue';
 
 const props = defineProps({
     tokens: { type: Array, default: () => [] },
     availableAbilities: { type: Object, default: () => ({}) },
+    readOnlyAbilities: { type: Array, default: () => [] },
+    expiryDays: { type: Array, default: () => [] },
+    mcpUrl: { type: String, required: true },
 });
 
 const { t } = useI18n();
@@ -41,10 +45,13 @@ const allAbilityValues = computed(() =>
 );
 const hasAbilities = computed(() => allAbilityValues.value.length > 0);
 
+const showMcpDialog = ref(false);
+
 const showCreateModal = ref(false);
 const form = useForm({
     name: '',
     abilities: [],
+    expires_in_days: null,
     current_password: '',
 });
 
@@ -82,6 +89,10 @@ const selectAll = () => {
     form.abilities = [...allAbilityValues.value];
 };
 
+const selectReadOnly = () => {
+    form.abilities = [...props.readOnlyAbilities];
+};
+
 const clearAll = () => {
     form.abilities = [];
 };
@@ -99,6 +110,8 @@ const revoke = (token) => {
 };
 
 const formatDate = (value) => (value ? displayDateTime(value) : t('settings.apiTokens.never'));
+
+const isExpired = (token) => token.expires_at !== null && new Date(token.expires_at) <= new Date();
 
 const abilitySummary = (token) => {
     const abilities = token.abilities || [];
@@ -127,6 +140,10 @@ const fieldError = 'mt-1 text-xs text-status-danger';
         <div class="table-frame">
             <PageHeader :title="t('settings.apiTokens.title')" :description="t('settings.apiTokens.description')">
                 <template #actions>
+                    <Button variant="secondary" size="sm" @click="showMcpDialog = true">
+                        <Plug :size="14" />
+                        {{ t('settings.apiTokens.mcpConnect') }}
+                    </Button>
                     <Button variant="default" size="sm" :disabled="!hasAbilities" @click="openCreateModal">
                         <Plus :size="14" />
                         {{ t('settings.apiTokens.create') }}
@@ -149,6 +166,9 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             {{ copied ? t('settings.apiTokens.copied') : t('settings.apiTokens.copy') }}
                         </button>
                     </div>
+                    <button type="button" class="mt-2 rounded-md text-xs text-brand hover:underline ds-focus-ring" @click="showMcpDialog = true">
+                        {{ t('settings.apiTokens.mcpConnectWithToken') }}
+                    </button>
                 </div>
             </div>
 
@@ -163,12 +183,13 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <th :class="thClass">{{ t('settings.apiTokens.abilities') }}</th>
                             <th :class="thClass">{{ t('settings.apiTokens.lastUsed') }}</th>
                             <th :class="thClass">{{ t('settings.apiTokens.created') }}</th>
+                            <th :class="thClass">{{ t('settings.apiTokens.expires') }}</th>
                             <th :class="[thClass, 'text-end']">{{ t('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="tokens.length === 0">
-                            <td colspan="5" class="px-4 py-12 text-center">
+                            <td colspan="6" class="px-4 py-12 text-center">
                                 <div class="flex flex-col items-center gap-3">
                                     <KeyRound :size="22" class="text-text-tertiary" />
                                     <p class="text-sm text-text-tertiary">{{ t('settings.apiTokens.empty') }}</p>
@@ -186,6 +207,10 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             </td>
                             <td class="px-4 py-3 tabular-nums text-text-secondary">{{ formatDate(token.last_used_at) }}</td>
                             <td class="px-4 py-3 tabular-nums text-text-secondary">{{ formatDate(token.created_at) }}</td>
+                            <td class="px-4 py-3 tabular-nums text-text-secondary">
+                                <Badge v-if="isExpired(token)" variant="danger" size="sm" :title="formatDate(token.expires_at)">{{ t('settings.apiTokens.expired') }}</Badge>
+                                <template v-else>{{ formatDate(token.expires_at) }}</template>
+                            </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center justify-end">
                                     <button
@@ -203,6 +228,8 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                     </tbody>
                 </table>
             </TableViewport>
+
+            <McpConnectDialog :show="showMcpDialog" :url="mcpUrl" :token="revealedToken" @close="showMcpDialog = false" />
 
             <!-- Create modal -->
             <DialogSurface :show="!!(showCreateModal)" @close="closeCreateModal">
@@ -243,6 +270,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                     <span :class="fieldLabel">{{ t('settings.apiTokens.abilities') }}</span>
                                     <div class="flex items-center gap-3 text-xs">
                                         <button type="button" class="text-brand hover:underline ds-focus-ring" @click="selectAll">{{ t('settings.apiTokens.selectAll') }}</button>
+                                        <button v-if="readOnlyAbilities.length" type="button" class="text-brand hover:underline ds-focus-ring" @click="selectReadOnly">{{ t('settings.apiTokens.selectReadOnly') }}</button>
                                         <button type="button" class="text-text-tertiary hover:underline ds-focus-ring" @click="clearAll">{{ t('settings.apiTokens.clearAll') }}</button>
                                     </div>
                                 </div>
@@ -282,6 +310,15 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                     </fieldset>
                                 </div>
                                 <p v-for="(message, index) in abilityErrors" :key="index" :class="fieldError">{{ message }}</p>
+                            </div>
+
+                            <div>
+                                <label for="api-token-expiry" :class="fieldLabel">{{ t('settings.apiTokens.expires') }}</label>
+                                <select id="api-token-expiry" v-model="form.expires_in_days" :class="fieldInput">
+                                    <option :value="null">{{ t('settings.apiTokens.never') }}</option>
+                                    <option v-for="days in expiryDays" :key="days" :value="days">{{ t('settings.apiTokens.expiresInDays', { days }) }}</option>
+                                </select>
+                                <p v-if="form.errors.expires_in_days" :class="fieldError">{{ form.errors.expires_in_days }}</p>
                             </div>
 
                             <div>

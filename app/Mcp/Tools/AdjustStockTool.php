@@ -86,7 +86,7 @@ class AdjustStockTool extends McpTool
             return $this->json([
                 'message' => 'This adjustment needs approval. It was sent to an approver; stock has not changed yet.',
                 'status' => 'pending_approval',
-                'request' => $approvals->describe(ApprovalService::STOCK_ADJUSTMENT, $adjustment),
+                'request' => $this->approval($approvals->describe(ApprovalService::STOCK_ADJUSTMENT, $adjustment)),
             ]);
         }
 
@@ -103,7 +103,7 @@ class AdjustStockTool extends McpTool
             'product' => [
                 'id' => $product->id,
                 'sku' => $product->sku,
-                'name' => $product->name,
+                'name' => $this->untrusted($product->name),
                 'stock' => $product->stock,
             ],
         ]);

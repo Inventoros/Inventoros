@@ -66,6 +66,10 @@ final class UserManagementService
             || mb_strtolower((string) $data['email']) !== mb_strtolower((string) $user->email);
         RoleAssignmentGuard::authorizeTarget($user, $actor, $changesAccount);
 
+        if ($changesAccount && ! $actor->is($user) && app(WarehouseAccessService::class)->seesMoreThan($user, $actor)) {
+            abort(403, __('You cannot change the email or password of someone who can see warehouses you cannot.'));
+        }
+
         $this->assertCanAssignRoles($data['role_ids'] ?? [], $actor, $data['role']);
 
         // Don't allow removing admin from the last admin

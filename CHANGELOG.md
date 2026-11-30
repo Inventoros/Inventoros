@@ -18,8 +18,13 @@ Two additive migrations support organization administration. One creates `organi
 - **Organization hooks for plugins.** Plugins can follow organization creation and status, member role and access changes, and invitation sends, acceptances and revocations. New page slots let plugins add fields and actions. The `organization_overview_metrics` filter and `OrganizationActivitySummary` expose per-organization figures.
 - **What holds a kit back.** A kit now names the component that runs out first. The product list shows "Can make 3, limited by Part A" (or "and 2 more" when several components tie). The order product picker shows the same. The kit's components table gains an "Allows kits" column, marks the limiting components, and says how many more units one more kit needs. Free stock is on hand less reservations, as for "Can make".
 - **Kit availability over the API and MCP.** `GET /api/v1/products/{product}/components` for a kit adds `meta.kit`: `available`, `problem` (why the kit cannot be sold, or null), and per component `free`, `per_kit`, `allows`, `limiting` and `needed_for_next`. The `get_product` MCP tool returns the same as `kit` (null for other products).
+- **Connect an AI assistant.** **Settings > API tokens** gives the MCP server's address and ready-to-paste setup for several clients, with a new token filled in. A read-only preset ticks every permission that only looks, and a token can expire after 30, 90 or 365 days. No expiry stays the default.
 
 ### Security
+
+- **Someone limited to some warehouses can no longer change the email or password of a colleague who sees more.** They could have signed in as that colleague. Other changes are unaffected.
+- **An invitation ends with the account.** Creating or deleting an account revokes the invitations to its address from the organizations it belongs to. Before, the old link could bring a deleted user back, with the invited role.
+- **Only a verified address is told in the app about an invitation to it.** The email is sent as before.
 
 MCP server audit (prompt injection, excessive agency, access control and input handling):
 
@@ -29,7 +34,8 @@ MCP server audit (prompt injection, excessive agency, access control and input h
 - **`create_order` no longer takes `source`.** An agent could mark an order as an import, which sends staff no new-order alert. MCP orders are always `mcp`. Order discounts are capped as on REST.
 - **`lookup_barcode` and the REST barcode lookup respect warehouse restrictions on storage locations,** as the location list already did.
 - **`list_warehouses` returns addresses only with `view_warehouses`,** as REST does; `view_products` alone gives the id, name and code to pick by.
-- **`list_pending_approvals` returns at most 100 items,** so a large backlog is not loaded and authorized on every call.
+- **`list_pending_approvals` returns at most 100 items,** the oldest first, so a large backlog is not loaded and authorized on every call. Only requests the caller may decide count towards the 100, here and in GraphQL.
+- Read and search tools accept a labelled name copied from another tool's answer.
 - List tools validate their arguments (search text, statuses, dates, flags) before they reach a query, and a refused resource read answers with its reason instead of a logged internal error.
 - `email_order_invoice` and `send_purchase_order` tell the agent to confirm the recipients and message with the user first.
 - A plugin can no longer silently replace another plugin's MCP tool through an overlapping name prefix; the second registration fails.
@@ -44,6 +50,9 @@ MCP server audit (prompt injection, excessive agency, access control and input h
 
 ### Fixed
 
+- Administrators who opted in to account activity alerts now get them when someone is added or promoted on Members, or joins through an invitation.
+- The Organizations overview counts only the warehouses and receipts the viewer may see.
+- The Docker Compose and Coolify templates pass `INVENTOROS_PLUGIN_ADMIN_ORG`, `INVENTOROS_ORGANIZATION_CREATION` and `INVENTOROS_INVITATION_EXPIRES_DAYS` to the containers. Set in `.env`, they had no effect.
 - The components table on a kit or assembly's product page showed "Unknown", no SKU and 0 stock for every component. It now shows each component's name, SKU and stock, and editing a component refreshes the kit's figures as well.
 - **Changing a user's email address clears its verification.** It did so on the account page but not when an administrator changed it. An address must be verified before an account can accept an invitation without the emailed link.
 - **Warehouse access of new members.** A member manager limited to some warehouses must give a new member at least one of them, unless unassigned people see no warehouse. An invitation whose warehouses have all been deleted can no longer be accepted.

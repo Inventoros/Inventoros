@@ -112,6 +112,7 @@ final class OrganizationInvitationTest extends TestCase
     {
         $home = $this->organization('Other');
         $user = $this->homeUser($home);
+        $user->markEmailAsVerified();
         $new = $this->invitations->invite($this->admin, 'new@example.test', null, 'member');
         $newPage = $this->get($this->mail()->acceptUrl)->assertOk();
         $existing = $this->invitations->invite($this->admin, strtoupper($user->email), null, 'member');

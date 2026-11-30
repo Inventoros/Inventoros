@@ -35,7 +35,7 @@ Destructive tools carry the standard MCP `IsDestructive` annotation so well-beha
 
 ### Get a token
 
-Create a token in Settings > API tokens, or from the REST API:
+Create a token in Settings > API tokens. **Connect an assistant** there gives the server address and the setup below with your new token filled in. You can also get a token from the REST API:
 
 ```bash
 curl -X POST "${APP_URL}/api/v1/login" \

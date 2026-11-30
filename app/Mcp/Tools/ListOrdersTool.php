@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Support\UntrustedText;
 use App\Models\Order\Order;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -37,6 +38,9 @@ class ListOrdersTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['view_orders']);
 
         $request->validate($this->listRules(self::SORTS, [

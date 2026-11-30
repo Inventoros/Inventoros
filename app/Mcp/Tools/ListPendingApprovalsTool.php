@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Mcp\Support\UntrustedText;
 use App\Services\ApprovalService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -18,8 +17,6 @@ class ListPendingApprovalsTool extends McpTool
 
     /** The oldest requests first, at most this many. */
     private const LIMIT = 100;
-
-    private const TEXT_KEYS = ['title', 'summary', 'requester', 'approver', 'notes'];
 
     protected string $description = 'List the purchase orders, stock adjustment requests, stock transfers and sales orders waiting for the caller\'s approval. Each item has a type (purchase_order, stock_adjustment, stock_transfer, sales_order) and id to pass to decide_approval. Requests the caller raised themselves are left out unless they may approve their own.';
 
@@ -40,7 +37,7 @@ class ListPendingApprovalsTool extends McpTool
         return $this->json([
             'count' => $items->count(),
             'limited' => $items->count() >= self::LIMIT,
-            'items' => $items->map(fn (array $item) => UntrustedText::wrapKeys($item, self::TEXT_KEYS))->all(),
+            'items' => $items->map($this->approval(...))->all(),
         ]);
     }
 }

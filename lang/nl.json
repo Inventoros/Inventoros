@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "De wisselkoersen konden niet worden vernieuwd. Zie de synchronisatiestatus voor details.",
     "Manual exchange rate saved.": "Handmatige wisselkoers opgeslagen.",
     "Manual exchange rate deleted.": "Handmatige wisselkoers verwijderd.",
-    "Contains": "Bevat"
+    "Contains": "Bevat",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "Je kunt het e-mailadres of wachtwoord niet wijzigen van iemand die magazijnen kan zien die jij niet ziet."
 }

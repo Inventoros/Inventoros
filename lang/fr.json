@@ -220,5 +220,6 @@
     "Exchange rates could not be refreshed. See the synchronization status for details.": "Les taux de change n'ont pas pu être actualisés. Consultez l'état de la synchronisation pour plus de détails.",
     "Manual exchange rate saved.": "Taux de change manuel enregistré.",
     "Manual exchange rate deleted.": "Taux de change manuel supprimé.",
-    "Contains": "Contient"
+    "Contains": "Contient",
+    "You cannot change the email or password of someone who can see warehouses you cannot.": "Vous ne pouvez pas modifier l’adresse e-mail ni le mot de passe d’une personne qui voit des entrepôts que vous ne voyez pas."
 }

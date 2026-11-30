@@ -31,6 +31,9 @@ class ListSuppliersTool extends McpTool
 
     public function handle(Request $request): Response
     {
+        // Agents copy labelled names into searches.
+        UntrustedText::stripArguments($request);
+
         $this->authorize(['view_suppliers']);
 
         $request->validate([
