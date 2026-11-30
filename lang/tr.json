@@ -16,6 +16,7 @@
     "Member added.": "Üye eklendi.",
     "Member access updated.": "Üyenin erişimi güncellendi.",
     "Member withdrawn.": "Üyelik kaldırıldı.",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "Davet kaydedildi, ancak e-posta gönderilemedi. E-posta ayarlarını kontrol edip yeniden gönderin.",
     "Invitation sent.": "Davet gönderildi.",
     "Invitation revoked.": "Davet iptal edildi.",
     "Choose someone you manage who is not already a member here.": "Yönettiğiniz ve henüz bu kuruluşa üye olmayan birini seçin.",

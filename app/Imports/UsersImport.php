@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\AccountInvitation;
 use App\Services\SecurityEventLogger;
 use App\Services\UserActivityAlertService;
+use App\Services\WarehouseAccessService;
 use App\Support\RoleAssignmentGuard;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Database\QueryException;
@@ -199,6 +200,8 @@ final class UsersImport implements ToCollection, WithHeadingRow
                 'organization_id' => $this->importer->organization_id,
                 'role' => $baseRole,
             ]);
+
+            app(WarehouseAccessService::class)->limitNewUser($this->importer, $user);
 
             if ($roleIds !== []) {
                 // sync() writes the pivot directly, so log it like the user

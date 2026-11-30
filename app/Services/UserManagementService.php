@@ -37,6 +37,8 @@ final class UserManagementService
                 'role' => $data['role'],
             ]);
 
+            app(WarehouseAccessService::class)->limitNewUser($actor, $newUser);
+
             // Assign additional custom roles if provided
             if (! empty($data['role_ids'])) {
                 $this->logRoleSync($newUser, $actor, $newUser->roles()->sync($data['role_ids']));

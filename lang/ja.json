@@ -16,6 +16,7 @@
     "Member added.": "メンバーを追加しました。",
     "Member access updated.": "メンバーのアクセス権を更新しました。",
     "Member withdrawn.": "メンバーを外しました。",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "招待は保存されましたが、メールを送信できませんでした。メール設定を確認してから再送信してください。",
     "Invitation sent.": "招待を送信しました。",
     "Invitation revoked.": "招待を取り消しました。",
     "Choose someone you manage who is not already a member here.": "管理している人のうち、まだこの組織のメンバーではない人を選んでください。",

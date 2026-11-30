@@ -16,6 +16,7 @@
     "Member added.": "구성원이 추가되었습니다.",
     "Member access updated.": "구성원의 접근 권한이 업데이트되었습니다.",
     "Member withdrawn.": "구성원 자격이 철회되었습니다.",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "초대가 저장되었지만 이메일을 보내지 못했습니다. 메일 설정을 확인한 후 다시 보내세요.",
     "Invitation sent.": "초대를 보냈습니다.",
     "Invitation revoked.": "초대가 취소되었습니다.",
     "Choose someone you manage who is not already a member here.": "관리하는 사람 중 아직 이 조직의 구성원이 아닌 사람을 선택하세요.",

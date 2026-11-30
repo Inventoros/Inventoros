@@ -16,6 +16,7 @@
     "Member added.": "Участник добавлен.",
     "Member access updated.": "Права доступа участника обновлены.",
     "Member withdrawn.": "Доступ участника отозван.",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "Приглашение сохранено, но письмо отправить не удалось. Проверьте настройки почты и отправьте его повторно.",
     "Invitation sent.": "Приглашение отправлено.",
     "Invitation revoked.": "Приглашение отозвано.",
     "Choose someone you manage who is not already a member here.": "Выберите сотрудника, которым вы управляете и который ещё не состоит в этой организации.",

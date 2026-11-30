@@ -62,7 +62,8 @@ final class NotificationService
         }
 
         // Access changes are account mail, including for members without a home inbox.
-        DB::afterCommit(fn () => Mail::to($member->email)->locale($locale)->queue(new OrganizationAccessEmail($data, $message)));
+        // A mail failure must not turn the saved change into an error.
+        DB::afterCommit(fn () => rescue(fn () => Mail::to($member->email)->locale($locale)->queue(new OrganizationAccessEmail($data, $message))));
     }
 
     public static function createOrganizationInvitationNotification(User $invitee, OrganizationInvitation $invitation): void

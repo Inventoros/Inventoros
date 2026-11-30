@@ -16,6 +16,7 @@
     "Member added.": "Membre ajouté.",
     "Member access updated.": "Accès du membre mis à jour.",
     "Member withdrawn.": "Membre retiré.",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "L'invitation a été enregistrée, mais l'e-mail n'a pas pu être envoyé. Vérifiez les paramètres de messagerie, puis renvoyez-la.",
     "Invitation sent.": "Invitation envoyée.",
     "Invitation revoked.": "Invitation révoquée.",
     "Choose someone you manage who is not already a member here.": "Choisissez une personne que vous gérez et qui n’est pas encore membre de cette organisation.",

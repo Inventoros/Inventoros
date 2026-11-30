@@ -16,6 +16,7 @@
     "Member added.": "تمت إضافة العضو.",
     "Member access updated.": "تم تحديث صلاحيات وصول العضو.",
     "Member withdrawn.": "تم سحب العضوية.",
+    "The invitation was saved, but the email could not be sent. Check the mail settings, then resend it.": "تم حفظ الدعوة، لكن تعذّر إرسال البريد الإلكتروني. تحقق من إعدادات البريد ثم أعد إرسالها.",
     "Invitation sent.": "تم إرسال الدعوة.",
     "Invitation revoked.": "تم إلغاء الدعوة.",
     "Choose someone you manage who is not already a member here.": "اختر شخصًا تديره ولم يصبح عضوًا في هذه المؤسسة بعد.",
