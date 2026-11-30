@@ -6,6 +6,8 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-11-30
+
 Two additive migrations support organization administration. One creates `organization_invitations`. The other grants `manage_members` to the system Administrator role.
 
 ### Added
@@ -16,7 +18,6 @@ Two additive migrations support organization administration. One creates `organi
 - **Organization hooks for plugins.** Plugins can follow organization creation and status, member role and access changes, and invitation sends, acceptances and revocations. New page slots let plugins add fields and actions. The `organization_overview_metrics` filter and `OrganizationActivitySummary` expose per-organization figures.
 - **What holds a kit back.** A kit now names the component that runs out first. The product list shows "Can make 3, limited by Part A" (or "and 2 more" when several components tie). The order product picker shows the same. The kit's components table gains an "Allows kits" column, marks the limiting components, and says how many more units one more kit needs. Free stock is on hand less reservations, as for "Can make".
 - **Kit availability over the API and MCP.** `GET /api/v1/products/{product}/components` for a kit adds `meta.kit`: `available`, `problem` (why the kit cannot be sold, or null), and per component `free`, `per_kit`, `allows`, `limiting` and `needed_for_next`. The `get_product` MCP tool returns the same as `kit` (null for other products).
-
 - **Connect an AI assistant.** **Settings > API tokens** gives the MCP server's address and ready-to-paste setup for several clients, with a new token filled in. A read-only preset ticks every permission that only looks, and a token can expire after 30, 90 or 365 days. No expiry stays the default.
 
 ### Security
@@ -501,7 +502,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/Inventoros/Inventoros/compare/v2.8.0...v2.9.0
 [2.7.0]: https://github.com/Inventoros/Inventoros/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/Inventoros/Inventoros/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Inventoros/Inventoros/compare/v2.6.0...v2.6.1

@@ -15,6 +15,14 @@ API tokens created with every permission selected do not gain `manage_members`, 
 they no longer count as full-access tokens. Recreate those that manage administrators
 or members.
 
+Accounts created or imported by someone limited to some warehouses now start with
+those warehouses, unless unassigned users are restricted to none. Existing accounts
+are not changed.
+
+MCP clients can no longer pass `source` to `create_order`, and `create_shipment`
+accepts only https tracking links on known carriers' sites. If two plugins register
+overlapping MCP tool names, the second registration now fails.
+
 Review `INVENTOROS_ORGANIZATION_CREATION` before making the new screens available.
 The default, `installation`, allows creation from a browser session with the base
 `admin` role and `manage_organization` in the installation administrator
