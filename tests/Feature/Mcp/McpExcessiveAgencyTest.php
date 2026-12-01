@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Mcp;
 
-use App\Domains\Sales\Mail\OrderInvoiceEmail;
-use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
+use App\Mail\OrderInvoiceEmail;
+use App\Mail\PurchaseOrderEmail;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\AdjustStockTool;
 use App\Mcp\Tools\CreateOrderTool;

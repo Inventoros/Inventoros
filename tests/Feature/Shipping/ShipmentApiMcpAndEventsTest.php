@@ -6,8 +6,8 @@ namespace Tests\Feature\Shipping;
 
 use App\Enums\OrderStatus;
 use App\Enums\ShipmentStatus;
-use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
-use App\Domains\Fulfillment\Mail\ShipmentShippedEmail;
+use App\Jobs\WebhookDeliveryJob;
+use App\Mail\ShipmentShippedEmail;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Tools\CreateShipmentTool;

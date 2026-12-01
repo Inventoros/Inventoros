@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Domains\Notifications\Mail\TestEmail;
 use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Domains\Platform\Services\SettingsService;
 use App\Domains\Platform\Support\PluginAdministration;
+use App\Mail\TestEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;

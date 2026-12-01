@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Shipping;
 
-use App\Domains\Fulfillment\Mail\ShipmentShippedEmail;
+use App\Mail\ShipmentShippedEmail;
 use App\Models\Setting;
 use App\Models\Shipping\Shipment;
 use App\Services\Shipping\ShipmentService;

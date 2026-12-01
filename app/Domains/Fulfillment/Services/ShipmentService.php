@@ -6,7 +6,6 @@ namespace App\Domains\Fulfillment\Services;
 
 use App\Domains\Fulfillment\Enums\ShipmentStatus;
 use App\Domains\Fulfillment\Exceptions\ShippingException;
-use App\Domains\Fulfillment\Mail\ShipmentShippedEmail;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Fulfillment\Models\ShippingSetting;
@@ -18,6 +17,7 @@ use App\Domains\Sales\Models\OrderItem;
 use App\Domains\Sales\Services\OrderService;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Mail\ShipmentShippedEmail;
 use App\Support\PublicHostGuard;
 use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Auth\Access\AuthorizationException;

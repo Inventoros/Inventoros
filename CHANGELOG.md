@@ -8,7 +8,7 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ### Changed
 
-- **The code is organized by domain.** 310 classes moved to `App\Domains\<Domain>`. Every 2.x class name keeps working, in plugins, stored data and queued jobs, with no plan to remove them. Routes, REST, GraphQL, MCP, hooks, the database and `.env` are unchanged. See [docs/architecture/domains.md](docs/architecture/domains.md).
+- **The code is organized by domain.** 285 classes moved to `App\Domains\<Domain>`. Every 2.x class name keeps working, in plugins, stored data and queued jobs, with no plan to remove them. Routes, REST, GraphQL, MCP, hooks, the database and `.env` are unchanged. See [docs/architecture/domains.md](docs/architecture/domains.md).
 - REST and GraphQL order updates, serial status changes, draft stock audit edits, warehouse creation over REST and warehouse stock levels run one rule in the domain that owns the data.
 - A test fails when a domain starts to depend on one it may not.
 

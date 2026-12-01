@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Domains\Reporting\Jobs\GenerateDataExportJob;
+use App\Jobs\GenerateDataExportJob;
 use App\Models\Auth\Organization;
 use App\Models\DataExport;
 use App\Models\Inventory\Product;

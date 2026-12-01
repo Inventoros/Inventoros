@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Services;
 
-use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
 use App\Domains\Notifications\Models\Webhook;
 use App\Domains\Notifications\Models\WebhookDelivery;
 use App\Domains\Platform\Services\Plugins\PluginWebhookEventRegistry;
+use App\Jobs\WebhookDeliveryJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

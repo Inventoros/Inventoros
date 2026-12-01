@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Approvals;
 
-use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
+use App\Mail\PurchaseOrderEmail;
 use App\Models\Purchasing\PurchaseOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;

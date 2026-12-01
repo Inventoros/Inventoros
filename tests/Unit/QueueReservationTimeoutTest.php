@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use App\Domains\Stock\Jobs\RunInventoryReset;
+use App\Jobs\RunInventoryReset;
 use ReflectionClass;
 use Tests\TestCase;
 
@@ -14,8 +14,8 @@ final class QueueReservationTimeoutTest extends TestCase
     {
         $longestTimeout = 0;
 
-        foreach (glob(app_path('Domains/*/Jobs/*.php')) as $file) {
-            $job = new ReflectionClass('App\\'.str_replace('/', '\\', substr(str_replace('\\', '/', $file), strlen(app_path()) + 1, -4)));
+        foreach (glob(app_path('Jobs/*.php')) as $file) {
+            $job = new ReflectionClass('App\\Jobs\\'.pathinfo($file, PATHINFO_FILENAME));
             // This job always selects its own database queue, including when
             // dispatched outside the HTTP controller. Check it separately.
             if ($job->getName() === RunInventoryReset::class) {

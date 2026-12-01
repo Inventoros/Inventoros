@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Documents\Listeners;
 
-use App\Domains\Fulfillment\Mail\ShipmentShippedEmail;
 use App\Domains\Fulfillment\Models\Shipment;
-use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
 use App\Domains\Purchasing\Models\PurchaseOrder;
-use App\Domains\Sales\Mail\OrderInvoiceEmail;
 use App\Domains\Sales\Models\Order;
+use App\Mail\OrderInvoiceEmail;
+use App\Mail\PurchaseOrderEmail;
+use App\Mail\ShipmentShippedEmail;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Log;
 

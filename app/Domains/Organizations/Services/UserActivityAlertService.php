@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Services;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
-use App\Domains\Organizations\Mail\UserActivityAlertEmail;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Platform\Models\ActivityLog;
+use App\Mail\UserActivityAlertEmail;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;

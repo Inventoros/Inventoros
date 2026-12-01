@@ -13,7 +13,6 @@ use App\Models\Order\Order;
 use App\Models\User;
 use App\Services\ReportDataService;
 use App\Services\Plugins\PluginPermissionRegistry;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -162,20 +161,34 @@ final class ClassNamesTest extends TestCase
         }
     }
 
-    public function test_a_job_queued_by_2x_runs(): void
+    public function test_names_kept_as_text_did_not_move(): void
     {
-        foreach (ClassNames::all() as $current => $previous) {
-            if (! str_contains($current, '\\Jobs\\')) {
-                continue;
-            }
-
-            $this->assertTrue(is_subclass_of($current, ShouldQueue::class));
-            $serialized = sprintf('O:%d:"%s":0:{}', strlen($previous), $previous);
-            $this->assertInstanceOf($current, unserialize($serialized));
+        // The queue stores jobs, mails and notifications by name, and Laravel's
+        // fakes compare them by name.
+        foreach (ClassNames::all() as $previous) {
+            $this->assertDoesNotMatchRegularExpression('/^App\\\\(Jobs|Mail|Notifications|Http|GraphQL|Mcp|Console|Providers)\\\\/', $previous);
         }
+    }
+
+    public function test_the_queue_reads_the_same_in_2x_and_3x(): void
+    {
+        $organization = $this->organization();
+        $user = User::factory()->create(['organization_id' => $organization->id]);
+        $customer = \App\Models\Customer::create(['organization_id' => $organization->id, 'name' => 'Bo', 'email' => 'bo@example.com']);
+
+        $job = new \Tests\Feature\Architecture\Fixtures\JobWithModels($user, $customer);
+        $payload = serialize($job);
+
+        // Models are named the way 2.x names them, and read back.
+        $this->assertStringContainsString('App\Models\Customer', $payload);
+        $this->assertStringNotContainsString('App\Domains', $payload);
+        $this->assertTrue(unserialize($payload)->customer->is($customer));
+
+        $this->assertStringNotContainsString('App\Domains', serialize(new \App\Jobs\SyncExchangeRatesJob([$organization->id])));
+        $this->assertStringNotContainsString('App\Domains', serialize(new \App\Mail\OrderStatusEmail(['order' => $customer])));
 
         $enum = unserialize('E:38:"App\Enums\OrderApprovalStatus:APPROVED";');
-        $this->assertSame(\App\Domains\Sales\Enums\OrderApprovalStatus::APPROVED, $enum);
+        $this->assertSame(\App\Enums\OrderApprovalStatus::APPROVED, $enum);
     }
 
     public function test_policies_and_factories_answer_to_both_names(): void

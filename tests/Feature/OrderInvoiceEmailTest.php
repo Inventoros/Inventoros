@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Domains\Sales\Mail\OrderInvoiceEmail;
+use App\Mail\OrderInvoiceEmail;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Order\Order;

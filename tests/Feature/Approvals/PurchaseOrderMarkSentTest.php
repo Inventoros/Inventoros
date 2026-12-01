@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Approvals;
 
 use App\Exceptions\DocumentEmailException;
-use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
+use App\Mail\PurchaseOrderEmail;
 use App\Mcp\Tools\MarkPurchaseOrderSentTool;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;

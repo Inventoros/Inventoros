@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ExchangeRates;
 
-use App\Domains\Currency\Jobs\SyncExchangeRatesJob;
+use App\Jobs\SyncExchangeRatesJob;
 use App\Models\ExchangeRates\ExchangeRate;
 use App\Models\ExchangeRates\ExchangeRateSetting;
 use App\Models\ExchangeRates\OrganizationExchangeRate;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Domains\Notifications\Mail\TestEmail;
+use App\Mail\TestEmail;
 use App\Models\Auth\Organization;
 use App\Models\Setting;
 use App\Models\System\SystemSetting;

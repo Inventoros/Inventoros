@@ -7,7 +7,8 @@ job or an email.
 ```
 app/
   Domains/<Domain>/    Models, Services, Actions, Enums, Policies, Observers,
-                       Jobs, Mail, Exports, Imports, Exceptions, Support ...
+                       Exports, Imports, Exceptions, Support ...
+  Jobs/ Mail/ Notifications/    What goes through the queue (see below).
   Http/ GraphQL/ Mcp/ Console/    Ways in. They check the request and call a domain.
   Compatibility/       Keeps the 2.x class names working.
   Support/             Helpers with no business meaning.
@@ -62,34 +63,35 @@ A domain announces what happened, and the interested domain listens.
 | `Event::listen('eloquent.created: App\Models\...')` | Event names are translated when listening |
 | `$user->can('create', \App\Models\Order\Order::class)`, `Gate::policy()` | The gate looks a policy up under either name |
 | Class names in the database (activity log, stock adjustments, tokens) | Unchanged. They are still written and returned with the 2.x name, so no rows are migrated and API responses do not change |
-| Jobs queued before the update | Unserialize to the moved class |
+| Jobs, mails and notifications in the queue | Their classes did not move, and the models in them are stored under the 2.x name, so 2.x and 3.0 read each other's queue |
 | Routes, REST, GraphQL, MCP, hooks, database, `.env` | Unchanged |
 
 `ClassNamesTest` checks these, and the rest of the test suite is kept on the 2.x
 names on purpose. There is no plan to remove the 2.x names.
 
-Four things to know when writing a plugin:
+Two things to know when writing a plugin:
 
 - Compare a stored class name with `$model->getMorphClass()` or the 2.x name, not
   with the new name.
 - `$object::class` and `get_class()` return the new name. Use `instanceof` to compare.
-- `Queue::fake()`, `Mail::fake()` and similar compare names as text, so a **test**
-  that asserts a core job was pushed has to use the new name.
-- Going **back** from 3.0 to 2.x: let the queue empty first. 2.x cannot read jobs
-  that 3.0 queued.
 
 New code should use the new names. `App\Compatibility\ClassNames::current()` and
 `previous()` translate between them.
 
 ## What did not move
 
+Names that are kept or compared **as text** stay where they are, because an alias
+cannot help there:
+
+- `App\Jobs`, `App\Mail` and `App\Notifications`. The queue stores them by name, and
+  Laravel's fakes (`Queue::fake()` and the like) compare them by name.
+- `App\Models\Scopes\OrganizationScope`. `withoutGlobalScope(OrganizationScope::class)`
+  finds the scope by its name.
+
 `App\Services\UpdateService`, `App\Services\Update\*` and what they use in
 `App\Support` stay where they were in 2.x. During an in-app update the **old** code
 is still running after the files were replaced, and it looks for its classes at the
 old paths.
-
-`App\Models\Scopes\OrganizationScope` stays because
-`withoutGlobalScope(OrganizationScope::class)` finds the scope by its name as text.
 
 Migrations keep the 2.x names too. They describe what was stored at the time.
 
@@ -99,4 +101,5 @@ Migrations keep the 2.x names too. They describe what was stored at the time.
   method on the service that already owns it.
 - A new model: `Domains/<Domain>/Models`. It has no 2.x name, so it needs nothing in
   `class-names.php`.
+- A job, mail or notification: `App\Jobs`, `App\Mail` or `App\Notifications`.
 - A class that moves again: change its current name in `class-names.php`.

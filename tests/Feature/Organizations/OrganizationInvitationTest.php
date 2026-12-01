@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Organizations;
 
-use App\Domains\Organizations\Mail\OrganizationInvitationEmail;
+use App\Mail\OrganizationInvitationEmail;
 use App\Models\Auth\Organization;
 use App\Models\Auth\OrganizationInvitation;
 use App\Models\Role;

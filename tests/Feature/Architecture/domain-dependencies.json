@@ -29,7 +29,6 @@
         "App\\Domains\\Catalog\\Models\\Concerns\\ActsAsAssembly uses App\\Domains\\Manufacturing\\Models\\WorkOrder"
     ],
     "Catalog -> Notifications": [
-        "App\\Domains\\Catalog\\Jobs\\ProcessProductImportJob uses App\\Domains\\Notifications\\Services\\NotificationService",
         "App\\Domains\\Catalog\\Observers\\ProductObserver uses App\\Domains\\Notifications\\Services\\NotificationService",
         "App\\Domains\\Catalog\\Observers\\ProductVariantObserver uses App\\Domains\\Notifications\\Services\\NotificationService"
     ],
@@ -86,22 +85,16 @@
         "App\\Domains\\Currency\\Services\\OrganizationCurrencyConverter uses App\\Domains\\Purchasing\\Models\\ProductSupplier"
     ],
     "Documents -> Fulfillment": [
-        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Fulfillment\\Mail\\ShipmentShippedEmail",
         "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Fulfillment\\Models\\Shipment"
     ],
     "Documents -> Purchasing": [
-        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Purchasing\\Mail\\PurchaseOrderEmail",
         "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Purchasing\\Models\\PurchaseOrder",
         "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Purchasing\\Models\\PurchaseOrder"
     ],
     "Documents -> Sales": [
-        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Sales\\Mail\\OrderInvoiceEmail",
         "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Sales\\Models\\Order",
         "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Sales\\Models\\Order",
         "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Sales\\Services\\OrderInvoiceNumberService"
-    ],
-    "Notifications -> Approvals": [
-        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Approvals\\Mail\\ApprovalEmail"
     ],
     "Notifications -> Catalog": [
         "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Catalog\\Models\\Product",
@@ -127,8 +120,6 @@
         "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Sales\\Models\\ReturnOrder",
         "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Enums\\OrderApprovalStatus",
         "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Enums\\OrderStatus",
-        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Mail\\OrderApprovalEmail",
-        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Mail\\OrderStatusEmail",
         "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\CustomerContact",
         "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\Order",
         "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\ReturnOrder"

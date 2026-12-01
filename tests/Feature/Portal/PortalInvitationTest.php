@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Enums\SecurityEvent;
-use App\Domains\Sales\Mail\PortalInvitationEmail;
+use App\Mail\PortalInvitationEmail;
 use App\Models\ActivityLog;
 use App\Models\CustomerContact;
 use App\Services\Portal\PortalInvitationService;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Imports\OrdersImport;
-use App\Domains\Sales\Jobs\ProcessOrderImportJob;
+use App\Jobs\ProcessOrderImportJob;
 use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\Product;

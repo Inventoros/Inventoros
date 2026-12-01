@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Domains\Platform\Jobs\RefreshMarketplaceEntitlementsJob;
 use App\Domains\Platform\Services\Marketplace\MarketplaceClient;
 use App\Domains\Platform\Services\Marketplace\MarketplaceException;
 use App\Domains\Platform\Services\Marketplace\MarketplaceInstaller;
@@ -12,6 +11,7 @@ use App\Domains\Platform\Services\Marketplace\PluginLicenceService;
 use App\Domains\Platform\Services\PluginService;
 use App\Domains\Platform\Support\PluginAdministration;
 use App\Http\Controllers\Controller;
+use App\Jobs\RefreshMarketplaceEntitlementsJob;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

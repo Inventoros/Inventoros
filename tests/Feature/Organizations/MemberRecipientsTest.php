@@ -150,8 +150,8 @@ final class MemberRecipientsTest extends TestCase
         NotificationService::createLowStockNotification($this->betaProduct);
 
         $this->assertOnlyMembersNotified('low_stock');
-        Mail::assertQueued(\App\Domains\Notifications\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo($this->guest->email));
-        Mail::assertNotQueued(\App\Domains\Notifications\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo($this->leaver->email));
+        Mail::assertQueued(\App\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo($this->guest->email));
+        Mail::assertNotQueued(\App\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo($this->leaver->email));
     }
 
     public function test_out_of_stock_reaches_members(): void
@@ -167,7 +167,7 @@ final class MemberRecipientsTest extends TestCase
 
         NotificationService::createOutOfStockNotification($this->betaProduct);
 
-        Mail::assertQueued(\App\Domains\Notifications\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo('renamed@user.test'));
+        Mail::assertQueued(\App\Mail\LowStockEmail::class, fn ($mail) => $mail->hasTo('renamed@user.test'));
     }
 
     public function test_variant_stock_alerts_reach_members(): void
@@ -371,7 +371,7 @@ final class MemberRecipientsTest extends TestCase
 
         app(ScheduledReportRunner::class)->send($schedule);
 
-        Queue::assertPushed(\App\Domains\Reporting\Jobs\DeliverScheduledReportJob::class, fn ($job) => $job->recipients === [mb_strtolower($this->guest->email)]);
+        Queue::assertPushed(\App\Jobs\DeliverScheduledReportJob::class, fn ($job) => $job->recipients === [mb_strtolower($this->guest->email)]);
     }
 
     // ==================== Pickers and validation ====================

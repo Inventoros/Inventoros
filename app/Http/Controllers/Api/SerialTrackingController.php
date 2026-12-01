@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Domains\Catalog\Models\Product;
-use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Actions\ChangeSerialStatus;
+use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;

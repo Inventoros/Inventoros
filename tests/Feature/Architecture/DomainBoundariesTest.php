@@ -109,7 +109,7 @@ final class DomainBoundariesTest extends TestCase
         $previous = array_flip(ClassNames::all());
         $stale = [];
 
-        foreach (['Domains', 'Http', 'GraphQL', 'Mcp', 'Console', 'Providers', 'Support', 'Services', 'Facades'] as $layer) {
+        foreach (['Domains', 'Jobs', 'Mail', 'Notifications', 'Http', 'GraphQL', 'Mcp', 'Console', 'Providers', 'Support', 'Services', 'Facades'] as $layer) {
             foreach ($this->sources($layer) as $class => $references) {
                 foreach ($references as $reference) {
                     if (isset($previous[$reference])) {

@@ -6,7 +6,7 @@ namespace Tests\Feature\Approvals;
 
 use App\Exceptions\DocumentEmailException;
 use App\Exceptions\InvalidStateException;
-use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
+use App\Mail\PurchaseOrderEmail;
 use App\Models\Auth\Organization;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Services\PurchaseOrderEmailService;

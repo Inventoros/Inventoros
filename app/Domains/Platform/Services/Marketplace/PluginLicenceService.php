@@ -6,9 +6,9 @@ namespace App\Domains\Platform\Services\Marketplace;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Support\OrganizationContext;
-use App\Domains\Platform\Jobs\RefreshMarketplaceEntitlementsJob;
 use App\Domains\Platform\Models\MarketplaceEntitlement;
 use App\Domains\Platform\Models\SystemSetting;
+use App\Jobs\RefreshMarketplaceEntitlementsJob;
 use App\Support\ReleaseSignatureVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;

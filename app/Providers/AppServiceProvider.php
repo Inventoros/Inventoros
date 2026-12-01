@@ -53,6 +53,7 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
+use Illuminate\Contracts\Database\ModelIdentifier;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -86,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
             ARRAY_FILTER_USE_KEY,
         );
         Relation::morphMap(array_flip($models));
+        // Models in queued jobs too, so 2.x can read what this version queued.
+        ModelIdentifier::useMorphMap();
 
         Factory::guessFactoryNamesUsing(
             fn (string $model): string => 'Database\\Factories\\'.preg_replace('/^App\\\\(Models\\\\)?/', '', ClassNames::previous($model)).'Factory',

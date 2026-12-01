@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
-use App\Domains\Sales\Mail\OrderInvoiceEmail;
+use App\Mail\OrderInvoiceEmail;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\EmailOrderInvoiceTool;
 use App\Models\Auth\Organization;

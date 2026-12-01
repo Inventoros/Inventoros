@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Plugins;
 
-use App\Domains\Platform\Jobs\RefreshMarketplaceEntitlementsJob;
+use App\Jobs\RefreshMarketplaceEntitlementsJob;
 use App\Models\Auth\Organization;
 use App\Models\System\MarketplaceEntitlement;
 use App\Models\System\SystemSetting;
