@@ -45,9 +45,10 @@ final class CurrencyTotals
      * Several figures per currency: the rows (objects or arrays with a
      * `currency` key) are merged by upper-cased code and each of $fields is
      * summed, money $fields rounded to the cent, the rest as integers
-     * ($integerFields). Same order and filtering as list(): the base
-     * currency first and always present, others only when a money field is
-     * non-zero.
+     * ($integerFields). Same order as list(): the base currency first and
+     * always present, others only when a figure is non-zero. A count alone
+     * is enough (products without stock, orders at no charge), so counts
+     * added up over the result cover every currency.
      *
      * @param  iterable<int, object|array<string, mixed>>  $rows
      * @param  array<int, string>  $fields  money fields
@@ -81,7 +82,7 @@ final class CurrencyTotals
         return array_values(array_filter(
             $totals,
             fn (array $t) => $t['currency'] === $base
-                || array_filter($fields, fn (string $f) => $t[$f] != 0.0) !== [],
+                || array_filter([...$fields, ...$integerFields], fn (string $f) => $t[$f] != 0) !== [],
         ));
     }
 }

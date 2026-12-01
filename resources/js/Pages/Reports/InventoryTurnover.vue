@@ -8,7 +8,7 @@ import Button from '@/Components/ui/Button.vue';
 import StatTile from '@/Components/ui/StatTile.vue';
 import ExportMenu from '@/Components/Reports/ExportMenu.vue';
 import PeriodFilter from '@/Components/Reports/PeriodFilter.vue';
-import { formatCurrency, formatNumber } from '@/lib/reportFormat';
+import { formatCurrency, formatNumber, otherCurrencyTotals } from '@/lib/reportFormat';
 import { formatNumber as formatPlainNumber } from '@/lib/money';
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -16,13 +16,20 @@ import { ArrowLeft, RefreshCw, CalendarClock, DollarSign, Info } from '@lucide/v
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     products: Array,
     categories: Array,
     summary: Object,
     truncated: Boolean,
     filters: Object,
 });
+
+// Headline money is in the organization's currency (summary.currency), with
+// the other currencies' own totals listed under it.
+const plusOthers = (field) => {
+    const others = otherCurrencyTotals((props.summary.by_currency || []).map((r) => ({ currency: r.currency, amount: r[field] })), props.summary.currency);
+    return others ? t('dashboard.plusOtherCurrencies', { amounts: others }) : '';
+};
 
 const ratio = (value) => (value === null || value === undefined ? t('reports.inventoryTurnover.notAvailable') : `${formatPlainNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`);
 const daysOf = (value) => (value === null || value === undefined ? t('reports.inventoryTurnover.notAvailable') : formatNumber(value));
@@ -83,10 +90,10 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
             >
                 <template #icon><CalendarClock :size="18" /></template>
             </StatTile>
-            <StatTile :label="t('reports.inventoryTurnover.cogs')" :value="formatCurrency(summary.cogs)" icon-tone="success">
+            <StatTile :label="t('reports.inventoryTurnover.cogs')" :value="formatCurrency(summary.cogs, summary.currency)" :hint="plusOthers('cogs') || undefined" icon-tone="success">
                 <template #icon><DollarSign :size="18" /></template>
             </StatTile>
-            <StatTile :label="t('reports.inventoryTurnover.avgInventory')" :value="formatCurrency(summary.average_value)" icon-tone="violet">
+            <StatTile :label="t('reports.inventoryTurnover.avgInventory')" :value="formatCurrency(summary.average_value, summary.currency)" :hint="plusOthers('average_value') || undefined" icon-tone="violet">
                 <template #icon><DollarSign :size="18" /></template>
             </StatTile>
         </section>
@@ -115,13 +122,13 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                         <tbody>
                             <tr
                                 v-for="row in categories"
-                                :key="row.category_id ?? 'none'"
+                                :key="`${row.category_id ?? 'none'}-${row.currency}`"
                                 class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                             >
                                 <td class="px-4 py-3 font-medium text-text-primary">{{ row.category || t('reports.common.uncategorized') }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.units_sold) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.average_value) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.average_value, row.currency) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs, row.currency) }}</td>
                                 <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ ratio(row.turnover) }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ daysOf(row.days_of_inventory) }}</td>
                             </tr>
@@ -168,8 +175,8 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                                     <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.units_sold) }}</td>
                                     <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.opening_units) }}</td>
                                     <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.closing_units) }}</td>
-                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.average_value) }}</td>
-                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs) }}</td>
+                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.average_value, row.currency) }}</td>
+                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs, row.currency) }}</td>
                                     <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ ratio(row.turnover) }}</td>
                                     <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ daysOf(row.days_of_inventory) }}</td>
                                 </tr>
