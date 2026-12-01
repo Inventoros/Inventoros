@@ -282,11 +282,12 @@ class StockAuditController extends Controller
                 throw ValidationException::withMessages(['audit' => __('Only draft audits can be edited.')]);
             }
             $this->warehouseAccess->authorizeStockAudit($request->user(), $locked);
+            // The lines belong to the location they were drawn up for.
+            app(StockAuditService::class)->moveDraft($locked, isset($validated['warehouse_location_id']) ? (int) $validated['warehouse_location_id'] : null);
             $locked->update([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
                 'audit_type' => $validated['audit_type'],
-                'warehouse_location_id' => $validated['warehouse_location_id'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'require_variance_approval' => (bool) ($validated['require_variance_approval'] ?? $locked->require_variance_approval)
                     || StockAuditService::organizationRequiresReview((int) $locked->organization_id),

@@ -10,8 +10,10 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\StockAudit;
 use App\Models\Inventory\StockAuditItem;
+use App\Models\Inventory\VariantLocationStock;
 use App\Models\Notification;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
@@ -404,6 +406,84 @@ class CycleCountScheduleTest extends TestCase
             ->assertSessionHasErrors(['frequency', 'scope_id', 'products_per_run']);
 
         $this->assertSame(0, CycleCountSchedule::count());
+    }
+
+    // ==================== PRODUCTS WITH NOTHING TO COUNT ====================
+
+    public function test_products_that_produce_no_lines_do_not_take_up_a_run(): void
+    {
+        $this->productWithOnlyInactiveVariants('EMPTY');
+        $countable = $this->product('COUNTABLE');
+
+        $audit = app(CycleCountService::class)->run($this->schedule(['products_per_run' => 1]));
+
+        $this->assertSame([$countable->id], $audit->items()->pluck('product_id')->all());
+    }
+
+    public function test_a_warehouse_run_skips_products_whose_stock_is_all_elsewhere(): void
+    {
+        // Primary location in the warehouse, but every unit is binned outside
+        // it: a warehouse count has no bin of it to count.
+        $elsewhere = $this->product('ELSEWHERE');
+        ProductLocationStock::create(['organization_id' => $this->org->id, 'product_id' => $elsewhere->id, 'location_id' => $this->aisleB->id, 'quantity' => 10]);
+        $variantElsewhere = $this->product('VARIANT-ELSEWHERE', ['has_variants' => true, 'stock' => 0]);
+        $variant = $this->variant($variantElsewhere, 'VE', true);
+        VariantLocationStock::where('product_variant_id', $variant->id)->delete();
+        VariantLocationStock::create(['organization_id' => $this->org->id, 'product_variant_id' => $variant->id, 'location_id' => $this->aisleB->id, 'quantity' => 5]);
+        $unbinned = $this->product('UNBINNED');
+        $binned = $this->product('BINNED', ['location_id' => $this->aisleB->id]);
+        ProductLocationStock::create(['organization_id' => $this->org->id, 'product_id' => $binned->id, 'location_id' => $this->aisleA->id, 'quantity' => 10]);
+        $unbinnedVariant = $this->product('UNBINNED-VARIANT', ['has_variants' => true, 'stock' => 0]);
+        VariantLocationStock::where('product_variant_id', $this->variant($unbinnedVariant, 'UV', true)->id)->delete();
+
+        $audit = app(CycleCountService::class)->run($this->schedule([
+            'scope_type' => 'warehouse', 'scope_id' => $this->aisleA->warehouse_id, 'products_per_run' => 3,
+        ]));
+
+        $this->assertEqualsCanonicalizing(
+            [$unbinned->id, $binned->id, $unbinnedVariant->id],
+            $audit->items()->pluck('product_id')->all(),
+        );
+    }
+
+    public function test_a_run_with_nothing_to_count_creates_no_audit(): void
+    {
+        $this->productWithOnlyInactiveVariants('EMPTY');
+
+        $this->assertNull(app(CycleCountService::class)->run($this->schedule()));
+        $this->assertSame(0, StockAudit::count());
+    }
+
+    public function test_an_empty_draft_left_by_an_earlier_version_does_not_block_the_schedule(): void
+    {
+        $product = $this->product('P1');
+        $schedule = $this->schedule();
+        // An audit with no lines can never be started, so it would stay open.
+        $empty = StockAudit::create([
+            'organization_id' => $this->org->id, 'audit_number' => 'SA-0001', 'name' => 'Empty', 'status' => 'draft',
+            'audit_type' => 'cycle', 'cycle_count_schedule_id' => $schedule->id, 'created_by' => $this->manager->id,
+        ]);
+        $schedule->forceFill(['last_audit_id' => $empty->id])->save();
+
+        $audit = app(CycleCountService::class)->run($schedule->fresh());
+
+        $this->assertSame([$product->id], $audit?->items()->pluck('product_id')->all());
+    }
+
+    private function productWithOnlyInactiveVariants(string $sku): Product
+    {
+        $product = $this->product($sku, ['has_variants' => true, 'stock' => 0]);
+        $this->variant($product, $sku.'-V', false);
+
+        return $product;
+    }
+
+    private function variant(Product $product, string $sku, bool $active): ProductVariant
+    {
+        return ProductVariant::create([
+            'organization_id' => $this->org->id, 'product_id' => $product->id, 'sku' => $sku, 'title' => $sku,
+            'option_values' => ['Size' => $sku], 'stock' => 5, 'is_active' => $active,
+        ]);
     }
 
     public function test_run_now_creates_the_audit_immediately(): void
