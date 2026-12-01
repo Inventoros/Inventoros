@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Compatibility\ClassNames;
+use App\Compatibility\Gate as CompatibleGate;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductCategory;
 use App\Domains\Catalog\Models\ProductVariant;
@@ -51,6 +52,7 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -88,6 +90,8 @@ class AppServiceProvider extends ServiceProvider
         Factory::guessFactoryNamesUsing(
             fn (string $model): string => 'Database\\Factories\\'.preg_replace('/^App\\\\(Models\\\\)?/', '', ClassNames::previous($model)).'Factory',
         );
+
+        $this->app->singleton(GateContract::class, fn ($app) => new CompatibleGate($app, fn () => call_user_func($app['auth']->userResolver())));
 
         // PostgreSQL connections compile LIKE as ILIKE so searches are
         // case-insensitive there too, as they already are on MySQL/SQLite.
