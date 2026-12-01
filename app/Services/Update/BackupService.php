@@ -505,7 +505,7 @@ class BackupService
         }
 
         match ($entry['method']) {
-            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path),
+            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path, $connection),
             self::METHOD_SQLITE => $this->sqliteRestore($connection, $path),
             self::METHOD_PHP => $this->phpRestore($path),
             default => throw new RuntimeException("Unknown database backup method '{$entry['method']}'"),
@@ -591,15 +591,34 @@ class BackupService
     /**
      * Load a mysqldump / pg_dump file with the matching client.
      *
+     * A dump only replaces the tables it holds. Tables created after it was
+     * taken (by the release being rolled back) are removed too: PostgreSQL
+     * refuses to replace a table they reference, and on MySQL they would make
+     * the next update fail on "table already exists".
+     *
      * @param  array<string, mixed>  $config
+     * @param  Connection|null  $connection  The connection the dump is loaded into; null loads the dump only
      */
-    protected function nativeRestore(string $driver, array $config, string $sqlPath): void
+    protected function nativeRestore(string $driver, array $config, string $sqlPath, ?Connection $connection = null): void
     {
         if (! $this->canExec()) {
             throw new RuntimeException('This backup was made with a command-line dump tool, but exec() is disabled so it cannot be restored here');
         }
 
+        // A dump without tables is not a dump of this application: load it as
+        // it is rather than emptying the database for it.
+        $dumped = $connection !== null ? $this->dumpedTables($driver, $sqlPath) : [];
+        $current = $dumped !== [] ? $this->tableNames($connection) : [];
+        $clearPath = null;
+
         if ($driver === 'mysql') {
+            // Compared without case: lower_case_table_names may have changed it.
+            $kept = array_map('strtolower', $dumped);
+            $created = array_values(array_filter($current, fn (string $table): bool => ! in_array(strtolower($table), $kept, true)));
+            if ($created !== []) {
+                $this->dropMysqlTables($connection, $created);
+            }
+
             $command = sprintf(
                 'mysql --user=%s --host=%s --port=%s %s < %s',
                 escapeshellarg((string) ($config['username'] ?? '')),
@@ -610,21 +629,90 @@ class BackupService
             );
             $env = 'MYSQL_PWD';
         } else {
+            // pg_dump --clean drops without CASCADE, so every table goes first.
+            // Same psql run, same transaction: if the dump does not load, the
+            // tables are still there.
+            $clear = '';
+            if ($current !== []) {
+                $clearPath = dirname($sqlPath).'/clear-database.sql';
+                $quoted = array_map(fn (string $table): string => '"'.str_replace('"', '""', $table).'"', $current);
+                File::put($clearPath, 'DROP TABLE IF EXISTS '.implode(', ', $quoted)." CASCADE;\n");
+                $clear = '--file='.escapeshellarg($clearPath).' ';
+            }
+
             $command = sprintf(
-                'psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --single-transaction --host=%s --port=%s --username=%s --dbname=%s --file=%s',
+                'psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --single-transaction --host=%s --port=%s --username=%s --dbname=%s %s--file=%s',
                 escapeshellarg((string) ($config['host'] ?? '127.0.0.1')),
                 escapeshellarg((string) ($config['port'] ?? '5432')),
                 escapeshellarg((string) ($config['username'] ?? '')),
                 escapeshellarg((string) ($config['database'] ?? '')),
+                $clear,
                 escapeshellarg($sqlPath)
             );
             $env = 'PGPASSWORD';
         }
 
-        $code = $this->withEnv($env, (string) ($config['password'] ?? ''), fn () => $this->runCommand($command));
+        try {
+            $code = $this->withEnv($env, (string) ($config['password'] ?? ''), fn () => $this->runCommand($command));
+        } finally {
+            if ($clearPath !== null) {
+                File::delete($clearPath);
+            }
+        }
 
         if ($code !== 0) {
             throw new RuntimeException(strtok($command, ' ')." exited with code {$code} while restoring the database");
+        }
+    }
+
+    /**
+     * The tables a mysqldump / pg_dump file creates. Both tools start the
+     * statement on its own line and escape line breaks inside rows.
+     *
+     * @return list<string>
+     */
+    private function dumpedTables(string $driver, string $sqlPath): array
+    {
+        $pattern = $driver === 'mysql'
+            ? '/^CREATE TABLE (?:IF NOT EXISTS )?`((?:[^`]|``)+)`/'
+            : '/^CREATE (?:UNLOGGED )?TABLE (?:IF NOT EXISTS )?(\S.*?) ?\(/';
+
+        $handle = @fopen($sqlPath, 'rb');
+        if ($handle === false) {
+            throw new RuntimeException("Could not open {$sqlPath}");
+        }
+
+        $tables = [];
+        $lineStart = true;
+
+        try {
+            // Rows can be very long, so a line is read in pieces.
+            while (($chunk = fgets($handle, 8192)) !== false) {
+                if ($lineStart && preg_match($pattern, $chunk, $m) === 1) {
+                    $tables[] = str_replace('``', '`', $m[1]);
+                }
+                $lineStart = str_ends_with($chunk, "\n");
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @param  list<string>  $tables
+     */
+    protected function dropMysqlTables(Connection $connection, array $tables): void
+    {
+        $quoted = array_map(fn (string $table): string => '`'.str_replace('`', '``', $table).'`', $tables);
+
+        $connection->unprepared('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            $connection->unprepared('DROP TABLE IF EXISTS '.implode(', ', $quoted));
+        } finally {
+            $connection->unprepared('SET FOREIGN_KEY_CHECKS=1');
         }
     }
 

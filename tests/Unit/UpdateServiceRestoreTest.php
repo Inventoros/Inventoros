@@ -53,6 +53,7 @@ final class UpdateServiceRestoreTest extends TestCase
         $files = Mockery::mock(FileUpdateService::class);
 
         $files->shouldReceive('getTempPath')->andReturn(storage_path('app/testing'));
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
         $files->shouldReceive('replaceFiles')->once();
 
         return [new UpdateService($github, $backups, $files), $backups];
@@ -97,6 +98,7 @@ final class UpdateServiceRestoreTest extends TestCase
         Artisan::shouldReceive('call')->with('up')->never();
         $files = Mockery::mock(FileUpdateService::class);
         $files->shouldReceive('getTempPath')->andReturn(storage_path('app/testing'));
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
         $files->shouldReceive('replaceFiles')->once()->andThrow(new \RuntimeException('disk full'));
         $backups = Mockery::mock(BackupService::class);
         $backups->shouldReceive('restoreDatabase')->never();
@@ -108,11 +110,30 @@ final class UpdateServiceRestoreTest extends TestCase
         $this->assertStringContainsString('remains in maintenance mode', $result['message']);
     }
 
+    public function test_a_restore_that_cannot_write_the_application_files_changes_nothing(): void
+    {
+        Artisan::shouldReceive('call')->never();
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('unrestorablePaths')->once()->andReturn(['/app/app', '/app/vendor']);
+        $files->shouldReceive('replaceFiles')->never();
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->never();
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files))
+            ->restoreFromBackup($this->makeBackupZip(withDatabase: true));
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('/app/app, /app/vendor cannot be written', $result['message']);
+        $this->assertStringContainsString('Nothing was changed', $result['message']);
+        $this->assertStringNotContainsString('remains in maintenance mode', $result['message']);
+    }
+
     public function test_a_restore_holds_the_update_lock_so_the_temp_sweep_cannot_remove_its_files(): void
     {
         Artisan::shouldReceive('call')->andReturn(0)->byDefault();
         $files = Mockery::mock(FileUpdateService::class);
         $files->shouldReceive('getTempPath')->andReturn(storage_path('app/testing'));
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
         $backups = Mockery::mock(BackupService::class);
         $backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
 

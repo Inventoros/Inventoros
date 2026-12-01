@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Services\Update\BackupService;
 use App\Services\Update\DatabaseBackupFailedException;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -87,6 +88,14 @@ final class BackupDatabaseDispatchTest extends TestCase
 
             public int $phpRestores = 0;
 
+            /** @var list<string> */
+            public array $currentTables = [];
+
+            /** @var list<list<string>> */
+            public array $dropped = [];
+
+            public ?string $clearSql = null;
+
             public function __construct(string $dir, private bool $execOk, private int $exitCode, private bool $phpDumpWorks)
             {
                 parent::__construct($dir);
@@ -115,8 +124,12 @@ final class BackupDatabaseDispatchTest extends TestCase
                     'mysqlpwd' => getenv('MYSQL_PWD'),
                 ];
 
+                if (preg_match("/--file=(?:'|\")?([^'\" ]*clear-database\.sql)/", $command, $m)) {
+                    $this->clearSql = File::get($m[1]);
+                }
+
                 // Simulate the dump tool writing its output file.
-                if ($this->exitCode === 0 && preg_match("/--file=('[^']+'|\"[^\"]+\")/", $command, $m)) {
+                if ($this->exitCode === 0 && str_starts_with($command, 'pg_dump ') && preg_match("/--file=('[^']+'|\"[^\"]+\")/", $command, $m)) {
                     File::put(trim($m[1], "'\""), '-- native dump');
                 }
                 if ($this->exitCode === 0 && preg_match("/ > ('[^']+'|\"[^\"]+\")$/", $command, $m)) {
@@ -124,6 +137,16 @@ final class BackupDatabaseDispatchTest extends TestCase
                 }
 
                 return $this->exitCode;
+            }
+
+            protected function tableNames(Connection $connection): array
+            {
+                return $this->currentTables;
+            }
+
+            protected function dropMysqlTables(Connection $connection, array $tables): void
+            {
+                $this->dropped[] = $tables;
             }
 
             protected function phpDump(string $outputPath): void
@@ -273,6 +296,79 @@ final class BackupDatabaseDispatchTest extends TestCase
         $this->assertStringStartsWith('mysql ', $service->commands[0]['command']);
     }
 
+    public function test_pgsql_restore_clears_the_current_tables_in_the_same_transaction(): void
+    {
+        $this->usePgsql();
+        $service = $this->fakeService();
+        $service->currentTables = ['users', 'organization_invitations', 'odd"name'];
+        $extract = $this->extracted(
+            ['driver' => 'pgsql', 'method' => 'pg_dump', 'file' => 'database.sql'],
+            "-- dump\nCREATE TABLE public.users (\n    id bigint NOT NULL\n);\n",
+        );
+
+        $service->restoreDatabase($extract);
+
+        // Both files go to one psql run, so --single-transaction covers the
+        // drop too: a dump that fails to load leaves the tables in place.
+        $this->assertCount(1, $service->commands);
+        $command = $service->commands[0]['command'];
+        $this->assertStringContainsString('--single-transaction', $command);
+        $this->assertMatchesRegularExpression('/--file=\S*clear-database\.sql\S* --file=\S*database\.sql/', $command);
+        $this->assertSame(
+            'DROP TABLE IF EXISTS "users", "organization_invitations", "odd""name" CASCADE;',
+            trim((string) $service->clearSql),
+        );
+        $this->assertFileDoesNotExist($extract.'/clear-database.sql');
+    }
+
+    public function test_mysql_restore_drops_only_the_tables_missing_from_the_dump(): void
+    {
+        $this->useMysql();
+        $service = $this->fakeService();
+        $service->currentTables = ['users', 'Products', 'organization_invitations'];
+        $extract = $this->extracted(
+            ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql'],
+            "CREATE TABLE `users` (\n  `id` bigint\n);\nINSERT INTO `users` VALUES (1);\nCREATE TABLE `products` (\n  `id` bigint\n);\n",
+        );
+
+        $service->restoreDatabase($extract);
+
+        $this->assertSame([['organization_invitations']], $service->dropped);
+        $this->assertStringStartsWith('mysql ', $service->commands[0]['command']);
+    }
+
+    public function test_table_names_are_only_read_at_the_start_of_a_line(): void
+    {
+        $this->useMysql();
+        $service = $this->fakeService();
+        $service->currentTables = ['users', 'notes'];
+        // A long row that mentions a statement must not count as a table,
+        // wherever a read of the file happens to split it.
+        $row = str_repeat('x', 8191 - strlen('INSERT INTO `users` VALUES ('));
+        $extract = $this->extracted(
+            ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql'],
+            "CREATE TABLE `users` (\n);\nINSERT INTO `users` VALUES ({$row}CREATE TABLE `notes` (');\n",
+        );
+
+        $service->restoreDatabase($extract);
+
+        $this->assertSame([['notes']], $service->dropped);
+    }
+
+    public function test_restore_drops_nothing_when_the_dump_names_no_tables(): void
+    {
+        foreach (['mysql' => 'mysqldump', 'pgsql' => 'pg_dump'] as $driver => $method) {
+            $driver === 'mysql' ? $this->useMysql() : $this->usePgsql();
+            $service = $this->fakeService();
+            $service->currentTables = ['users'];
+
+            $service->restoreDatabase($this->extracted(['driver' => $driver, 'method' => $method, 'file' => 'database.sql']));
+
+            $this->assertSame([], $service->dropped);
+            $this->assertNull($service->clearSql);
+        }
+    }
+
     public function test_legacy_backup_without_a_manifest_is_restored_as_a_mysqldump(): void
     {
         $this->useMysql();
@@ -326,11 +422,11 @@ final class BackupDatabaseDispatchTest extends TestCase
     /**
      * @param  array<string, string>|null  $database  Manifest database block; null writes a legacy (manifest-less) backup
      */
-    private function extracted(?array $database): string
+    private function extracted(?array $database, string $dump = '-- dump'): string
     {
         $dir = $this->root.'/extract_'.uniqid();
         File::makeDirectory($dir, 0755, true, true);
-        File::put($dir.'/database.sql', '-- dump');
+        File::put($dir.'/database.sql', $dump);
 
         if ($database !== null) {
             File::put($dir.'/backup-manifest.json', json_encode(['format' => 1, 'database' => $database]));

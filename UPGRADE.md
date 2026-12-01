@@ -3,8 +3,8 @@
 ## Upgrading from v2.8.0 to v2.9.0
 
 Back up the installation and apply the update using your usual deployment method. Run
-`php artisan migrate --force` on source installs. The Docker app runs migrations on
-startup. One migration creates `organization_invitations`. The other adds
+`php artisan migrate --force` on source installs. Docker installs pull the 2.9.0 image
+and must not use the in-app updater; the app runs migrations on startup. One migration creates `organization_invitations`. The other adds
 `manage_members` to the system Administrator role only.
 
 Base administrators already have this permission. Grant `manage_members` to a

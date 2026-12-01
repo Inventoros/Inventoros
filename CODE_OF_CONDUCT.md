@@ -109,7 +109,6 @@ For answers to common questions about this code of conduct, see the FAQ at https
 
 For questions about this Code of Conduct, please reach out to the maintainers via:
 
-- GitHub Discussions: https://github.com/inventoros/inventoros/discussions
 - Email: [conduct@inventoros.com]
 - GitHub Issues: https://github.com/inventoros/inventoros/issues
 
