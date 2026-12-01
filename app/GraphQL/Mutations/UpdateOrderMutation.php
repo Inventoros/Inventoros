@@ -102,21 +102,31 @@ class UpdateOrderMutation extends Mutation
 
         $updateData = collect($args)->except(['id', 'discount_type', 'discount_value'])->toArray();
 
-        // Status only moves forward, as on the web and REST surfaces (see
-        // Order::statusTransitionError()): a cancelled or rejected order
-        // stays cancelled, and a shipped or delivered order cannot go back.
-        // Cancelling is checked by OrderService::cancel() below.
-        $requestedStatus = $updateData['status'] ?? null;
-        if ($requestedStatus !== null && $requestedStatus !== 'cancelled') {
-            $transitionError = $order->transitionErrorTo($requestedStatus);
-            if ($transitionError !== null) {
-                throw new Error($transitionError);
-            }
+        // A null status means "no change", as leaving it out does.
+        if (($updateData['status'] ?? null) === null) {
+            unset($updateData['status']);
         }
 
         // One transaction: a refused cancel or status change must not leave
         // the discount or other field changes from the same request saved.
         $order = \Illuminate\Support\Facades\DB::transaction(function () use ($order, $args, $updateData) {
+            // Lock and re-read the order, as the web edit does, so a
+            // concurrent cancel or ship cannot be acted on against the copy
+            // loaded before the transaction (and undone by it).
+            $order = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            // Status only moves forward, as on the web and REST surfaces (see
+            // Order::statusTransitionError()): a cancelled or rejected order
+            // stays cancelled, and a shipped or delivered order cannot go back.
+            // Cancelling is checked by OrderService::cancel() below.
+            $requestedStatus = $updateData['status'] ?? null;
+            if ($requestedStatus !== null && $requestedStatus !== 'cancelled') {
+                $transitionError = $order->transitionErrorTo($requestedStatus);
+                if ($transitionError !== null) {
+                    throw new Error($transitionError);
+                }
+            }
+
             // Order-level discount change: recomputed under the order's row lock
             // by the same service the web and REST surfaces use.
             if (array_key_exists('discount_type', $args) || array_key_exists('discount_value', $args)) {

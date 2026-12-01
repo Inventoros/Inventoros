@@ -13,6 +13,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuickReorder } from '@/composables/useQuickReorder';
 import { formatMoney } from '@/lib/money';
+import { otherCurrencyTotals } from '@/lib/reportFormat';
 import {
     AlertTriangle,
     PackageX,
@@ -33,7 +34,14 @@ const props = defineProps({
     truncated: Boolean,
 });
 
-const formatCurrency = (value) => formatMoney(value);
+const formatCurrency = (value, currency = undefined) => formatMoney(value, currency);
+
+// The reorder cost is in the organization's currency, with the other
+// currencies' own totals listed under it.
+const otherReorderCosts = computed(() => {
+    const others = otherCurrencyTotals(props.summary.reorder_cost_by_currency, props.summary.currency);
+    return others ? t('dashboard.plusOtherCurrencies', { amounts: others }) : '';
+});
 
 const quickReorder = useQuickReorder(computed(() => props.products || []));
 
@@ -97,8 +105,8 @@ const thClassRight = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
             </StatTile>
             <StatTile
                 :label="t('reports.lowStock.reorderCost')"
-                :value="formatCurrency(summary.total_reorder_cost)"
-                :hint="t('reports.lowStock.estimated')"
+                :value="formatCurrency(summary.total_reorder_cost, summary.currency)"
+                :hint="otherReorderCosts || t('reports.lowStock.estimated')"
                 icon-tone="brand"
             >
                 <template #icon><DollarSign :size="18" /></template>
@@ -190,7 +198,7 @@ const thClassRight = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                             <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ product.min_stock }}</td>
                             <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ product.max_stock || '-' }}</td>
                             <td class="px-4 py-3 text-end font-medium tabular-nums text-status-danger">-{{ product.deficit }}</td>
-                            <td class="px-4 py-3 text-end font-medium tabular-nums text-text-primary">{{ formatCurrency(product.reorder_cost) }}</td>
+                            <td class="px-4 py-3 text-end font-medium tabular-nums text-text-primary">{{ formatCurrency(product.reorder_cost, product.currency) }}</td>
                             <td class="px-4 py-3">
                                 <span v-if="product.supplier" class="text-text-secondary">{{ product.supplier }}</span>
                                 <span v-else class="flex flex-col">

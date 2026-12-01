@@ -83,13 +83,13 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                         <tbody>
                             <tr
                                 v-for="row in byWarehouse"
-                                :key="row.warehouse_id ?? 'none'"
+                                :key="`${row.warehouse_id ?? 'none'}-${row.currency}`"
                                 class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                             >
                                 <td class="px-4 py-3 font-medium text-text-primary">{{ row.name || t('reports.salesByLocation.noWarehouse') }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.orders) }}</td>
-                                <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ formatCurrency(row.revenue) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.previous_revenue) }}</td>
+                                <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ formatCurrency(row.revenue, row.currency) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.previous_revenue, row.currency) }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums" :class="deltaClass(row.delta_pct)">{{ formatDelta(row.delta_pct) }}</td>
                             </tr>
                             <tr v-if="byWarehouse.length === 0">
@@ -125,14 +125,14 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                         <tbody>
                             <tr
                                 v-for="row in byLocation"
-                                :key="row.location_id ?? 'none'"
+                                :key="`${row.location_id ?? 'none'}-${row.currency}`"
                                 class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                             >
                                 <td class="px-4 py-3 font-medium text-text-primary">{{ row.name || t('reports.salesByLocation.noLocation') }}</td>
                                 <td class="px-4 py-3 text-text-secondary">{{ row.warehouse || '-' }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.units) }}</td>
-                                <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ formatCurrency(row.revenue) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.previous_revenue) }}</td>
+                                <td class="px-4 py-3 text-end font-semibold tabular-nums text-text-primary">{{ formatCurrency(row.revenue, row.currency) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.previous_revenue, row.currency) }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums" :class="deltaClass(row.delta_pct)">{{ formatDelta(row.delta_pct) }}</td>
                             </tr>
                             <tr v-if="byLocation.length === 0">

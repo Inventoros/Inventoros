@@ -92,8 +92,8 @@ class AnalyticsReportController extends Controller
                 return $this->exporter->download(
                     $format,
                     'Inventory Turnover by Category',
-                    ['Category', 'Products', 'Units sold', 'Avg inventory value', 'COGS', 'Turnover', 'Days of inventory'],
-                    array_map(fn (array $r) => [$r['category'] ?? 'Uncategorized', $r['products'], $r['units_sold'], ...$figures($r)], $result['categories']),
+                    ['Category', 'Products', 'Units sold', 'Avg inventory value', 'COGS', 'Turnover', 'Days of inventory', 'Currency'],
+                    array_map(fn (array $r) => [$r['category'] ?? 'Uncategorized', $r['products'], $r['units_sold'], ...$figures($r), $r['currency']], $result['categories']),
                     $notes
                 );
             }
@@ -101,9 +101,9 @@ class AnalyticsReportController extends Controller
             return $this->exporter->download(
                 $format,
                 'Inventory Turnover',
-                ['Product', 'SKU', 'Category', 'Units sold', 'Opening units', 'Closing units', 'Avg inventory value', 'COGS', 'Turnover', 'Days of inventory'],
+                ['Product', 'SKU', 'Category', 'Units sold', 'Opening units', 'Closing units', 'Avg inventory value', 'COGS', 'Turnover', 'Days of inventory', 'Currency'],
                 array_map(fn (array $r) => [
-                    $r['name'], $r['sku'], $r['category'], $r['units_sold'], $r['opening_units'], $r['closing_units'], ...$figures($r),
+                    $r['name'], $r['sku'], $r['category'], $r['units_sold'], $r['opening_units'], $r['closing_units'], ...$figures($r), $r['currency'],
                 ], $result['products']),
                 $notes
             );
@@ -121,19 +121,19 @@ class AnalyticsReportController extends Controller
 
         if ($format = ReportExporter::requestedFormat($request)) {
             $notes = [
-                'Period: '.$period->label().'. Revenue is order line subtotals before tax, cancelled orders excluded.',
-                'COGS uses the unit cost recorded at the time of sale.',
+                'Period: '.$period->label().'. Revenue is order lines after discounts, before tax and shipping, cancelled orders excluded.',
+                'COGS uses the unit cost recorded at the time of sale. A cost in another currency than the order is left out.',
             ];
             if ($result['summary']['units_estimated_cost'] > 0) {
                 $notes[] = $result['summary']['units_estimated_cost'].' units sold before costs were recorded use an estimated cost (the purchase price when costs started being recorded).';
             }
-            $figures = fn (array $r) => [$r['units'], $r['revenue'], $r['cogs'], $r['margin'], $r['margin_pct'], $r['units_without_cost'], $r['units_estimated_cost']];
+            $figures = fn (array $r) => [$r['units'], $r['revenue'], $r['cogs'], $r['margin'], $r['margin_pct'], $r['units_without_cost'], $r['units_estimated_cost'], $r['currency']];
 
             if ($request->query('group') === 'category') {
                 return $this->exporter->download(
                     $format,
                     'Profit Margin by Category',
-                    ['Category', 'Units', 'Revenue', 'COGS', 'Gross margin', 'Margin %', 'Units without cost', 'Estimated-cost units'],
+                    ['Category', 'Units', 'Revenue', 'COGS', 'Gross margin', 'Margin %', 'Units without cost', 'Estimated-cost units', 'Currency'],
                     array_map(fn (array $r) => [$r['category'] ?? 'Uncategorized', ...$figures($r)], $result['categories']),
                     $notes
                 );
@@ -142,7 +142,7 @@ class AnalyticsReportController extends Controller
             return $this->exporter->download(
                 $format,
                 'Profit Margin',
-                ['Product', 'SKU', 'Category', 'Units', 'Revenue', 'COGS', 'Gross margin', 'Margin %', 'Units without cost', 'Estimated-cost units'],
+                ['Product', 'SKU', 'Category', 'Units', 'Revenue', 'COGS', 'Gross margin', 'Margin %', 'Units without cost', 'Estimated-cost units', 'Currency'],
                 array_map(fn (array $r) => [$r['name'], $r['sku'], $r['category'], ...$figures($r)], $result['products']),
                 $notes
             );
@@ -177,10 +177,10 @@ class AnalyticsReportController extends Controller
                 return $this->exporter->download(
                     $format,
                     'Sales by Location',
-                    ['Location', 'Warehouse', 'Orders', 'Units', 'Sales', 'Previous units', 'Previous sales', 'Change %'],
+                    ['Location', 'Warehouse', 'Orders', 'Units', 'Sales', 'Previous units', 'Previous sales', 'Change %', 'Currency'],
                     array_map(fn (array $r) => [
                         $r['name'] ?? 'No location', $r['warehouse'], $r['orders'], $r['units'], $r['revenue'],
-                        $r['previous_units'], $r['previous_revenue'], $r['delta_pct'],
+                        $r['previous_units'], $r['previous_revenue'], $r['delta_pct'], $r['currency'],
                     ], $result['byLocation']),
                     $notes
                 );
@@ -189,9 +189,9 @@ class AnalyticsReportController extends Controller
             return $this->exporter->download(
                 $format,
                 'Sales by Warehouse',
-                ['Warehouse', 'Orders', 'Sales', 'Previous orders', 'Previous sales', 'Change %'],
+                ['Warehouse', 'Orders', 'Sales', 'Previous orders', 'Previous sales', 'Change %', 'Currency'],
                 array_map(fn (array $r) => [
-                    $r['name'] ?? 'No warehouse', $r['orders'], $r['revenue'], $r['previous_orders'], $r['previous_revenue'], $r['delta_pct'],
+                    $r['name'] ?? 'No warehouse', $r['orders'], $r['revenue'], $r['previous_orders'], $r['previous_revenue'], $r['delta_pct'], $r['currency'],
                 ], $result['byWarehouse']),
                 $notes
             );
@@ -208,16 +208,23 @@ class AnalyticsReportController extends Controller
         $result = $this->analytics->abcAnalysis($request->user()->organization_id, $period);
 
         if ($format = ReportExporter::requestedFormat($request)) {
+            $ranks = [];
+
             return $this->exporter->download(
                 $format,
                 'ABC Analysis',
-                ['Rank', 'Product', 'SKU', 'Units', 'Revenue', 'Share %', 'Cumulative %', 'Class'],
-                array_map(fn (array $r, int $i) => [
-                    $i + 1, $r['name'], $r['sku'], $r['units'], $r['revenue'], $r['share_pct'], $r['cumulative_pct'], $r['class'],
-                ], $result['rows'], array_keys($result['rows'])),
+                ['Rank', 'Product', 'SKU', 'Units', 'Revenue', 'Share %', 'Cumulative %', 'Class', 'Currency'],
+                // Ranked within the row's currency, as the page shows it.
+                array_map(function (array $r) use (&$ranks) {
+                    $ranks[$r['currency']] = ($ranks[$r['currency']] ?? 0) + 1;
+
+                    return [
+                        $ranks[$r['currency']], $r['name'], $r['sku'], $r['units'], $r['revenue'], $r['share_pct'], $r['cumulative_pct'], $r['class'], $r['currency'],
+                    ];
+                }, $result['rows']),
                 [
-                    'Period: '.$period->label().'. Revenue is order line subtotals before tax.',
-                    'Class A: first 80% of revenue. Class B: next 15%. Class C: final 5%.',
+                    'Period: '.$period->label().'. Revenue is order lines after discounts, before tax and shipping.',
+                    'Class A: first 80% of revenue. Class B: next 15%. Class C: final 5%. Each currency is ranked on its own.',
                 ]
             );
         }

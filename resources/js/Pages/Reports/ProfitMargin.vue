@@ -9,14 +9,14 @@ import Badge from '@/Components/ui/Badge.vue';
 import StatTile from '@/Components/ui/StatTile.vue';
 import ExportMenu from '@/Components/Reports/ExportMenu.vue';
 import PeriodFilter from '@/Components/Reports/PeriodFilter.vue';
-import { formatCurrency, formatNumber, formatPercent } from '@/lib/reportFormat';
+import { formatCurrency, formatNumber, formatPercent, otherCurrencyTotals } from '@/lib/reportFormat';
 import { Head, Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, DollarSign, Receipt, TrendingUp, Percent, Info } from '@lucide/vue';
 
 const { t } = useI18n();
 
-defineProps({
+const props = defineProps({
     products: Array,
     categories: Array,
     summary: Object,
@@ -24,6 +24,13 @@ defineProps({
     truncated: Boolean,
     filters: Object,
 });
+
+// Headline money is in the organization's currency (summary.currency), with
+// the other currencies' own totals listed under it.
+const plusOthers = (field) => {
+    const others = otherCurrencyTotals((props.summary.by_currency || []).map((r) => ({ currency: r.currency, amount: r[field] })), props.summary.currency);
+    return others ? t('dashboard.plusOtherCurrencies', { amounts: others }) : '';
+};
 
 const marginClass = (value) =>
     value === null || value === undefined ? 'text-text-tertiary' : Number(value) < 0 ? 'text-status-danger' : 'text-status-success';
@@ -75,13 +82,13 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
         </Card>
 
         <section class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile :label="t('reports.profitMargin.revenue')" :value="formatCurrency(summary.revenue)" :hint="t('reports.profitMargin.revenueHint')" icon-tone="success">
+            <StatTile :label="t('reports.profitMargin.revenue')" :value="formatCurrency(summary.revenue, summary.currency)" :hint="plusOthers('revenue') || t('reports.profitMargin.revenueHint')" icon-tone="success">
                 <template #icon><DollarSign :size="18" /></template>
             </StatTile>
-            <StatTile :label="t('reports.profitMargin.cogs')" :value="formatCurrency(summary.cogs)" icon-tone="info">
+            <StatTile :label="t('reports.profitMargin.cogs')" :value="formatCurrency(summary.cogs, summary.currency)" :hint="plusOthers('cogs') || undefined" icon-tone="info">
                 <template #icon><Receipt :size="18" /></template>
             </StatTile>
-            <StatTile :label="t('reports.profitMargin.margin')" :value="formatCurrency(summary.margin)" icon-tone="brand">
+            <StatTile :label="t('reports.profitMargin.margin')" :value="formatCurrency(summary.margin, summary.currency)" :hint="plusOthers('margin') || undefined" icon-tone="brand">
                 <template #icon><TrendingUp :size="18" /></template>
             </StatTile>
             <StatTile :label="t('reports.profitMargin.marginPct')" :value="formatPercent(summary.margin_pct)" icon-tone="violet">
@@ -113,14 +120,14 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                         <tbody>
                             <tr
                                 v-for="row in categories"
-                                :key="row.category_id ?? 'none'"
+                                :key="`${row.category_id ?? 'none'}-${row.currency}`"
                                 class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                             >
                                 <td class="px-4 py-3 font-medium text-text-primary">{{ row.category || t('reports.common.uncategorized') }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.units) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.revenue) }}</td>
-                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs) }}</td>
-                                <td class="px-4 py-3 text-end font-semibold tabular-nums" :class="marginClass(row.margin)">{{ formatCurrency(row.margin) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.revenue, row.currency) }}</td>
+                                <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs, row.currency) }}</td>
+                                <td class="px-4 py-3 text-end font-semibold tabular-nums" :class="marginClass(row.margin)">{{ formatCurrency(row.margin, row.currency) }}</td>
                                 <td class="px-4 py-3 text-end tabular-nums" :class="marginClass(row.margin_pct)">{{ formatPercent(row.margin_pct) }}</td>
                             </tr>
                             <tr v-if="categories.length === 0">
@@ -155,7 +162,7 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                             <tbody>
                                 <tr
                                     v-for="row in products"
-                                    :key="row.product_id ?? 'deleted'"
+                                    :key="`${row.product_id ?? 'deleted'}-${row.currency}`"
                                     class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                                 >
                                     <td class="cell-wrap px-4 py-3">
@@ -168,9 +175,9 @@ const thRightClass = 'px-4 py-2.5 text-end text-xs font-medium tracking-tight te
                                     </td>
                                     <td class="px-4 py-3 text-text-secondary">{{ row.category || t('reports.common.uncategorized') }}</td>
                                     <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatNumber(row.units) }}</td>
-                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.revenue) }}</td>
-                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs) }}</td>
-                                    <td class="px-4 py-3 text-end font-semibold tabular-nums" :class="marginClass(row.margin)">{{ formatCurrency(row.margin) }}</td>
+                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.revenue, row.currency) }}</td>
+                                    <td class="px-4 py-3 text-end tabular-nums text-text-secondary">{{ formatCurrency(row.cogs, row.currency) }}</td>
+                                    <td class="px-4 py-3 text-end font-semibold tabular-nums" :class="marginClass(row.margin)">{{ formatCurrency(row.margin, row.currency) }}</td>
                                     <td class="px-4 py-3 text-end tabular-nums" :class="marginClass(row.margin_pct)">{{ formatPercent(row.margin_pct) }}</td>
                                 </tr>
                                 <tr v-if="products.length === 0">

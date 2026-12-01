@@ -288,7 +288,7 @@ final class WebhookDeliveryJob implements ShouldQueue
 
             $this->delivery->update([
                 'response_status' => $response->status(),
-                'response_body' => mb_strcut($responseBody, 0, self::RESPONSE_BODY_LIMIT, 'UTF-8'),
+                'response_body' => $this->storableText(mb_strcut($responseBody, 0, self::RESPONSE_BODY_LIMIT, 'UTF-8')),
                 'status' => $response->successful() ? 'success' : 'pending',
                 'completed_at' => $response->successful() ? now() : null,
                 // Clear next_retry_at on success; populate on HTTP failure
@@ -321,7 +321,7 @@ final class WebhookDeliveryJob implements ShouldQueue
             }
         } catch (\Exception $e) {
             $this->delivery->update([
-                'response_body' => Str::limit($e->getMessage(), 5000),
+                'response_body' => Str::limit($this->storableText($e->getMessage()), 5000),
                 'next_retry_at' => $this->nextRetryAt(),
             ]);
 
@@ -400,7 +400,7 @@ final class WebhookDeliveryJob implements ShouldQueue
         // appears in WebhookDelivery::scopeReadyForRetry.
         $this->delivery->update([
             'status' => 'failed',
-            'response_body' => Str::limit($e->getMessage(), 5000),
+            'response_body' => Str::limit($this->storableText($e->getMessage()), 5000),
             'next_retry_at' => null,
         ]);
 
@@ -411,6 +411,16 @@ final class WebhookDeliveryJob implements ShouldQueue
             'error' => $e->getMessage(),
             'attempts' => $this->delivery->attempts,
         ]);
+    }
+
+    /**
+     * Text any database can store: MySQL and PostgreSQL refuse invalid UTF-8
+     * and PostgreSQL refuses NUL bytes. A receiver's reply can hold either,
+     * and failing to store it would send an accepted delivery again.
+     */
+    private function storableText(string $text): string
+    {
+        return str_replace("\0", '', mb_scrub($text, 'UTF-8'));
     }
 
     /**

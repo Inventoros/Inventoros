@@ -88,7 +88,9 @@ final class ProductsExport extends ProductSpreadsheetValueBinder implements From
             $query->whereRaw(Product::lowStockSql());
         }
 
-        return $query->orderBy('created_at', 'desc');
+        // Read in chunks: the id keeps rows created at the same moment in one
+        // order, so none is skipped or repeated at a chunk boundary.
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
     }
 
     /**
