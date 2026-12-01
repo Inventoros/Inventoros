@@ -1,5 +1,20 @@
 # Upgrade Guide
 
+## Upgrading from v2.9.1 to v3.0.0
+
+Requirements are unchanged and there are no migrations. Back up first, then update the
+same way as for 2.9.1. Docker installs pull the new image and must not use the in-app
+updater.
+
+Classes moved, and their 2.x names keep working, so plugins do not need a change. If you
+changed core files yourself, look up where they went in
+`app/Compatibility/class-names.php`. A plugin's **tests** that assert a core job, mail or
+notification on one of Laravel's fakes need the new name.
+
+Queue workers restart by themselves after an in-app update. If you update another way,
+restart them, as with every release. Before going **back** to 2.x, let the queue empty:
+2.x cannot read jobs that 3.0 queued.
+
 ## Upgrading from v2.9.0 to v2.9.1
 
 Requirements are unchanged and there are no migrations. Back up first, then update the

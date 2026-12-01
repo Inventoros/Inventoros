@@ -2,7 +2,9 @@
 
 Plugins extend Inventoros without changing core files. A plugin is a folder under `/plugins` with a manifest, a PHP file that registers WordPress-style actions and filters, optional lifecycle files, and an optional pre-built browser bundle for its UI.
 
-Everything in this guide is backed by code and tests: the hook tables are checked against `app/Services/HookRegistry.php`, which is itself checked against every hook the application fires (`tests/Feature/PluginHookDocumentationTest.php`). The `plugins/hello-world` plugin is a working example of every part.
+Everything in this guide is backed by code and tests: the hook tables are checked against `app/Domains/Platform/Services/HookRegistry.php`, which is itself checked against every hook the application fires (`tests/Feature/PluginHookDocumentationTest.php`). The `plugins/hello-world` plugin is a working example of every part.
+
+**Class names.** From 3.0 core classes live in `App\Domains\<Domain>`. This guide uses the 2.x names (`App\Models\Order\Order`, `App\Services\OrderService`), which keep working in every version and are the ones to use in a plugin that also supports 2.x. [Domains](architecture/domains.md#backwards-compatibility) lists what that covers.
 
 ## Table of contents
 
@@ -421,7 +423,7 @@ Nothing is booked when completion is refused: the audit stays in progress and st
 
 ## Permissions
 
-A plugin can check any core permission from `app/Enums/Permission.php`, and can register permissions of its own from its main file:
+A plugin can check any core permission from `app/Domains/Organizations/Enums/Permission.php`, and can register permissions of its own from its main file:
 
 ```php
 register_permission('my-plugin.manage', 'Manage My Plugin', 'Can change My Plugin settings', 'My Plugin');
@@ -443,7 +445,7 @@ On Inventoros versions without `register_permission()`, check `function_exists('
 
 ## Plugin UI
 
-Every server-side UI registration takes an optional `permission`: a permission name from `app/Enums/Permission.php` or one registered with `register_permission()`, or a list of names meaning "any of". It is enforced on the server. A user who lacks it never receives the entry, and an entry with a permission is hidden from guests. Where an entry takes `data` or `props`, you can pass a closure instead of an array. The closure only runs for users who pass the permission check, so a figure they may not see is never computed.
+Every server-side UI registration takes an optional `permission`: a permission name from `app/Domains/Organizations/Enums/Permission.php` or one registered with `register_permission()`, or a list of names meaning "any of". It is enforced on the server. A user who lacks it never receives the entry, and an entry with a permission is hidden from guests. Where an entry takes `data` or `props`, you can pass a closure instead of an array. The closure only runs for users who pass the permission check, so a figure they may not see is never computed.
 
 ### Menu items
 
