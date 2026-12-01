@@ -6,13 +6,13 @@ namespace App\Http\Controllers\Portal\Auth;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\Organization;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\Portal\AuthenticatePortalContact;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

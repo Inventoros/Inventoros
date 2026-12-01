@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Reporting\Jobs;
 
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Reporting\Exports\ExportFactory;
 use App\Domains\Reporting\Models\DataExport;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

@@ -6,12 +6,12 @@ namespace App\Domains\Purchasing\Models;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Purchasing\Models\SupplierPriceHistory;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\Warehouse;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;

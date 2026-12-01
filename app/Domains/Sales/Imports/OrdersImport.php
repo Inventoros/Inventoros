@@ -6,7 +6,6 @@ namespace App\Domains\Sales\Imports;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Support\SequenceNumberRetry;
 use App\Domains\Sales\Enums\OrderStatus;
@@ -14,6 +13,7 @@ use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderService;
 use App\Domains\Stock\Models\Warehouse;
+use App\Models\Scopes\OrganizationScope;
 use App\Support\SpreadsheetSafety;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;

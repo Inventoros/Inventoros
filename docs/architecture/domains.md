@@ -88,6 +88,9 @@ New code should use the new names. `App\Compatibility\ClassNames::current()` and
 is still running after the files were replaced, and it looks for its classes at the
 old paths.
 
+`App\Models\Scopes\OrganizationScope` stays because
+`withoutGlobalScope(OrganizationScope::class)` finds the scope by its name as text.
+
 Migrations keep the 2.x names too. They describe what was stored at the time.
 
 ## Adding code

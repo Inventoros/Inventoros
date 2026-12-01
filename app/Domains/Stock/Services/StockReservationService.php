@@ -6,7 +6,6 @@ namespace App\Domains\Stock\Services;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Services\DomainHooks;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
@@ -14,6 +13,7 @@ use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Models\StockReservation;
+use App\Models\Scopes\OrganizationScope;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;

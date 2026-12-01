@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Reporting\Services;
 
 use App\Domains\Organizations\Enums\Permission;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Reporting\Jobs\DeliverScheduledReportJob;
@@ -14,6 +13,7 @@ use App\Domains\Reporting\Models\ReportSchedule;
 use App\Domains\Reporting\Models\SavedReport;
 use App\Domains\Reporting\Services\ReportDataService;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Models\Scopes\OrganizationScope;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;

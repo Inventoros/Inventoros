@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Organizations\Models\Concerns;
 
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Support\OrganizationContext;
+use App\Models\Scopes\OrganizationScope;
 
 /**
  * Marks a model as owned by an organization (tenant).

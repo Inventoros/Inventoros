@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Purchasing\Models\VariantReplenishmentPolicy;
 use App\Domains\Purchasing\Services\VariantReplenishmentService;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Sales\Models;
 
 use App\Domains\Organizations\Models\Organization;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Sales\Mail\PortalPasswordResetEmail;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;

@@ -140,6 +140,17 @@ final class ClassNamesTest extends TestCase
         $this->assertTrue(ActivityLog::where('description', 'A change')->firstOrFail()->subject->is($product));
     }
 
+    public function test_global_scopes_did_not_move(): void
+    {
+        // withoutGlobalScope(OrganizationScope::class) looks the scope up by
+        // its name as text, so a moved scope would silently stay on.
+        foreach (array_keys(ClassNames::all()) as $class) {
+            $this->assertFalse(is_subclass_of($class, \Illuminate\Database\Eloquent\Scope::class), $class);
+        }
+
+        $this->assertArrayHasKey(\App\Models\Scopes\OrganizationScope::class, (new Product)->getGlobalScopes());
+    }
+
     public function test_no_moved_model_stores_its_new_name(): void
     {
         foreach (ClassNames::all() as $current => $previous) {

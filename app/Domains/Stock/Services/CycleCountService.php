@@ -6,7 +6,6 @@ namespace App\Domains\Stock\Services;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Notifications\Services\NotificationService;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
@@ -16,6 +15,7 @@ use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Models\StockAuditItem;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;

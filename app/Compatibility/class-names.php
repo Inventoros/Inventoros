@@ -181,7 +181,6 @@ return [
     'App\Domains\Organizations\Models\Concerns\BelongsToOrganization' => 'App\Models\Concerns\BelongsToOrganization',
     'App\Domains\Organizations\Models\Concerns\HasRolesAndPermissions' => 'App\Models\Concerns\HasRolesAndPermissions',
     'App\Domains\Organizations\Models\Concerns\InteractsWithWarehouses' => 'App\Models\Concerns\InteractsWithWarehouses',
-    'App\Domains\Organizations\Models\Scopes\OrganizationScope' => 'App\Models\Scopes\OrganizationScope',
     'App\Domains\Stock\Models\InterCompanyTransfer' => 'App\Models\Inventory\InterCompanyTransfer',
     'App\Domains\Stock\Models\InterCompanyTransferBatch' => 'App\Models\Inventory\InterCompanyTransferBatch',
     'App\Domains\Stock\Models\InterCompanyTransferLine' => 'App\Models\Inventory\InterCompanyTransferLine',

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Organizations\Models\Scopes;
+namespace App\Models\Scopes;
 
 use App\Domains\Organizations\Support\OrganizationContext;
 use Illuminate\Database\Eloquent\Builder;

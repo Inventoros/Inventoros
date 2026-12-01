@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Sales\Services;
 
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Platform\Support\SequenceNumberRetry;
 use App\Domains\Sales\Models\Order;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Support\Facades\DB;
 
 /**

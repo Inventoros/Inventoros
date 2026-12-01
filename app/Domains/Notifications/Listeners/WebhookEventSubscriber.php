@@ -8,7 +8,6 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Manufacturing\Models\WorkOrder;
 use App\Domains\Notifications\Services\WebhookService;
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Sales\Models\Customer;
@@ -18,6 +17,7 @@ use App\Domains\Sales\Models\ReturnOrder;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Models\StockTransfer;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Support\Facades\Log;
 
 /**

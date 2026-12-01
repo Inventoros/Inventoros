@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Reporting\Models\DataExport;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
