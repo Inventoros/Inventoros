@@ -8,6 +8,7 @@ use App\Http\Middleware\CheckApiPermission;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
@@ -319,7 +320,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, $filters, $filterMap);
+        $this->applyFilters($query, 'products', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -359,7 +360,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, $filters, $filterMap);
+        $this->applyFilters($query, 'orders', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -397,7 +398,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, $filters, $filterMap);
+        $this->applyFilters($query, 'stock_adjustments', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -408,26 +409,29 @@ class ReportDataService
      */
     private function queryCustomers(int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
     {
-        $needsOrdersCount = in_array('orders_count', $columns, true);
+        $customers = DB::table('customers')->where('customers.organization_id', $organizationId);
 
-        $query = DB::table('customers')
-            ->where('customers.organization_id', $organizationId)
-            ->whereNull('customers.deleted_at');
-
-        if ($needsOrdersCount) {
-            $query->leftJoin('orders', function ($join) {
-                $join->on('customers.id', '=', 'orders.customer_id')
-                    ->whereNull('orders.deleted_at');
-            })
-                ->groupBy('customers.id');
+        // The count is a column of its own, so it can be selected, filtered
+        // and sorted on in any combination.
+        if ($this->usesField('orders_count', $columns, $filters, $sort)) {
+            $customers->select('customers.*')->selectSub(
+                DB::table('orders')
+                    ->whereColumn('orders.customer_id', 'customers.id')
+                    ->whereNull('orders.deleted_at')
+                    ->selectRaw('COUNT(orders.id)'),
+                'report_orders_count'
+            );
         }
+
+        $query = DB::query()->fromSub($customers, 'customers')
+            ->whereNull('customers.deleted_at');
 
         $columnMap = [
             'name' => 'customers.name',
             'email' => 'customers.email',
             'phone' => 'customers.phone',
             'company' => 'customers.company_name as company',
-            'orders_count' => DB::raw('COUNT(orders.id) as orders_count'),
+            'orders_count' => 'customers.report_orders_count as orders_count',
             'created_at' => 'customers.created_at',
         ];
 
@@ -436,42 +440,14 @@ class ReportDataService
             'email' => 'customers.email',
             'phone' => 'customers.phone',
             'company' => 'customers.company_name',
-            'orders_count' => DB::raw('COUNT(orders.id)'),
+            'orders_count' => 'customers.report_orders_count',
             'created_at' => 'customers.created_at',
         ];
 
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
-
-        // When grouping, ensure primary columns are in the group by
-        if ($needsOrdersCount) {
-            $groupByColumns = [];
-            foreach ($columns as $col) {
-                if ($col !== 'orders_count' && isset($filterMap[$col])) {
-                    $groupByColumns[] = $filterMap[$col];
-                }
-            }
-            if (! empty($groupByColumns)) {
-                $query->groupBy(array_merge(['customers.id'], $groupByColumns));
-            }
-        }
-
         $query->select($selectColumns);
 
-        // For aggregate columns, apply having instead of where
-        if ($filters) {
-            $aggregateFilters = [];
-            $normalFilters = [];
-            foreach ($filters as $filter) {
-                if (($filter['field'] ?? '') === 'orders_count') {
-                    $aggregateFilters[] = $filter;
-                } else {
-                    $normalFilters[] = $filter;
-                }
-            }
-            $this->applyFilters($query, $normalFilters, $filterMap);
-            $this->applyHavingFilters($query, $aggregateFilters, $filterMap);
-        }
-
+        $this->applyFilters($query, 'customers', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -482,22 +458,25 @@ class ReportDataService
      */
     private function querySuppliers(int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
     {
-        $needsProductsCount = in_array('products_count', $columns, true);
+        $suppliers = DB::table('suppliers')->where('suppliers.organization_id', $organizationId);
 
-        $query = DB::table('suppliers')
-            ->where('suppliers.organization_id', $organizationId)
-            ->whereNull('suppliers.deleted_at');
-
-        if ($needsProductsCount) {
-            $query->leftJoin('product_supplier', 'suppliers.id', '=', 'product_supplier.supplier_id')
-                ->groupBy('suppliers.id');
+        if ($this->usesField('products_count', $columns, $filters, $sort)) {
+            $suppliers->select('suppliers.*')->selectSub(
+                DB::table('product_supplier')
+                    ->whereColumn('product_supplier.supplier_id', 'suppliers.id')
+                    ->selectRaw('COUNT(product_supplier.product_id)'),
+                'report_products_count'
+            );
         }
+
+        $query = DB::query()->fromSub($suppliers, 'suppliers')
+            ->whereNull('suppliers.deleted_at');
 
         $columnMap = [
             'name' => 'suppliers.name',
             'email' => 'suppliers.email',
             'phone' => 'suppliers.phone',
-            'products_count' => DB::raw('COUNT(product_supplier.product_id) as products_count'),
+            'products_count' => 'suppliers.report_products_count as products_count',
             'created_at' => 'suppliers.created_at',
         ];
 
@@ -505,43 +484,27 @@ class ReportDataService
             'name' => 'suppliers.name',
             'email' => 'suppliers.email',
             'phone' => 'suppliers.phone',
-            'products_count' => DB::raw('COUNT(product_supplier.product_id)'),
+            'products_count' => 'suppliers.report_products_count',
             'created_at' => 'suppliers.created_at',
         ];
 
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
-
-        if ($needsProductsCount) {
-            $groupByColumns = [];
-            foreach ($columns as $col) {
-                if ($col !== 'products_count' && isset($filterMap[$col])) {
-                    $groupByColumns[] = $filterMap[$col];
-                }
-            }
-            if (! empty($groupByColumns)) {
-                $query->groupBy(array_merge(['suppliers.id'], $groupByColumns));
-            }
-        }
-
         $query->select($selectColumns);
 
-        if ($filters) {
-            $aggregateFilters = [];
-            $normalFilters = [];
-            foreach ($filters as $filter) {
-                if (($filter['field'] ?? '') === 'products_count') {
-                    $aggregateFilters[] = $filter;
-                } else {
-                    $normalFilters[] = $filter;
-                }
-            }
-            $this->applyFilters($query, $normalFilters, $filterMap);
-            $this->applyHavingFilters($query, $aggregateFilters, $filterMap);
-        }
-
+        $this->applyFilters($query, 'suppliers', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
+    }
+
+    /**
+     * Whether a report selects, filters on or sorts by a field.
+     */
+    private function usesField(string $field, array $columns, ?array $filters, ?array $sort): bool
+    {
+        return in_array($field, $columns, true)
+            || in_array($field, array_column($filters ?? [], 'field'), true)
+            || ($sort['field'] ?? null) === $field;
     }
 
     /**
@@ -595,13 +558,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, $filters, $filterMap);
-        // applyFilters leaves expressions to HAVING; this one is per row.
-        foreach ($filters ?? [] as $filter) {
-            if (($filter['field'] ?? null) === 'converted_total' && in_array($filter['operator'] ?? null, self::VALID_OPERATORS, true)) {
-                $this->applyFilterCondition($query, $convertedTotal, $filter['operator'], $filter['value'] ?? null, 'where');
-            }
-        }
+        $this->applyFilters($query, 'purchase_orders', $filters, $filterMap);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -628,12 +585,14 @@ class ReportDataService
      *
      * @param  Builder  $query
      */
-    private function applyFilters($query, ?array $filters, array $filterMap): void
+    private function applyFilters($query, string $dataSource, ?array $filters, array $filterMap): void
     {
         if (empty($filters)) {
             return;
         }
 
+        $columns = $this->getAvailableDataSources()[$dataSource]['columns'] ?? [];
+
         foreach ($filters as $filter) {
             $field = $filter['field'] ?? null;
             $operator = $filter['operator'] ?? null;
@@ -647,67 +606,161 @@ class ReportDataService
                 continue;
             }
 
-            $dbColumn = $filterMap[$field];
-
-            // Skip DB::raw expressions (aggregate columns) — handled by applyHavingFilters
-            if ($dbColumn instanceof Expression) {
-                continue;
-            }
-
-            $this->applyFilterCondition($query, $dbColumn, $operator, $value, 'where');
+            $this->applyFilterCondition($query, $filterMap[$field], $operator, $value, (string) ($columns[$field]['type'] ?? 'string'));
         }
     }
 
-    /**
-     * Apply HAVING filters for aggregate columns.
-     *
-     * @param  Builder  $query
-     */
-    private function applyHavingFilters($query, array $filters, array $filterMap): void
-    {
-        foreach ($filters as $filter) {
-            $field = $filter['field'] ?? null;
-            $operator = $filter['operator'] ?? null;
-            $value = $filter['value'] ?? null;
-
-            if (! $field || ! $operator || ! isset($filterMap[$field])) {
-                continue;
-            }
-
-            if (! in_array($operator, self::VALID_OPERATORS, true)) {
-                continue;
-            }
-
-            $dbColumn = $filterMap[$field];
-
-            $this->applyFilterCondition($query, $dbColumn, $operator, $value, 'having');
-        }
-    }
+    /** SQL operators of the filters that compare a column with a value. */
+    private const COMPARISONS = ['eq' => '=', 'neq' => '!=', 'gt' => '>', 'lt' => '<', 'gte' => '>=', 'lte' => '<='];
 
     /**
      * Apply a single filter condition to a query.
      *
      * @param  Builder  $query
-     * @param  mixed  $dbColumn
+     * @param  string|Expression  $dbColumn
      * @param  mixed  $value
-     * @param  string  $method  'where' or 'having'
+     * @param  string  $type  the column's type: string, number, currency, boolean or date
      */
-    private function applyFilterCondition($query, $dbColumn, string $operator, $value, string $method): void
+    private function applyFilterCondition($query, $dbColumn, string $operator, $value, string $type): void
     {
+        if (isset(self::COMPARISONS[$operator])) {
+            $this->applyComparison($query, $dbColumn, $operator, $value, $type);
+
+            return;
+        }
+
         match ($operator) {
-            'eq' => $query->$method($dbColumn, '=', $value),
-            'neq' => $query->$method($dbColumn, '!=', $value),
-            'gt' => $query->$method($dbColumn, '>', $value),
-            'lt' => $query->$method($dbColumn, '<', $value),
-            'gte' => $query->$method($dbColumn, '>=', $value),
-            'lte' => $query->$method($dbColumn, '<=', $value),
-            'contains' => $query->$method($dbColumn, 'like', '%'.$value.'%'),
-            'starts_with' => $query->$method($dbColumn, 'like', $value.'%'),
-            'ends_with' => $query->$method($dbColumn, 'like', '%'.$value),
-            'is_null' => $query->{$method.'Null'}($dbColumn),
-            'is_not_null' => $query->{$method.'NotNull'}($dbColumn),
+            'contains' => $query->where($dbColumn, 'like', '%'.$value.'%'),
+            'starts_with' => $query->where($dbColumn, 'like', $value.'%'),
+            'ends_with' => $query->where($dbColumn, 'like', '%'.$value),
+            'is_null' => $query->whereNull($dbColumn),
+            'is_not_null' => $query->whereNotNull($dbColumn),
             default => null,
         };
+    }
+
+    /**
+     * Compare a column with a value read as the column's type. Databases
+     * disagree on a value of another type (PostgreSQL fails, MySQL reads it
+     * as zero), so a value that cannot be read as that type is left out, as
+     * is a greater/less than comparison with no value yet. "Equals" and "not
+     * equals" with no value mean empty and not empty.
+     *
+     * @param  Builder  $query
+     * @param  string|Expression  $dbColumn
+     * @param  mixed  $value
+     */
+    private function applyComparison($query, $dbColumn, string $operator, $value, string $type): void
+    {
+        $sqlOperator = self::COMPARISONS[$operator];
+
+        if ($value === null || ($value === '' && $type !== 'string')) {
+            match ($operator) {
+                'eq' => $query->whereNull($dbColumn),
+                'neq' => $query->whereNotNull($dbColumn),
+                default => null,
+            };
+
+            return;
+        }
+
+        if ($type === 'date') {
+            $this->applyDateComparison($query, $dbColumn, $operator, trim((string) $value));
+
+            return;
+        }
+
+        if ($type === 'number' || $type === 'currency') {
+            $number = $this->decimal($value);
+
+            if ($number !== null) {
+                // Cast, so a count or stock column takes a fraction or a
+                // number too big for it, and compares as numbers everywhere.
+                $query->where($dbColumn, $sqlOperator, DB::raw("CAST('{$number}' AS DECIMAL(30, 10))"));
+            }
+
+            return;
+        }
+
+        if ($type === 'boolean') {
+            $boolean = is_bool($value) ? $value : filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            if ($boolean !== null) {
+                $query->where($dbColumn, $sqlOperator, $boolean);
+            }
+
+            return;
+        }
+
+        $query->where($dbColumn, $sqlOperator, $value);
+    }
+
+    /**
+     * Compare a date column with a day (YYYY-MM-DD), which covers the whole
+     * day whatever time the row carries, or with a date and time.
+     *
+     * @param  Builder  $query
+     * @param  string|Expression  $dbColumn
+     */
+    private function applyDateComparison($query, $dbColumn, string $operator, string $value): void
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            // Only something that starts with a full date; a bare word or
+            // number could otherwise be read as a relative time.
+            if (preg_match('/^\d{4}[-\/.]?\d{2}[-\/.]?\d{2}/', $value) !== 1) {
+                return;
+            }
+
+            try {
+                $moment = CarbonImmutable::parse($value)->utc()->format('Y-m-d H:i:s');
+            } catch (\Throwable) {
+                return;
+            }
+
+            $query->where($dbColumn, self::COMPARISONS[$operator], $moment);
+
+            return;
+        }
+
+        [$year, $month, $date] = array_map('intval', explode('-', $value));
+        if ($year < 1 || ! checkdate($month, $date, $year)) {
+            return;
+        }
+
+        // No database date goes past year 9999.
+        $nextDay = $value === '9999-12-31' ? $value : CarbonImmutable::createFromFormat('!Y-m-d', $value)->addDay()->format('Y-m-d');
+
+        match ($operator) {
+            'eq' => $query->where($dbColumn, '>=', $value)->where($dbColumn, '<', $nextDay),
+            'neq' => $query->where(fn ($q) => $q->where($dbColumn, '<', $value)->orWhere($dbColumn, '>=', $nextDay)),
+            'gt' => $query->where($dbColumn, '>=', $nextDay),
+            'gte' => $query->where($dbColumn, '>=', $value),
+            'lt' => $query->where($dbColumn, '<', $value),
+            'lte' => $query->where($dbColumn, '<', $nextDay),
+            default => null,
+        };
+    }
+
+    /**
+     * A numeric filter value as a plain decimal string, limited to what any
+     * database's DECIMAL(30, 10) holds; null when it is not a number.
+     */
+    private function decimal(mixed $value): ?string
+    {
+        $value = is_string($value) ? trim($value) : $value;
+
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        if (preg_match('/^-?\d{1,18}(\.\d{1,10})?$/', (string) $value) === 1) {
+            return (string) $value;
+        }
+
+        $limit = 999999999999999999.0;
+        $number = max(-$limit, min($limit, (float) $value));
+
+        return number_format($number, 10, '.', '');
     }
 
     /**
@@ -722,7 +775,7 @@ class ReportDataService
         }
 
         $direction = in_array($sort['direction'] ?? 'asc', ['asc', 'desc'], true)
-            ? $sort['direction']
+            ? ($sort['direction'] ?? 'asc')
             : 'asc';
 
         $dbColumn = $filterMap[$sort['field']];
