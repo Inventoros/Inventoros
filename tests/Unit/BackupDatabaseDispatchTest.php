@@ -96,6 +96,13 @@ final class BackupDatabaseDispatchTest extends TestCase
 
             public ?string $clearSql = null;
 
+            public string $serverVersion = '17.2';
+
+            protected function serverVersion(Connection $connection): string
+            {
+                return $this->serverVersion;
+            }
+
             public function __construct(string $dir, private bool $execOk, private int $exitCode, private bool $phpDumpWorks)
             {
                 parent::__construct($dir);
@@ -319,6 +326,25 @@ final class BackupDatabaseDispatchTest extends TestCase
             trim((string) $service->clearSql),
         );
         $this->assertFileDoesNotExist($extract.'/clear-database.sql');
+    }
+
+    public function test_a_setting_an_older_postgresql_server_does_not_know_is_left_out(): void
+    {
+        $this->usePgsql();
+        $dump = "-- dump\nSET statement_timeout = 0;\nSET transaction_timeout = 0;\nCREATE TABLE public.users (\n);\n";
+
+        foreach (['16.4' => false, '17.2' => true] as $version => $kept) {
+            $service = $this->fakeService();
+            $service->serverVersion = (string) $version;
+            $extract = $this->extracted(['driver' => 'pgsql', 'method' => 'pg_dump', 'file' => 'database.sql'], $dump);
+
+            $service->restoreDatabase($extract);
+
+            $restored = File::get($extract.'/database.sql');
+            $this->assertSame($kept, preg_match('/^SET transaction_timeout/m', $restored) === 1, (string) $version);
+            $this->assertMatchesRegularExpression('/^SET statement_timeout = 0;$/m', $restored);
+            $this->assertMatchesRegularExpression('/^CREATE TABLE public\.users/m', $restored);
+        }
     }
 
     public function test_mysql_restore_drops_only_the_tables_missing_from_the_dump(): void

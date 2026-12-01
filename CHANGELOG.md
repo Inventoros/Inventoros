@@ -15,6 +15,7 @@ No migrations and no new settings.
 Updates and backups:
 
 - **Restoring a backup over a schema that gained tables.** A PostgreSQL restore stopped on "cannot drop constraint", and a MySQL restore left the new tables behind, so the next update failed. Applies to the rollback of a failed update and to **Admin > Updates > Restore**, with backups of any version.
+- **Restoring a PostgreSQL backup on a server older than its client tools.** `pg_dump` 17, which the Docker image has, writes a setting PostgreSQL 16 and older refuse, so the restore stopped at the start.
 - A restore that cannot write the application files (in Docker, for one) is refused before maintenance mode. It used to leave the site down.
 
 Stock:
