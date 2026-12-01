@@ -91,6 +91,33 @@ final class BackupNativeRestoreTest extends TestCase
         $this->assertContains('invitations', $this->tables($target));
     }
 
+    public function test_tables_in_a_schema_of_their_own_are_replaced_and_others_left_alone(): void
+    {
+        if ($this->driver() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL schemas.');
+        }
+
+        config(['database.connections.native_restore.search_path' => 'inventoros']);
+        $target = DB::connection('native_restore');
+        $target->unprepared('CREATE SCHEMA inventoros');
+        $this->createOldSchema($target);
+        $service = $this->service();
+        $this->dumpOrSkip($service, $target);
+
+        $target->getSchemaBuilder()->create('invitations', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('account_id')->constrained('accounts');
+        });
+        $target->unprepared('CREATE TABLE public.invitations (id int); INSERT INTO public.invitations VALUES (7)');
+
+        $service->restoreDatabase($this->dir);
+
+        DB::purge('native_restore');
+        $target = DB::connection('native_restore');
+        $this->assertSame(['accounts', 'entries'], $this->tables($target));
+        $this->assertSame(7, (int) $target->scalar('select id from public.invitations'));
+    }
+
     public function test_a_dump_that_does_not_load_leaves_the_postgresql_tables_in_place(): void
     {
         if ($this->driver() !== 'pgsql') {

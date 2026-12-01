@@ -158,6 +158,22 @@ final class WorkOrderStockAccuracyTest extends TestCase
                 ->where('items.0.available_serials.0.id', $free->id));
     }
 
+    public function test_the_completion_form_offers_only_free_batch_units(): void
+    {
+        $component = $this->product(['stock' => 12, 'tracking_type' => 'batch']);
+        $held = $this->batch($component, 'X1', 2, '2030-01-01');
+        $partly = $this->batch($component, 'X2', 10, '2031-01-01');
+        $this->reserve($component, 2, batch: $held);
+        $this->reserve($component, 4, batch: $partly);
+
+        $this->get(route('work-orders.show', $this->startedOrder($component, 1)))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('items.0.available_batches', 1)
+                ->where('items.0.available_batches.0.id', $partly->id)
+                ->where('items.0.available_batches.0.quantity', 6));
+    }
+
     /**
      * The total covers it (an untracked unit), but the only tracked unit is
      * held: the order cannot be started.

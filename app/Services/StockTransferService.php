@@ -64,6 +64,13 @@ final class StockTransferService
 
         $transfer = DB::transaction(function () use ($data, $organizationId, $actor, $isInterWarehouse, $fromWarehouseId, $toWarehouseId) {
             InventoryWorkflowLock::acquire((int) $organizationId);
+
+            // Locations are deleted under the same lock, so one may have gone
+            // since it was checked above.
+            foreach (['from_location_id', 'to_location_id'] as $key) {
+                ProductLocation::whereKey($data[$key])->forOrganization($organizationId)->firstOrFail();
+            }
+
             $transferData = [
                 'organization_id' => $organizationId,
                 'transfer_number' => StockTransfer::generateTransferNumber($organizationId),

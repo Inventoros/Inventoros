@@ -192,6 +192,8 @@ class BackupService
                 'driver' => $database['driver'],
                 'method' => $database['method'],
                 'file' => $database['file'],
+                // What there was, in case the dump tool was told to skip some.
+                'tables' => rescue(fn (): array => $this->tableNames(DB::connection($this->connectionName())), []),
             ],
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -505,7 +507,7 @@ class BackupService
         }
 
         match ($entry['method']) {
-            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path, $connection),
+            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path, $connection, $entry['tables'] ?? []),
             self::METHOD_SQLITE => $this->sqliteRestore($connection, $path),
             self::METHOD_PHP => $this->phpRestore($path),
             default => throw new RuntimeException("Unknown database backup method '{$entry['method']}'"),
@@ -520,7 +522,7 @@ class BackupService
      * The database block of the backup manifest. Backups taken before the
      * manifest existed carry a bare database.sql, which only MySQL produced.
      *
-     * @return array{driver: string, method: string, file: string}|null
+     * @return array{driver: string, method: string, file: string, tables?: list<string>}|null
      */
     protected function databaseEntry(string $extractPath): ?array
     {
@@ -598,26 +600,25 @@ class BackupService
      *
      * @param  array<string, mixed>  $config
      * @param  Connection|null  $connection  The connection the dump is loaded into; null loads the dump only
+     * @param  list<string>  $backedUp  The tables there were when the dump was made, when the backup says
      */
-    protected function nativeRestore(string $driver, array $config, string $sqlPath, ?Connection $connection = null): void
+    protected function nativeRestore(string $driver, array $config, string $sqlPath, ?Connection $connection = null, array $backedUp = []): void
     {
         if (! $this->canExec()) {
             throw new RuntimeException('This backup was made with a command-line dump tool, but exec() is disabled so it cannot be restored here');
         }
 
-        // A dump without tables is not a dump of this application: load it as
-        // it is rather than emptying the database for it.
+        // A dump without tables, or one that was cut off, says nothing about
+        // what should go: load it as it is.
         $dumped = $connection !== null ? $this->dumpedTables($driver, $sqlPath) : [];
         $current = $dumped !== [] ? $this->tableNames($connection) : [];
         $clearPath = null;
+        $created = [];
 
         if ($driver === 'mysql') {
             // Compared without case: lower_case_table_names may have changed it.
-            $kept = array_map('strtolower', $dumped);
+            $kept = array_map('strtolower', [...$dumped, ...$backedUp]);
             $created = array_values(array_filter($current, fn (string $table): bool => ! in_array(strtolower($table), $kept, true)));
-            if ($created !== []) {
-                $this->dropMysqlTables($connection, $created);
-            }
 
             $command = sprintf(
                 'mysql --user=%s --host=%s --port=%s %s < %s',
@@ -639,7 +640,10 @@ class BackupService
             $clear = '';
             if ($current !== []) {
                 $clearPath = dirname($sqlPath).'/clear-database.sql';
-                $quoted = array_map(fn (string $table): string => '"'.str_replace('"', '""', $table).'"', $current);
+                // With the schema: psql does not know the connection's search_path.
+                $quote = fn (string $name): string => '"'.str_replace('"', '""', $name).'"';
+                $prefix = $quote($this->pgsqlSchema($connection)).'.';
+                $quoted = array_map(fn (string $table): string => $prefix.$quote($table), $current);
                 File::put($clearPath, 'DROP TABLE IF EXISTS '.implode(', ', $quoted)." CASCADE;\n");
                 $clear = '--file='.escapeshellarg($clearPath).' ';
             }
@@ -666,6 +670,11 @@ class BackupService
 
         if ($code !== 0) {
             throw new RuntimeException(strtok($command, ' ')." exited with code {$code} while restoring the database");
+        }
+
+        // MySQL cannot undo a DROP, so only once the dump is in.
+        if ($created !== []) {
+            $this->dropMysqlTables($connection, $created);
         }
     }
 
@@ -700,7 +709,8 @@ class BackupService
     }
 
     /**
-     * The tables a mysqldump / pg_dump file creates. Both tools start the
+     * The tables a mysqldump / pg_dump file creates, or none when the file
+     * does not end the way the tool ends a complete one. Both tools start the
      * statement on its own line and escape line breaks inside rows.
      *
      * @return list<string>
@@ -720,6 +730,16 @@ class BackupService
         $lineStart = true;
 
         try {
+            // pg_dump may add a line after it.
+            fseek($handle, max(0, (int) filesize($sqlPath) - 512));
+            $complete = $driver === 'mysql' ? '-- Dump completed' : '-- PostgreSQL database dump complete';
+            if (! str_contains((string) stream_get_contents($handle), $complete)) {
+                Log::warning('The database dump does not end as a complete one; tables it does not name are kept', ['file' => basename($sqlPath)]);
+
+                return [];
+            }
+            rewind($handle);
+
             // Rows can be very long, so a line is read in pieces.
             while (($chunk = fgets($handle, 8192)) !== false) {
                 if ($lineStart && preg_match($pattern, $chunk, $m) === 1) {
@@ -732,6 +752,14 @@ class BackupService
         }
 
         return $tables;
+    }
+
+    /**
+     * The schema tableNames() reads: the one the connection creates tables in.
+     */
+    protected function pgsqlSchema(Connection $connection): string
+    {
+        return (string) ($connection->getSchemaBuilder()->getCurrentSchemaName() ?? 'public');
     }
 
     /**

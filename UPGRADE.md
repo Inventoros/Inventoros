@@ -6,9 +6,15 @@ Requirements are unchanged and there are no migrations. Back up first, then upda
 same way as for 2.9.0, with the version set to 2.9.1. Docker installs pull the 2.9.1
 image and must not use the in-app updater.
 
+Restoring a backup now removes tables created after it was made. If other software
+shares the database, that includes its newer tables. Give Inventoros a database of its
+own.
+
 Profit Margin and ABC Analysis now deduct discounts, so their figures go down for
 discounted orders. Several reports keep currencies apart and their exports have a
-Currency column at the end. Draft stock audits whose location was changed before the
+Currency column at the end. Orders made before 2.0 in an organization that does not use
+US dollars can be stored in USD; Profit Margin lists them in a USD row without a cost, as
+Sales Analysis already did. Draft stock audits whose location was changed before the
 update keep their old lines until the location is changed again.
 
 ## Upgrading from v2.8.0 to v2.9.0

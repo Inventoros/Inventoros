@@ -11,6 +11,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { displayCalendarDate, displayDateTime } from '@/lib/dates';
+import { componentUnits } from '@/lib/workOrder';
 import { ArrowLeft, Play, CheckCircle2, X, Boxes, PackageCheck, Check, AlertTriangle, Trash2 } from '@lucide/vue';
 
 const { t } = useI18n();
@@ -102,10 +103,10 @@ const canDelete = computed(() => ['draft', 'cancelled'].includes(props.workOrder
 const trackedItems = computed(() => props.items.filter(item => ['serial', 'batch'].includes(item.tracking_type)));
 
 // Units a line will consume for the quantity being produced, mirroring the
-// server: ceil(required * produced / planned) minus what is already consumed.
+// server (see componentUnits), minus what is already consumed.
 const unitsNeeded = (item) => {
     const produced = Number(quantityProduced.value) || 0;
-    return Math.max(0, Math.ceil(required(item) * produced / props.workOrder.quantity) - consumed(item));
+    return Math.max(0, componentUnits(required(item), produced, props.workOrder.quantity) - consumed(item));
 };
 
 // item id -> serial ids ticked
