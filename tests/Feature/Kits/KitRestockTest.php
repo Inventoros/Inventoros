@@ -155,7 +155,7 @@ final class KitRestockTest extends TestCase
     {
         return DB::table('stock_adjustments')
             ->where('type', $type)
-            ->where('reference_type', $reference::class)
+            ->where('reference_type', $reference->getMorphClass())
             ->where('reference_id', $reference->id)
             ->groupBy('product_id')
             ->orderBy('product_id')

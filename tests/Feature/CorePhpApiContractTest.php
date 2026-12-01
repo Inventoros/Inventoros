@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Compatibility\ClassNames;
 use Illuminate\Support\Facades\File;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -169,10 +170,11 @@ final class CorePhpApiContractTest extends TestCase
         // `self` / `static` resolve to the declaring class, so a refactor
         // between them and the class name does not count as a change.
         if ($type instanceof ReflectionNamedType && in_array($type->getName(), ['self', 'static'], true)) {
-            return ($type->allowsNull() ? '?' : '').$method->getDeclaringClass()->getName();
+            return ($type->allowsNull() ? '?' : '').ClassNames::previous($method->getDeclaringClass()->getName());
         }
 
-        return ltrim((string) $type, '\\');
+        // The contract is written in 2.x names; a moved class is still that class.
+        return (string) preg_replace_callback('/[\\w\\\\]+/', fn (array $m): string => ClassNames::previous($m[0]), ltrim((string) $type, '\\'));
     }
 
     /**
