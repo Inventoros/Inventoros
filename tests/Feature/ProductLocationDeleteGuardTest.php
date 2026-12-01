@@ -196,6 +196,29 @@ class ProductLocationDeleteGuardTest extends TestCase
         $this->assertSame(10, (int) ProductLocationStock::where('location_id', $to->id)->sum('quantity'));
     }
 
+    public function test_a_transfer_is_not_created_for_a_location_deleted_meanwhile(): void
+    {
+        $from = $this->location('FROM');
+        $to = $this->location('TO');
+        $product = $this->product($from, 5);
+
+        // Deleted after the locations were checked, before the lock is held.
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Database\Events\TransactionBeginning::class,
+            fn () => \Illuminate\Support\Facades\DB::table('product_locations')->where('id', $to->id)->update(['deleted_at' => now()]),
+        );
+
+        try {
+            app(\App\Services\StockTransferService::class)->create($this->admin->organization_id, $this->admin, [
+                'from_location_id' => $from->id, 'to_location_id' => $to->id,
+                'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ]);
+            $this->fail('Expected the deleted location to be refused.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertSame(0, StockTransfer::count());
+        }
+    }
+
     private function assertDeletionRefused(string $surface, ProductLocation $location): void
     {
         if ($surface === 'web') {

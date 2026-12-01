@@ -31,7 +31,7 @@ Stock:
 - Changing a draft audit's location rebuilds its lines for the new location, so line ids change.
 - Completing an audit can no longer take a bin below zero. `stock_moved_since_count` can now fire for a bin.
 - Completing part of a work order no longer uses one component too many.
-- Work orders no longer use serials or batch units held by a reservation. Choosing a held serial gives `serial_unavailable`.
+- Work orders no longer use serials or batch units held by a reservation. Choosing a held serial gives `serial_unavailable`. The completion form asks for the same number of units as the server and offers only free ones.
 - Automatic reordering and the dashboard suggestions skip inactive products. Automatic reordering also skips inactive organizations.
 - Product import recounts and bin reconciliation keep bins in step with the total when units are reserved.
 - Product import no longer writes stock onto the parent of a product stocked by variant. It warns and imports the other columns.

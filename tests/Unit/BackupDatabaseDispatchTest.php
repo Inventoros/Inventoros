@@ -151,6 +151,11 @@ final class BackupDatabaseDispatchTest extends TestCase
                 return $this->currentTables;
             }
 
+            protected function pgsqlSchema(Connection $connection): string
+            {
+                return 'app';
+            }
+
             protected function dropMysqlTables(Connection $connection, array $tables): void
             {
                 $this->dropped[] = $tables;
@@ -310,7 +315,7 @@ final class BackupDatabaseDispatchTest extends TestCase
         $service->currentTables = ['users', 'organization_invitations', 'odd"name'];
         $extract = $this->extracted(
             ['driver' => 'pgsql', 'method' => 'pg_dump', 'file' => 'database.sql'],
-            "-- dump\nCREATE TABLE public.users (\n    id bigint NOT NULL\n);\n",
+            "-- dump\nCREATE TABLE public.users (\n    id bigint NOT NULL\n);\n-- PostgreSQL database dump complete\n\n\\unrestrict abc\n",
         );
 
         $service->restoreDatabase($extract);
@@ -322,7 +327,7 @@ final class BackupDatabaseDispatchTest extends TestCase
         $this->assertStringContainsString('--single-transaction', $command);
         $this->assertMatchesRegularExpression('/--file=\S*clear-database\.sql\S* --file=\S*database\.sql/', $command);
         $this->assertSame(
-            'DROP TABLE IF EXISTS "users", "organization_invitations", "odd""name" CASCADE;',
+            'DROP TABLE IF EXISTS "app"."users", "app"."organization_invitations", "app"."odd""name" CASCADE;',
             trim((string) $service->clearSql),
         );
         $this->assertFileDoesNotExist($extract.'/clear-database.sql');
@@ -354,7 +359,7 @@ final class BackupDatabaseDispatchTest extends TestCase
         $service->currentTables = ['users', 'Products', 'organization_invitations'];
         $extract = $this->extracted(
             ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql'],
-            "CREATE TABLE `users` (\n  `id` bigint\n);\nINSERT INTO `users` VALUES (1);\nCREATE TABLE `products` (\n  `id` bigint\n);\n",
+            "CREATE TABLE `users` (\n  `id` bigint\n);\nINSERT INTO `users` VALUES (1);\nCREATE TABLE `products` (\n  `id` bigint\n);\n-- Dump completed on 2026-12-01  1:02:03\n",
         );
 
         $service->restoreDatabase($extract);
@@ -373,12 +378,72 @@ final class BackupDatabaseDispatchTest extends TestCase
         $row = str_repeat('x', 8191 - strlen('INSERT INTO `users` VALUES ('));
         $extract = $this->extracted(
             ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql'],
-            "CREATE TABLE `users` (\n);\nINSERT INTO `users` VALUES ({$row}CREATE TABLE `notes` (');\n",
+            "CREATE TABLE `users` (\n);\nINSERT INTO `users` VALUES ({$row}CREATE TABLE `notes` (');\n-- Dump completed\n",
         );
 
         $service->restoreDatabase($extract);
 
         $this->assertSame([['notes']], $service->dropped);
+    }
+
+    public function test_mysql_drops_nothing_when_the_dump_did_not_load(): void
+    {
+        $this->useMysql();
+        $service = $this->fakeService(exitCode: 127);
+        $service->currentTables = ['users', 'organization_invitations'];
+        $extract = $this->extracted(
+            ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql'],
+            "CREATE TABLE `users` (\n);\n-- Dump completed\n",
+        );
+
+        try {
+            $service->restoreDatabase($extract);
+            $this->fail('Expected the failed client to be reported.');
+        } catch (\RuntimeException) {
+            $this->assertSame([], $service->dropped);
+        }
+    }
+
+    public function test_restore_drops_nothing_for_a_dump_that_was_cut_off(): void
+    {
+        foreach (['mysql' => ['mysqldump', '`users`'], 'pgsql' => ['pg_dump', 'public.users']] as $driver => [$method, $table]) {
+            $driver === 'mysql' ? $this->useMysql() : $this->usePgsql();
+            $service = $this->fakeService();
+            $service->currentTables = ['users', 'orders'];
+
+            $service->restoreDatabase($this->extracted(
+                ['driver' => $driver, 'method' => $method, 'file' => 'database.sql'],
+                "CREATE TABLE {$table} (\n);\n",
+            ));
+
+            $this->assertSame([], $service->dropped, $driver);
+            $this->assertNull($service->clearSql, $driver);
+        }
+    }
+
+    public function test_mysql_keeps_a_table_that_existed_at_backup_time_but_is_not_in_the_dump(): void
+    {
+        // my.cnf can tell mysqldump to skip a table.
+        $this->useMysql();
+        $service = $this->fakeService();
+        $service->currentTables = ['users', 'activity_logs', 'organization_invitations'];
+        $extract = $this->extracted(
+            ['driver' => 'mysql', 'method' => 'mysqldump', 'file' => 'database.sql', 'tables' => ['users', 'activity_logs']],
+            "CREATE TABLE `users` (\n);\n-- Dump completed\n",
+        );
+
+        $service->restoreDatabase($extract);
+
+        $this->assertSame([['organization_invitations']], $service->dropped);
+    }
+
+    public function test_the_manifest_lists_the_tables_there_were(): void
+    {
+        $this->useMysql();
+        $service = $this->fakeService();
+        $service->currentTables = ['users', 'orders'];
+
+        $this->assertSame(['users', 'orders'], $this->manifestOf($service->createBackup())['database']['tables']);
     }
 
     public function test_restore_drops_nothing_when_the_dump_names_no_tables(): void
