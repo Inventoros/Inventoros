@@ -378,6 +378,7 @@ class WorkOrderController extends Controller
 
         return ProductSerial::where('product_id', $product->id)
             ->where('status', ProductSerial::STATUS_AVAILABLE)
+            ->whereNotIn('id', app(\App\Services\StockReservationService::class)->heldSerialIds((int) $product->id))
             ->orderBy('id')
             ->limit(self::PICKER_LIMIT)
             ->get(['id', 'serial_number']);
