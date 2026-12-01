@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "无法删除有关联产品的库位。",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "无法删除仍有库存的库位。请先将库存转移到其他库位。",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "无法删除仍有变体库存的库位。请先将库存转移到其他库位。",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "无法删除有未完成库存调拨的库位。请先完成或取消这些调拨。",
     "Create a new audit to change its warehouse count scope.": "请创建新的盘点以更改仓库盘点范围。",
     "Invalid data source.": "数据源无效。",
     "Invalid columns: :columns": "无效的列：:columns",

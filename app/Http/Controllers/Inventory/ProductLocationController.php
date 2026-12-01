@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Exceptions\InvalidStateException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductLocation\StoreProductLocationRequest;
 use App\Http\Requests\ProductLocation\UpdateProductLocationRequest;
 use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductLocationStock;
 use App\Models\Warehouse;
+use App\Services\ProductLocationDeletionService;
 use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Http\JsonResponse;
@@ -142,7 +143,7 @@ class ProductLocationController extends Controller
      * @param  ProductLocation  $location  The location to delete
      * @return RedirectResponse
      */
-    public function destroy(Request $request, ProductLocation $location)
+    public function destroy(Request $request, ProductLocation $location, ProductLocationDeletionService $deletion)
     {
         // Ensure user can only delete locations from their organization
         if ($location->organization_id !== $request->user()->organization_id) {
@@ -151,30 +152,12 @@ class ProductLocationController extends Controller
 
         $this->warehouseAccess->authorizeLocation($request->user(), $location);
 
-        // Check if location has products (as their primary location)
-        if ($location->products()->count() > 0) {
+        try {
+            $deletion->delete($location);
+        } catch (InvalidStateException $e) {
             return redirect()->back()
-                ->withErrors(['location' => __('Cannot delete location with associated products.')]);
+                ->withErrors(['location' => __($e->getMessage())]);
         }
-
-        // Check if the location still holds stock in a bin. Locations are
-        // soft-deleted, so the product_location_stocks cascade never fires —
-        // deleting a location that holds stock (common after a transfer moved
-        // stock here from a product whose primary location is elsewhere) would
-        // strand that stock against a trashed location.
-        if (ProductLocationStock::query()
-            ->where('location_id', $location->id)
-            ->where('quantity', '>', 0)
-            ->exists()) {
-            return redirect()->back()
-                ->withErrors(['location' => __('Cannot delete a location that still holds stock. Transfer its stock elsewhere first.')]);
-        }
-
-        if (\App\Models\Inventory\VariantLocationStock::query()->where('location_id', $location->id)->where('quantity', '>', 0)->exists()) {
-            return redirect()->back()->withErrors(['location' => __('Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.')]);
-        }
-
-        $location->delete();
 
         return redirect()->route('locations.index')
             ->with('success', __('Location deleted successfully.'));

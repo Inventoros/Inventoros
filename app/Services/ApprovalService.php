@@ -368,6 +368,11 @@ final class ApprovalService
                 throw ApprovalException::invalidState('This request has already been decided.');
             }
 
+            // Cancelled while it waited: there is nothing left to decide.
+            if ($type === self::STOCK_TRANSFER && $locked->status === 'cancelled') {
+                throw ApprovalException::invalidState("Transfer {$locked->transfer_number} was cancelled.");
+            }
+
             $decision = [
                 'approved_by' => $user->id,
                 'approved_at' => now(),
@@ -710,6 +715,7 @@ final class ApprovalService
                 ->where('approval_status', PurchaseOrder::APPROVAL_PENDING),
             self::STOCK_TRANSFER => StockTransfer::withoutGlobalScope(OrganizationScope::class)->with(['fromLocation', 'toLocation', 'transferredBy'])->withCount('items')
                 ->where('organization_id', $organizationId)
+                ->where('status', '!=', 'cancelled')
                 ->where('approval_status', StockTransfer::APPROVAL_PENDING),
             self::STOCK_ADJUSTMENT => StockAdjustmentRequest::withoutGlobalScope(OrganizationScope::class)->with(['product', 'variant', 'requester', 'location'])
                 ->where('organization_id', $organizationId)

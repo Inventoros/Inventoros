@@ -7,6 +7,7 @@ namespace Tests\Feature\Approvals;
 use App\Models\ActivityLog;
 use App\Models\Inventory\StockTransfer;
 use App\Models\Notification;
+use App\Services\ApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -97,6 +98,32 @@ class StockTransferApprovalTest extends TestCase
         $this->assertSame('rejected', $transfer->approval_status);
         $this->assertSame('cancelled', $transfer->status);
         $this->assertSame('Aisle B is full', $transfer->approval_notes);
+    }
+
+    public function test_a_cancelled_transfer_leaves_the_approval_queue(): void
+    {
+        $this->enableApprovals(['stock_transfers_enabled' => true]);
+        $transfer = $this->createTransfer();
+        $open = $this->createTransfer();
+        $approvals = app(ApprovalService::class);
+        $this->assertCount(2, $approvals->pendingFor($this->approver));
+
+        $this->actingAs($this->requester)
+            ->post(route('stock-transfers.cancel', $transfer))
+            ->assertSessionHas('success');
+
+        $this->assertSame([$open->id], $approvals->pendingFor($this->approver)->pluck('id')->all());
+        $this->assertSame(1, $approvals->pendingCountFor($this->approver));
+
+        // A page opened before the cancellation cannot decide it any more.
+        foreach (['approve', 'reject'] as $decision) {
+            $this->actingAs($this->approver)
+                ->post(route("approvals.{$decision}", ['type' => 'stock_transfer', 'id' => $transfer->id]), ['notes' => 'Late'])
+                ->assertSessionHas('error');
+        }
+        $this->assertSame('cancelled', $transfer->fresh()->status);
+        $this->assertNull($transfer->fresh()->approved_at);
+        $this->assertFalse(Notification::where('user_id', $this->requester->id)->whereIn('type', ['approval_approved', 'approval_rejected'])->exists());
     }
 
     public function test_self_approval_and_permission_are_enforced(): void

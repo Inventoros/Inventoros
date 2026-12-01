@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "Ein Lagerort mit zugeordneten Produkten kann nicht gelöscht werden.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Ein Lagerort mit Bestand kann nicht gelöscht werden. Lagern Sie den Bestand zuerst um.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Ein Lagerort mit Variantenbestand kann nicht gelöscht werden. Lagern Sie den Bestand zuerst um.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Ein Lagerort mit offenen Umlagerungen kann nicht gelöscht werden. Schließen Sie diese zuerst ab oder stornieren Sie sie.",
     "Create a new audit to change its warehouse count scope.": "Erstellen Sie eine neue Inventur, um den Zählumfang des Lagers zu ändern.",
     "Invalid data source.": "Ungültige Datenquelle.",
     "Invalid columns: :columns": "Ungültige Spalten: :columns",
