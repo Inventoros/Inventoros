@@ -66,9 +66,9 @@ class WarehouseController extends Controller
      *
      * @param  Request  $request  The incoming HTTP request containing warehouse data
      */
-    public function store(StoreWarehouseRequest $request): JsonResponse
+    public function store(StoreWarehouseRequest $request, WarehouseService $warehouses): JsonResponse
     {
-        $warehouse = app(WarehouseService::class)->create($request->user(), $request->validated());
+        $warehouse = $warehouses->create($request->user(), $request->validated());
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([

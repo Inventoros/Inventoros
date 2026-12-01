@@ -126,7 +126,11 @@ class SerialTrackingController extends Controller
         try {
             $serial = $changeStatus->handle($serial, $validated);
         } catch (InvalidStateException $e) {
-            return response()->json(['message' => $e->getMessage(), 'error' => $e->errorCode], 409);
+            return response()->json([
+                'message' => $e->getMessage(),
+                /** @var 'transferred'|'written_off'|'consumed'|'serial_reserved'|'already_allocated' */
+                'error' => $e->errorCode,
+            ], 409);
         }
 
         return response()->json([
