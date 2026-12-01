@@ -6,6 +6,54 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-01
+
+No migrations and no new settings.
+
+### Fixed
+
+Updates and backups:
+
+- **Restoring a backup over a schema that gained tables.** A PostgreSQL restore stopped on "cannot drop constraint", and a MySQL restore left the new tables behind, so the next update failed. Applies to the rollback of a failed update and to **Admin > Updates > Restore**, with backups of any version.
+- A restore that cannot write the application files (in Docker, for one) is refused before maintenance mode. It used to leave the site down.
+
+Stock:
+
+- Stock audits and scheduled cycle counts can be created again after the newest draft audit is deleted. A deleted audit's number is not reused.
+- A location with pending, prepared or in-transit stock transfers cannot be deleted, and REST refuses one that still holds stock. New REST error codes: `has_stock` and `has_open_transfers`.
+- Changing a draft audit's location rebuilds its lines for the new location, so line ids change.
+- Completing an audit can no longer take a bin below zero. `stock_moved_since_count` can now fire for a bin.
+- Completing part of a work order no longer uses one component too many.
+- Work orders no longer use serials or batch units held by a reservation. Choosing a held serial gives `serial_unavailable`.
+- Automatic reordering and the dashboard suggestions skip inactive products. Automatic reordering also skips inactive organizations.
+- Product import recounts and bin reconciliation keep bins in step with the total when units are reserved.
+- Product import no longer writes stock onto the parent of a product stocked by variant. It warns and imports the other columns.
+- Cycle-count schedules skip products with nothing to count instead of stalling on them.
+- Cancelled stock transfers leave the approval queue and can no longer be approved or rejected.
+
+Orders, returns and purchasing:
+
+- Updating an order through REST or GraphQL can no longer undo a cancellation or shipment made at the same moment. A null `status` leaves it unchanged instead of failing.
+- A cancelled shipment no longer stops a delivered order from being returned.
+- Changing the product on a purchase order line clears the old product's receiving location and replenishment policy.
+
+Reports:
+
+- Profit Margin and ABC Analysis take line discounts and each line's share of the order discount off revenue. Fully discounted products no longer rank in ABC Analysis.
+- Profit Margin, ABC Analysis, Sales by Location, Inventory Turnover and Low Stock no longer add amounts in different currencies. Totals are in the organization's currency; `by_currency`, `totals_by_currency` and `reorder_cost_by_currency` list the others, and rows carry `currency`. Exports gain a Currency column at the end. A cost in another currency than the order counts as missing.
+- Valuation by Location and Inventory Turnover count products sold by variant.
+- Report counts include a currency whose value is zero.
+- Report builder: date filters cover the whole day, counts can be filtered and sorted without being selected, yes/no filters accept words, and unfinished or unreadable filter values are ignored instead of failing.
+- Exports over 1,000 rows no longer skip or repeat rows created at the same moment.
+
+Webhooks:
+
+- A webhook the receiver accepted is no longer sent again when its reply is not valid UTF-8.
+
+### Documentation
+
+- `SECURITY.md` no longer says Inventoros is not ready for production, and describes how update downloads follow redirects.
+
 ## [2.9.0] - 2026-11-30
 
 Two additive migrations support organization administration. One creates `organization_invitations`. The other grants `manage_members` to the system Administrator role.
@@ -502,7 +550,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v2.9.1...HEAD
+[2.9.1]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/Inventoros/Inventoros/compare/v2.8.0...v2.9.0
 [2.7.0]: https://github.com/Inventoros/Inventoros/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/Inventoros/Inventoros/compare/v2.6.1...v2.6.2
