@@ -1,6 +1,6 @@
 <?php
 
-use App\Domains\Organizations\Models\PermissionSet;
+use App\Models\PermissionSet;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

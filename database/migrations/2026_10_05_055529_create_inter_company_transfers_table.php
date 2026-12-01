@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Stock moved between two organizations as one operation: an
  * `inter_company_out` adjustment in the source organization and an
  * `inter_company_in` adjustment in the destination, both referencing the
- * transfer (App\Domains\Organizations\Services\InterCompanyTransferService). The
+ * transfer (App\Services\Organizations\InterCompanyTransferService). The
  * transfer belongs to both organizations, so it carries no OrganizationScope.
  *
  * Lines keep plain ids of the products, variants and locations on each side

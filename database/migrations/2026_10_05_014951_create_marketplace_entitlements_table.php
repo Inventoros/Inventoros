@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The last signed entitlement document the marketplace issued to each
- * organization (see App\Domains\Platform\Services\Marketplace\PluginLicenceService). Kept
+ * organization (see App\Services\Marketplace\PluginLicenceService). Kept
  * verbatim and verified on every read, so an edited row grants nothing.
  */
 return new class extends Migration

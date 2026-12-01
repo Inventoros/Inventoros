@@ -28,7 +28,7 @@ return new class extends Migration
     {
         DB::table('personal_access_tokens')
             ->whereNull('organization_id')
-            ->where('tokenable_type', 'App\Domains\Organizations\Models\User')
+            ->where('tokenable_type', 'App\Models\User')
             ->update([
                 'organization_id' => DB::raw('(select users.organization_id from users where users.id = personal_access_tokens.tokenable_id)'),
             ]);

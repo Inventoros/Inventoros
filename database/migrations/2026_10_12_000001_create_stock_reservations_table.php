@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Stock reservations (available to promise). A row holds units that are on
  * hand but promised to an owner (a plugin slug, or "core") under the owner's
  * own reference. available = on hand - SUM(quantity of active holds), computed
- * when needed and never stored. See App\Domains\Stock\Services\StockReservationService and
+ * when needed and never stored. See App\Services\StockReservationService and
  * docs/architecture/stock-reservations.md.
  *
  * A hold is against the product total (location_id null), one location bin
