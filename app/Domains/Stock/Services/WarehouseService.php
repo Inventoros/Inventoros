@@ -6,6 +6,7 @@ namespace App\Domains\Stock\Services;
 
 use App\Domains\Organizations\Models\User;
 use App\Domains\Stock\Models\Warehouse;
+use Illuminate\Support\Facades\DB;
 
 final class WarehouseService
 {
@@ -19,5 +20,19 @@ final class WarehouseService
         }
 
         return Warehouse::create($data);
+    }
+
+    /**
+     * Make it the organization's default in place of any other.
+     */
+    public function makeDefault(Warehouse $warehouse): void
+    {
+        DB::transaction(function () use ($warehouse): void {
+            Warehouse::forOrganization($warehouse->organization_id)
+                ->where('is_default', true)
+                ->update(['is_default' => false]);
+
+            $warehouse->update(['is_default' => true]);
+        });
     }
 }

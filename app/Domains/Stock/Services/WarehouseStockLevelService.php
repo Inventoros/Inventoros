@@ -87,6 +87,34 @@ final class WarehouseStockLevelService
     }
 
     /**
+     * Save a product's own thresholds per warehouse. A row that is all blank
+     * stops tracking that warehouse separately.
+     *
+     * @param  list<array<string, mixed>>  $levels
+     */
+    public function save(Product $product, array $levels): void
+    {
+        DB::transaction(function () use ($levels, $product): void {
+            foreach ($levels as $level) {
+                $values = [];
+                foreach (WarehouseReorderPoint::LEVELS as $field) {
+                    $values[$field] = isset($level[$field]) && $level[$field] !== '' ? (int) $level[$field] : null;
+                }
+
+                $match = ['product_id' => $product->id, 'warehouse_id' => (int) $level['warehouse_id']];
+
+                if (array_filter($values, fn ($value) => $value !== null) === []) {
+                    WarehouseReorderPoint::query()->where($match)->delete();
+
+                    continue;
+                }
+
+                WarehouseReorderPoint::updateOrCreate($match, $values + ['organization_id' => $product->organization_id]);
+            }
+        });
+    }
+
+    /**
      * One row per warehouse for the product page: every active warehouse the
      * viewer can access (plus inactive ones still holding stock or levels),
      * with its on-hand, its own saved values, and whether it is low or due

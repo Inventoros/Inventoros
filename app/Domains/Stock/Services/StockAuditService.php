@@ -100,6 +100,35 @@ final class StockAuditService
     }
 
     /**
+     * Change a draft audit. A location that differs rebuilds its lines (see
+     * moveDraft()).
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException When it is no longer a draft
+     */
+    public function updateDraft(StockAudit $audit, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($audit, $actor, $data): void {
+            $locked = StockAudit::whereKey($audit->id)->where('organization_id', $actor->organization_id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'draft') {
+                throw ValidationException::withMessages(['audit' => __('Only draft audits can be edited.')]);
+            }
+            $this->warehouseAccess->authorizeStockAudit($actor, $locked);
+            // The lines belong to the location they were drawn up for.
+            $this->moveDraft($locked, isset($data['warehouse_location_id']) ? (int) $data['warehouse_location_id'] : null);
+            $locked->update([
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'audit_type' => $data['audit_type'],
+                'notes' => $data['notes'] ?? null,
+                'require_variance_approval' => (bool) ($data['require_variance_approval'] ?? $locked->require_variance_approval)
+                    || self::organizationRequiresReview((int) $locked->organization_id),
+            ]);
+        }, 3);
+    }
+
+    /**
      * Point a draft audit at another location (null: the whole organization)
      * and rebuild its lines for it, so a line never carries the bin or the
      * quantity of the old location. An audit that covered everything in its

@@ -317,14 +317,7 @@ class WarehouseController extends Controller
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
 
-        $organizationId = $request->user()->organization_id;
-
-        // Remove default from all other warehouses in this org
-        Warehouse::forOrganization($organizationId)
-            ->where('is_default', true)
-            ->update(['is_default' => false]);
-
-        $warehouse->update(['is_default' => true]);
+        app(WarehouseService::class)->makeDefault($warehouse);
 
         return redirect()->back()
             ->with('success', __('Default warehouse updated successfully.'));

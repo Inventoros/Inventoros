@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Domains\Stock\Services\WarehouseDeletionService;
+use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Warehouse\StoreWarehouseRequest;
@@ -67,20 +68,7 @@ class WarehouseController extends Controller
      */
     public function store(StoreWarehouseRequest $request): JsonResponse
     {
-        $organizationId = $request->user()->organization_id;
-
-        $validated = $request->validated();
-
-        $validated['organization_id'] = $organizationId;
-        $validated['is_active'] = $validated['is_active'] ?? true;
-
-        // If this is the first warehouse for the org, set it as default
-        $existingCount = Warehouse::forOrganization($organizationId)->count();
-        if ($existingCount === 0) {
-            $validated['is_default'] = true;
-        }
-
-        $warehouse = Warehouse::create($validated);
+        $warehouse = app(WarehouseService::class)->create($request->user(), $request->validated());
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([

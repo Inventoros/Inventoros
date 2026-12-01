@@ -26,7 +26,6 @@ use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -276,23 +275,7 @@ class StockAuditController extends Controller
             $this->warehouseAccess->authorizeLocation($request->user(), $validated['warehouse_location_id'] ?? null);
         }
 
-        DB::transaction(function () use ($stockAudit, $request, $validated): void {
-            $locked = StockAudit::whereKey($stockAudit->id)->where('organization_id', $request->user()->organization_id)->lockForUpdate()->firstOrFail();
-            if ($locked->status !== 'draft') {
-                throw ValidationException::withMessages(['audit' => __('Only draft audits can be edited.')]);
-            }
-            $this->warehouseAccess->authorizeStockAudit($request->user(), $locked);
-            // The lines belong to the location they were drawn up for.
-            app(StockAuditService::class)->moveDraft($locked, isset($validated['warehouse_location_id']) ? (int) $validated['warehouse_location_id'] : null);
-            $locked->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'audit_type' => $validated['audit_type'],
-                'notes' => $validated['notes'] ?? null,
-                'require_variance_approval' => (bool) ($validated['require_variance_approval'] ?? $locked->require_variance_approval)
-                    || StockAuditService::organizationRequiresReview((int) $locked->organization_id),
-            ]);
-        }, 3);
+        app(StockAuditService::class)->updateDraft($stockAudit, $request->user(), $validated);
 
         return redirect()->route('stock-audits.show', $stockAudit)
             ->with('success', __('Stock audit updated successfully.'));
