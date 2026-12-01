@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
-use App\Enums\OrderStatus;
-use App\Enums\ShipmentStatus;
-use App\Models\Order\Order;
-use App\Models\Order\OrderItem;
-use App\Models\Order\OrderPayment;
-use App\Models\Order\ReturnOrder;
-use App\Models\Scopes\OrganizationScope;
-use App\Models\Shipping\Shipment;
-use App\Models\Shipping\ShipmentItem;
-use App\Services\Documents\DocumentPdfService;
-use App\Services\ReturnOrderService;
+use App\Domains\Documents\Services\DocumentPdfService;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Models\ShipmentItem;
+use App\Domains\Organizations\Models\Scopes\OrganizationScope;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Sales\Models\OrderPayment;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Services\ReturnOrderService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

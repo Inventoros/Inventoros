@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Order;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Services\ReturnOrderService;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReturnOrder\RejectReturnOrderRequest;
 use App\Http\Requests\ReturnOrder\StoreReturnOrderRequest;
 use App\Http\Requests\ReturnOrder\UpdateReturnLinesRequest;
-use App\Models\Order\Order;
-use App\Models\Order\ReturnOrder;
-use App\Services\ReturnOrderService;
-use App\Support\PaymentVisibility;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

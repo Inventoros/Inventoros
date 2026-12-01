@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\PermissionSet;
+use App\Domains\Organizations\Models\PermissionSet;
 use Illuminate\Database\Seeder;
 
 class PermissionSetSeeder extends Seeder

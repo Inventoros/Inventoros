@@ -4,52 +4,55 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Listeners\DocumentEmailDelivered;
-use App\Listeners\SecurityEventSubscriber;
-use App\Listeners\BackorderReconcileSubscriber;
-use App\Listeners\WebhookEventSubscriber;
-use App\Models\Auth\Organization;
-use App\Models\Customer;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductLocationStock;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\StockAudit;
-use App\Models\Inventory\StockTransfer;
-use App\Models\Inventory\Supplier;
-use App\Models\Inventory\WorkOrder;
-use App\Models\Order\Order;
-use App\Models\Order\ReturnOrder;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Observers\CustomerObserver;
-use App\Observers\OrderObserver;
-use App\Observers\OrganizationObserver;
-use App\Observers\ProductCategoryObserver;
-use App\Observers\ProductLocationObserver;
-use App\Observers\ProductLocationStockObserver;
-use App\Observers\ProductObserver;
-use App\Observers\ProductVariantObserver;
-use App\Observers\PurchaseOrderObserver;
-use App\Observers\ReturnOrderObserver;
-use App\Observers\RoleSecurityObserver;
-use App\Observers\StockAuditObserver;
-use App\Observers\StockTransferObserver;
-use App\Observers\SupplierObserver;
-use App\Observers\UserSecurityObserver;
-use App\Observers\WarehouseObserver;
-use App\Observers\WorkOrderObserver;
-use App\Services\PluginService;
-use App\Services\PluginUIService;
+use App\Compatibility\ClassNames;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Catalog\Observers\ProductCategoryObserver;
+use App\Domains\Catalog\Observers\ProductObserver;
+use App\Domains\Catalog\Observers\ProductVariantObserver;
+use App\Domains\Documents\Listeners\DocumentEmailDelivered;
+use App\Domains\Manufacturing\Models\WorkOrder;
+use App\Domains\Manufacturing\Observers\WorkOrderObserver;
+use App\Domains\Notifications\Listeners\WebhookEventSubscriber;
+use App\Domains\Organizations\Listeners\SecurityEventSubscriber;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Observers\OrganizationObserver;
+use App\Domains\Organizations\Observers\RoleSecurityObserver;
+use App\Domains\Organizations\Observers\UserSecurityObserver;
+use App\Domains\Platform\Services\PluginService;
+use App\Domains\Platform\Services\PluginUIService;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Purchasing\Observers\PurchaseOrderObserver;
+use App\Domains\Purchasing\Observers\SupplierObserver;
+use App\Domains\Sales\Listeners\BackorderReconcileSubscriber;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Observers\CustomerObserver;
+use App\Domains\Sales\Observers\OrderObserver;
+use App\Domains\Sales\Observers\ReturnOrderObserver;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\ProductLocationStock;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Observers\ProductLocationObserver;
+use App\Domains\Stock\Observers\ProductLocationStockObserver;
+use App\Domains\Stock\Observers\StockAuditObserver;
+use App\Domains\Stock\Observers\StockTransferObserver;
+use App\Domains\Stock\Observers\WarehouseObserver;
 use App\Support\ApplicationUrl;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\Markdown;
@@ -72,6 +75,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Stored class names stay the 2.x ones: existing rows keep their model,
+        // the API keeps returning them, and a plugin comparing one with the
+        // class it imports still matches.
+        $models = array_filter(
+            ClassNames::all(),
+            fn (string $class): bool => preg_match('/^App\\\\Domains\\\\\w+\\\\Models\\\\\w+$/', $class) === 1,
+            ARRAY_FILTER_USE_KEY,
+        );
+        Relation::morphMap(array_flip($models));
+
+        Factory::guessFactoryNamesUsing(
+            fn (string $model): string => 'Database\\Factories\\'.preg_replace('/^App\\\\(Models\\\\)?/', '', ClassNames::previous($model)).'Factory',
+        );
+
         // PostgreSQL connections compile LIKE as ILIKE so searches are
         // case-insensitive there too, as they already are on MySQL/SQLite.
         \Illuminate\Database\Connection::resolverFor('pgsql', fn ($connection, $database, $prefix, $config) => new \App\Database\PostgresConnection($connection, $database, $prefix, $config));
@@ -82,18 +99,18 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Permissions registered by active plugins (register_permission()).
-        $this->app->singleton(\App\Services\Plugins\PluginPermissionRegistry::class);
-        $this->app->singleton(\App\Services\Plugins\PluginMcpToolRegistry::class);
-        $this->app->singleton(\App\Services\Plugins\PluginWebhookEventRegistry::class);
+        $this->app->singleton(\App\Domains\Platform\Services\Plugins\PluginPermissionRegistry::class);
+        $this->app->singleton(\App\Domains\Platform\Services\Plugins\PluginMcpToolRegistry::class);
+        $this->app->singleton(\App\Domains\Platform\Services\Plugins\PluginWebhookEventRegistry::class);
         // Core exchange rate providers plus those registered by active
         // plugins (register_exchange_rate_provider()).
-        $this->app->singleton(\App\Services\ExchangeRates\ExchangeRateProviderRegistry::class);
-        $this->app->singleton(\App\Services\Hooks\DomainHooks::class);
+        $this->app->singleton(\App\Domains\Currency\Services\ExchangeRateProviderRegistry::class);
+        $this->app->singleton(\App\Domains\Platform\Services\DomainHooks::class);
         // Scoped: its per-request document cache must not outlive a queued job.
-        $this->app->scoped(\App\Services\Marketplace\PluginLicenceService::class);
+        $this->app->scoped(\App\Domains\Platform\Services\Marketplace\PluginLicenceService::class);
         // Scoped: an organization override (ActiveOrganization::runAs) must
         // never outlive the request or job that set it.
-        $this->app->scoped(\App\Support\Tenancy\OrganizationContext::class);
+        $this->app->scoped(\App\Domains\Organizations\Support\OrganizationContext::class);
     }
 
     /**
@@ -132,7 +149,7 @@ class AppServiceProvider extends ServiceProvider
         Product::observe(ProductObserver::class);
         ProductVariant::observe(ProductVariantObserver::class);
         ProductLocationStock::observe(ProductLocationStockObserver::class);
-        \App\Models\Inventory\VariantLocationStock::observe(ProductLocationStockObserver::class);
+        \App\Domains\Stock\Models\VariantLocationStock::observe(ProductLocationStockObserver::class);
         Order::observe(OrderObserver::class);
         PurchaseOrder::observe(PurchaseOrderObserver::class);
         Customer::observe(CustomerObserver::class);
@@ -170,11 +187,11 @@ class AppServiceProvider extends ServiceProvider
         // The active organization: the one picked with the organization
         // switcher (session) or the one an API token is bound to; a token
         // of a withdrawn membership no longer authenticates.
-        Event::listen(\Illuminate\Auth\Events\Login::class, [\App\Services\Organizations\ActiveOrganization::class, 'handleLogin']);
-        Event::listen(\Illuminate\Auth\Events\Authenticated::class, [\App\Services\Organizations\ActiveOrganization::class, 'handleAuthenticated']);
-        \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Models\PersonalAccessToken::class);
+        Event::listen(\Illuminate\Auth\Events\Login::class, [\App\Domains\Organizations\Services\ActiveOrganization::class, 'handleLogin']);
+        Event::listen(\Illuminate\Auth\Events\Authenticated::class, [\App\Domains\Organizations\Services\ActiveOrganization::class, 'handleAuthenticated']);
+        \Laravel\Sanctum\Sanctum::usePersonalAccessTokenModel(\App\Domains\Organizations\Models\PersonalAccessToken::class);
         \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
-            fn ($token, bool $isValid): bool => app(\App\Services\Organizations\ActiveOrganization::class)->tokenIsUsable($token, $isValid)
+            fn ($token, bool $isValid): bool => app(\App\Domains\Organizations\Services\ActiveOrganization::class)->tokenIsUsable($token, $isValid)
         );
 
         // Security audit trail: sign-ins, 2FA, API tokens, account and role changes
@@ -186,7 +203,7 @@ class AppServiceProvider extends ServiceProvider
         // A purchase order, invoice or shipment email is "sent" when it is
         // delivered, not when it is queued.
         Event::listen(MessageSent::class, [DocumentEmailDelivered::class, 'record']);
-        Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class, [\App\Services\Hooks\DomainHooks::class, 'handleRollback']);
+        Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class, [\App\Domains\Platform\Services\DomainHooks::class, 'handleRollback']);
 
         // Scramble API documentation - Bearer token security
         Scramble::afterOpenApiGenerated(function (OpenApi $openApi) {

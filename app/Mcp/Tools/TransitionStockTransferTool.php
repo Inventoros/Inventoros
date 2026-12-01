@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\StockTransferService;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Inventory\StockTransfer;
-use App\Services\StockTransferService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

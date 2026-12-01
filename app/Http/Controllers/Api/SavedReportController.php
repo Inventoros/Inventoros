@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Reporting\Models\SavedReport;
+use App\Domains\Reporting\Services\ReportDataService;
+use App\Domains\Reporting\Services\ReportExporter;
+use App\Domains\Reporting\Services\SavedReportRenderer;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\SavedReport\StoreSavedReportRequest;
 use App\Http\Requests\Api\SavedReport\UpdateSavedReportRequest;
-use App\Models\SavedReport;
-use App\Services\ReportDataService;
-use App\Services\Reports\ReportExporter;
-use App\Services\Reports\SavedReportRenderer;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;

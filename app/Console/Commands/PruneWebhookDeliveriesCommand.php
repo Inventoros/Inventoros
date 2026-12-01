@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\WebhookDelivery;
+use App\Domains\Notifications\Models\WebhookDelivery;
 use Illuminate\Console\Command;
 
 /**

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Stock\Services\StockTransferService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Queries\StockTransfersQuery;
-use App\Services\StockTransferService;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Validation\Rule;
 use Rebing\GraphQL\Support\Facades\GraphQL;

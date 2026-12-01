@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
+use App\Domains\Notifications\Models\Webhook;
+use App\Domains\Notifications\Models\WebhookDelivery;
+use App\Domains\Notifications\Services\WebhookService;
 use App\Http\Requests\Webhook\StoreWebhookRequest;
 use App\Http\Requests\Webhook\UpdateWebhookRequest;
-use App\Jobs\WebhookDeliveryJob;
-use App\Models\Webhook;
-use App\Models\WebhookDelivery;
-use App\Services\WebhookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

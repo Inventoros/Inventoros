@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\SecurityEvent;
-use App\Exports\ActivityLogExport;
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Reporting\Exports\ActivityLogExport;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Support\Search;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -72,7 +72,7 @@ class ActivityLogController extends Controller
             ->withQueryString();
 
         // Get filter options
-        $users = \App\Models\User::query()->memberOf((int) $request->user()->organization_id)
+        $users = \App\Domains\Organizations\Models\User::query()->memberOf((int) $request->user()->organization_id)
             ->select('id', 'name')
             ->orderBy('name')
             ->get();

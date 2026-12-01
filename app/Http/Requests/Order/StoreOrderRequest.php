@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Order;
 
-use App\Enums\DiscountType;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Sales\Enums\DiscountType;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
-use App\Models\Auth\Organization;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

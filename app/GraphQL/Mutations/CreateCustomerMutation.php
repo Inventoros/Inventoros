@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Sales\Models\Customer;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Customer;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Validation\Rule;
 use Rebing\GraphQL\Support\Facades\GraphQL;

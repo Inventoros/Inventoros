@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Customer;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\Supplier;
-use App\Models\Order\Order;
-use App\Models\Order\OrderItem;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Models\Purchasing\PurchaseOrderItem;
-use App\Models\System\SystemSetting;
-use App\Models\User;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Models\SystemSetting;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Models\PurchaseOrderItem;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Stock\Models\ProductLocation;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 

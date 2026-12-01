@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\TrackingType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Enums\TrackingType;
+use App\Domains\Stock\Models\ProductBatch;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductBatchResource;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

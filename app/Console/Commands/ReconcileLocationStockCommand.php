@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Inventory\Product;
-use App\Services\LocationStockReconciliationService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Services\LocationStockReconciliationService;
 use Illuminate\Console\Command;
 
 /**

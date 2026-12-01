@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Reporting\Models\ReportSchedule;
+use App\Domains\Reporting\Models\SavedReport;
+use App\Domains\Reporting\Services\ReportDataService;
+use App\Domains\Reporting\Services\ReportExporter;
+use App\Domains\Reporting\Services\SavedReportRenderer;
 use App\Http\Controllers\Controller;
-use App\Models\Auth\Organization;
-use App\Models\ReportSchedule;
-use App\Models\SavedReport;
-use App\Models\User;
-use App\Services\Organizations\ActiveOrganization;
-use App\Services\ReportDataService;
-use App\Services\Reports\ReportExporter;
-use App\Services\Reports\SavedReportRenderer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Stock\Services\StockBalanceService;
 use App\Http\Controllers\Controller;
-use App\Services\StockBalanceService;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

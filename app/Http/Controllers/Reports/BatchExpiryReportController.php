@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Reporting\Services\ReportExporter;
 use App\Http\Controllers\Controller;
-use App\Services\Reports\ReportExporter;
-use App\Support\OrganizationCalendar;
 use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

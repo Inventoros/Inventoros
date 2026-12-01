@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Auth;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
-use App\Models\Auth\Organization;
-use App\Models\CustomerContact;
-use App\Support\Portal\PortalContext;
 use Illuminate\Contracts\Auth\PasswordBroker;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;

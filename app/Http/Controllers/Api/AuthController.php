@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\Permission;
-use App\Enums\SecurityEvent;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Organizations\Services\TwoFactorVerifier;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\User;
-use App\Services\Organizations\ActiveOrganization;
-use App\Services\Organizations\OrganizationMembershipService;
-use App\Services\SecurityEventLogger;
-use App\Services\TwoFactorVerifier;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;

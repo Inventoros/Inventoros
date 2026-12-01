@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Auth\Organization;
-use App\Services\Organizations\ActiveOrganization;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\ActiveOrganization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\Portal;
 
-use App\Models\CustomerContact;
-use App\Support\Portal\PortalContext;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Support\PortalContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

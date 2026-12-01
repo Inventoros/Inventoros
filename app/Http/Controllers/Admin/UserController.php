@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Permission;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\UserManagementService;
+use App\Domains\Organizations\Support\RoleAssignmentGuard;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\StoreUserRequest;
 use App\Http\Requests\Admin\User\UpdateUserRequest;
-use App\Models\Role;
-use App\Models\User;
-use App\Services\UserManagementService;
-use App\Support\RoleAssignmentGuard;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

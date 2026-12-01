@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\InvalidStateException;
-use App\Models\Inventory\WorkOrder;
-use App\Services\WorkOrderService;
+use App\Domains\Manufacturing\Models\WorkOrder;
+use App\Domains\Manufacturing\Services\WorkOrderService;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

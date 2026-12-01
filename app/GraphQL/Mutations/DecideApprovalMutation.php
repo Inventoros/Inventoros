@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
-use App\Exceptions\ApprovalException;
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Approvals\Services\ApprovalService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\Http\Middleware\CheckApiPermission;
-use App\Services\ApprovalService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

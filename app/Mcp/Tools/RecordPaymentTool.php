@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Enums\PaymentMethod;
+use App\Domains\Sales\Enums\PaymentMethod;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Services\OrderPaymentService;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Order\Order;
-use App\Services\OrderPaymentService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;

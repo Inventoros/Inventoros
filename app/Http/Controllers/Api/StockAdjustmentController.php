@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\InsufficientStockException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockAdjustmentRequest;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StockAdjustment\StoreStockAdjustmentRequest;
 use App\Http\Resources\StockAdjustmentResource;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Inventory\StockAdjustmentRequest;
-use App\Services\ApprovalService;
-use App\Services\WarehouseAccessService;
 use App\Support\ListSortColumns;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;

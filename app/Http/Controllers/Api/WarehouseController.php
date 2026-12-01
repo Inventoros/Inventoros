@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Domains\Stock\Services\WarehouseDeletionService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Api\Warehouse\UpdateWarehouseRequest;
-use App\Models\Warehouse;
-use App\Services\WarehouseAccessService;
-use App\Services\WarehouseDeletionService;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;

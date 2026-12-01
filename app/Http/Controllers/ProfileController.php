@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\User;
-use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

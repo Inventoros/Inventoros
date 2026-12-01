@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Exceptions\InsufficientStockException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockAdjustmentRequest;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Inventory\StockAdjustmentRequest;
-use App\Models\User;
-use App\Services\ApprovalService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

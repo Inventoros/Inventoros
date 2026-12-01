@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Concerns;
 
+use App\Domains\Organizations\Models\User;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\User;
-use App\Services\WarehouseAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;

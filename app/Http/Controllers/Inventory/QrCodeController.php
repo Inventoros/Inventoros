@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Services\QrCodeService;
+use App\Domains\Stock\Models\ProductLocation;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Services\QrCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

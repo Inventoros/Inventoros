@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\ApprovalException;
-use App\Services\ApprovalService;
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Approvals\Services\ApprovalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

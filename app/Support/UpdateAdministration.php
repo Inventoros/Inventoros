@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use App\Models\User;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Support\PluginAdministration;
 
 /**
  * Updates and backups affect the entire installation. Use the same owner

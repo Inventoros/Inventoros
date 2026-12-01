@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Permission;
+use App\Domains\Approvals\Support\ApprovalSettings;
+use App\Domains\Currency\Support\Currencies;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Sales\Support\BackorderSettings;
 use App\Http\Controllers\Controller;
-use App\Models\Auth\Organization;
-use App\Support\ApprovalSettings;
-use App\Support\BackorderSettings;
-use App\Support\Currencies;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

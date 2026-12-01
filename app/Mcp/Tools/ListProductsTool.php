@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Services\StockReservationService;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Inventory\Product;
-use App\Services\StockReservationService;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;

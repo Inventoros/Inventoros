@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\TrackingType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Enums\TrackingType;
+use App\Domains\Stock\Models\ProductSerial;
+use App\Domains\Stock\Services\StockReservationService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductSerialResource;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductSerial;
-use App\Services\StockReservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

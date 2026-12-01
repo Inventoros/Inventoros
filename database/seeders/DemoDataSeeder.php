@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductComponent;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\WorkOrder;
-use App\Models\Inventory\WorkOrderItem;
-use App\Models\SavedReport;
-use App\Models\User;
-use App\Models\Warehouse;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductComponent;
+use App\Domains\Manufacturing\Models\WorkOrder;
+use App\Domains\Manufacturing\Models\WorkOrderItem;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Reporting\Models\SavedReport;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\Warehouse;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 

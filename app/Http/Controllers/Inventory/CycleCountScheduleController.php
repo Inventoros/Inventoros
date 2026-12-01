@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Organizations\Models\Scopes\OrganizationScope;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Rules\OrganizationMember;
+use App\Domains\Stock\Models\CycleCountSchedule;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Services\CycleCountService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\CycleCountSchedule;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Scopes\OrganizationScope;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Rules\OrganizationMember;
-use App\Services\CycleCountService;
-use App\Services\WarehouseAccessService;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;

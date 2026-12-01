@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\StockTransferService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StockTransfer\ShipStockTransferRequest;
 use App\Http\Requests\Api\StockTransfer\StoreStockTransferRequest;
 use App\Http\Resources\StockTransferResource;
-use App\Models\Inventory\StockTransfer;
-use App\Services\StockTransferService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;

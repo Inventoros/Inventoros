@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockAuditItem;
+use App\Domains\Stock\Services\StockAuditReadService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockAudit\ListStockAuditItemsRequest;
-use App\Models\Inventory\StockAudit;
-use App\Models\Inventory\StockAuditItem;
-use App\Services\StockAuditReadService;
-use App\Services\WarehouseAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

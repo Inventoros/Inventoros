@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Sales\Models\Customer;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreCustomerRequest;
 use App\Http\Requests\Customer\UpdateCustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\OrderResource;
-use App\Models\Customer;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +52,7 @@ class CustomerController extends Controller
      */
     public function store(StoreCustomerRequest $request): JsonResponse
     {
-        $validated = \App\Support\CustomerForm::payload($request->validated(), $request);
+        $validated = \App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request);
         $validated['organization_id'] = $request->user()->organization_id;
         $validated['is_active'] = $validated['is_active'] ?? true;
 
@@ -83,7 +83,7 @@ class CustomerController extends Controller
     {
         $this->ensureOwned($request, $customer, 'Customer');
 
-        $customer->update(\App\Support\CustomerForm::payload($request->validated(), $request, $customer));
+        $customer->update(\App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request, $customer));
 
         return response()->json([
             'message' => 'Customer updated successfully',

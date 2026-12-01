@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Domains\Catalog\Support\VariantLineValidator;
+use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
+use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\Mcp\Support\UntrustedText;
-use App\Services\ExchangeRates\PurchaseOrderExchangeRates;
-use App\Services\PurchaseOrderService;
-use App\Support\VariantLineValidator;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;

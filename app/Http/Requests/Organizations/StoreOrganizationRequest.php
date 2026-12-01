@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Organizations;
 
-use App\Support\Currencies;
-use App\Support\OrganizationCreation;
+use App\Domains\Currency\Support\Currencies;
+use App\Domains\Organizations\Support\OrganizationCreation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

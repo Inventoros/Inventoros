@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Inter-company transfers of serial- and batch-tracked units and of kits
- * (App\Services\Organizations\InterCompanyTransferService).
+ * (App\Domains\Organizations\Services\InterCompanyTransferService).
  *
  * - Each serial moved is one row linking the source serial (left behind with
  *   status `transferred`, for history) to the destination serial created or

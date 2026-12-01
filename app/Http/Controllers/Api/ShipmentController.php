@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Services\CarrierManager;
+use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Fulfillment\Services\ShippingRate;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
-use App\Models\Order\Order;
-use App\Models\Shipping\Shipment;
-use App\Services\Shipping\CarrierManager;
-use App\Services\Shipping\ShipmentService;
-use App\Services\Shipping\ShippingRate;
-use App\Services\WarehouseAccessService;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

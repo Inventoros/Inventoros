@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Services\StockReservationService;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Inventory\Product;
-use App\Services\StockReservationService;
 use App\Support\ListSortColumns;
 use App\Support\Search;
 use GraphQL\Type\Definition\ResolveInfo;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Models\WarehouseReorderPoint;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\UpdateWarehouseStockLevelsRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\WarehouseReorderPoint;
-use App\Services\WarehouseAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 

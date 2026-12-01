@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Models\Order\Order;
-use App\Support\PaymentVisibility;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\PaymentVisibility;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

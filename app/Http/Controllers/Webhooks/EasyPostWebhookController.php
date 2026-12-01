@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Webhooks;
 
-use App\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Models\ShippingSetting;
+use App\Domains\Fulfillment\Services\Carriers\EasyPostCarrier;
+use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Http\Controllers\Controller;
-use App\Models\Shipping\Shipment;
-use App\Models\Shipping\ShippingSetting;
-use App\Services\Shipping\Carriers\EasyPostCarrier;
-use App\Services\Shipping\ShipmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;

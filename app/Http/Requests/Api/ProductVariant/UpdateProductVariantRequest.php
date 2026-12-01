@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\ProductVariant;
 
-use App\Services\ProductService;
+use App\Domains\Catalog\Services\ProductService;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**

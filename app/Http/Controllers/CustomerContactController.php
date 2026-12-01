@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
-use App\Models\CustomerContact;
-use App\Services\Portal\PortalInvitationService;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Services\PortalInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

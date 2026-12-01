@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Domains\Sales\Models\Order;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Order\Order;
 use App\Support\Search;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;

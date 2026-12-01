@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Sales\Models\Order;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Order\Order;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -121,7 +121,7 @@ class UpdateOrderMutation extends Mutation
             // by the same service the web and REST surfaces use.
             if (array_key_exists('discount_type', $args) || array_key_exists('discount_value', $args)) {
                 try {
-                    $order = app(\App\Services\OrderService::class)->changeOrderDiscount(
+                    $order = app(\App\Domains\Sales\Services\OrderService::class)->changeOrderDiscount(
                         $order,
                         $args['discount_type'] ?? null,
                         $args['discount_value'] ?? null,
@@ -135,7 +135,7 @@ class UpdateOrderMutation extends Mutation
             // Route it through OrderService::cancel() so the web, REST, and GraphQL
             // surfaces share one locked, idempotent, guard-enforcing implementation.
             $cancelling = ($updateData['status'] ?? null) === 'cancelled'
-                && $order->status !== \App\Enums\OrderStatus::CANCELLED;
+                && $order->status !== \App\Domains\Sales\Enums\OrderStatus::CANCELLED;
 
             if ($cancelling) {
                 unset($updateData['status']);
@@ -167,7 +167,7 @@ class UpdateOrderMutation extends Mutation
 
             if ($cancelling) {
                 try {
-                    $order = app(\App\Services\OrderService::class)->cancel($order);
+                    $order = app(\App\Domains\Sales\Services\OrderService::class)->cancel($order);
                 } catch (BusinessRuleException $e) {
                     throw new Error($e->getMessage());
                 }

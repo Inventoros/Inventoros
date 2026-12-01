@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Shipping\ShippingSetting;
-use App\Models\Warehouse;
+use App\Domains\Fulfillment\Models\ShippingSetting;
+use App\Domains\Stock\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

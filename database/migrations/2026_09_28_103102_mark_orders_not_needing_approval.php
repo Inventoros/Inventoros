@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\ApprovalSettings;
+use App\Domains\Approvals\Support\ApprovalSettings;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 

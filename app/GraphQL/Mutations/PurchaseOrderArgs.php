@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
-use App\Services\ExchangeRates\PurchaseOrderExchangeRates;
+use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use Illuminate\Validation\Rule;
 
 /**

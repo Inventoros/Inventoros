@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Auth\Organization;
-use App\Services\OrganizationMailer;
-use App\Services\SettingsService;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\OrganizationMailer;
+use App\Domains\Platform\Services\SettingsService;
 use Illuminate\Console\Command;
 
 /**

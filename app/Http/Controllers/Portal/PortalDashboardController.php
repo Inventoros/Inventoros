@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
-use App\Enums\OrderStatus;
-use App\Models\Order\Order;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\CycleCountService;
+use App\Domains\Stock\Services\CycleCountService;
 use Illuminate\Console\Command;
 
 /**

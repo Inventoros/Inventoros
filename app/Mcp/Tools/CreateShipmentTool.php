@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Fulfillment\Services\TrackingUrls;
+use App\Domains\Sales\Models\Order;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\ShipmentPayload;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Order\Order;
-use App\Services\Shipping\ShipmentService;
-use App\Services\Shipping\TrackingUrls;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

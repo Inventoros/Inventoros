@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\InvalidStateException;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Services\PurchaseOrderService;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Services\PurchaseOrderService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;

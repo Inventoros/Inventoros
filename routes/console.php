@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Inventory\InventoryResetRun;
+use App\Domains\Stock\Models\InventoryResetRun;
 use App\Support\SchedulerHealth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;

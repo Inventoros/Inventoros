@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Mcp\Servers;
 
+use App\Domains\Platform\Services\Plugins\PluginMcpToolRegistry;
 use App\Mcp\Prompts\ReorderHelperPrompt;
 use App\Mcp\Resources\LowStockResource;
 use App\Mcp\Resources\RecentOrdersResource;
 use App\Mcp\Tools\AdjustStockTool;
 use App\Mcp\Tools\CreateOrderTool;
-use App\Mcp\Tools\RecordPaymentTool;
 use App\Mcp\Tools\CreateProductTool;
-use App\Mcp\Tools\UpdateProductTool;
 use App\Mcp\Tools\CreatePurchaseOrderTool;
+use App\Mcp\Tools\CreateShipmentTool;
 use App\Mcp\Tools\DecideApprovalTool;
 use App\Mcp\Tools\DeleteWorkOrderTool;
 use App\Mcp\Tools\EmailOrderInvoiceTool;
-use App\Mcp\Tools\CreateShipmentTool;
 use App\Mcp\Tools\GetOrderTool;
 use App\Mcp\Tools\GetProductTool;
 use App\Mcp\Tools\GetPurchaseOrderTool;
@@ -34,12 +33,13 @@ use App\Mcp\Tools\ListWorkOrdersTool;
 use App\Mcp\Tools\LookupBarcodeTool;
 use App\Mcp\Tools\MarkPurchaseOrderSentTool;
 use App\Mcp\Tools\ReceivePurchaseOrderTool;
+use App\Mcp\Tools\RecordPaymentTool;
 use App\Mcp\Tools\SearchProductsTool;
 use App\Mcp\Tools\SendPurchaseOrderTool;
 use App\Mcp\Tools\StartWorkOrderTool;
 use App\Mcp\Tools\SubmitPurchaseOrderForApprovalTool;
+use App\Mcp\Tools\UpdateProductTool;
 use App\Mcp\Tools\WhoAmITool;
-use App\Services\Plugins\PluginMcpToolRegistry;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\ServerContext;
 

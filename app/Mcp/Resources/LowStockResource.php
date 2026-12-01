@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Resources;
 
+use App\Domains\Catalog\Models\Product;
 use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Inventory\Product;
 use Illuminate\Auth\Access\AuthorizationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

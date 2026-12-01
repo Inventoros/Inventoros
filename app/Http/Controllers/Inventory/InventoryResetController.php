@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Stock\Models\InventoryResetRun;
+use App\Domains\Stock\Services\InventoryResetService;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\InventoryResetRun;
-use App\Services\InventoryResetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;

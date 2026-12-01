@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\ActivityLog;
+use App\Domains\Platform\Models\ActivityLog;
 use Illuminate\Console\Command;
 
 /**

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\InsufficientStockException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockAdjustmentRequest;
-use App\Services\ApprovalService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

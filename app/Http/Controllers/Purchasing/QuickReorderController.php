@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Purchasing;
 
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Services\ReorderService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PurchaseOrder\QuickReorderRequest;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Services\ReorderService;
 use Illuminate\Http\RedirectResponse;
 
 /**

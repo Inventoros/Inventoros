@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\ProductLocation;
 
-use App\Models\Warehouse;
+use App\Domains\Stock\Models\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**

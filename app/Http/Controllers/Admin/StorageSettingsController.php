@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Platform\Services\FileStorageService;
 use App\Http\Controllers\Controller;
-use App\Services\FileStorageService;
 use App\Support\StorageAdministration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

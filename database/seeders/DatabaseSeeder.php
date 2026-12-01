@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Domains\Organizations\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder

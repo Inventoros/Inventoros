@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Support;
 
-use App\Models\Shipping\Shipment;
+use App\Domains\Fulfillment\Models\Shipment;
 
 /**
  * A shipment as MCP tools return it: Shipment::toPublicArray() with the

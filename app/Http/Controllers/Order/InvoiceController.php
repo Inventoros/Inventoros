@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Order;
 
-use App\Exceptions\DocumentEmailException;
+use App\Domains\Documents\Exceptions\DocumentEmailException;
+use App\Domains\Documents\Services\DocumentPdfService;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Services\OrderInvoiceEmailService;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SendDocumentEmailRequest;
-use App\Models\Order\Order;
-use App\Services\Documents\DocumentPdfService;
-use App\Services\OrderInvoiceEmailService;
-use App\Support\PaymentVisibility;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

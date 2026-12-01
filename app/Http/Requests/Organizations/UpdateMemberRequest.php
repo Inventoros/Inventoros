@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Organizations;
 
-use App\Models\User;
-use App\Services\Organizations\OrganizationMembershipService;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use Illuminate\Validation\Rule;
 
 final class UpdateMemberRequest extends MemberAccessRequest

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Plugins;
 
+use App\Domains\Organizations\Models\User;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\User;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Auth;

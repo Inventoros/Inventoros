@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Services\PluginUIService;
-use App\Support\PluginPageRoutes;
+use App\Domains\Platform\Services\PluginUIService;
+use App\Domains\Platform\Support\PluginPageRoutes;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

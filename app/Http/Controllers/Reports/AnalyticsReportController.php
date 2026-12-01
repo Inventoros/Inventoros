@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domains\Reporting\Services\InventoryAnalyticsService;
+use App\Domains\Reporting\Services\ReportExporter;
+use App\Domains\Reporting\Services\ReportPeriod;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
-use App\Services\Reports\InventoryAnalyticsService;
-use App\Services\Reports\ReportExporter;
-use App\Services\Reports\ReportPeriod;
-use App\Services\WarehouseAccessService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Services\OrganizationInvitationService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\StoreInvitationRequest;
-use App\Models\Auth\OrganizationInvitation;
-use App\Services\Organizations\OrganizationInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\ProductLocationStockService;
+use App\Domains\Stock\Services\ProductLocationStockService;
 use Illuminate\Console\Command;
 
 /**

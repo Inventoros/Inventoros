@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
-use App\Services\Documents\DocumentRecipients;
+use App\Domains\Documents\Services\DocumentRecipients;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 

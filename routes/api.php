@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Approvals\Services\ApprovalService;
 use App\Http\Controllers\Api\ApprovalController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarcodeLookupController;
@@ -33,7 +34,6 @@ use App\Http\Controllers\Inventory\ProductImageController;
 use App\Http\Controllers\Inventory\StockAuditItemsController;
 use App\Http\Controllers\Inventory\StockBalanceController;
 use App\Http\Controllers\Inventory\VariantReplenishmentController;
-use App\Services\ApprovalService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -69,7 +69,7 @@ use Illuminate\Support\Facades\Route;
 | apiResource let a read-only user perform writes: `manage_products`,
 | `manage_orders`, `manage_suppliers`, `manage_purchase_orders`,
 | `manage_roles` and `manage_warehouses` are NOT real permissions
-| (see App\Enums\Permission), so the OR collapsed to the read
+| (see App\Domains\Organizations\Enums\Permission), so the OR collapsed to the read
 | permission alone. Nested product sub-resources (options, variants,
 | batches, serials, components) are product edits, so their writes use
 | edit_products; a variant stock adjustment uses manage_stock.

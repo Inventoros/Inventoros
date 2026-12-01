@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\User;
-use App\Services\TwoFactorVerifier;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TwoFactorVerifier;
 use Illuminate\Console\Command;
 
 /**

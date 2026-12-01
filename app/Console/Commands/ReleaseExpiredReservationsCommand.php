@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\StockReservationService;
+use App\Domains\Stock\Services\StockReservationService;
 use Illuminate\Console\Command;
 
 /**

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Enums\TrackingType;
-use App\Models\Inventory\Product;
-use App\Models\User;
-use App\Services\TrackedStockReconciliationService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Stock\Enums\TrackingType;
+use App\Domains\Stock\Services\TrackedStockReconciliationService;
 use Illuminate\Console\Command;
 
 /**

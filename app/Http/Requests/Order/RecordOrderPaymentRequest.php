@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Order;
 
-use App\Enums\PaymentMethod;
-use App\Enums\PaymentType;
+use App\Domains\Sales\Enums\PaymentMethod;
+use App\Domains\Sales\Enums\PaymentType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

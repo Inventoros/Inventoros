@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Auth;
 
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Services\PortalInvitationService;
+use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\Portal\AuthenticatePortalContact;
-use App\Models\CustomerContact;
-use App\Services\Portal\PortalInvitationService;
-use App\Services\SecurityEventLogger;
-use App\Support\Portal\PortalContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

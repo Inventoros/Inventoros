@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\WorkOrder;
 
-use App\Services\WarehouseAccessService;
-use App\Services\WorkOrderService;
+use App\Domains\Manufacturing\Services\WorkOrderService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

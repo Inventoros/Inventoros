@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exceptions\PluginHookFailed;
+use App\Domains\Platform\Exceptions\PluginHookFailed;
+use App\Domains\Platform\Services\PluginService;
+use App\Domains\Platform\Support\PluginAdministration;
 use App\Http\Controllers\Controller;
-use App\Services\PluginService;
-use App\Support\PluginAdministration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;

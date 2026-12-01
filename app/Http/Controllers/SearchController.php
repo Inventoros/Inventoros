@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
-use App\Models\Customer;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\Supplier;
-use App\Models\Order\Order;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Support\ProductSearch;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Support\ProductSearch;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\Order;
 use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

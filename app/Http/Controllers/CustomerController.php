@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\Http\Requests\Customer\StoreCustomerRequest;
 use App\Http\Requests\Customer\UpdateCustomerRequest;
-use App\Models\Customer;
-use App\Models\CustomerContact;
-use App\Support\PaymentVisibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +71,7 @@ class CustomerController extends Controller
      */
     public function store(StoreCustomerRequest $request)
     {
-        $validated = \App\Support\CustomerForm::payload($request->validated(), $request);
+        $validated = \App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request);
 
         $validated['organization_id'] = $request->user()->organization_id;
         $validated['is_active'] = $validated['is_active'] ?? true;
@@ -164,7 +164,7 @@ class CustomerController extends Controller
             abort(404);
         }
 
-        $validated = \App\Support\CustomerForm::payload($request->validated(), $request, $customer);
+        $validated = \App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request, $customer);
 
         $customer->update($validated);
 
