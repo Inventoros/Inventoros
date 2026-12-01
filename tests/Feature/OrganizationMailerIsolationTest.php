@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Mail\LowStockEmail;
-use App\Mail\PortalInvitationEmail;
-use App\Mail\PortalPasswordResetEmail;
-use App\Mail\TestEmail;
+use App\Domains\Notifications\Mail\LowStockEmail;
+use App\Domains\Sales\Mail\PortalInvitationEmail;
+use App\Domains\Sales\Mail\PortalPasswordResetEmail;
+use App\Domains\Notifications\Mail\TestEmail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use App\Models\Auth\Organization;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Organizations\Models;
+namespace App\Domains\Stock\Models;
 
 use App\Domains\Stock\Models\StockAdjustment;
 use Illuminate\Database\Eloquent\Collection;

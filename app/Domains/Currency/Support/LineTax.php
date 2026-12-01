@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Sales\Support;
+namespace App\Domains\Currency\Support;
 
 use App\Domains\Currency\Support\Money;
 

@@ -10,7 +10,7 @@ use App\Models\Auth\Organization;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
-use App\Notifications\AccountInvitation;
+use App\Domains\Organizations\Notifications\AccountInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -140,7 +140,7 @@ final class UsersImportTest extends TestCase
             'Three,three@org.com,member,',
         ]);
 
-        $sent = \Illuminate\Support\Facades\Mail::queued(\App\Mail\UserActivityAlertEmail::class);
+        $sent = \Illuminate\Support\Facades\Mail::queued(\App\Domains\Organizations\Mail\UserActivityAlertEmail::class);
         $this->assertCount(1, $sent);
 
         $mail = $sent->first();
@@ -159,7 +159,7 @@ final class UsersImportTest extends TestCase
             'name' => 'Solo', 'email' => 'solo@org.com', 'password' => bcrypt('x'),
             'organization_id' => $this->org->id, 'role' => 'member',
         ]);
-        $this->assertCount(2, \Illuminate\Support\Facades\Mail::queued(\App\Mail\UserActivityAlertEmail::class));
+        $this->assertCount(2, \Illuminate\Support\Facades\Mail::queued(\App\Domains\Organizations\Mail\UserActivityAlertEmail::class));
     }
 
     public function test_an_import_that_creates_nobody_sends_no_alert(): void

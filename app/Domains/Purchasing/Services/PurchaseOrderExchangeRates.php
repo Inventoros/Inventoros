@@ -11,8 +11,8 @@ use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Purchasing\Models\PurchaseOrder;
-use App\Http\Middleware\CheckApiPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -70,7 +70,7 @@ final class PurchaseOrderExchangeRates
         $ability = Permission::OVERRIDE_PURCHASE_ORDER_EXCHANGE_RATE->value;
 
         return $user->hasPermission($ability)
-            && CheckApiPermission::tokenAllows($user->currentAccessToken())($ability);
+            && TokenAbilities::tokenAllows($user->currentAccessToken())($ability);
     }
 
     /**

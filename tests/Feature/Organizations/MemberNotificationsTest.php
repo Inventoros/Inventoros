@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Organizations;
 
-use App\Mail\OrganizationAccessEmail;
-use App\Mail\OrganizationInvitationEmail;
+use App\Domains\Organizations\Mail\OrganizationAccessEmail;
+use App\Domains\Organizations\Mail\OrganizationInvitationEmail;
 use App\Models\Auth\Organization;
 use App\Models\Notification;
 use App\Models\Setting;

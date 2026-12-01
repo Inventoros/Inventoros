@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Security;
 
-use App\Mail\PortalPasswordResetEmail;
-use App\Notifications\AccountInvitation;
+use App\Domains\Sales\Mail\PortalPasswordResetEmail;
+use App\Domains\Organizations\Notifications\AccountInvitation;
 use App\Services\Portal\PortalInvitationService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;

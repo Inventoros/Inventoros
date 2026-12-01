@@ -6,8 +6,8 @@ namespace App\Domains\Sales\Support;
 
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Sales\Models\Order;
-use App\Http\Middleware\CheckApiPermission;
 
 /**
  * Whether the acting user may see payment data (amount paid, balance due,
@@ -27,7 +27,7 @@ final class PaymentVisibility
             return false;
         }
 
-        return CheckApiPermission::tokenAllows($user->currentAccessToken())(Permission::VIEW_PAYMENTS->value);
+        return TokenAbilities::tokenAllows($user->currentAccessToken())(Permission::VIEW_PAYMENTS->value);
     }
 
     /**

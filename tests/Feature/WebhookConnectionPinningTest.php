@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\WebhookDeliveryJob;
+use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\WebhookService;

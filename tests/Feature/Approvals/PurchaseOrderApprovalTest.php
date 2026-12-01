@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Approvals;
 
-use App\Mail\ApprovalEmail;
-use App\Mail\PurchaseOrderEmail;
+use App\Domains\Approvals\Mail\ApprovalEmail;
+use App\Domains\Purchasing\Mail\PurchaseOrderEmail;
 use App\Mcp\Tools\DecideApprovalTool;
 use App\Mcp\Tools\SendPurchaseOrderTool;
 use App\Mcp\Tools\SubmitPurchaseOrderForApprovalTool;

@@ -2,21 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Organizations\Services;
+namespace App\Domains\Stock\Services;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductComponent;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Enums\Permission;
-use App\Domains\Organizations\Models\InterCompanyTransfer;
-use App\Domains\Organizations\Models\InterCompanyTransferBatch;
-use App\Domains\Organizations\Models\InterCompanyTransferLine;
-use App\Domains\Organizations\Models\InterCompanyTransferSerial;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Support\OrganizationContext;
 use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\InterCompanyTransfer;
+use App\Domains\Stock\Models\InterCompanyTransferBatch;
+use App\Domains\Stock\Models\InterCompanyTransferLine;
+use App\Domains\Stock\Models\InterCompanyTransferSerial;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductSerial;

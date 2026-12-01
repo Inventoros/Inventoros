@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Security;
 
-use App\Mail\UserActivityAlertEmail;
+use App\Domains\Organizations\Mail\UserActivityAlertEmail;
 use App\Models\Auth\Organization;
 use App\Models\Role;
 use App\Models\System\SystemSetting;

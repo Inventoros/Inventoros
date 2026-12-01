@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Warehouses;
 
-use App\Mail\ScheduledReportEmail;
+use App\Domains\Reporting\Mail\ScheduledReportEmail;
 use App\Models\ReportSchedule;
 use App\Models\Role;
 use App\Models\SavedReport;

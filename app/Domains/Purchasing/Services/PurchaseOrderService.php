@@ -6,6 +6,7 @@ namespace App\Domains\Purchasing\Services;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Currency\Support\LineTax;
 use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
@@ -14,7 +15,6 @@ use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\PurchaseOrderItem;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
-use App\Domains\Sales\Support\LineTax;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -378,7 +378,7 @@ final class PurchaseOrderService
     /**
      * Each line's tax and total, and the PO's tax.
      *
-     * The rules are the sales order ones (App\Domains\Sales\Support\LineTax), on lines
+     * The rules are the sales order ones (App\Domains\Currency\Support\LineTax), on lines
      * whose net is quantity x unit cost (POs have no discounts):
      *  - Lines with a rate are grouped by rate; each rate's tax is rounded
      *    once on that rate's total and split back across its lines, so the

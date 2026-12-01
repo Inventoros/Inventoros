@@ -12,6 +12,7 @@ use App\Domains\Catalog\Observers\ProductObserver;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Platform\Services\FileStorageService;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
@@ -19,7 +20,6 @@ use App\Domains\Purchasing\Models\SupplierPriceHistory;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use App\Http\Middleware\CheckApiPermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -325,7 +325,7 @@ final class ProductService
         }
 
         $ability = Permission::MANAGE_STOCK->value;
-        if (! $user->hasPermission($ability) || ! CheckApiPermission::tokenAllows($user->currentAccessToken())($ability)) {
+        if (! $user->hasPermission($ability) || ! TokenAbilities::tokenAllows($user->currentAccessToken())($ability)) {
             throw ValidationException::withMessages([$field => self::VARIANT_OPENING_STOCK_PERMISSION_MESSAGE]);
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Mail\PortalPasswordResetEmail;
+use App\Domains\Sales\Mail\PortalPasswordResetEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;

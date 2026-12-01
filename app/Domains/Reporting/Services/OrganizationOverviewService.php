@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Organizations\Services;
+namespace App\Domains\Reporting\Services;
 
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Stock\Models\StockAdjustment;

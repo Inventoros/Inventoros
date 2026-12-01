@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Organizations;
 
-use App\Jobs\ProcessOrderImportJob;
-use App\Mail\ScheduledReportEmail;
+use App\Domains\Sales\Jobs\ProcessOrderImportJob;
+use App\Domains\Reporting\Mail\ScheduledReportEmail;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Order\Order;
@@ -230,7 +230,7 @@ final class BackgroundOrganizationContextTest extends TestCase
         $this->addMember($this->beta, $this->user, 'admin');
         Storage::fake('local');
         Storage::disk('local')->put('imports/products.csv', "sku,name,price,stock\nLATE-1,Widget,5,10\n");
-        $job = new \App\Jobs\ProcessProductImportJob($this->beta->id, $this->user->id, 'local', 'imports/products.csv');
+        $job = new \App\Domains\Catalog\Jobs\ProcessProductImportJob($this->beta->id, $this->user->id, 'local', 'imports/products.csv');
 
         app(OrganizationMembershipService::class)->remove($this->beta, $this->user);
 

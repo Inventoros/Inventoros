@@ -13,7 +13,6 @@ use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\RoleAssignmentGuard;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use App\Http\Middleware\CheckApiPermission;
 use App\Support\Search;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -190,7 +189,7 @@ final class MemberManagementService
             $manager->withAccessToken($token);
         }
         if (! $manager || $manager->organization_id !== $org->id || ! $manager->hasPermission(Permission::MANAGE_MEMBERS)
-            || ! CheckApiPermission::tokenAllows($token)(Permission::MANAGE_MEMBERS->value)) {
+            || ! TokenAbilities::tokenAllows($token)(Permission::MANAGE_MEMBERS->value)) {
             throw ValidationException::withMessages(['organization' => __('You do not have permission to manage members in this organization.')]);
         }
 
@@ -230,7 +229,7 @@ final class MemberManagementService
         $allowed = $this->warehouses->accessibleWarehousesQuery($actor)->withoutGlobalScope(OrganizationScope::class)
             ->whereKey($warehouseIds)->pluck('warehouses.id')->all();
         if (! $actor->hasPermission(Permission::MANAGE_WAREHOUSE_USERS)
-            || ! CheckApiPermission::tokenAllows($actor->currentAccessToken())(Permission::MANAGE_WAREHOUSE_USERS->value)
+            || ! TokenAbilities::tokenAllows($actor->currentAccessToken())(Permission::MANAGE_WAREHOUSE_USERS->value)
             || array_diff($warehouseIds, $allowed) !== []) {
             throw ValidationException::withMessages(['warehouse_ids' => __('You cannot grant this warehouse access.')]);
         }

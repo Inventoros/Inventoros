@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Services\TokenAbilities;
 use Closure;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -46,7 +46,7 @@ final class CheckApiPermission
         // A token that declares a specific ability set must now also be granted
         // the ability. Session auth (no PersonalAccessToken), a token with no
         // declared scope, and a `*` token are all unrestricted.
-        $tokenAllows = self::tokenAllows($user->currentAccessToken());
+        $tokenAllows = TokenAbilities::tokenAllows($user->currentAccessToken());
 
         if ($guard === 'all') {
             // The user must hold ALL permissions and the token must allow ALL.
@@ -73,53 +73,30 @@ final class CheckApiPermission
     }
 
     /**
-     * Build a predicate for whether the acting token grants a given ability.
-     *
-     * A token is unrestricted (the predicate always returns true) when it is
-     * not a personal access token (session/TransientToken), declares no
-     * abilities, or declares the `*` wildcard. Only a token that declares a
-     * specific ability set restricts to it.
-     *
      * @return callable(string): bool
+     *
+     * @see TokenAbilities::tokenAllows()
      */
     public static function tokenAllows(mixed $token): callable
     {
-        $abilities = self::declaredAbilities($token);
-
-        if ($abilities === null) {
-            return fn (string $p): bool => true;
-        }
-
-        return fn (string $p): bool => in_array($p, $abilities, true);
+        return TokenAbilities::tokenAllows($token);
     }
 
     /**
-     * Whether the acting token carries the user's full authority: it is
-     * unrestricted (see declaredAbilities()) or it declares every known
-     * permission. Settings > API tokens offers no `*` option, so "select
-     * all" produces the full list; that token is a full-access token.
+     * @see TokenAbilities::grantsFullAccess()
      */
     public static function grantsFullAccess(mixed $token): bool
     {
-        $abilities = self::declaredAbilities($token);
-
-        return $abilities === null || array_diff(Permission::values(), $abilities) === [];
+        return TokenAbilities::grantsFullAccess($token);
     }
 
     /**
-     * The specific abilities the acting token is restricted to, or null when
-     * it is unrestricted (see tokenAllows()).
-     *
      * @return array<int, string>|null
+     *
+     * @see TokenAbilities::declaredAbilities()
      */
     public static function declaredAbilities(mixed $token): ?array
     {
-        $abilities = $token instanceof PersonalAccessToken ? $token->abilities : null;
-
-        if (! is_array($abilities) || $abilities === [] || in_array('*', $abilities, true)) {
-            return null;
-        }
-
-        return array_values($abilities);
+        return TokenAbilities::declaredAbilities($token);
     }
 }

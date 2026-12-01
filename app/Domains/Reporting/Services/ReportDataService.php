@@ -7,8 +7,8 @@ namespace App\Domains\Reporting\Services;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use App\Http\Middleware\CheckApiPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
@@ -218,7 +218,7 @@ class ReportDataService
         // The route checks only view_reports against a scoped token; the
         // source permission must be allowed by the token too.
         if ($permission !== null && (! $user->hasPermission($permission)
-            || ! CheckApiPermission::tokenAllows($user->currentAccessToken())($permission))) {
+            || ! TokenAbilities::tokenAllows($user->currentAccessToken())($permission))) {
             throw new AuthorizationException(
                 "You do not have permission to report on the {$dataSource} data source."
             );

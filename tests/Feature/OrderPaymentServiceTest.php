@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
-use App\Jobs\WebhookDeliveryJob;
+use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;

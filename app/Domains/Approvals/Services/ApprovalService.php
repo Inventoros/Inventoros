@@ -14,6 +14,7 @@ use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Scopes\OrganizationScope;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Purchasing\Models\PurchaseOrder;
@@ -27,7 +28,6 @@ use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Models\StockTransfer;
 use App\Domains\Stock\Services\StockReservationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use App\Http\Middleware\CheckApiPermission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -622,7 +622,7 @@ final class ApprovalService
     {
         $items = collect();
         // A scoped API token only sees the kinds of request it may decide.
-        $tokenAllows = CheckApiPermission::tokenAllows($user->currentAccessToken());
+        $tokenAllows = TokenAbilities::tokenAllows($user->currentAccessToken());
 
         foreach (self::TYPES as $type) {
             $permission = self::permissionFor($type);
@@ -670,7 +670,7 @@ final class ApprovalService
 
         // A scoped API token only sees the kinds of request it has an ability
         // for (raising or deciding them); session auth sees all of its own.
-        $tokenAllows = CheckApiPermission::tokenAllows($user->currentAccessToken());
+        $tokenAllows = TokenAbilities::tokenAllows($user->currentAccessToken());
         $visible = fn (string $type): bool => collect(self::REQUEST_ABILITIES[$type])->contains($tokenAllows);
 
         $pos = PurchaseOrder::withoutGlobalScope(OrganizationScope::class)->with(['supplier', 'approvalRequester', 'approver'])

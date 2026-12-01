@@ -7,7 +7,7 @@ namespace App\Domains\Organizations\Support;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
-use App\Http\Middleware\CheckApiPermission;
+use App\Domains\Organizations\Services\TokenAbilities;
 
 /**
  * Prevents privilege escalation through role assignment.
@@ -91,12 +91,12 @@ final class RoleAssignmentGuard
      * narrowly scoped token could mint or take over an administrator.
      * Session auth, a token with no declared scope, a `*` token and a token
      * declaring every permission stay unrestricted (see
-     * CheckApiPermission::grantsFullAccess()).
+     * TokenAbilities::grantsFullAccess()).
      */
     private static function isUnrestrictedAdmin(User $actor): bool
     {
         return $actor->isAdmin()
-            && CheckApiPermission::grantsFullAccess($actor->currentAccessToken());
+            && TokenAbilities::grantsFullAccess($actor->currentAccessToken());
     }
 
     /**
@@ -106,7 +106,7 @@ final class RoleAssignmentGuard
     private static function actorHolds(User $actor, string $permission): bool
     {
         return $actor->hasPermission($permission)
-            && CheckApiPermission::tokenAllows($actor->currentAccessToken())($permission);
+            && TokenAbilities::tokenAllows($actor->currentAccessToken())($permission);
     }
 
     /**
@@ -135,7 +135,7 @@ final class RoleAssignmentGuard
 
         $outside = self::outsideMembers($target, $actor->organization_id === null ? null : (int) $actor->organization_id);
 
-        $fullAccessToken = CheckApiPermission::grantsFullAccess($actor->currentAccessToken());
+        $fullAccessToken = TokenAbilities::grantsFullAccess($actor->currentAccessToken());
 
         if (! $unrestrictedAdmin) {
             // An administrator here is acting through a scoped token.

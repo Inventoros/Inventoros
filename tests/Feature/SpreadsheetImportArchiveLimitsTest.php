@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\ProcessProductImportJob;
+use App\Domains\Catalog\Jobs\ProcessProductImportJob;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\System\SystemSetting;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\DeliverScheduledReportJob;
-use App\Mail\ScheduledReportEmail;
+use App\Domains\Reporting\Jobs\DeliverScheduledReportJob;
+use App\Domains\Reporting\Mail\ScheduledReportEmail;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\ReportSchedule;

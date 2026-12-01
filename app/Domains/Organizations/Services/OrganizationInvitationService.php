@@ -17,7 +17,6 @@ use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Services\UserActivityAlertService;
 use App\Domains\Organizations\Support\RoleAssignmentGuard;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use App\Http\Middleware\CheckApiPermission;
 use App\Support\ApplicationUrl;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
@@ -274,7 +273,7 @@ final class OrganizationInvitationService
         }
         if ($manager === null || $manager->organization_id !== $actor->organization_id
             || ! $manager->hasPermission(Permission::MANAGE_MEMBERS)
-            || ! CheckApiPermission::tokenAllows($token)(Permission::MANAGE_MEMBERS->value)) {
+            || ! TokenAbilities::tokenAllows($token)(Permission::MANAGE_MEMBERS->value)) {
             throw new AuthorizationException;
         }
 
@@ -290,7 +289,7 @@ final class OrganizationInvitationService
 
         $allowed = $this->warehouses->accessibleWarehouseIds($actor);
         if (! $actor->hasPermission(Permission::MANAGE_WAREHOUSE_USERS)
-            || ! CheckApiPermission::tokenAllows($actor->currentAccessToken())(Permission::MANAGE_WAREHOUSE_USERS->value)
+            || ! TokenAbilities::tokenAllows($actor->currentAccessToken())(Permission::MANAGE_WAREHOUSE_USERS->value)
             || ($allowed !== null && array_diff($invitation->warehouse_ids, $allowed) !== [])) {
             return 'You cannot grant this warehouse access.';
         }

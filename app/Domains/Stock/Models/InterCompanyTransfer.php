@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domains\Organizations\Models;
+namespace App\Domains\Stock\Models;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Stock moved from one organization to another as a single operation (see
- * App\Domains\Organizations\Services\InterCompanyTransferService). It belongs to
+ * App\Domains\Stock\Services\InterCompanyTransferService). It belongs to
  * both organizations, so it has no OrganizationScope: read it with
  * involving($organizationId), never unfiltered.
  *

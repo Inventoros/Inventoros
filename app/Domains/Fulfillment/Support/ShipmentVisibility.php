@@ -6,7 +6,7 @@ namespace App\Domains\Fulfillment\Support;
 
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
-use App\Http\Middleware\CheckApiPermission;
+use App\Domains\Organizations\Services\TokenAbilities;
 
 /**
  * Whether the acting user may see shipments embedded in an order payload.
@@ -23,6 +23,6 @@ final class ShipmentVisibility
             return false;
         }
 
-        return CheckApiPermission::tokenAllows($user->currentAccessToken())(Permission::VIEW_SHIPMENTS->value);
+        return TokenAbilities::tokenAllows($user->currentAccessToken())(Permission::VIEW_SHIPMENTS->value);
     }
 }

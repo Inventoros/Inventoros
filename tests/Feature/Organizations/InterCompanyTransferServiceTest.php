@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Organizations;
 
 use App\Exceptions\InsufficientStockException;
-use App\Jobs\WebhookDeliveryJob;
+use App\Domains\Notifications\Jobs\WebhookDeliveryJob;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\InterCompanyTransfer;

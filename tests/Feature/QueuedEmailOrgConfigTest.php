@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Mail\LowStockEmail;
+use App\Domains\Notifications\Mail\LowStockEmail;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Role;

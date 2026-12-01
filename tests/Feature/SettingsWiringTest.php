@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TestEmail;
+use App\Domains\Notifications\Mail\TestEmail;
 use App\Models\Auth\Organization;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
