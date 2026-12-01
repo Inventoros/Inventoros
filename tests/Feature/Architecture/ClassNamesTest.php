@@ -170,7 +170,7 @@ final class ClassNamesTest extends TestCase
         }
     }
 
-    public function test_the_queue_reads_the_same_in_2x_and_3x(): void
+    public function test_queued_jobs_name_models_the_way_2x_does(): void
     {
         $organization = $this->organization();
         $user = User::factory()->create(['organization_id' => $organization->id]);
@@ -185,7 +185,6 @@ final class ClassNamesTest extends TestCase
         $this->assertTrue(unserialize($payload)->customer->is($customer));
 
         $this->assertStringNotContainsString('App\Domains', serialize(new \App\Jobs\SyncExchangeRatesJob([$organization->id])));
-        $this->assertStringNotContainsString('App\Domains', serialize(new \App\Mail\OrderStatusEmail(['order' => $customer])));
 
         $enum = unserialize('E:38:"App\Enums\OrderApprovalStatus:APPROVED";');
         $this->assertSame(\App\Enums\OrderApprovalStatus::APPROVED, $enum);

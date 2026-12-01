@@ -63,7 +63,7 @@ A domain announces what happened, and the interested domain listens.
 | `Event::listen('eloquent.created: App\Models\...')` | Event names are translated when listening |
 | `$user->can('create', \App\Models\Order\Order::class)`, `Gate::policy()` | The gate looks a policy up under either name |
 | Class names in the database (activity log, stock adjustments, tokens) | Unchanged. They are still written and returned with the 2.x name, so no rows are migrated and API responses do not change |
-| Jobs, mails and notifications in the queue | Their classes did not move, and the models in them are stored under the 2.x name, so 2.x and 3.0 read each other's queue |
+| Jobs, mails and notifications queued before the update | Their classes did not move, and what they carry unserializes to the moved classes |
 | Routes, REST, GraphQL, MCP, hooks, database, `.env` | Unchanged |
 
 `ClassNamesTest` checks these, and the rest of the test suite is kept on the 2.x
@@ -74,6 +74,9 @@ Two things to know when writing a plugin:
 - Compare a stored class name with `$model->getMorphClass()` or the 2.x name, not
   with the new name.
 - `$object::class` and `get_class()` return the new name. Use `instanceof` to compare.
+
+Going **back** from 3.0 to 2.x, let the queue empty first. Jobs name their models the
+2.x way, but a queued email can carry a whole model, which 2.x cannot read.
 
 New code should use the new names. `App\Compatibility\ClassNames::current()` and
 `previous()` translate between them.

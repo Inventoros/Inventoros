@@ -11,7 +11,8 @@ changed core files yourself, look up where they went in
 `app/Compatibility/class-names.php`.
 
 Queue workers restart by themselves after an in-app update. If you update another way,
-restart them, as with every release.
+restart them, as with every release. Before going **back** to 2.x, let the queue empty:
+2.x cannot read some of the emails that 3.0 queued.
 
 ## Upgrading from v2.9.0 to v2.9.1
 

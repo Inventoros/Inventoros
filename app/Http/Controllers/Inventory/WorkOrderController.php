@@ -396,7 +396,7 @@ class WorkOrderController extends Controller
             return collect();
         }
 
-        $held = app(\App\Services\StockReservationService::class)->reservedByBatch((int) $product->id);
+        $held = app(\App\Domains\Stock\Services\StockReservationService::class)->reservedByBatch((int) $product->id);
 
         return ProductBatch::where('product_id', $product->id)
             ->where('quantity', '>', 0)

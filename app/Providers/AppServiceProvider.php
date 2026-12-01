@@ -87,7 +87,7 @@ class AppServiceProvider extends ServiceProvider
             ARRAY_FILTER_USE_KEY,
         );
         Relation::morphMap(array_flip($models));
-        // Models in queued jobs too, so 2.x can read what this version queued.
+        // Models in queued jobs too, so they read the same in 2.x.
         ModelIdentifier::useMorphMap();
 
         Factory::guessFactoryNamesUsing(
