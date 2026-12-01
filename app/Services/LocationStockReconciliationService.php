@@ -93,7 +93,9 @@ final class LocationStockReconciliationService
                 if ($difference > 0) {
                     $bins->receive($product, $difference);
                 } else {
-                    $bins->consume($product, -$difference);
+                    // The units are already off the total: held or not,
+                    // no bin may claim them (free units go first).
+                    $bins->consume($product, -$difference, respectHolds: false);
                 }
 
                 $fixed++;

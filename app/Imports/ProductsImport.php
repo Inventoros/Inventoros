@@ -135,7 +135,8 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
      * A stock change needs manage_stock, is skipped when the organization's
      * approval rules would hold the same adjustment, and a restricted
      * importer draws down only their own warehouses' bins and books units
-     * up only into one of their locations. A skipped stock change leaves the
+     * up only into one of their locations. A product stocked by variant has
+     * no stock of its own to set. A skipped stock change leaves the
      * row's other columns imported and adds a row warning saying why.
      */
     private function bookImportedStock(Product $product, int $target, int $rowNumber): void
@@ -167,6 +168,12 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
             return null;
         }
 
+        // Stock lives on the variants; a figure on the parent would be stock
+        // nobody can sell.
+        if ($locked->has_variants && $locked->variants()->exists()) {
+            return 'this product is stocked by variant; adjust the variants instead';
+        }
+
         $actor = $this->actingUser();
         if ($actor !== null && ! $actor->hasPermission(Permission::MANAGE_STOCK)) {
             return 'changing stock needs the manage_stock permission';
@@ -181,7 +188,9 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
         // Draw bins down before the total falls (the lazy seed reads the
         // pre-change stock); book them up after it rises.
         if ($delta < 0) {
-            $bins->consume($locked, -$delta, actor: $actor);
+            // A recount is a physical correction: like adjust() below, it may
+            // reach units a reservation holds, so the bins fall with the total.
+            $bins->consume($locked, -$delta, respectHolds: false, actor: $actor);
         } elseif ($actor !== null) {
             $this->authorizeLocation($actor, $locked->location_id === null ? null : (int) $locked->location_id);
         }

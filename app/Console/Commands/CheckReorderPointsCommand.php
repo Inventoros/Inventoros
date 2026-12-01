@@ -66,8 +66,11 @@ class CheckReorderPointsCommand extends Command
     {
         $this->info('Checking reorder points...');
 
-        // Get all products that need reorder
+        // Get all products that need reorder. A deactivated product is not
+        // bought any more, and a disabled organization does not buy at all.
         $products = Product::needsReorder()
+            ->active()
+            ->whereHas('organization', fn ($query) => $query->active())
             ->withExists('variants')
             ->with(ReorderService::primarySupplierEagerLoad())
             ->get();

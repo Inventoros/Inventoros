@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Warehouses;
 
+use App\Models\Inventory\Product;
+use App\Models\Inventory\ProductLocationStock;
 use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\Supplier;
 use App\Models\Inventory\VariantLocationStock;
@@ -221,6 +223,42 @@ final class VariantReplenishmentTest extends TestCase
         ]]]);
         $this->assertSame($this->locationB->id, $line->fresh()->receiving_location_id);
         $this->assertSame($policy->id, $line->fresh()->replenishment_policy_id);
+    }
+
+    public function test_changing_a_lines_product_drops_the_old_receiving_destination(): void
+    {
+        $po = $this->service->createDraft($this->admin, $this->policy());
+        $line = $po->items()->sole();
+        $other = Product::create(['organization_id' => $this->organization->id, 'sku' => 'SWAPPED', 'name' => 'Swapped', 'price' => 5,
+            'currency' => 'USD', 'stock' => 0, 'is_active' => true, 'location_id' => $this->locationA->id]);
+
+        app(PurchaseOrderService::class)->update($po, $this->organization->id, ['items' => [[
+            'id' => $line->id, 'product_id' => $other->id, 'quantity' => 3, 'unit_cost' => '1.00',
+        ]]]);
+
+        $this->assertNull($line->fresh()->receiving_location_id);
+        $this->assertNull($line->fresh()->replenishment_policy_id);
+
+        // It is received into its own location, not the old product's.
+        $po->fresh()->markAsSent();
+        app(PurchaseOrderService::class)->receive($po->fresh(), $this->admin, [['id' => $line->id, 'quantity_to_receive' => 3]]);
+        $this->assertSame(
+            [$this->locationA->id => 3],
+            ProductLocationStock::where('product_id', $other->id)->where('quantity', '>', 0)->pluck('quantity', 'location_id')->all(),
+        );
+    }
+
+    public function test_the_scheduler_skips_inactive_products_variants_and_organizations(): void
+    {
+        $this->policy(['auto_reorder' => true]);
+        foreach ([$this->productA, $this->variant, $this->organization] as $model) {
+            $model->update(['is_active' => false]);
+            $this->artisan('inventory:replenish-variants')->assertSuccessful();
+            $this->assertDatabaseCount('purchase_orders', 0);
+            $model->update(['is_active' => true]);
+        }
+        $this->artisan('inventory:replenish-variants')->assertSuccessful();
+        $this->assertDatabaseCount('purchase_orders', 1);
     }
 
     public function test_unavailable_destination_rolls_back_receiving_quantity_and_stock(): void

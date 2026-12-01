@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\ShipmentStatus;
 use App\Exceptions\InvalidStateException;
 use App\Models\ActivityLog;
 use App\Models\Inventory\StockAdjustment;
@@ -255,14 +256,16 @@ final class ReturnOrderService
     /**
      * Units that physically left the warehouse, capped at the ordered amount.
      * Old shipped/delivered orders with no shipment history retain their
-     * original full-order return allowance.
+     * original full-order return allowance. A cancelled shipment never left,
+     * so it is no history.
      *
      * @return Collection<int, int>
      */
     public function shippedQuantities(Order $order): Collection
     {
         $order->loadMissing('items');
-        $hasShipmentHistory = Shipment::withoutGlobalScopes()->where('order_id', $order->id)->exists();
+        $hasShipmentHistory = Shipment::withoutGlobalScopes()->where('order_id', $order->id)
+            ->where('status', '!=', ShipmentStatus::CANCELLED->value)->exists();
         if (! $hasShipmentHistory && in_array($order->status, [OrderStatus::SHIPPED, OrderStatus::DELIVERED], true)) {
             return $order->items->mapWithKeys(fn (OrderItem $item) => [$item->id => (int) $item->quantity]);
         }
