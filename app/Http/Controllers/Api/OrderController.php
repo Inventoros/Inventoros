@@ -226,64 +226,67 @@ class OrderController extends Controller
         $discountValue = $validated['discount_value'] ?? null;
         unset($validated['discount_type'], $validated['discount_value']);
 
-        $cancelTransition = isset($validated['status'])
-            && $validated['status'] === 'cancelled'
-            && $order->status !== OrderStatus::CANCELLED;
-
-        // Status only moves forward (see Order::statusTransitionError()): a
-        // cancelled order's stock was already restored, and a shipped or
-        // delivered order's goods have left, so neither can be moved back.
-        // Cancelling is checked below and by OrderService::cancel().
-        if (isset($validated['status']) && ! $cancelTransition) {
-            $transitionError = $order->transitionErrorTo($validated['status']);
-
-            if ($transitionError !== null) {
-                return response()->json([
-                    'message' => $transitionError,
-                    'error' => 'invalid_state_transition',
-                ], 422);
-            }
-        }
-
-        // An order waiting for approval cannot ship or be delivered yet.
-        if (isset($validated['status']) && $order->approvalBlocks($validated['status'])) {
-            return response()->json([
-                'message' => Order::APPROVAL_PENDING_MESSAGE,
-                'error' => 'approval_pending',
-            ], 422);
-        }
-
-        // Reject cancellation of orders that already left the warehouse;
-        // restocking would lie about inventory that physically isn't here.
-        if ($cancelTransition && in_array($order->status, [OrderStatus::SHIPPED, OrderStatus::DELIVERED], true)) {
-            return response()->json([
-                'message' => "Cannot cancel an order that has already been {$order->status->value}.",
-                'error' => 'invalid_state_transition',
-            ], 422);
-        }
-
-        // Handle status change timestamps
-        if (isset($validated['status'])) {
-            if ($validated['status'] === 'shipped' && ! $order->shipped_at) {
-                $validated['shipped_at'] = now();
-            }
-            if ($validated['status'] === 'delivered' && ! $order->delivered_at) {
-                $validated['delivered_at'] = now();
-            }
-        }
-
-        // Apply non-cancel field updates first, then route the cancel through
-        // the shared, locked OrderService::cancel() so web, REST, and GraphQL
-        // restock identically (once, idempotently, with the shipped/delivered
-        // guard re-checked under a row lock).
-        if ($cancelTransition) {
+        // A null status means "no change", as leaving it out does.
+        if (($validated['status'] ?? null) === null) {
             unset($validated['status']);
         }
 
         // One transaction: a refused cancel (goods already shipped) must not
         // leave the discount or field changes from the same request saved.
         try {
-            $order = DB::transaction(function () use ($order, $validated, $discountChanged, $discountType, $discountValue, $cancelTransition) {
+            $order = DB::transaction(function () use ($order, $validated, $discountChanged, $discountType, $discountValue) {
+                // Lock and re-read the order, as the web edit does, so a
+                // concurrent cancel or ship cannot be acted on against the
+                // copy loaded before the transaction (and undone by it).
+                $order = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+                $cancelTransition = isset($validated['status'])
+                    && $validated['status'] === 'cancelled'
+                    && $order->status !== OrderStatus::CANCELLED;
+
+                // Status only moves forward (see Order::statusTransitionError()): a
+                // cancelled order's stock was already restored, and a shipped or
+                // delivered order's goods have left, so neither can be moved back.
+                // Cancelling is checked below and by OrderService::cancel().
+                if (isset($validated['status']) && ! $cancelTransition) {
+                    $transitionError = $order->transitionErrorTo($validated['status']);
+
+                    if ($transitionError !== null) {
+                        throw new InvalidStateException($transitionError, 'invalid_state_transition');
+                    }
+                }
+
+                // An order waiting for approval cannot ship or be delivered yet.
+                if (isset($validated['status']) && $order->approvalBlocks($validated['status'])) {
+                    throw new InvalidStateException(Order::APPROVAL_PENDING_MESSAGE, 'approval_pending');
+                }
+
+                // Reject cancellation of orders that already left the warehouse;
+                // restocking would lie about inventory that physically isn't here.
+                if ($cancelTransition && in_array($order->status, [OrderStatus::SHIPPED, OrderStatus::DELIVERED], true)) {
+                    throw new InvalidStateException(
+                        "Cannot cancel an order that has already been {$order->status->value}.",
+                        'invalid_state_transition'
+                    );
+                }
+
+                // Handle status change timestamps
+                if (isset($validated['status'])) {
+                    if ($validated['status'] === 'shipped' && ! $order->shipped_at) {
+                        $validated['shipped_at'] = now();
+                    }
+                    if ($validated['status'] === 'delivered' && ! $order->delivered_at) {
+                        $validated['delivered_at'] = now();
+                    }
+                }
+
+                // Apply non-cancel field updates first, then route the cancel
+                // through the shared, locked OrderService::cancel() so web,
+                // REST, and GraphQL restock identically (once, idempotently).
+                if ($cancelTransition) {
+                    unset($validated['status']);
+                }
+
                 if ($discountChanged) {
                     $order = $this->orderService->changeOrderDiscount($order, $discountType, $discountValue);
                 }
