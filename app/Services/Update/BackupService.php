@@ -629,6 +629,10 @@ class BackupService
             );
             $env = 'MYSQL_PWD';
         } else {
+            if ($connection !== null) {
+                $this->omitUnknownSettings($connection, $sqlPath);
+            }
+
             // pg_dump --clean drops without CASCADE, so every table goes first.
             // Same psql run, same transaction: if the dump does not load, the
             // tables are still there.
@@ -663,6 +667,36 @@ class BackupService
         if ($code !== 0) {
             throw new RuntimeException(strtok($command, ' ')." exited with code {$code} while restoring the database");
         }
+    }
+
+    /**
+     * pg_dump 17 and later write a setting that older servers refuse, which
+     * stopped the restore at the top of the file. Turned into a comment of
+     * the same length, in the unpacked copy of the backup.
+     */
+    private function omitUnknownSettings(Connection $connection, string $sqlPath): void
+    {
+        $handle = @fopen($sqlPath, 'r+b');
+        if ($handle === false) {
+            throw new RuntimeException("Could not open {$sqlPath}");
+        }
+
+        try {
+            // pg_dump writes its settings before anything else.
+            $position = strpos("\n".fread($handle, 4096), "\nSET transaction_timeout = 0;");
+
+            if ($position !== false && version_compare($this->serverVersion($connection), '17', '<')) {
+                fseek($handle, $position);
+                fwrite($handle, '-- ');
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    protected function serverVersion(Connection $connection): string
+    {
+        return $connection->getServerVersion();
     }
 
     /**
