@@ -12,6 +12,11 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 - REST and GraphQL order updates, serial status changes, draft stock audit edits, warehouse creation over REST and warehouse stock levels run one rule in the domain that owns the data.
 - A test fails when a domain starts to depend on one it may not.
 
+### Fixed
+
+- A location that a draft or in-progress stock audit counts cannot be deleted. Completing that audit used to fail. New REST error code: `has_open_audits`.
+- Two requests making different warehouses the default at the same moment, or creating an organization's first warehouses, can no longer leave two default warehouses.
+
 ## [2.9.1] - 2026-12-01
 
 No migrations and no new settings.
