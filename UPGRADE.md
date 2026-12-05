@@ -6,7 +6,9 @@ Requirements are unchanged and there are no migrations. Back up first, then upda
 same way as for 2.9.1. Docker installs pull the new image and must not use the in-app
 updater.
 
-Classes moved, and their 2.x names keep working, so plugins do not need a change. If you
+Classes moved, and their 2.x names keep working, so plugins written for 2.x keep working
+without a change. A few things now report the new name, such as `get_class()`; see
+[Backwards compatibility](docs/architecture/domains.md#backwards-compatibility). If you
 changed core files yourself, look up where they went in
 `app/Compatibility/class-names.php`.
 

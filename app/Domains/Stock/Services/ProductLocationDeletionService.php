@@ -7,6 +7,7 @@ namespace App\Domains\Stock\Services;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductLocationStock;
+use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Models\StockTransfer;
 use App\Domains\Stock\Models\VariantLocationStock;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +28,14 @@ final class ProductLocationDeletionService
     private const OPEN_TRANSFER_STATUSES = ['pending', 'prepared', 'in_transit'];
 
     /**
+     * Audits that have not booked their counts yet.
+     */
+    private const OPEN_AUDIT_STATUSES = ['draft', 'in_progress'];
+
+    /**
      * Delete a location nothing depends on any more.
      *
-     * @throws InvalidStateException has_products, has_stock or has_open_transfers
+     * @throws InvalidStateException has_products, has_stock, has_open_transfers or has_open_audits
      */
     public function delete(ProductLocation $location): void
     {
@@ -70,6 +76,20 @@ final class ProductLocationDeletionService
 
         if ($openTransfers) {
             throw new InvalidStateException('Cannot delete a location with open stock transfers. Finish or cancel them first.', 'has_open_transfers');
+        }
+
+        // Completing an audit books each variance against its bin, and a
+        // trashed bin can no longer be found, so the audit could never be
+        // completed.
+        $openAudits = StockAudit::query()
+            ->whereIn('status', self::OPEN_AUDIT_STATUSES)
+            ->where(fn ($query) => $query
+                ->where('warehouse_location_id', $location->id)
+                ->orWhereHas('items', fn ($items) => $items->where('location_id', $location->id)))
+            ->exists();
+
+        if ($openAudits) {
+            throw new InvalidStateException('Cannot delete a location with open stock audits. Complete, move or delete them first.', 'has_open_audits');
         }
     }
 }

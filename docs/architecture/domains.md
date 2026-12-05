@@ -59,8 +59,9 @@ A domain announces what happened, and the interested domain listens.
 | What | How it keeps working |
 |---|---|
 | `use App\Models\Order\Order;` in a plugin, its type hints, `instanceof`, `catch` | The 2.x name is an alias of the class, declared as soon as the class is loaded |
-| `app(\App\Services\OrderService::class)`, `bind`, `extend`, `instance` | The container treats both names as one binding |
-| `Event::listen('eloquent.created: App\Models\...')` | Event names are translated when listening |
+| `app(\App\Services\OrderService::class)`, `bind`, `extend`, `instance`, `unset($app[...])`, a deferred provider's `provides()` | The container treats both names as one binding |
+| `Event::listen('eloquent.created: App\Models\...')`, `Event::forget()`, `Event::hasListeners()` | Event names are translated. A wildcard such as `eloquent.saved: App\Models\Inventory\*` matches both the new and the 2.x name of each event |
+| `remove_action()` / `remove_filter()` with `[\App\Listeners\...::class, 'method']` | A callback is matched under either class name |
 | `$user->can('create', \App\Models\Order\Order::class)`, `Gate::policy()` | The gate looks a policy up under either name |
 | Class names in the database (activity log, stock adjustments, tokens) | Unchanged. They are still written and returned with the 2.x name, so no rows are migrated and API responses do not change |
 | Jobs, mails and notifications queued before the update | Their classes did not move, and what they carry unserializes to the moved classes |
@@ -74,6 +75,10 @@ Two things to know when writing a plugin:
 - Compare a stored class name with `$model->getMorphClass()` or the 2.x name, not
   with the new name.
 - `$object::class` and `get_class()` return the new name. Use `instanceof` to compare.
+- `class_uses_recursive()` and `class_implements()` return the new names. Compare with
+  `ClassNames::current()` of the 2.x name, or with both names.
+- A wildcard listener (`Event::listen('eloquent.*', ...)`) receives the event name with
+  the new class name.
 
 Going **back** from 3.0 to 2.x, let the queue empty first. Jobs name their models the
 2.x way, but a queued email can carry a whole model, which 2.x cannot read.

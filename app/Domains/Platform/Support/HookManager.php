@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Platform\Support;
 
+use App\Compatibility\ClassNames;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -110,7 +111,7 @@ final class HookManager
 
         foreach ($this->actions[$tag] as $priority => $callbacks) {
             foreach ($callbacks as $index => $registeredCallback) {
-                if ($registeredCallback === $callback) {
+                if (self::sameCallback($registeredCallback, $callback)) {
                     unset($this->actions[$tag][$priority][$index]);
                 }
             }
@@ -200,11 +201,36 @@ final class HookManager
 
         foreach ($this->filters[$tag] as $priority => $callbacks) {
             foreach ($callbacks as $index => $registeredCallback) {
-                if ($registeredCallback === $callback) {
+                if (self::sameCallback($registeredCallback, $callback)) {
                     unset($this->filters[$tag][$priority][$index]);
                 }
             }
         }
+    }
+
+    /**
+     * Whether two callbacks are the same, treating a class and its 2.x name
+     * as one: core registers its own hooks under the current class names,
+     * and a 2.x plugin removes them by the old ones.
+     */
+    private static function sameCallback(mixed $registered, mixed $callback): bool
+    {
+        return $registered === $callback || self::normalizeCallback($registered) === self::normalizeCallback($callback);
+    }
+
+    private static function normalizeCallback(mixed $callback): mixed
+    {
+        if (is_array($callback) && count($callback) === 2 && is_string($callback[0] ?? null)) {
+            return [ClassNames::current(ltrim($callback[0], '\\')), $callback[1]];
+        }
+
+        if (is_string($callback) && str_contains($callback, '::')) {
+            [$class, $method] = explode('::', $callback, 2);
+
+            return [ClassNames::current(ltrim($class, '\\')), $method];
+        }
+
+        return $callback;
     }
 
     /**

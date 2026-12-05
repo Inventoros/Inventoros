@@ -56,6 +56,33 @@ class Application extends BaseApplication
         parent::forgetInstance(self::currentName($abstract));
     }
 
+    public function offsetUnset($offset): void
+    {
+        parent::offsetUnset(self::currentName($offset));
+    }
+
+    // A deferred provider may list a 2.x name in provides(). Keyed by the
+    // current name, it loads when anything asks for either name.
+    public function setDeferredServices(array $services)
+    {
+        parent::setDeferredServices(self::currentKeys($services));
+    }
+
+    public function addDeferredServices(array $services)
+    {
+        parent::addDeferredServices(self::currentKeys($services));
+    }
+
+    public function isDeferredService($service)
+    {
+        return parent::isDeferredService(self::currentName($service));
+    }
+
+    public function loadDeferredProvider($service)
+    {
+        parent::loadDeferredProvider(self::currentName($service));
+    }
+
     protected function registerBaseServiceProviders()
     {
         parent::registerBaseServiceProviders();
@@ -69,5 +96,20 @@ class Application extends BaseApplication
     private static function currentName(mixed $abstract): mixed
     {
         return is_string($abstract) ? ClassNames::current($abstract) : $abstract;
+    }
+
+    /**
+     * @param  array<string, string>  $services
+     * @return array<string, string>
+     */
+    private static function currentKeys(array $services): array
+    {
+        $current = [];
+
+        foreach ($services as $service => $provider) {
+            $current[ClassNames::current($service)] = $provider;
+        }
+
+        return $current;
     }
 }

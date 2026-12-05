@@ -202,8 +202,89 @@ final class ClassNamesTest extends TestCase
         $this->assertSame('Database\Factories\UserFactory', User::factory()::class);
     }
 
+    public function test_a_core_hook_can_be_removed_by_its_2x_name(): void
+    {
+        $registered = fn (): array => array_values(array_filter(
+            array_merge(...array_values(app('hooks')->getActions()['stock_adjusted'] ?? [[]])),
+            fn ($callback) => is_array($callback) && ClassNames::previous($callback[0]) === \App\Listeners\BackorderReconcileSubscriber::class,
+        ));
+
+        // Core registers it under its current name.
+        $this->assertCount(1, $registered());
+
+        remove_action('stock_adjusted', [\App\Listeners\BackorderReconcileSubscriber::class, 'onStockAdjusted']);
+        $this->assertCount(0, $registered());
+
+        \App\Listeners\BackorderReconcileSubscriber::subscribe();
+        remove_action('stock_adjusted', 'App\Listeners\BackorderReconcileSubscriber::onStockAdjusted');
+        $this->assertCount(0, $registered());
+    }
+
+    public function test_events_can_be_forgotten_and_checked_under_the_2x_name(): void
+    {
+        $event = 'eloquent.created: '.Organization::class;
+        Event::listen($event, fn () => null);
+
+        $this->assertTrue(Event::hasListeners($event));
+        $this->assertTrue(Event::hasListeners('eloquent.created: '.ClassNames::current(Organization::class)));
+
+        Event::forget($event);
+        $this->assertFalse(Event::hasListeners('eloquent.created: '.ClassNames::current(Organization::class)));
+    }
+
+    public function test_a_wildcard_on_a_2x_namespace_still_matches(): void
+    {
+        $heard = [];
+        Event::listen('eloquent.created: App\Models\Auth\*', function (string $event) use (&$heard) {
+            $heard[] = $event;
+        });
+        Event::listen('eloquent.created: '.ClassNames::current(Organization::class).'*', function () use (&$heard) {
+            $heard[] = 'current';
+        });
+
+        $this->assertTrue(Event::hasListeners('eloquent.created: '.Organization::class));
+        $this->organization();
+
+        $this->assertContains('eloquent.created: '.ClassNames::current(Organization::class), $heard);
+        $this->assertContains('current', $heard);
+    }
+
+    public function test_the_container_unsets_and_defers_under_the_2x_name(): void
+    {
+        $replacement = new class extends ReportDataService {};
+        app()->instance(ReportDataService::class, $replacement);
+        unset(app()[ReportDataService::class]);
+        $this->assertNotSame($replacement, app(ClassNames::current(ReportDataService::class)));
+
+        // A plugin's deferred provider that names a core service the 2.x way.
+        app()->forgetInstance(ReportDataService::class);
+        app()->addDeferredServices([ReportDataService::class => DeferredReportDataProvider::class]);
+
+        $this->assertTrue(app()->isDeferredService(ClassNames::current(ReportDataService::class)));
+        $this->assertInstanceOf(DeferredReportDataService::class, app(ClassNames::current(ReportDataService::class)));
+        $this->assertInstanceOf(DeferredReportDataService::class, app(ReportDataService::class));
+    }
+
     private function organization(): Organization
     {
         return Organization::create(['name' => 'Names', 'email' => 'names@example.com', 'currency' => 'USD', 'timezone' => 'UTC']);
     }
 }
+
+/**
+ * A plugin's deferred provider, written against 2.x names.
+ */
+final class DeferredReportDataProvider extends \Illuminate\Support\ServiceProvider implements \Illuminate\Contracts\Support\DeferrableProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(ReportDataService::class, fn () => new DeferredReportDataService);
+    }
+
+    public function provides(): array
+    {
+        return [ReportDataService::class];
+    }
+}
+
+final class DeferredReportDataService extends ReportDataService {}

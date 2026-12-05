@@ -9,6 +9,8 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
 use App\Models\Inventory\ProductVariant;
+use App\Models\Inventory\StockAudit;
+use App\Models\Inventory\StockAuditItem;
 use App\Models\Inventory\StockTransfer;
 use App\Models\Inventory\VariantLocationStock;
 use App\Models\Role;
@@ -219,7 +221,70 @@ class ProductLocationDeleteGuardTest extends TestCase
         }
     }
 
-    private function assertDeletionRefused(string $surface, ProductLocation $location): void
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function openAudits(): iterable
+    {
+        foreach (['web', 'api'] as $surface) {
+            foreach (['draft', 'in_progress'] as $status) {
+                foreach (['audit', 'item'] as $scope) {
+                    yield "{$surface}, {$status}, {$scope}" => [$surface, $status, $scope];
+                }
+            }
+        }
+    }
+
+    /**
+     * Completing an audit books its variances against the bin, which cannot
+     * be found once the location is trashed.
+     */
+    #[DataProvider('openAudits')]
+    public function test_a_location_an_open_audit_counts_cannot_be_deleted(string $surface, string $status, string $scope): void
+    {
+        $location = $this->location('A');
+        $this->audit($location, $status, $scope);
+
+        $this->assertDeletionRefused($surface, $location, 'has_open_audits');
+    }
+
+    #[DataProvider('surfaces')]
+    public function test_a_location_can_be_deleted_once_its_audits_are_closed(string $surface): void
+    {
+        $location = $this->location('A');
+        $this->audit($location, 'completed', 'audit');
+        $this->audit($location, 'cancelled', 'item');
+
+        if ($surface === 'web') {
+            $this->actingAs($this->admin)->delete(route('locations.destroy', $location))->assertSessionHas('success');
+        } else {
+            Sanctum::actingAs($this->admin, ['*']);
+            $this->deleteJson("/api/v1/locations/{$location->id}")->assertOk();
+        }
+
+        $this->assertSoftDeleted('product_locations', ['id' => $location->id]);
+    }
+
+    private function audit(ProductLocation $location, string $status, string $scope): StockAudit
+    {
+        $audit = StockAudit::create([
+            'organization_id' => $this->org->id, 'audit_number' => StockAudit::generateAuditNumber($this->org->id),
+            'name' => 'Count', 'status' => $status, 'audit_type' => 'spot', 'created_by' => $this->admin->id,
+            'warehouse_location_id' => $scope === 'audit' ? $location->id : null,
+        ]);
+
+        if ($scope === 'item') {
+            $other = $this->location('OTHER-'.$audit->id);
+            StockAuditItem::create([
+                'stock_audit_id' => $audit->id, 'product_id' => $this->product($other, 0, 'AUDIT-'.$audit->id)->id,
+                'location_id' => $location->id, 'system_quantity' => 0,
+            ]);
+        }
+
+        return $audit;
+    }
+
+    private function assertDeletionRefused(string $surface, ProductLocation $location, string $code = 'has_open_transfers'): void
     {
         if ($surface === 'web') {
             $this->actingAs($this->admin)->delete(route('locations.destroy', $location))->assertSessionHasErrors('location');
@@ -227,7 +292,7 @@ class ProductLocationDeleteGuardTest extends TestCase
             Sanctum::actingAs($this->admin, ['*']);
             $this->deleteJson("/api/v1/locations/{$location->id}")
                 ->assertStatus(422)
-                ->assertJsonPath('error', 'has_open_transfers');
+                ->assertJsonPath('error', $code);
         }
 
         $this->assertNotSoftDeleted('product_locations', ['id' => $location->id]);
@@ -238,10 +303,10 @@ class ProductLocationDeleteGuardTest extends TestCase
         return ProductLocation::create(['organization_id' => $this->org->id, 'name' => $code, 'code' => $code, 'is_active' => true]);
     }
 
-    private function product(ProductLocation $primary, int $stock): Product
+    private function product(ProductLocation $primary, int $stock, string $sku = 'P-1'): Product
     {
         return Product::create([
-            'organization_id' => $this->org->id, 'sku' => 'P-1', 'name' => 'P',
+            'organization_id' => $this->org->id, 'sku' => $sku, 'name' => 'P',
             'price' => 10, 'currency' => 'USD', 'stock' => $stock, 'location_id' => $primary->id, 'is_active' => true,
         ]);
     }
