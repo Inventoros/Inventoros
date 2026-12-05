@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PurchaseOrder;
 
+use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
-use App\Services\ExchangeRates\PurchaseOrderExchangeRates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

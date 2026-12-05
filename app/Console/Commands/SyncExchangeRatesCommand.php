@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Currency\Models\ExchangeRateSetting;
+use App\Domains\Currency\Services\ExchangeRateSynchronizer;
 use App\Jobs\SyncExchangeRatesJob;
-use App\Models\ExchangeRates\ExchangeRateSetting;
-use App\Services\ExchangeRates\ExchangeRateSynchronizer;
 use Illuminate\Console\Command;
 
 /**

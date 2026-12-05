@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Services\FileStorageService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Services\FileStorageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 

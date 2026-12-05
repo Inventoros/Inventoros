@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\StockAdjustment;
 
-use App\Support\VariantLineValidator;
+use App\Domains\Catalog\Support\VariantLineValidator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;

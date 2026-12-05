@@ -4,25 +4,26 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\DiscountType;
-use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
-use App\Exceptions\BusinessRuleException;
-use App\Exceptions\DocumentEmailException;
-use App\Exceptions\InsufficientStockException;
-use App\Exceptions\InvalidOrderItemException;
-use App\Exceptions\InvalidStateException;
+use App\Domains\Documents\Exceptions\DocumentEmailException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Sales\Actions\UpdateOrder;
+use App\Domains\Sales\Enums\DiscountType;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Enums\PaymentStatus;
+use App\Domains\Sales\Exceptions\InvalidOrderItemException;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Services\OrderInvoiceEmailService;
+use App\Domains\Sales\Services\OrderService;
+use App\Domains\Sales\Support\PaymentVisibility;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Order\ApproveOrderRequest;
 use App\Http\Requests\Api\Order\RejectOrderRequest;
 use App\Http\Requests\SendDocumentEmailRequest;
 use App\Http\Resources\OrderResource;
-use App\Models\Order\Order;
-use App\Services\OrderInvoiceEmailService;
-use App\Services\OrderService;
 use App\Support\ListSortColumns;
-use App\Support\PaymentVisibility;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -200,7 +201,7 @@ class OrderController extends Controller
      * @param  Request  $request  The incoming HTTP request containing updated order data
      * @param  Order  $order  The order to update
      */
-    public function update(Request $request, Order $order): JsonResponse
+    public function update(Request $request, Order $order, UpdateOrder $updateOrder): JsonResponse
     {
         if ($order->organization_id !== $request->user()->organization_id) {
             return response()->json([
@@ -221,88 +222,8 @@ class OrderController extends Controller
             'discount_value' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
         ]);
 
-        $discountChanged = array_key_exists('discount_type', $validated) || array_key_exists('discount_value', $validated);
-        $discountType = $validated['discount_type'] ?? null;
-        $discountValue = $validated['discount_value'] ?? null;
-        unset($validated['discount_type'], $validated['discount_value']);
-
-        // A null status means "no change", as leaving it out does.
-        if (($validated['status'] ?? null) === null) {
-            unset($validated['status']);
-        }
-
-        // One transaction: a refused cancel (goods already shipped) must not
-        // leave the discount or field changes from the same request saved.
         try {
-            $order = DB::transaction(function () use ($order, $validated, $discountChanged, $discountType, $discountValue) {
-                // Lock and re-read the order, as the web edit does, so a
-                // concurrent cancel or ship cannot be acted on against the
-                // copy loaded before the transaction (and undone by it).
-                $order = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
-
-                $cancelTransition = isset($validated['status'])
-                    && $validated['status'] === 'cancelled'
-                    && $order->status !== OrderStatus::CANCELLED;
-
-                // Status only moves forward (see Order::statusTransitionError()): a
-                // cancelled order's stock was already restored, and a shipped or
-                // delivered order's goods have left, so neither can be moved back.
-                // Cancelling is checked below and by OrderService::cancel().
-                if (isset($validated['status']) && ! $cancelTransition) {
-                    $transitionError = $order->transitionErrorTo($validated['status']);
-
-                    if ($transitionError !== null) {
-                        throw new InvalidStateException($transitionError, 'invalid_state_transition');
-                    }
-                }
-
-                // An order waiting for approval cannot ship or be delivered yet.
-                if (isset($validated['status']) && $order->approvalBlocks($validated['status'])) {
-                    throw new InvalidStateException(Order::APPROVAL_PENDING_MESSAGE, 'approval_pending');
-                }
-
-                // Reject cancellation of orders that already left the warehouse;
-                // restocking would lie about inventory that physically isn't here.
-                if ($cancelTransition && in_array($order->status, [OrderStatus::SHIPPED, OrderStatus::DELIVERED], true)) {
-                    throw new InvalidStateException(
-                        "Cannot cancel an order that has already been {$order->status->value}.",
-                        'invalid_state_transition'
-                    );
-                }
-
-                // Handle status change timestamps
-                if (isset($validated['status'])) {
-                    if ($validated['status'] === 'shipped' && ! $order->shipped_at) {
-                        $validated['shipped_at'] = now();
-                    }
-                    if ($validated['status'] === 'delivered' && ! $order->delivered_at) {
-                        $validated['delivered_at'] = now();
-                    }
-                }
-
-                // Apply non-cancel field updates first, then route the cancel
-                // through the shared, locked OrderService::cancel() so web,
-                // REST, and GraphQL restock identically (once, idempotently).
-                if ($cancelTransition) {
-                    unset($validated['status']);
-                }
-
-                if ($discountChanged) {
-                    $order = $this->orderService->changeOrderDiscount($order, $discountType, $discountValue);
-                }
-
-                if ($validated !== []) {
-                    // The model's transition backstop (a concurrent status
-                    // change) throws InvalidStateException.
-                    $order->update($validated);
-                }
-
-                if ($cancelTransition) {
-                    $order = $this->orderService->cancel($order);
-                }
-
-                return $order;
-            });
+            $order = $updateOrder->handle($order, $validated);
         } catch (InvalidStateException $e) {
             return response()->json([
                 'message' => $e->getMessage(),

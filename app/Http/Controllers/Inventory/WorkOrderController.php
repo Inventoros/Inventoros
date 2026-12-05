@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Enums\TrackingType;
-use App\Exceptions\BusinessRuleException;
-use App\Exceptions\InvalidStateException;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Manufacturing\Models\WorkOrder;
+use App\Domains\Manufacturing\Models\WorkOrderItem;
+use App\Domains\Manufacturing\Services\WorkOrderService;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Stock\Enums\TrackingType;
+use App\Domains\Stock\Models\ProductBatch;
+use App\Domains\Stock\Models\ProductSerial;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WorkOrder\StoreWorkOrderRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductBatch;
-use App\Models\Inventory\ProductSerial;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\WorkOrder;
-use App\Models\Inventory\WorkOrderItem;
-use App\Services\WarehouseAccessService;
-use App\Services\WorkOrderService;
 use App\Support\Search;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
@@ -192,7 +192,7 @@ class WorkOrderController extends Controller
             $tracking = $item->variant === null && $item->product ? $this->trackingValue($item->product) : TrackingType::NONE->value;
 
             $item->setAttribute('tracking_type', $tracking);
-            $available = $item->product ? app(\App\Services\StockReservationService::class)->available($item->product, $item->variant) : 0;
+            $available = $item->product ? app(\App\Domains\Stock\Services\StockReservationService::class)->available($item->product, $item->variant) : 0;
             $item->setAttribute('available_stock', $available);
             $item->setAttribute('is_sufficient', $available >= ((float) $item->quantity_required - (float) $item->quantity_consumed));
             $item->setAttribute('available_serials', $picking && $tracking === TrackingType::SERIAL->value ? $this->availableSerials($item->product) : []);
@@ -378,7 +378,7 @@ class WorkOrderController extends Controller
 
         return ProductSerial::where('product_id', $product->id)
             ->where('status', ProductSerial::STATUS_AVAILABLE)
-            ->whereNotIn('id', app(\App\Services\StockReservationService::class)->heldSerialIds((int) $product->id))
+            ->whereNotIn('id', app(\App\Domains\Stock\Services\StockReservationService::class)->heldSerialIds((int) $product->id))
             ->orderBy('id')
             ->limit(self::PICKER_LIMIT)
             ->get(['id', 'serial_number']);
@@ -396,7 +396,7 @@ class WorkOrderController extends Controller
             return collect();
         }
 
-        $held = app(\App\Services\StockReservationService::class)->reservedByBatch((int) $product->id);
+        $held = app(\App\Domains\Stock\Services\StockReservationService::class)->reservedByBatch((int) $product->id);
 
         return ProductBatch::where('product_id', $product->id)
             ->where('quantity', '>', 0)

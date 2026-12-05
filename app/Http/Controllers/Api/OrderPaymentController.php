@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderPayment;
+use App\Domains\Sales\Services\OrderPaymentService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\RecordOrderPaymentRequest;
 use App\Http\Resources\OrderPaymentResource;
-use App\Models\Order\Order;
-use App\Models\Order\OrderPayment;
-use App\Services\OrderPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

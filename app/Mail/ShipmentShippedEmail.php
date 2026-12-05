@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
 use App\Mail\Concerns\UsesOrganizationBranding;
-use App\Models\Shipping\Shipment;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;

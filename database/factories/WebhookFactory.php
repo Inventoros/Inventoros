@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Webhook;
-use App\Models\Auth\Organization;
+use App\Domains\Notifications\Models\Webhook;
+use App\Domains\Organizations\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 

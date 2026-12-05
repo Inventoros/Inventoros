@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Concerns;
 
-use App\Support\VariantLineValidator;
+use App\Domains\Catalog\Support\VariantLineValidator;
 use Illuminate\Validation\Validator;
 
 /**

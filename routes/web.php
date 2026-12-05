@@ -1,10 +1,10 @@
 <?php
 
+use App\Domains\Platform\Support\PluginPageRoutes;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Install\InstallerController;
-use App\Http\Middleware\ThrottleInstaller;
-use App\Support\PluginPageRoutes;
 use App\Http\Controllers\Webhooks\EasyPostWebhookController;
+use App\Http\Middleware\ThrottleInstaller;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 

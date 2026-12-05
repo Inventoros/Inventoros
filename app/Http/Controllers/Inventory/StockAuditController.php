@@ -4,29 +4,28 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Exceptions\BusinessRuleException;
-use App\Exceptions\InvalidStateException;
+use App\Domains\Approvals\Support\ApprovalSettings;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockAuditCount;
+use App\Domains\Stock\Models\StockAuditItem;
+use App\Domains\Stock\Models\StockAuditReview;
+use App\Domains\Stock\Services\StockAuditReadService;
+use App\Domains\Stock\Services\StockAuditReviewService;
+use App\Domains\Stock\Services\StockAuditService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockAudit\ListStockAuditItemsRequest;
 use App\Http\Requests\StockAudit\ReviewStockAuditCountRequest;
 use App\Http\Requests\StockAudit\StoreStockAuditRequest;
 use App\Http\Requests\StockAudit\UpdateStockAuditRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockAudit;
-use App\Models\Inventory\StockAuditCount;
-use App\Models\Inventory\StockAuditItem;
-use App\Models\Inventory\StockAuditReview;
-use App\Services\StockAuditReadService;
-use App\Services\StockAuditReviewService;
-use App\Services\StockAuditService;
-use App\Services\WarehouseAccessService;
-use App\Support\ApprovalSettings;
 use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -276,23 +275,7 @@ class StockAuditController extends Controller
             $this->warehouseAccess->authorizeLocation($request->user(), $validated['warehouse_location_id'] ?? null);
         }
 
-        DB::transaction(function () use ($stockAudit, $request, $validated): void {
-            $locked = StockAudit::whereKey($stockAudit->id)->where('organization_id', $request->user()->organization_id)->lockForUpdate()->firstOrFail();
-            if ($locked->status !== 'draft') {
-                throw ValidationException::withMessages(['audit' => __('Only draft audits can be edited.')]);
-            }
-            $this->warehouseAccess->authorizeStockAudit($request->user(), $locked);
-            // The lines belong to the location they were drawn up for.
-            app(StockAuditService::class)->moveDraft($locked, isset($validated['warehouse_location_id']) ? (int) $validated['warehouse_location_id'] : null);
-            $locked->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'audit_type' => $validated['audit_type'],
-                'notes' => $validated['notes'] ?? null,
-                'require_variance_approval' => (bool) ($validated['require_variance_approval'] ?? $locked->require_variance_approval)
-                    || StockAuditService::organizationRequiresReview((int) $locked->organization_id),
-            ]);
-        }, 3);
+        app(StockAuditService::class)->updateDraft($stockAudit, $request->user(), $validated);
 
         return redirect()->route('stock-audits.show', $stockAudit)
             ->with('success', __('Stock audit updated successfully.'));

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Purchasing\Models\Supplier;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Inventory\Supplier;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

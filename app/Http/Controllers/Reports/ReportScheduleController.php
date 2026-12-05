@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Reporting\Models\ReportSchedule;
+use App\Domains\Reporting\Models\SavedReport;
+use App\Domains\Reporting\Services\ReportDataService;
+use App\Domains\Reporting\Services\ReportExporter;
 use App\Http\Controllers\Controller;
-use App\Models\ReportSchedule;
-use App\Models\SavedReport;
-use App\Models\User;
-use App\Services\Organizations\ActiveOrganization;
-use App\Services\ReportDataService;
-use App\Services\Reports\ReportExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

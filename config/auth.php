@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\CustomerContact;
-use App\Models\User;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Sales\Models\CustomerContact;
 
 return [
 

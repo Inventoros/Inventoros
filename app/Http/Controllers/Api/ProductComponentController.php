@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductComponent;
+use App\Domains\Catalog\Services\KitSaleService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductComponent\StoreProductComponentRequest;
 use App\Http\Requests\Api\ProductComponent\UpdateProductComponentRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductComponent;
-use App\Services\Inventory\KitSaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

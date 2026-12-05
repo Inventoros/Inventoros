@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\StockAudit;
-use App\Models\User;
-use App\Services\StockAuditService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Services\StockAuditService;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;

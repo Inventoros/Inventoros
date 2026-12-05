@@ -1,5 +1,6 @@
 <?php
 
+use App\Compatibility\Application;
 use App\Http\Middleware\AuthenticateStaffSession;
 use App\Http\Middleware\CheckApiPermission;
 use App\Http\Middleware\CheckInstallation;
@@ -23,7 +24,6 @@ use App\Http\Middleware\UseFileDriversUntilInstalled;
 use App\Support\PublicPath;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -35,6 +35,13 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Sentry\Laravel\Integration;
+
+// Composer registers this as well. It is repeated here for the in-app update
+// from 2.x on hosts that cannot start a subprocess: the old updater swaps the
+// files, then rebuilds the caches in its own process, which boots this file
+// with 2.x's class map still loaded. Without it, a 2.x name would resolve to
+// the file the update just deleted instead of to the moved class.
+App\Compatibility\ClassNames::register();
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -145,7 +152,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             // Staff browser visits receive the same localized recovery page as
             // Inertia navigation. JSON/API and customer-portal contracts stay intact.
             if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || $request->expectsJson()
-                || $request->is('api/*', 'portal/*') || ! ($request->user() instanceof \App\Models\User)) {
+                || $request->is('api/*', 'portal/*') || ! ($request->user() instanceof \App\Domains\Organizations\Models\User)) {
                 return $response;
             }
             $previous = url()->previous();

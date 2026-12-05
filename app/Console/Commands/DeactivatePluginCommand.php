@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Exceptions\PluginHookFailed;
-use App\Services\PluginService;
+use App\Domains\Platform\Exceptions\PluginHookFailed;
+use App\Domains\Platform\Services\PluginService;
 use Illuminate\Console\Command;
 
 /**

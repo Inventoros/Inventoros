@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
-use App\Exceptions\InsufficientStockException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\OrganizationExists;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockAdjustment;
-use App\Services\ApprovalService;
-use App\Services\WarehouseAccessService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

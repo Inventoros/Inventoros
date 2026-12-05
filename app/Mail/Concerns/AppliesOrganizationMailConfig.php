@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail\Concerns;
 
-use App\Services\OrganizationMailer;
+use App\Domains\Organizations\Services\OrganizationMailer;
 
 /**
  * Sends the mailable through the sending organization's own mailer. Called

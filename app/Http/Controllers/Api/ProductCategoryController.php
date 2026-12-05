@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Catalog\Models\ProductCategory;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductCategory\StoreProductCategoryRequest;
 use App\Http\Requests\Api\ProductCategory\UpdateProductCategoryRequest;
 use App\Http\Resources\ProductCategoryResource;
-use App\Models\Inventory\ProductCategory;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Services\OrganizationInvitationService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\StoreInvitationRequest;
-use App\Models\Auth\OrganizationInvitation;
-use App\Services\Organizations\OrganizationInvitationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

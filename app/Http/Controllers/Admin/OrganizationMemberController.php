@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Services\MemberManagementService;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Organizations\Support\RoleAssignmentGuard;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\StoreMemberRequest;
 use App\Http\Requests\Organizations\UpdateMemberRequest;
-use App\Models\Auth\OrganizationInvitation;
-use App\Models\Role;
-use App\Services\Organizations\MemberManagementService;
-use App\Services\Organizations\OrganizationMembershipService;
-use App\Services\WarehouseAccessService;
-use App\Support\RoleAssignmentGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

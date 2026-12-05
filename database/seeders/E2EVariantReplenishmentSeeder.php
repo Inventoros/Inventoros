@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Inventory\Supplier;
-use App\Models\User;
-use App\Models\Warehouse;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\Warehouse;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;

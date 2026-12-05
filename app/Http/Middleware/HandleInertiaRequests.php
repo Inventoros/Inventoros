@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Models\Auth\Organization;
-use App\Models\Auth\OrganizationInvitation;
-use App\Services\ApprovalService;
-use App\Services\Organizations\OrganizationInvitationService;
-use App\Services\Organizations\OrganizationMembershipService;
-use App\Services\PluginService;
-use App\Services\PluginUIService;
-use App\Support\OrganizationCalendar;
-use App\Support\OrganizationCreation;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Services\OrganizationInvitationService;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Organizations\Support\OrganizationCreation;
+use App\Domains\Platform\Services\PluginService;
+use App\Domains\Platform\Services\PluginUIService;
 use App\Support\StorageAdministration;
 use App\Support\UpdateAdministration;
 use Illuminate\Http\Request;

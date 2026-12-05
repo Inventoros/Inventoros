@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Organizations\Services\UserActivityAlertService;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
-use App\Services\UserActivityAlertService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;

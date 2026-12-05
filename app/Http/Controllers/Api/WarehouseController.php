@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Domains\Stock\Services\WarehouseDeletionService;
+use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Api\Warehouse\UpdateWarehouseRequest;
-use App\Models\Warehouse;
-use App\Services\WarehouseAccessService;
-use App\Services\WarehouseDeletionService;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -65,22 +66,9 @@ class WarehouseController extends Controller
      *
      * @param  Request  $request  The incoming HTTP request containing warehouse data
      */
-    public function store(StoreWarehouseRequest $request): JsonResponse
+    public function store(StoreWarehouseRequest $request, WarehouseService $warehouses): JsonResponse
     {
-        $organizationId = $request->user()->organization_id;
-
-        $validated = $request->validated();
-
-        $validated['organization_id'] = $organizationId;
-        $validated['is_active'] = $validated['is_active'] ?? true;
-
-        // If this is the first warehouse for the org, set it as default
-        $existingCount = Warehouse::forOrganization($organizationId)->count();
-        if ($existingCount === 0) {
-            $validated['is_default'] = true;
-        }
-
-        $warehouse = Warehouse::create($validated);
+        $warehouse = $warehouses->create($request->user(), $request->validated());
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([

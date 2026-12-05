@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Customer;
-use App\Models\CustomerContact;
-use App\Models\Inventory\InventoryResetRun;
-use App\Models\Inventory\CycleCountSchedule;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Inventory\StockAudit;
-use App\Models\Inventory\StockTransfer;
-use App\Models\Inventory\Supplier;
-use App\Models\Inventory\WorkOrder;
-use App\Models\Role;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Models\Webhook;
-use App\Services\StockAuditService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Manufacturing\Models\WorkOrder;
+use App\Domains\Notifications\Models\Webhook;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Stock\Models\CycleCountSchedule;
+use App\Domains\Stock\Models\InventoryResetRun;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Services\StockAuditService;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -53,7 +53,7 @@ final class E2EUiAuditSeeder extends Seeder
         $unverified = User::factory()->create(['organization_id' => $org, 'email' => 'ui-unverified@inventoros.test', 'email_verified_at' => null, 'password' => Hash::make($password)]);
         $mfa = User::factory()->create(['organization_id' => $org, 'email' => 'ui-mfa@inventoros.test', 'password' => Hash::make($password), 'two_factor_enabled' => true, 'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP')]);
         $contact = CustomerContact::create(['organization_id' => $org, 'customer_id' => CustomerContact::where('email', E2ELayoutSeeder::PORTAL_EMAIL)->firstOrFail()->customer_id, 'name' => 'Invited Customer Contact', 'email' => 'ui-invited@inventoros.test', 'invited_at' => now()->startOfSecond()]);
-        $invitation = app(\App\Services\Portal\PortalInvitationService::class)->acceptUrl($contact);
+        $invitation = app(\App\Domains\Sales\Services\PortalInvitationService::class)->acceptUrl($contact);
         $reset = InventoryResetRun::create(['organization_id' => $org, 'actor_id' => $user->id, 'public_id' => (string) Str::uuid(), 'status' => 'failed', 'signature' => str_repeat('0', 64), 'reason' => 'Display-only QA fixture; no inventory was reset.', 'counts' => ['products' => 0, 'product_variants' => 0, 'product_location_stocks' => 0, 'variant_location_stocks' => 0, 'product_serials' => 0, 'product_batches' => 0], 'error_code' => 'stockReset.errors.failed', 'finished_at' => now()]);
         $ids = [
             'product' => $product->id, 'customer' => Customer::withoutGlobalScopes()->where('organization_id', $org)->firstOrFail()->id,
@@ -75,7 +75,7 @@ final class E2EUiAuditSeeder extends Seeder
             $uri = preg_replace_callback('/\{([^}:]+)(?::[^}]+)?\}/', fn ($match) => $ids[$match[1]] ?? $match[0], $route['uri']);
             if ($route['name'] === 'stock-audits.edit') $uri = 'stock-audits/'.$draftAudit->id.'/edit';
             if ($route['name'] === 'purchase-orders.edit') {
-                $draftPo = \App\Models\Purchasing\PurchaseOrder::withoutGlobalScopes()->where('organization_id', $org)->where('status', 'draft')->firstOrFail();
+                $draftPo = \App\Domains\Purchasing\Models\PurchaseOrder::withoutGlobalScopes()->where('organization_id', $org)->where('status', 'draft')->firstOrFail();
                 $uri = 'purchase-orders/'.$draftPo->id.'/edit';
             }
             if (str_contains($uri, '{')) {

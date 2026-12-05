@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Organizations\Services\MemberManagementService;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\StoreMemberRequest;
 use App\Http\Requests\Organizations\UpdateMemberRequest;
-use App\Services\Organizations\MemberManagementService;
-use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Purchasing\Models\VariantReplenishmentPolicy;
+use App\Domains\Purchasing\Services\VariantReplenishmentService;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\Auth\Organization;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductVariant;
-use App\Models\Inventory\Supplier;
-use App\Models\Inventory\VariantReplenishmentPolicy;
-use App\Services\VariantReplenishmentService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

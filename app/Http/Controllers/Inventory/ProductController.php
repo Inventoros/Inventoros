@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Enums\BarcodeType;
+use App\Domains\Catalog\Enums\BarcodeType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Catalog\Services\KitSaleService;
+use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Catalog\Support\ProductSearch;
+use App\Domains\Currency\Services\OrganizationCurrencyConverter;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Platform\Support\PluginQueryGuard;
+use App\Domains\Purchasing\Models\ProductSupplier;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Purchasing\Models\SupplierPriceHistory;
+use App\Domains\Sales\Support\BackorderSettings;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\VariantLocationStock;
+use App\Domains\Stock\Services\ProductLocationStockService;
+use App\Domains\Stock\Services\StockReservationService;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Domains\Stock\Services\WarehouseStockLevelService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
-use App\Models\ActivityLog;
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\ProductSupplier;
-use App\Models\Inventory\Supplier;
-use App\Models\Inventory\SupplierPriceHistory;
-use App\Models\Inventory\VariantLocationStock;
-use App\Services\ExchangeRates\OrganizationCurrencyConverter;
-use App\Services\Inventory\KitSaleService;
-use App\Services\ProductLocationStockService;
-use App\Services\ProductService;
-use App\Services\StockReservationService;
-use App\Services\WarehouseAccessService;
-use App\Services\WarehouseStockLevelService;
-use App\Support\BackorderSettings;
-use App\Support\PluginQueryGuard;
-use App\Support\ProductSearch;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -260,7 +260,7 @@ class ProductController extends Controller
         $product = apply_filters('product_show_data', $product, auth()->user());
 
         // Get product activity history
-        $activities = ActivityLog::where('subject_type', Product::class)
+        $activities = ActivityLog::where('subject_type', (new Product)->getMorphClass())
             ->where('subject_id', $product->id)
             ->with('user:id,name')
             ->latest()

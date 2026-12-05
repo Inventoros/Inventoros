@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Product;
 
-use App\Enums\BarcodeType;
+use App\Domains\Catalog\Enums\BarcodeType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Rules\BarcodeMatchesType;
+use App\Domains\Stock\Rules\AccessibleProductLocation;
 use App\Http\Requests\Concerns\ValidatesProductSuppliers;
-use App\Models\Inventory\Product;
-use App\Rules\AccessibleProductLocation;
-use App\Rules\BarcodeMatchesType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

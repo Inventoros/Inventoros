@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Approvals\Services\ApprovalService;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Services\ApprovalService;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Auth\Access\AuthorizationException;

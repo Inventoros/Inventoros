@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\TrackingType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Stock\Actions\ChangeSerialStatus;
+use App\Domains\Stock\Enums\TrackingType;
+use App\Domains\Stock\Models\ProductSerial;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductSerialResource;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductSerial;
-use App\Services\StockReservationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -108,7 +108,7 @@ class SerialTrackingController extends Controller
     /**
      * Update a serial number (primarily status changes).
      */
-    public function update(Request $request, Product $product, ProductSerial $serial): JsonResponse
+    public function update(Request $request, Product $product, ProductSerial $serial, ChangeSerialStatus $changeStatus): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json(['message' => 'Product not found'], 404);
@@ -123,74 +123,19 @@ class SerialTrackingController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
-        return DB::transaction(function () use ($serial, $validated) {
-            // Lock and re-read so two concurrent requests can't both allocate
-            // the same physical serial to different orders.
-            $locked = ProductSerial::whereKey($serial->getKey())->lockForUpdate()->firstOrFail();
-
-            // The unit now belongs to another organization: changing this row
-            // back would count it in both.
-            if ($locked->status === ProductSerial::STATUS_TRANSFERRED) {
-                return response()->json([
-                    'message' => 'This serial number was transferred to another organization.',
-                    'error' => 'transferred',
-                ], 409);
-            }
-
-            // A serial built into a product by a work order is part of that
-            // work order's record; freeing it here would leave the unit
-            // counted both inside the assembly and on the shelf.
-            if ($locked->status === ProductSerial::STATUS_WRITTEN_OFF) {
-                return response()->json(['message' => 'This serial was written off by an administrator stock reset.', 'error' => 'written_off'], 409);
-            }
-            if ($locked->status === ProductSerial::STATUS_CONSUMED) {
-                return response()->json([
-                    'message' => 'This serial was consumed by a work order and cannot change status.',
-                    'error' => 'consumed',
-                ], 409);
-            }
-
-            $target = $validated['status'];
-
-            // A serial held by a stock reservation stays available until its
-            // owner consumes or releases the hold.
-            if ($locked->status === ProductSerial::STATUS_AVAILABLE
-                && $target !== ProductSerial::STATUS_AVAILABLE
-                && app(StockReservationService::class)->isSerialHeld((int) $locked->id)) {
-                return response()->json([
-                    'message' => 'This serial number is reserved. Release its reservation first.',
-                    'error' => 'serial_reserved',
-                ], 409);
-            }
-
-            $allocating = in_array($target, [ProductSerial::STATUS_SOLD, ProductSerial::STATUS_RESERVED], true);
-            $alreadyAllocated = in_array($locked->status, [ProductSerial::STATUS_SOLD, ProductSerial::STATUS_RESERVED], true);
-            // reserved -> sold is the legitimate completion of a reservation.
-            $completingReservation = $locked->status === ProductSerial::STATUS_RESERVED
-                && $target === ProductSerial::STATUS_SOLD;
-
-            if ($allocating && $alreadyAllocated && ! $completingReservation) {
-                return response()->json([
-                    'message' => 'This serial number is already allocated.',
-                    'error' => 'already_allocated',
-                ], 409);
-            }
-
-            $locked->update($validated);
-
-            // Moving a serial OUT of an allocated state (sold/reserved) frees it.
-            // Clear the order-line pin so a stale link can't make release skip it
-            // or let it be silently re-allocated to a second order. order_item_id
-            // is not fillable, so it is cleared explicitly here.
-            if ($alreadyAllocated && ! $allocating) {
-                $locked->order_item_id = null;
-                $locked->save();
-            }
-
+        try {
+            $serial = $changeStatus->handle($serial, $validated);
+        } catch (InvalidStateException $e) {
             return response()->json([
-                'message' => 'Serial number updated successfully',
-                'data' => new ProductSerialResource($locked),
-            ]);
-        });
+                'message' => $e->getMessage(),
+                /** @var 'transferred'|'written_off'|'consumed'|'serial_reserved'|'already_allocated' */
+                'error' => $e->errorCode,
+            ], 409);
+        }
+
+        return response()->json([
+            'message' => 'Serial number updated successfully',
+            'data' => new ProductSerialResource($serial),
+        ]);
     }
 }

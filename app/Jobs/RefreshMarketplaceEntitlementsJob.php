@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Models\Auth\Organization;
-use App\Services\Marketplace\PluginLicenceService;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Services\Marketplace\PluginLicenceService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

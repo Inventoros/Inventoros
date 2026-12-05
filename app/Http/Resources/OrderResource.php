@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Models\Order\Order;
-use App\Support\PaymentVisibility;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\PaymentVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

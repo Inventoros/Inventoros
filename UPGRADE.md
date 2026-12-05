@@ -1,5 +1,27 @@
 # Upgrade Guide
 
+## Upgrading from v2.9.1 to v3.0.0
+
+Requirements are unchanged and there are no migrations. Back up first, then update the
+same way as for 2.9.1. Docker installs pull the new image and must not use the in-app
+updater.
+
+Classes moved, and their 2.x names keep working, so plugins written for 2.x keep working
+without a change. A few things now report the new name, such as `get_class()`; see
+[Backwards compatibility](docs/architecture/domains.md#backwards-compatibility). If you
+changed core files yourself, look up where they went in
+`app/Compatibility/class-names.php`.
+
+`TRUSTED_PROXIES=*` now trusts only the address that connects, not every address in
+`X-Forwarded-For` (a Laravel 13.45 change). Behind a single proxy nothing changes. Behind
+more than one, such as a CDN in front of nginx, the logged client address becomes the
+outer proxy's: list the proxies, or a range, instead of `*`. `private_ranges`, the Docker
+default, is not affected.
+
+Queue workers restart by themselves after an in-app update. If you update another way,
+restart them, as with every release. Before going **back** to 2.x, let the queue empty:
+2.x cannot read some of the emails that 3.0 queued.
+
 ## Upgrading from v2.9.0 to v2.9.1
 
 Requirements are unchanged and there are no migrations. Back up first, then update the

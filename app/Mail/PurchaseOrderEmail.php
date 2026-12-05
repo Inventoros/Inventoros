@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Documents\Services\DocumentPdfService;
+use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
 use App\Mail\Concerns\UsesOrganizationBranding;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Services\Documents\DocumentPdfService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;

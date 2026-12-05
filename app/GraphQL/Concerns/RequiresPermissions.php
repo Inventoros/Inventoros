@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Concerns;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\GraphQL\Middleware\EnforcePermissions;
-use App\Models\User;
 use GraphQL\Error\Error;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

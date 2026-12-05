@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Organizations\Models\OrganizationInvitation;
 use App\Mail\Concerns\UsesOrganizationBranding;
-use App\Models\Auth\OrganizationInvitation;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductSupplier;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Purchasing\Models\ProductSupplier;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

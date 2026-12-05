@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Install;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Models\SystemSetting;
 use App\Http\Controllers\Controller;
-use App\Models\Auth\Organization;
-use App\Models\System\SystemSetting;
-use App\Models\User;
 use App\Support\AppVersion;
 use App\Support\InstallationState;
 use App\Support\InstallerSetupToken;

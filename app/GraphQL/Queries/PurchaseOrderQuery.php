@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Models\Purchasing\PurchaseOrder;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Auth\Access\AuthorizationException;

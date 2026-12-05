@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\PluginService;
+use App\Domains\Platform\Services\PluginService;
 use Illuminate\Console\Command;
 
 /**

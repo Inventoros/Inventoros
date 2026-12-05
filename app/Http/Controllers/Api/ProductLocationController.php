@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\InvalidStateException;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Services\ProductLocationDeletionService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductLocation\StoreProductLocationRequest;
 use App\Http\Requests\Api\ProductLocation\UpdateProductLocationRequest;
 use App\Http\Resources\ProductLocationResource;
-use App\Models\Inventory\ProductLocation;
-use App\Services\ProductLocationDeletionService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;

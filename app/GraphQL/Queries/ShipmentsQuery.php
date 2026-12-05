@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
-use App\GraphQL\Support\ListResourceLimits;
-use App\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Models\Shipment;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Shipping\Shipment;
+use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Query;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Support;
 
-use App\Models\Order\Order;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Models\User;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Sales\Models\Order;
 use Illuminate\Support\Facades\DB;
 
 /**

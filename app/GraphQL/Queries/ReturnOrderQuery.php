@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Services\ReturnOrderService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Models\Order\ReturnOrder;
-use App\Services\ReturnOrderService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;

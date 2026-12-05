@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
-use App\Models\Auth\Organization;
-use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

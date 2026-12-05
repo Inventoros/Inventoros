@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Sales\Models\Customer;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Customer;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;

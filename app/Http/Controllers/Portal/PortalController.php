@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
-use App\Enums\OrderStatus;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
-use App\Models\CustomerContact;
-use App\Models\Order\Order;
-use App\Models\Order\OrderItem;
-use App\Models\Order\ReturnOrder;
 use App\Models\Scopes\OrganizationScope;
-use App\Support\Portal\PortalContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 

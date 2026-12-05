@@ -28,7 +28,7 @@ const i18nFor = (active) => ({
     t: (key, _named, options) => lookup(options?.locale ?? active, key),
 });
 
-const enumSource = readFileSync(join(root, 'app', 'Enums', 'Permission.php'), 'utf8');
+const enumSource = readFileSync(join(root, 'app', 'Domains', 'Organizations', 'Enums', 'Permission.php'), 'utf8');
 const permissionValues = [...enumSource.matchAll(/case\s+\w+\s*=\s*'([^']+)';/g)].map((m) => m[1]);
 const categoryBody = /function category\(\)[\s\S]*?\n    \}/.exec(enumSource)[0];
 const categories = [...new Set([...categoryBody.matchAll(/=>\s*'([^']+)',?\s*$/gm)].map((m) => m[1]))];

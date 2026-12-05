@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Customer;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Order\Order;
-use App\Models\Order\OrderItem;
-use App\Models\User;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Stock\Models\StockAdjustment;
 use Illuminate\Database\Seeder;
 
 /**

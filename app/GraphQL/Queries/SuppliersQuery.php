@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Purchasing\Models\Supplier;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Inventory\Supplier;
 use App\Support\ListSortColumns;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

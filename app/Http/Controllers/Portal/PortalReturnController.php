@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
-use App\Enums\OrderStatus;
-use App\Models\ActivityLog;
-use App\Models\Order\Order;
-use App\Models\Order\OrderItem;
-use App\Models\Order\ReturnOrder;
-use App\Models\Order\ReturnOrderItem;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Models\ReturnOrderItem;
+use App\Domains\Sales\Services\ReturnOrderService;
 use App\Models\Scopes\OrganizationScope;
-use App\Services\NotificationService;
-use App\Services\ReturnOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -152,7 +152,7 @@ class PortalReturnController extends PortalController
             'organization_id' => $returnOrder->organization_id,
             'user_id' => null,
             'category' => ActivityLog::CATEGORY_AUDIT,
-            'subject_type' => ReturnOrder::class,
+            'subject_type' => (new ReturnOrder)->getMorphClass(),
             'subject_id' => $returnOrder->id,
             'action' => 'portal.return_requested',
             'description' => "Return {$returnOrder->return_number} requested in the customer portal by {$contact->name}",

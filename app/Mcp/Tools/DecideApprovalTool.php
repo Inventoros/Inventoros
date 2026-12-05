@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\ApprovalException;
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Approvals\Services\ApprovalService;
 use App\Mcp\Support\UntrustedText;
-use App\Services\ApprovalService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;

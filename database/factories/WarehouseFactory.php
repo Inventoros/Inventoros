@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Auth\Organization;
-use App\Models\Warehouse;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Stock\Models\Warehouse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class WarehouseFactory extends Factory

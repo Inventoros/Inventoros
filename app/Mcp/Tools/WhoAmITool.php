@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Enums\Permission;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\Auth\Organization;
-use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Auth\AuthenticationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

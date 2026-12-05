@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Exceptions\DocumentEmailException;
+use App\Domains\Documents\Exceptions\DocumentEmailException;
+use App\Domains\Documents\Services\DocumentRecipients;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Services\OrderInvoiceEmailService;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Order\Order;
-use App\Services\Documents\DocumentRecipients;
-use App\Services\OrderInvoiceEmailService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

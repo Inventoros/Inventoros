@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Models\Inventory\InventoryResetRun;
-use App\Models\User;
-use App\Services\InventoryResetService;
-use App\Services\Organizations\ActiveOrganization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Stock\Models\InventoryResetRun;
+use App\Domains\Stock\Services\InventoryResetService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\TimeoutExceededException;

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\Permission;
-use App\Models\Role;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Role;
 use Illuminate\Database\Seeder;
 
 class RoleSeeder extends Seeder

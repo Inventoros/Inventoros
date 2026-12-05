@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Order;
 
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderPayment;
+use App\Domains\Sales\Services\OrderPaymentService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\RecordOrderPaymentRequest;
-use App\Models\Order\Order;
-use App\Models\Order\OrderPayment;
-use App\Services\OrderPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;

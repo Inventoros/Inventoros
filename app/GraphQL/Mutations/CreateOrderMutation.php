@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
-use App\Exceptions\BusinessRuleException;
-use App\Exceptions\InsufficientStockException;
-use App\Exceptions\InvalidOrderItemException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Sales\Exceptions\InvalidOrderItemException;
+use App\Domains\Sales\Services\OrderService;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Services\OrderService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

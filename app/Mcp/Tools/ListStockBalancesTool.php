@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Domains\Stock\Services\StockBalanceService;
 use App\Mcp\Support\UntrustedText;
-use App\Services\StockBalanceService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

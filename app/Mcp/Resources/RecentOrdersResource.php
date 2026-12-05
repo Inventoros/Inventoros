@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Resources;
 
+use App\Domains\Sales\Models\Order;
 use App\Mcp\Concerns\AuthenticatesMcpRequest;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Order\Order;
 use Illuminate\Auth\Access\AuthorizationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

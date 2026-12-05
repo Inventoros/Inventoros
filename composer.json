@@ -25,7 +25,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "dedoc/scramble": "^0.13.14",
         "inertiajs/inertia-laravel": "^3.0",
-        "laravel/framework": "^13.40.0",
+        "laravel/framework": "^13.44.1",
         "laravel/mcp": "^1.2.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
@@ -56,6 +56,7 @@
             "Plugins\\": "plugins/"
         },
         "files": [
+            "app/Compatibility/register.php",
             "app/Support/helpers.php"
         ]
     },

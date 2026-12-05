@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Enums\ShipmentStatus;
-use App\Exceptions\ShippingException;
-use App\Models\Shipping\Shipment;
-use App\Services\Shipping\Carriers\EasyPostCarrier;
-use App\Services\Shipping\ShipmentService;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Services\Carriers\EasyPostCarrier;
+use App\Domains\Fulfillment\Services\ShipmentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;

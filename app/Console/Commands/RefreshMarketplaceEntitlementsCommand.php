@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Auth\Organization;
-use App\Services\Marketplace\PluginLicenceService;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Services\Marketplace\PluginLicenceService;
 use Illuminate\Console\Command;
 
 /**

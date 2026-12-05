@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\Reports\ScheduledReportRunner;
+use App\Domains\Reporting\Services\ScheduledReportRunner;
 use Illuminate\Console\Command;
 
 /**

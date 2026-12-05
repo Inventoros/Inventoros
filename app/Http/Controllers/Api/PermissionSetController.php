@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Organizations\Models\PermissionSet;
+use App\Domains\Organizations\Models\User;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckApiPermission;
 use App\Http\Requests\Api\PermissionSet\StorePermissionSetRequest;
 use App\Http\Requests\Api\PermissionSet\UpdatePermissionSetRequest;
-use App\Models\PermissionSet;
-use App\Models\User;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

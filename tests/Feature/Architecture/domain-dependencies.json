@@ -1,0 +1,207 @@
+{
+    "Approvals -> Catalog": [
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Catalog\\Models\\Product",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Catalog\\Models\\ProductVariant"
+    ],
+    "Approvals -> Purchasing": [
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Purchasing\\Models\\PurchaseOrder"
+    ],
+    "Approvals -> Sales": [
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Sales\\Enums\\OrderApprovalStatus",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Sales\\Enums\\OrderStatus",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Sales\\Services\\OrderService",
+        "App\\Domains\\Approvals\\Support\\ApprovalSettings uses App\\Domains\\Sales\\Enums\\OrderApprovalStatus"
+    ],
+    "Approvals -> Stock": [
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Exceptions\\InsufficientStockException",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockAdjustmentRequest",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockTransfer",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\StockReservationService",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\WarehouseAccessService"
+    ],
+    "Catalog -> Approvals": [
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Approvals\\Services\\ApprovalService",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Approvals\\Services\\ApprovalService"
+    ],
+    "Catalog -> Manufacturing": [
+        "App\\Domains\\Catalog\\Models\\Concerns\\ActsAsAssembly uses App\\Domains\\Manufacturing\\Models\\WorkOrder"
+    ],
+    "Catalog -> Notifications": [
+        "App\\Domains\\Catalog\\Observers\\ProductObserver uses App\\Domains\\Notifications\\Services\\NotificationService",
+        "App\\Domains\\Catalog\\Observers\\ProductVariantObserver uses App\\Domains\\Notifications\\Services\\NotificationService"
+    ],
+    "Catalog -> Purchasing": [
+        "App\\Domains\\Catalog\\Exports\\ProductsExport uses App\\Domains\\Purchasing\\Models\\ProductSupplier",
+        "App\\Domains\\Catalog\\Exports\\ProductsExport uses App\\Domains\\Purchasing\\Services\\ReorderService",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Purchasing\\Models\\Supplier",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Purchasing\\Models\\ProductSupplier",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Purchasing\\Models\\Supplier",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Purchasing\\Models\\SupplierPriceHistory",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Purchasing\\Models\\ProductSupplier",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Purchasing\\Models\\Supplier",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Purchasing\\Models\\SupplierPriceHistory"
+    ],
+    "Catalog -> Sales": [
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Exceptions\\InvalidOrderItemException",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Models\\OrderItem",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Models\\OrderItemKitComponent",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Services\\OrderService"
+    ],
+    "Catalog -> Stock": [
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\ProductLocation",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\ProductLocationStockService",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Enums\\TrackingType",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\Concerns\\HasStockReservations",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\Concerns\\TracksStockLevels",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\ProductBatch",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\ProductLocation",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\ProductLocationStock",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\ProductSerial",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\WarehouseReorderPoint",
+        "App\\Domains\\Catalog\\Models\\ProductVariant uses App\\Domains\\Stock\\Models\\Concerns\\HasStockReservations",
+        "App\\Domains\\Catalog\\Models\\ProductVariant uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Catalog\\Models\\ProductVariant uses App\\Domains\\Stock\\Models\\VariantLocationStock",
+        "App\\Domains\\Catalog\\Observers\\ProductVariantObserver uses App\\Domains\\Stock\\Services\\ProductLocationStockService",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Enums\\TrackingType",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Exceptions\\InsufficientStockException",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Services\\ProductLocationStockService",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Services\\StockReservationService",
+        "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Stock\\Services\\ProductLocationStockService",
+        "App\\Domains\\Catalog\\Services\\ProductService uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Catalog\\Services\\QrCodeService uses App\\Domains\\Stock\\Models\\ProductLocation",
+        "App\\Domains\\Catalog\\Services\\ScanLookupService uses App\\Domains\\Stock\\Models\\ProductLocation"
+    ],
+    "Currency -> Purchasing": [
+        "App\\Domains\\Currency\\Services\\ExchangeRateSynchronizer uses App\\Domains\\Purchasing\\Models\\Supplier",
+        "App\\Domains\\Currency\\Services\\OrganizationCurrencyConverter uses App\\Domains\\Purchasing\\Models\\ProductSupplier"
+    ],
+    "Documents -> Fulfillment": [
+        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Fulfillment\\Models\\Shipment"
+    ],
+    "Documents -> Purchasing": [
+        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Purchasing\\Models\\PurchaseOrder",
+        "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Purchasing\\Models\\PurchaseOrder"
+    ],
+    "Documents -> Sales": [
+        "App\\Domains\\Documents\\Listeners\\DocumentEmailDelivered uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Documents\\Services\\DocumentPdfService uses App\\Domains\\Sales\\Services\\OrderInvoiceNumberService"
+    ],
+    "Notifications -> Catalog": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Catalog\\Models\\Product",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Catalog\\Models\\Product",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Catalog\\Models\\ProductVariant"
+    ],
+    "Notifications -> Fulfillment": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Fulfillment\\Models\\Shipment"
+    ],
+    "Notifications -> Manufacturing": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Manufacturing\\Models\\WorkOrder"
+    ],
+    "Notifications -> Purchasing": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Purchasing\\Models\\PurchaseOrder"
+    ],
+    "Notifications -> Reporting": [
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Reporting\\Models\\DataExport"
+    ],
+    "Notifications -> Sales": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Sales\\Models\\Customer",
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Sales\\Models\\OrderPayment",
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Sales\\Models\\ReturnOrder",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Enums\\OrderApprovalStatus",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Enums\\OrderStatus",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\CustomerContact",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\Order",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Sales\\Models\\ReturnOrder"
+    ],
+    "Notifications -> Stock": [
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Stock\\Models\\StockAdjustment",
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Stock\\Models\\StockAudit",
+        "App\\Domains\\Notifications\\Listeners\\WebhookEventSubscriber uses App\\Domains\\Stock\\Models\\StockTransfer",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Stock\\Models\\StockAudit",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Stock\\Models\\Warehouse",
+        "App\\Domains\\Notifications\\Services\\NotificationService uses App\\Domains\\Stock\\Services\\WarehouseAccessService"
+    ],
+    "Organizations -> Catalog": [
+        "App\\Domains\\Organizations\\Models\\Organization uses App\\Domains\\Catalog\\Models\\Product"
+    ],
+    "Organizations -> Http": [
+        "App\\Domains\\Organizations\\Listeners\\SecurityEventSubscriber uses App\\Http\\Middleware\\EnsureTwoFactorVerified"
+    ],
+    "Organizations -> Notifications": [
+        "App\\Domains\\Organizations\\Services\\MemberManagementService uses App\\Domains\\Notifications\\Services\\NotificationService",
+        "App\\Domains\\Organizations\\Services\\OrganizationInvitationService uses App\\Domains\\Notifications\\Services\\NotificationService"
+    ],
+    "Organizations -> Platform": [
+        "App\\Domains\\Organizations\\Enums\\Permission uses App\\Domains\\Platform\\Services\\Plugins\\PluginPermissionRegistry",
+        "App\\Domains\\Organizations\\Models\\Organization uses App\\Domains\\Platform\\Concerns\\HasSlug",
+        "App\\Domains\\Organizations\\Models\\Organization uses App\\Domains\\Platform\\Models\\Setting",
+        "App\\Domains\\Organizations\\Models\\PermissionSet uses App\\Domains\\Platform\\Concerns\\HasSlug",
+        "App\\Domains\\Organizations\\Models\\Role uses App\\Domains\\Platform\\Concerns\\HasSlug",
+        "App\\Domains\\Organizations\\Models\\User uses App\\Domains\\Platform\\Concerns\\LogsActivity",
+        "App\\Domains\\Organizations\\Policies\\RolePolicy uses App\\Domains\\Platform\\Policies\\BasePolicy",
+        "App\\Domains\\Organizations\\Policies\\UserPolicy uses App\\Domains\\Platform\\Policies\\BasePolicy",
+        "App\\Domains\\Organizations\\Services\\OrganizationMailer uses App\\Domains\\Platform\\Services\\SettingsService",
+        "App\\Domains\\Organizations\\Services\\OrganizationMailer uses App\\Domains\\Platform\\Support\\PluginAdministration",
+        "App\\Domains\\Organizations\\Services\\SecurityEventLogger uses App\\Domains\\Platform\\Models\\ActivityLog",
+        "App\\Domains\\Organizations\\Services\\UserActivityAlertService uses App\\Domains\\Platform\\Models\\ActivityLog",
+        "App\\Domains\\Organizations\\Support\\OrganizationCreation uses App\\Domains\\Platform\\Support\\PluginAdministration"
+    ],
+    "Organizations -> Sales": [
+        "App\\Domains\\Organizations\\Models\\Organization uses App\\Domains\\Sales\\Models\\Customer",
+        "App\\Domains\\Organizations\\Models\\Organization uses App\\Domains\\Sales\\Models\\Order"
+    ],
+    "Organizations -> Stock": [
+        "App\\Domains\\Organizations\\Imports\\UsersImport uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Organizations\\Models\\Concerns\\InteractsWithWarehouses uses App\\Domains\\Stock\\Models\\Warehouse",
+        "App\\Domains\\Organizations\\Models\\Concerns\\InteractsWithWarehouses uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Organizations\\Services\\MemberManagementService uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Organizations\\Services\\OrganizationInvitationService uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
+        "App\\Domains\\Organizations\\Services\\UserManagementService uses App\\Domains\\Stock\\Services\\WarehouseAccessService"
+    ],
+    "Platform -> Catalog": [
+        "App\\Domains\\Platform\\Services\\DomainHooks uses App\\Domains\\Catalog\\Models\\Product",
+        "App\\Domains\\Platform\\Services\\DomainHooks uses App\\Domains\\Catalog\\Models\\ProductVariant"
+    ],
+    "Platform -> Http": [
+        "App\\Domains\\Platform\\Support\\PluginPageRoutes uses App\\Http\\Controllers\\PluginPageController"
+    ],
+    "Platform -> Mcp": [
+        "App\\Domains\\Platform\\Services\\Plugins\\PluginMcpToolRegistry uses App\\Mcp\\Plugins\\PluginTool",
+        "App\\Domains\\Platform\\Services\\Plugins\\PluginMcpToolRegistry uses App\\Mcp\\Servers\\InventorosServer"
+    ],
+    "Platform -> Stock": [
+        "App\\Domains\\Platform\\Services\\PluginService uses App\\Domains\\Stock\\Models\\StockReservation",
+        "App\\Domains\\Platform\\Services\\PluginService uses App\\Domains\\Stock\\Services\\StockReservationService"
+    ],
+    "Sales -> Fulfillment": [
+        "App\\Domains\\Sales\\Models\\Order uses App\\Domains\\Fulfillment\\Models\\Shipment",
+        "App\\Domains\\Sales\\Services\\OrderService uses App\\Domains\\Fulfillment\\Enums\\ShipmentStatus",
+        "App\\Domains\\Sales\\Services\\OrderService uses App\\Domains\\Fulfillment\\Models\\Shipment",
+        "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Enums\\ShipmentStatus",
+        "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\Shipment",
+        "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\ShipmentItem"
+    ],
+    "Stock -> Manufacturing": [
+        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Manufacturing\\Models\\WorkOrderAllocation",
+        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Manufacturing\\Models\\WorkOrderItem"
+    ],
+    "Stock -> Purchasing": [
+        "App\\Domains\\Stock\\Services\\WarehouseAccessService uses App\\Domains\\Purchasing\\Models\\PurchaseOrder",
+        "App\\Domains\\Stock\\Services\\WarehouseAccessService uses App\\Domains\\Purchasing\\Models\\PurchaseOrderItem"
+    ],
+    "Stock -> Sales": [
+        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Sales\\Models\\OrderItem",
+        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Sales\\Models\\OrderItemBatchAllocation"
+    ]
+}

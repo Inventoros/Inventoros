@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Webhook;
 
-use App\Services\WebhookService;
+use App\Domains\Notifications\Services\WebhookService;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**

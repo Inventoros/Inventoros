@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\StockTransferService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Queries\StockTransfersQuery;
-use App\Models\Inventory\StockTransfer;
-use App\Services\StockTransferService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;

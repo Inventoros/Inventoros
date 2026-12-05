@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Sales\Models\CustomerContact;
 use App\Mail\Concerns\UsesOrganizationBranding;
-use App\Models\CustomerContact;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;

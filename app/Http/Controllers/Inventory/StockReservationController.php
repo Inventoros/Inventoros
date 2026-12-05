@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Enums\Permission;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Stock\Models\StockReservation;
+use App\Domains\Stock\Services\StockReservationService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\StockReservation;
-use App\Services\StockReservationService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -112,7 +112,7 @@ class StockReservationController extends Controller
             ActivityLog::create([
                 'organization_id' => $reservation->organization_id,
                 'user_id' => $request->user()->id,
-                'subject_type' => StockReservation::class,
+                'subject_type' => (new StockReservation)->getMorphClass(),
                 'subject_id' => $reservation->id,
                 'action' => 'released',
                 'description' => "Released reservation {$reservation->owner_type}/{$reservation->owner_reference} of {$released} unit(s)",

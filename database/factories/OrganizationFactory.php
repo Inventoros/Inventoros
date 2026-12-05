@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Auth\Organization;
+use App\Domains\Organizations\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class OrganizationFactory extends Factory

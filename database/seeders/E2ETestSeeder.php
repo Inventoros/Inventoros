@@ -2,16 +2,16 @@
 
 namespace Database\Seeders;
 
-use App\Models\Auth\Organization;
-use App\Models\Auth\OrganizationInvitation;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\Supplier;
-use App\Models\Order\Order;
-use App\Models\PermissionSet;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Models\Role;
-use App\Models\User;
-use App\Services\Organizations\OrganizationMembershipService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Models\PermissionSet;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Sales\Models\Order;
 use Database\Seeders\Concerns\RunsOnlyInFixtureEnvironments;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;

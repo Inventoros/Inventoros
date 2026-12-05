@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Stock\Models\ProductLocation;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\OrganizationExists;
 use App\Http\Requests\Concerns\ValidatesProductSuppliers;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Services\ProductService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;

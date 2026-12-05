@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Types;
 
+use App\Domains\Sales\Models\ReturnOrder;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Models\Order\ReturnOrder;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;

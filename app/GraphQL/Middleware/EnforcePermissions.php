@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Middleware;
 
+use App\Domains\Organizations\Models\User;
 use App\Http\Middleware\CheckApiPermission;
-use App\Models\User;
 use Closure;
 use GraphQL\Type\Definition\ResolveInfo;
 use Rebing\GraphQL\Error\AuthorizationError;

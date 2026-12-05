@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Rules\OrganizationMember;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Stock\Models\ProductLocationStock;
+use App\Domains\Stock\Models\Warehouse;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Domains\Stock\Services\WarehouseDeletionService;
+use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Requests\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Warehouse\UpdateWarehouseRequest;
-use App\Models\Auth\Organization;
-use App\Models\Inventory\ProductLocationStock;
-use App\Models\User;
-use App\Models\Warehouse;
-use App\Rules\OrganizationMember;
-use App\Services\Organizations\ActiveOrganization;
-use App\Services\WarehouseAccessService;
-use App\Services\WarehouseDeletionService;
-use App\Services\WarehouseService;
 use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -317,14 +317,7 @@ class WarehouseController extends Controller
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
 
-        $organizationId = $request->user()->organization_id;
-
-        // Remove default from all other warehouses in this org
-        Warehouse::forOrganization($organizationId)
-            ->where('is_default', true)
-            ->update(['is_default' => false]);
-
-        $warehouse->update(['is_default' => true]);
+        app(WarehouseService::class)->makeDefault($warehouse);
 
         return redirect()->back()
             ->with('success', __('Default warehouse updated successfully.'));

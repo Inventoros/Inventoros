@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Imports\ProductsImport;
-use App\Models\User;
-use App\Services\NotificationService;
-use App\Services\Organizations\ActiveOrganization;
+use App\Domains\Catalog\Imports\ProductsImport;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
 use Illuminate\Bus\Queueable;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;

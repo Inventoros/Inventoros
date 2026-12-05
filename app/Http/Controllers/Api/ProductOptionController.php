@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductOption;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductOption\StoreProductOptionRequest;
 use App\Http\Requests\Api\ProductOption\UpdateProductOptionRequest;
 use App\Http\Resources\ProductOptionResource;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductOption;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Types;
 
+use App\Domains\Fulfillment\Support\ShipmentVisibility;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Models\Order\Order;
-use App\Support\PaymentVisibility;
-use App\Support\ShipmentVisibility;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;

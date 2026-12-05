@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\BackorderService;
+use App\Domains\Sales\Services\BackorderService;
 use Illuminate\Console\Command;
 
 /**

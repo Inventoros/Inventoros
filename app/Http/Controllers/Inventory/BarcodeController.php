@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Enums\BarcodeType;
+use App\Domains\Catalog\Enums\BarcodeType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Services\BarcodeService;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\Product;
-use App\Services\BarcodeService;
 use Illuminate\Http\Request;
 
 /**

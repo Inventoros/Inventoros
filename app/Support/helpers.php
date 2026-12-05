@@ -130,7 +130,7 @@ if (!function_exists('register_menu_item')) {
      */
     function register_menu_item(array $item): void
     {
-        app(\App\Services\PluginUIService::class)->addMenuItem($item);
+        app(\App\Domains\Platform\Services\PluginUIService::class)->addMenuItem($item);
     }
 }
 
@@ -151,7 +151,7 @@ if (!function_exists('register_page')) {
      */
     function register_page(string $route, string $component, array $options = []): void
     {
-        app(\App\Services\PluginUIService::class)->registerPage($route, $component, $options);
+        app(\App\Domains\Platform\Services\PluginUIService::class)->registerPage($route, $component, $options);
     }
 }
 
@@ -164,7 +164,7 @@ if (!function_exists('register_dashboard_widget')) {
      */
     function register_dashboard_widget(array $widget): void
     {
-        app(\App\Services\PluginUIService::class)->addDashboardWidget($widget);
+        app(\App\Domains\Platform\Services\PluginUIService::class)->addDashboardWidget($widget);
     }
 }
 
@@ -179,7 +179,7 @@ if (!function_exists('add_page_component')) {
      */
     function add_page_component(string $page, string $slot, array $component): void
     {
-        app(\App\Services\PluginUIService::class)->addPageComponent($page, $slot, $component);
+        app(\App\Domains\Platform\Services\PluginUIService::class)->addPageComponent($page, $slot, $component);
     }
 }
 
@@ -200,7 +200,7 @@ if (!function_exists('register_permission')) {
      */
     function register_permission(string $name, string $label, string $description = '', ?string $category = null): void
     {
-        app(\App\Services\Plugins\PluginPermissionRegistry::class)->register($name, $label, $description, $category);
+        app(\App\Domains\Platform\Services\Plugins\PluginPermissionRegistry::class)->register($name, $label, $description, $category);
     }
 }
 
@@ -212,14 +212,14 @@ if (!function_exists('register_exchange_rate_provider')) {
      * "manual" are reserved. It is available while the plugin is active.
      *
      * @param string $slug The plugin slug
-     * @param \App\Services\ExchangeRates\ExchangeRateProvider|class-string<\App\Services\ExchangeRates\ExchangeRateProvider> $provider
+     * @param \App\Domains\Currency\Services\ExchangeRateProvider|class-string<\App\Domains\Currency\Services\ExchangeRateProvider> $provider
      * @return void
      *
      * @throws \InvalidArgumentException When the id, name or class is not acceptable
      */
-    function register_exchange_rate_provider(string $slug, \App\Services\ExchangeRates\ExchangeRateProvider|string $provider): void
+    function register_exchange_rate_provider(string $slug, \App\Domains\Currency\Services\ExchangeRateProvider|string $provider): void
     {
-        app(\App\Services\ExchangeRates\ExchangeRateProviderRegistry::class)->register($slug, $provider);
+        app(\App\Domains\Currency\Services\ExchangeRateProviderRegistry::class)->register($slug, $provider);
     }
 }
 
@@ -239,7 +239,7 @@ if (!function_exists('register_mcp_tool')) {
      */
     function register_mcp_tool(string $slug, \Laravel\Mcp\Server\Tool|string $tool, string|array $permission): void
     {
-        app(\App\Services\Plugins\PluginMcpToolRegistry::class)->register($slug, $tool, $permission);
+        app(\App\Domains\Platform\Services\Plugins\PluginMcpToolRegistry::class)->register($slug, $tool, $permission);
     }
 }
 
@@ -258,8 +258,8 @@ if (!function_exists('register_webhook_event')) {
      */
     function register_webhook_event(string $event, string $description, ?string $group = null): void
     {
-        app(\App\Services\Plugins\PluginWebhookEventRegistry::class)
-            ->register($event, $description, $group, \App\Services\WebhookService::corePrefixes());
+        app(\App\Domains\Platform\Services\Plugins\PluginWebhookEventRegistry::class)
+            ->register($event, $description, $group, \App\Domains\Notifications\Services\WebhookService::corePrefixes());
     }
 }
 
@@ -271,17 +271,17 @@ if (!function_exists('dispatch_webhook_event')) {
      *
      * @param string $event A name registered with register_webhook_event()
      * @param array<string, mixed> $data The payload's `data`
-     * @param \App\Models\Auth\Organization|int $organization
+     * @param \App\Domains\Organizations\Models\Organization|int $organization
      * @return void
      *
      * @throws \InvalidArgumentException When the event is not registered
      */
-    function dispatch_webhook_event(string $event, array $data, \App\Models\Auth\Organization|int $organization): void
+    function dispatch_webhook_event(string $event, array $data, \App\Domains\Organizations\Models\Organization|int $organization): void
     {
-        \App\Services\WebhookService::dispatchPluginEvent(
+        \App\Domains\Notifications\Services\WebhookService::dispatchPluginEvent(
             $event,
             $data,
-            $organization instanceof \App\Models\Auth\Organization ? (int) $organization->id : $organization,
+            $organization instanceof \App\Domains\Organizations\Models\Organization ? (int) $organization->id : $organization,
         );
     }
 }
@@ -320,7 +320,7 @@ if (!function_exists('get_page_components')) {
      */
     function get_page_components(string $page, string $slot): array
     {
-        return app(\App\Services\PluginUIService::class)->getVisiblePageComponents(auth()->user(), $page, $slot);
+        return app(\App\Domains\Platform\Services\PluginUIService::class)->getVisiblePageComponents(auth()->user(), $page, $slot);
     }
 }
 
@@ -332,11 +332,11 @@ if (!function_exists('plugin_licence')) {
      * read-only otherwise.
      *
      * @param string $slug The plugin's marketplace slug
-     * @param \App\Models\Auth\Organization|int|null $organization Defaults to the signed-in user's organization
-     * @return \App\Services\Marketplace\PluginLicence status valid, expired, missing or unknown
+     * @param \App\Domains\Organizations\Models\Organization|int|null $organization Defaults to the signed-in user's organization
+     * @return \App\Domains\Platform\Services\Marketplace\PluginLicence status valid, expired, missing or unknown
      */
-    function plugin_licence(string $slug, \App\Models\Auth\Organization|int|null $organization = null): \App\Services\Marketplace\PluginLicence
+    function plugin_licence(string $slug, \App\Domains\Organizations\Models\Organization|int|null $organization = null): \App\Domains\Platform\Services\Marketplace\PluginLicence
     {
-        return app(\App\Services\Marketplace\PluginLicenceService::class)->licence($slug, $organization);
+        return app(\App\Domains\Platform\Services\Marketplace\PluginLicenceService::class)->licence($slug, $organization);
     }
 }

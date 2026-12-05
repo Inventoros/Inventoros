@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\Portal;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Support\PortalContext;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Models\Auth\Organization;
-use App\Models\CustomerContact;
-use App\Support\Portal\PortalContext;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

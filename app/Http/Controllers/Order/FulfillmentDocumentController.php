@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Order;
 
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Services\FulfillmentDocumentService;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
-use App\Models\Order\Order;
-use App\Models\Shipping\Shipment;
-use App\Services\Documents\FulfillmentDocumentService;
-use App\Services\WarehouseAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 

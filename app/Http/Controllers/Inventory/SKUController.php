@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Services\SKUGeneratorService;
 use App\Http\Controllers\Controller;
-use App\Services\SKUGeneratorService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 

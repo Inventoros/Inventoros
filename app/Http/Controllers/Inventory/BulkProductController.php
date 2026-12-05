@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Models\Product;
 use App\Http\Controllers\Controller;
-use App\Models\Inventory\Product;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

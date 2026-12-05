@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Permission;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Organizations\Support\OrganizationCreation;
+use App\Domains\Reporting\Services\OrganizationOverviewService;
+use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Requests\Organizations\StoreOrganizationRequest;
-use App\Models\Auth\Organization;
-use App\Models\User;
-use App\Services\Organizations\ActiveOrganization;
-use App\Services\Organizations\OrganizationMembershipService;
-use App\Services\Organizations\OrganizationOverviewService;
-use App\Services\WarehouseService;
-use App\Support\OrganizationCreation;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

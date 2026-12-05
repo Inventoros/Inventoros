@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Services\PurchaseOrderService;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;

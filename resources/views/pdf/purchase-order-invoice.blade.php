@@ -359,11 +359,11 @@
                 </tr>
                 @if($purchaseOrder->isForeignCurrency())
                     @php($orgCurrency = $purchaseOrder->organizationCurrency())
-                    @php($orgDecimals = \App\Support\ExchangeMath::decimals($orgCurrency))
+                    @php($orgDecimals = \App\Domains\Currency\Support\ExchangeMath::decimals($orgCurrency))
                     @if($purchaseOrder->hasExchangeRate())
                     <tr class="exchange-row">
                         <td>Exchange rate</td>
-                        <td>1 {{ $purchaseOrder->currency }} = {{ \App\Support\ExchangeMath::rate((string) $purchaseOrder->exchange_rate) }} {{ $orgCurrency }}</td>
+                        <td>1 {{ $purchaseOrder->currency }} = {{ \App\Domains\Currency\Support\ExchangeMath::rate((string) $purchaseOrder->exchange_rate) }} {{ $orgCurrency }}</td>
                     </tr>
                     <tr class="exchange-detail">
                         <td colspan="2">

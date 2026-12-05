@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Facade;
  *
  * Provides static access to the WordPress-style hook system for actions and filters.
  *
- * @see \App\Support\HookManager
+ * @see \App\Domains\Platform\Support\HookManager
  */
 class Hook extends Facade
 {

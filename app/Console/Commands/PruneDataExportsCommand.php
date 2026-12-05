@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\DataExport;
+use App\Domains\Reporting\Models\DataExport;
 use App\Models\Scopes\OrganizationScope;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;

@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Permission;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductCategory;
+use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Currency\Support\CurrencyTotals;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Platform\Services\PluginUIService;
+use App\Domains\Purchasing\Services\ReorderService;
+use App\Domains\Reporting\Services\InventoryAnalyticsService;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\PaymentVisibility;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockTransfer;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
-use App\Models\Auth\Organization;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductCategory;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockAdjustment;
-use App\Models\Inventory\StockTransfer;
-use App\Models\Order\Order;
-use App\Models\User;
-use App\Services\PluginUIService;
-use App\Services\ProductService;
-use App\Services\ReorderService;
-use App\Services\Reports\InventoryAnalyticsService;
-use App\Support\CurrencyTotals;
-use App\Support\PaymentVisibility;
 use App\Support\SchedulerHealth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -322,7 +322,7 @@ class DashboardController extends Controller
             $since = now()->subDays(29)->startOfDay();
             $byDay = StockAdjustment::where('organization_id', $user->organization_id)
                 ->where('created_at', '>=', $since)
-                ->where(fn ($query) => $query->whereNull('reference_type')->orWhere('reference_type', '!=', StockTransfer::class))
+                ->where(fn ($query) => $query->whereNull('reference_type')->orWhere('reference_type', '!=', (new StockTransfer)->getMorphClass()))
                 ->whereNotIn('type', ['assembly_consumption', 'assembly_production', 'assembly_reversal', ProductService::OPENING_STOCK_TYPE])
                 ->selectRaw('DATE(created_at) as date')
                 ->selectRaw('COALESCE(SUM(CASE WHEN adjustment_quantity > 0 THEN adjustment_quantity ELSE 0 END), 0) as units_in')

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Models\Webhook;
-use App\Models\WebhookDelivery;
-use App\Services\WebhookService;
+use App\Domains\Notifications\Models\Webhook;
+use App\Domains\Notifications\Models\WebhookDelivery;
+use App\Domains\Notifications\Services\WebhookService;
 use App\Support\PublicHostGuard;
 use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Bus\Queueable;

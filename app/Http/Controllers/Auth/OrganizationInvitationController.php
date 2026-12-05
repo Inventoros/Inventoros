@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Domains\Organizations\Services\OrganizationInvitationService;
 use App\Http\Controllers\Controller;
-use App\Models\Auth\OrganizationInvitation;
-use App\Services\Organizations\OrganizationInvitationService;
 use App\Support\ApplicationUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

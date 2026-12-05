@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Auth;
 
-use App\Enums\SecurityEvent;
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\Portal\AuthenticatePortalContact;
-use App\Models\Auth\Organization;
-use App\Models\Customer;
-use App\Models\CustomerContact;
 use App\Models\Scopes\OrganizationScope;
-use App\Services\SecurityEventLogger;
-use App\Support\Portal\PortalContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Enums\BarcodeType;
+use App\Domains\Catalog\Enums\BarcodeType;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Rules\BarcodeMatchesType;
+use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Stock\Rules\AccessibleProductLocation;
 use App\Mcp\Support\UntrustedText;
-use App\Models\Inventory\Product;
-use App\Rules\AccessibleProductLocation;
-use App\Rules\BarcodeMatchesType;
-use App\Services\ProductService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\Rule;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\SecurityEvent;
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Organizations\Services\TwoFactorVerifier;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureTwoFactorVerified;
-use App\Services\SecurityEventLogger;
-use App\Services\TwoFactorVerifier;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;

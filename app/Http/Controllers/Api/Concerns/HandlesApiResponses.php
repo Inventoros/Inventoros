@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Concerns;
 
-use App\Exceptions\ApprovalException;
-use App\Exceptions\BusinessRuleException;
-use App\Exceptions\InvalidStateException;
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Support\PageSize;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;

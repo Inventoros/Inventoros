@@ -3,12 +3,12 @@
 @section('content')
     @php
         $alertType = $type ?? null;
-        $isWarning = $alertType === \App\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS;
+        $isWarning = $alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS;
         $heading = match ($alertType) {
-            \App\Services\UserActivityAlertService::TYPE_USER_CREATED => 'A new user was added',
-            \App\Services\UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN => 'A user was promoted to admin',
-            \App\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS => 'Repeated failed sign-ins',
-            \App\Services\UserActivityAlertService::TYPE_USERS_IMPORTED => 'Users were imported',
+            \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USER_CREATED => 'A new user was added',
+            \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN => 'A user was promoted to admin',
+            \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS => 'Repeated failed sign-ins',
+            \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USERS_IMPORTED => 'Users were imported',
             default => 'Account activity',
         };
     @endphp
@@ -19,11 +19,11 @@
 
     <p style="margin: 0 0 20px 0; color: #374151; font-size: 16px; line-height: 1.6;">
         Hi {{ $recipient_name ?? 'there' }},
-        @if($alertType === \App\Services\UserActivityAlertService::TYPE_USER_CREATED)
+        @if($alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USER_CREATED)
             {{ $actor_name ?? 'An administrator' }} added a new user to your organization.
-        @elseif($alertType === \App\Services\UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN)
+        @elseif($alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN)
             {{ $actor_name ?? 'An administrator' }} gave a user full admin access to your organization.
-        @elseif($alertType === \App\Services\UserActivityAlertService::TYPE_USERS_IMPORTED)
+        @elseif($alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USERS_IMPORTED)
             {{ $actor_name ?? 'An administrator' }} imported {{ $imported_count ?? 0 }} {{ ($imported_count ?? 0) === 1 ? 'user' : 'users' }} into your organization from a file.
             @if(($admin_count ?? 0) > 0)
                 {{ $admin_count }} of them {{ $admin_count === 1 ? 'has' : 'have' }} full admin access.
@@ -34,7 +34,7 @@
         @endif
     </p>
 
-    @if($alertType === \App\Services\UserActivityAlertService::TYPE_USERS_IMPORTED)
+    @if($alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USERS_IMPORTED)
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #eff6ff; border-left: 4px solid #3b82f6; border-radius: 6px; margin: 20px 0;">
         <tr>
             <td style="padding: 20px;">

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
-use App\Exceptions\BusinessRuleException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\StockBalanceService;
+use App\Domains\Stock\Services\StockTransferService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockTransfer\StoreStockTransferRequest;
 use App\Http\Requests\StockTransfer\UpdateStockTransferRequest;
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductLocation;
-use App\Models\Inventory\StockTransfer;
-use App\Services\ApprovalService;
-use App\Services\StockBalanceService;
-use App\Services\StockTransferService;
-use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

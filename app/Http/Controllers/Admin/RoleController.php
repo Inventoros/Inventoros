@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Permission;
-use App\Enums\SecurityEvent;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\PermissionSet;
+use App\Domains\Organizations\Models\Role;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Platform\Services\Plugins\PluginPermissionRegistry;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Role\StoreRoleRequest;
 use App\Http\Requests\Admin\Role\UpdateRoleRequest;
-use App\Models\PermissionSet;
-use App\Models\Role;
-use App\Models\User;
-use App\Services\Plugins\PluginPermissionRegistry;
-use App\Services\SecurityEventLogger;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

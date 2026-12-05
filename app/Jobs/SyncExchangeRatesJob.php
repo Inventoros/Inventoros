@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Models\ExchangeRates\ExchangeRateSetting;
-use App\Services\ExchangeRates\ExchangeRateSynchronizer;
+use App\Domains\Currency\Models\ExchangeRateSetting;
+use App\Domains\Currency\Services\ExchangeRateSynchronizer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

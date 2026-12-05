@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
-use App\Services\SecurityEventLogger;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\SecurityEventLogger;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Purchasing;
 
+use App\Domains\Documents\Services\DocumentPdfService;
+use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Http\Controllers\Controller;
-use App\Models\Purchasing\PurchaseOrder;
-use App\Services\Documents\DocumentPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;

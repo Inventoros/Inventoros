@@ -6,6 +6,21 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Security
+
+- Laravel is updated to 13.45 for [GHSA-c25c-x5r7-2v5m](https://github.com/advisories/GHSA-c25c-x5r7-2v5m): numeric validation could be made to exhaust resources with an extreme exponent. Installs now require Laravel 13.44.1 or later.
+
+### Changed
+
+- **The code is organized by domain.** 285 classes moved to `App\Domains\<Domain>`. Every 2.x class name keeps working, in plugins, stored data and queued jobs, with no plan to remove them. Routes, REST, GraphQL, MCP, hooks, the database and `.env` are unchanged. See [docs/architecture/domains.md](docs/architecture/domains.md).
+- REST and GraphQL order updates, serial status changes, draft stock audit edits, warehouse creation over REST and warehouse stock levels run one rule in the domain that owns the data.
+- A test fails when a domain starts to depend on one it may not.
+
+### Fixed
+
+- A location that a draft or in-progress stock audit counts cannot be deleted. Completing that audit used to fail. New REST error code: `has_open_audits`.
+- Two requests making different warehouses the default at the same moment, or creating an organization's first warehouses, can no longer leave two default warehouses.
+
 ## [2.9.1] - 2026-12-01
 
 No migrations and no new settings.

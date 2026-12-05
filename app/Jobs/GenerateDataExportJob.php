@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Exports\ExportFactory;
-use App\Models\DataExport;
+use App\Domains\Notifications\Services\NotificationService;
+use App\Domains\Reporting\Exports\ExportFactory;
+use App\Domains\Reporting\Models\DataExport;
 use App\Models\Scopes\OrganizationScope;
-use App\Services\NotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

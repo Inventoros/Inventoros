@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Support\HookManager;
+use App\Domains\Platform\Support\HookManager;
 use Illuminate\Support\ServiceProvider;
 
 /**

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Types;
 
+use App\Domains\Purchasing\Models\ProductSupplier;
+use App\Domains\Purchasing\Models\Supplier;
 use App\GraphQL\Support\ListResourceLimits;
-use App\Models\Inventory\ProductSupplier;
-use App\Models\Inventory\Supplier;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;

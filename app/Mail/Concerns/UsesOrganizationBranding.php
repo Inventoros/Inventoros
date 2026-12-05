@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mail\Concerns;
 
-use App\Models\Auth\Organization;
+use App\Domains\Organizations\Models\Organization;
 
 /**
  * Resolves the sending organization's name (and contact email) for the email

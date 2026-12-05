@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Auth\Organization;
-use App\Models\ExchangeRates\ExchangeRateSetting;
-use App\Models\ExchangeRates\OrganizationExchangeRate;
-use App\Models\Inventory\Supplier;
-use App\Services\ExchangeRates\ExchangeRateProvider;
-use App\Services\ExchangeRates\ExchangeRateProviderRegistry;
-use App\Services\ExchangeRates\ExchangeRateService;
-use App\Services\ExchangeRates\ExchangeRateSynchronizer;
-use App\Services\ExchangeRates\ProviderConfigField;
-use App\Services\ExchangeRates\ProviderErrorMessage;
-use App\Services\ExchangeRates\Providers\ManualProvider;
-use App\Support\ExchangeMath;
-use App\Support\OrganizationCalendar;
+use App\Domains\Currency\Models\ExchangeRateSetting;
+use App\Domains\Currency\Models\OrganizationExchangeRate;
+use App\Domains\Currency\Services\ExchangeRateProvider;
+use App\Domains\Currency\Services\ExchangeRateProviderRegistry;
+use App\Domains\Currency\Services\ExchangeRateService;
+use App\Domains\Currency\Services\ExchangeRateSynchronizer;
+use App\Domains\Currency\Services\ProviderConfigField;
+use App\Domains\Currency\Services\ProviderErrorMessage;
+use App\Domains\Currency\Services\Providers\ManualProvider;
+use App\Domains\Currency\Support\ExchangeMath;
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Purchasing\Models\Supplier;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -258,7 +258,7 @@ class ExchangeRateSettingsController extends Controller
             // isValidRate: the rate math rejects forms the numeric rule
             // accepts (".5", "5.", "+2"), which would otherwise be a 500.
             'rate' => ['required', 'numeric', 'gt:0', 'max:9999999999', 'decimal:0,10', function (string $attribute, mixed $value, \Closure $fail): void {
-                if (! \App\Support\ExchangeMath::isValidRate($value)) {
+                if (! \App\Domains\Currency\Support\ExchangeMath::isValidRate($value)) {
                     $fail(__('Enter the rate as a plain number, for example 0.5 or 395.12.'));
                 }
             }],

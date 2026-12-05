@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
-use App\Models\Inventory\Product;
-use App\Models\Inventory\ProductSupplier;
-use App\Services\Inventory\KitSaleService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Services\KitSaleService;
+use App\Domains\Purchasing\Models\ProductSupplier;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\GraphQL\Concerns\RequiresPermissions;
-use App\Services\PurchaseOrderService;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Mutation;
