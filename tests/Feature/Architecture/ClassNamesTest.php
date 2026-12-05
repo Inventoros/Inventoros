@@ -81,6 +81,48 @@ final class ClassNamesTest extends TestCase
         $this->assertSame('hint catch', trim($result->output()), $result->errorOutput());
     }
 
+    /**
+     * The in-app update from 2.x, on a host without proc_open: the old
+     * updater swaps the files and rebuilds the caches in its own process,
+     * which boots the new bootstrap/app.php with 2.x's class map still
+     * loaded. That map points each 2.x name at a file the update deleted.
+     */
+    public function test_a_2x_class_map_left_in_memory_does_not_win(): void
+    {
+        $script = <<<'PHP'
+            require 'vendor/composer/ClassLoader.php';
+            $loader = new Composer\Autoload\ClassLoader(getcwd().'/vendor');
+            foreach (require 'vendor/composer/autoload_psr4.php' as $prefix => $paths) {
+                $loader->setPsr4($prefix, $paths);
+            }
+            $loader->addClassMap(require 'vendor/composer/autoload_classmap.php');
+            $loader->addClassMap([
+                'App\Services\PluginUIService' => getcwd().'/app/Services/PluginUIService.php',
+                'App\Models\Order\Order' => getcwd().'/app/Models/Order/Order.php',
+            ]);
+            $loader->register();
+            // The files 2.x loads: all but the 3.0 compatibility loader.
+            foreach (require 'vendor/composer/autoload_files.php' as $file) {
+                if (! str_ends_with(str_replace('\\', '/', $file), 'app/Compatibility/register.php')) {
+                    require_once $file;
+                }
+            }
+            set_error_handler(function (int $level, string $message): bool {
+                echo "error: {$message}\n";
+                return true;
+            });
+
+            require 'bootstrap/app.php';
+
+            echo class_exists('App\Services\PluginUIService') ? 'service ' : '';
+            echo is_a('App\Models\Order\Order', 'App\Domains\Sales\Models\Order', true) ? 'model' : '';
+            PHP;
+
+        $result = Process::path(base_path())->run([PHP_BINARY, '-r', $script]);
+
+        $this->assertSame('service model', trim($result->output()), $result->errorOutput());
+    }
+
     public function test_the_container_treats_both_names_as_one_binding(): void
     {
         $this->assertSame(

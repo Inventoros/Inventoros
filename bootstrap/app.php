@@ -36,6 +36,13 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Sentry\Laravel\Integration;
 
+// Composer registers this as well. It is repeated here for the in-app update
+// from 2.x on hosts that cannot start a subprocess: the old updater swaps the
+// files, then rebuilds the caches in its own process, which boots this file
+// with 2.x's class map still loaded. Without it, a 2.x name would resolve to
+// the file the update just deleted instead of to the moved class.
+App\Compatibility\ClassNames::register();
+
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',

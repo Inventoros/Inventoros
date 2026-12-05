@@ -12,6 +12,12 @@ without a change. A few things now report the new name, such as `get_class()`; s
 changed core files yourself, look up where they went in
 `app/Compatibility/class-names.php`.
 
+`TRUSTED_PROXIES=*` now trusts only the address that connects, not every address in
+`X-Forwarded-For` (a Laravel 13.45 change). Behind a single proxy nothing changes. Behind
+more than one, such as a CDN in front of nginx, the logged client address becomes the
+outer proxy's: list the proxies, or a range, instead of `*`. `private_ranges`, the Docker
+default, is not affected.
+
 Queue workers restart by themselves after an in-app update. If you update another way,
 restart them, as with every release. Before going **back** to 2.x, let the queue empty:
 2.x cannot read some of the emails that 3.0 queued.

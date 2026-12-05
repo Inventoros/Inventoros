@@ -90,9 +90,21 @@ final class ClassNames
 
             $current = self::current($class);
 
-            if ($current !== $class && ! self::isLoaded($current)) {
+            if ($current === $class) {
+                return;
+            }
+
+            if (! self::isLoaded($current)) {
                 // Loads it through the branch above, which declares $class.
                 spl_autoload_call($current);
+            }
+
+            // The class can already be loaded without its 2.x name, if
+            // another autoloader loaded it before this one was registered.
+            // Declare the name here, so no later autoloader goes looking for
+            // a 2.x file.
+            if (self::isLoaded($current) && ! self::isLoaded($class)) {
+                class_alias($current, $class);
             }
         }, prepend: true);
     }

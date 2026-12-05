@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Security
+
+- Laravel is updated to 13.45 for [GHSA-c25c-x5r7-2v5m](https://github.com/advisories/GHSA-c25c-x5r7-2v5m): numeric validation could be made to exhaust resources with an extreme exponent. Installs now require Laravel 13.44.1 or later.
+
 ### Changed
 
 - **The code is organized by domain.** 285 classes moved to `App\Domains\<Domain>`. Every 2.x class name keeps working, in plugins, stored data and queued jobs, with no plan to remove them. Routes, REST, GraphQL, MCP, hooks, the database and `.env` are unchanged. See [docs/architecture/domains.md](docs/architecture/domains.md).
