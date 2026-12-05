@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-Security fixes are released for the latest 2.x version. Upgrade to the newest 2.x release to receive them.
+Security fixes are released for the latest 3.x version. Upgrade to the newest 3.x release to receive them. 3.0 keeps 2.x plugins and integrations working, so upgrading from 2.x needs no code changes.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.x     | :white_check_mark: |
+| 3.x     | :white_check_mark: |
+| 2.x     | :x:                |
 | 1.0.x   | :x:                |
 | < 1.0   | :x:                |
 
@@ -154,7 +155,7 @@ Create a project at sentry.io (or self-host GlitchTip, which is DSN-compatible) 
 
 ## Running in production
 
-Use the latest 2.x release, keep tested backups of the database and `storage/`, and
+Use the latest 3.x release, keep tested backups of the database and `storage/`, and
 follow [UPGRADE.md](UPGRADE.md) when updating. On top of the practices above:
 
 - Have every administrator turn on two-factor authentication, and review

@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-05
+
+No migrations and no new settings.
+
 ### Security
 
 - Laravel is updated to 13.45 for [GHSA-c25c-x5r7-2v5m](https://github.com/advisories/GHSA-c25c-x5r7-2v5m): numeric validation could be made to exhaust resources with an extreme exponent. Installs now require Laravel 13.44.1 or later.
@@ -566,7 +570,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v2.9.1...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/Inventoros/Inventoros/compare/v2.9.1...v3.0.0
 [2.9.1]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/Inventoros/Inventoros/compare/v2.8.0...v2.9.0
 [2.7.0]: https://github.com/Inventoros/Inventoros/compare/v2.6.2...v2.7.0
