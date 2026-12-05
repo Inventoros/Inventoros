@@ -282,6 +282,7 @@ class DashboardController extends Controller
         // Get reorder suggestions (products below reorder point)
         $reorder = app(ReorderService::class);
         $reorderSuggestions = ! $canViewProducts ? collect() : Product::where('organization_id', $user->organization_id)
+            ->active()
             ->needsReorder()
             ->withExists('variants')
             ->withEffectiveStock()

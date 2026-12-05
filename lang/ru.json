@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "Нельзя удалить место хранения, с которым связаны товары.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Нельзя удалить место хранения, где остался запас. Сначала переместите запас в другое место.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Нельзя удалить место хранения, где остался запас вариантов. Сначала переместите запас в другое место.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Нельзя удалить место хранения с незавершёнными перемещениями запаса. Сначала завершите или отмените их.",
     "Create a new audit to change its warehouse count scope.": "Создайте новую инвентаризацию, чтобы изменить область подсчёта склада.",
     "Invalid data source.": "Недопустимый источник данных.",
     "Invalid columns: :columns": "Недопустимые столбцы: :columns",

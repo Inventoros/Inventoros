@@ -7,6 +7,7 @@ namespace App\Models\Inventory;
 use App\Models\Auth\Organization;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\SequenceNumber;
 use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -174,23 +175,12 @@ class StockAudit extends Model
     }
 
     /**
-     * Generate a unique audit number scoped by organization.
+     * Generate a unique audit number scoped by organization. Deleted audits
+     * keep theirs. Call it inside the transaction that inserts the audit,
+     * wrapped in SequenceNumberRetry.
      */
     public static function generateAuditNumber(int $organizationId): string
     {
-        $prefix = 'SA-';
-
-        $lastAudit = static::where('organization_id', $organizationId)
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if ($lastAudit) {
-            $lastNumber = (int) substr($lastAudit->audit_number, strlen($prefix));
-            $newNumber = str_pad((string) ($lastNumber + 1), 4, '0', STR_PAD_LEFT);
-        } else {
-            $newNumber = '0001';
-        }
-
-        return $prefix.$newNumber;
+        return SequenceNumber::next(static::class, 'audit_number', 'SA-', $organizationId);
     }
 }

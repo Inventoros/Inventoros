@@ -378,13 +378,15 @@ class WorkOrderController extends Controller
 
         return ProductSerial::where('product_id', $product->id)
             ->where('status', ProductSerial::STATUS_AVAILABLE)
+            ->whereNotIn('id', app(\App\Services\StockReservationService::class)->heldSerialIds((int) $product->id))
             ->orderBy('id')
             ->limit(self::PICKER_LIMIT)
             ->get(['id', 'serial_number']);
     }
 
     /**
-     * Batches in the order automatic allocation would use them.
+     * Batches in the order automatic allocation would use them, with the units
+     * no reservation holds.
      *
      * @return Collection<int, ProductBatch>
      */
@@ -394,12 +396,17 @@ class WorkOrderController extends Controller
             return collect();
         }
 
+        $held = app(\App\Services\StockReservationService::class)->reservedByBatch((int) $product->id);
+
         return ProductBatch::where('product_id', $product->id)
             ->where('quantity', '>', 0)
             ->orderByRaw('expiry_date is null')
             ->orderBy('expiry_date')
             ->orderBy('id')
             ->limit(self::PICKER_LIMIT)
-            ->get(['id', 'batch_number', 'quantity', 'expiry_date']);
+            ->get(['id', 'batch_number', 'quantity', 'expiry_date'])
+            ->each(fn (ProductBatch $batch) => $batch->quantity -= $held[$batch->id] ?? 0)
+            ->filter(fn (ProductBatch $batch) => $batch->quantity > 0)
+            ->values();
     }
 }

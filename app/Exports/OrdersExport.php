@@ -70,7 +70,9 @@ final class OrdersExport implements FromQuery, WithHeadings, WithMapping, WithSt
             $query->where('customer_id', $this->filters['customer_id']);
         }
 
-        return $query->orderBy('created_at', 'desc');
+        // Read in chunks: the id keeps rows created at the same moment in one
+        // order, so none is skipped or repeated at a chunk boundary.
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
     }
 
     /**

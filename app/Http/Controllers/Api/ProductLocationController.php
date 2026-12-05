@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\InvalidStateException;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductLocation\StoreProductLocationRequest;
 use App\Http\Requests\Api\ProductLocation\UpdateProductLocationRequest;
 use App\Http\Resources\ProductLocationResource;
 use App\Models\Inventory\ProductLocation;
+use App\Services\ProductLocationDeletionService;
 use App\Services\WarehouseAccessService;
 use App\Support\Search;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -141,10 +143,12 @@ class ProductLocationController extends Controller
     /**
      * Remove the specified location.
      *
+     * Refused while products, stock or an open stock transfer still use it.
+     *
      * @param  Request  $request  The incoming HTTP request
      * @param  ProductLocation  $location  The location to delete
      */
-    public function destroy(Request $request, ProductLocation $location): JsonResponse
+    public function destroy(Request $request, ProductLocation $location, ProductLocationDeletionService $deletion): JsonResponse
     {
         if ($location->organization_id !== $request->user()->organization_id) {
             return response()->json([
@@ -155,15 +159,14 @@ class ProductLocationController extends Controller
 
         app(WarehouseAccessService::class)->authorizeLocation($request->user(), $location);
 
-        // Check if location has products
-        if ($location->products()->count() > 0) {
+        try {
+            $deletion->delete($location);
+        } catch (InvalidStateException $e) {
             return response()->json([
-                'message' => 'Cannot delete location with associated products',
-                'error' => 'has_products',
+                'message' => $e->errorCode === 'has_products' ? 'Cannot delete location with associated products' : $e->getMessage(),
+                'error' => $e->errorCode,
             ], 422);
         }
-
-        $location->delete();
 
         return response()->json([
             'message' => 'Location deleted successfully',

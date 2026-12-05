@@ -9,6 +9,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
 use App\Services\LocationStockReconciliationService;
+use App\Services\StockReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -105,5 +106,19 @@ class LocationStockReconciliationTest extends TestCase
         $this->artisan('inventory:reconcile-location-stock --fix')
             ->assertExitCode(0);
         $this->assertSame(10, $this->binTotal($product));
+    }
+
+    public function test_reconcile_drains_an_over_claim_that_reaches_reserved_units(): void
+    {
+        $product = $this->product('HELD', 10, 10);
+        app(StockReservationService::class)->reserve($product, null, 5, 'booking', 'Z', $this->location->id);
+        // The total was corrected without the bins.
+        Product::whereKey($product->id)->update(['stock' => 2]);
+
+        app(LocationStockReconciliationService::class)->reconcile($this->org->id);
+
+        $this->assertSame(2, $this->binTotal($product));
+        $this->assertSame(2, (int) $product->fresh()->stock);
+        $this->assertCount(0, app(LocationStockReconciliationService::class)->discrepancies($this->org->id));
     }
 }

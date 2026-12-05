@@ -22,7 +22,7 @@ The Inventoros team takes security vulnerabilities seriously. We appreciate your
 
 Instead, please report security vulnerabilities by:
 
-1. **Email**: Send an email to **[security@inventoros.com]** with:
+1. **Email**: Send an email to **security@inventoros.com** with:
    - A description of the vulnerability
    - Steps to reproduce or proof of concept
    - Potential impact of the vulnerability
@@ -152,27 +152,17 @@ SENTRY_TRACES_SAMPLE_RATE=0.1
 
 Create a project at sentry.io (or self-host GlitchTip, which is DSN-compatible) to get the DSN. `send_default_pii` is off by default so request bodies / user data are not shipped; turn it on only if your privacy policy allows. With no DSN set, the integration is inert and adds no overhead.
 
-## Known Security Considerations
+## Running in production
 
-### Development Phase Warnings
+Use the latest 2.x release, keep tested backups of the database and `storage/`, and
+follow [UPGRADE.md](UPGRADE.md) when updating. On top of the practices above:
 
-As Inventoros is in active development:
-
-- **API endpoints may change** without notice
-- **Authentication mechanisms** are still being finalized
-- **Multi-tenant isolation** is under development and not production-ready
-- **Audit logging** is not yet fully implemented
-
-### Production Deployment
-
-**We do not recommend using Inventoros in production until version 1.0 is released.**
-
-If you choose to deploy in production:
-
-- Understand that you assume all associated risks
-- Implement additional security layers (WAF, monitoring, backups)
-- Regularly check for updates and apply them promptly
-- Have a rollback plan in case of issues
+- Have every administrator turn on two-factor authentication, and review
+  **Settings > API tokens** for tokens nobody uses.
+- Plugins run with the full privileges of the application. Install only plugins you
+  trust (see [Plugin uploads](#plugin-uploads)).
+- Decide whether administrators may create organizations from the web
+  (`INVENTOROS_ORGANIZATION_CREATION`).
 
 ## Security Updates and Advisories
 
@@ -180,7 +170,6 @@ Security updates will be announced through:
 
 - **GitHub Security Advisories**: https://github.com/inventoros/inventoros/security/advisories
 - **Release Notes**: Tagged releases with security patches
-- **GitHub Discussions**: Security announcements category
 - **Email Notifications**: For critical vulnerabilities (if you've reported issues previously)
 
 Subscribe to repository notifications to stay informed about security updates.
@@ -248,7 +237,7 @@ INVENTOROS_PLUGIN_SIGNATURE_REQUIRED=true
 INVENTOROS_PLUGIN_PUBLIC_KEY=<base64 Ed25519 public key>
 ```
 
-This is **off by default** (there is no public Inventoros plugin registry yet, and requiring signatures unconditionally would block local plugin development). When on, it **fails closed**: an upload with a missing/invalid signature — or a missing public key — is rejected before extraction.
+This is **off by default** (requiring signatures unconditionally would block local plugin development). When on, it **fails closed**: an upload with a missing/invalid signature — or a missing public key — is rejected before extraction.
 
 **Use a dedicated plugin signing key, never the release (update) key.** Uploaded plugins and core updates use the same signature format: a detached Ed25519 signature over the raw ZIP bytes, checked by `App\Support\ReleaseSignatureVerifier`. Nothing in the signature says which kind of archive it is. The only thing that keeps the two apart is the key each check trusts:
 
@@ -281,7 +270,7 @@ Marketplace packages are signed by the marketplace with its own key, over a diff
 The hardening posture is the same WordPress-style "trust the source, validate the archive" approach used for plugins:
 
 - **Download URL allowlist.** Only URLs starting with one of `update.download_url_prefixes` (config/`update.php`) are accepted. The default allows this project's GitHub release endpoints. Override via `INVENTOROS_UPDATE_PREFIXES`.
-- **No redirect following.** The HTTP client refuses 3xx redirects on the download — a 302 from an allowlisted host can't smuggle you off to an arbitrary URL.
+- **Checked redirects.** GitHub answers a release download with a redirect. Each hop is followed one at a time, must be https and must go to a host in `update.download_hosts` (`INVENTOROS_UPDATE_HOSTS`) or the host of the allowlisted starting URL. At most `INVENTOROS_UPDATE_MAX_REDIRECTS` hops (default 5) are taken.
 - **ZIP archive validation** before extraction via `App\Support\SafeZipExtractor`:
   - Path traversal (`..`, absolute paths, backslash separators).
   - Entries that escape the destination directory after `realpath` canonicalisation.
@@ -317,12 +306,11 @@ Inventoros does not currently offer a bug bounty program. However, we deeply app
 
 For security-related questions or concerns:
 
-- **Email**: [security@inventoros.com]
+- **Email**: security@inventoros.com
 - **GitHub Security**: https://github.com/inventoros/inventoros/security/advisories/new
 
 For general questions about Inventoros:
 
-- **GitHub Discussions**: https://github.com/inventoros/inventoros/discussions
 - **GitHub Issues**: https://github.com/inventoros/inventoros/issues (non-security issues only)
 
 ---

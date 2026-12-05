@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "İlişkili ürünleri olan bir konum silinemez.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Hâlâ stok bulunan bir konum silinemez. Önce stoğu başka bir konuma aktarın.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Hâlâ varyant stoğu bulunan bir konum silinemez. Önce stoğu başka bir konuma aktarın.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Açık stok transferleri olan bir konum silinemez. Önce bunları tamamlayın veya iptal edin.",
     "Create a new audit to change its warehouse count scope.": "Depo sayım kapsamını değiştirmek için yeni bir sayım oluşturun.",
     "Invalid data source.": "Geçersiz veri kaynağı.",
     "Invalid columns: :columns": "Geçersiz sütunlar: :columns",

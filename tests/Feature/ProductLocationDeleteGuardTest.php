@@ -8,16 +8,24 @@ use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
+use App\Models\Inventory\ProductVariant;
+use App\Models\Inventory\StockTransfer;
+use App\Models\Inventory\VariantLocationStock;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
+use App\Services\StockTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
  * A location that still holds stock in a bin must not be deletable — locations
  * are soft-deleted, so the product_location_stocks cascade never fires and the
- * stock would be stranded against a trashed location.
+ * stock would be stranded against a trashed location. The same goes for one
+ * that an open stock transfer leaves from or arrives at. The web app and the
+ * REST API apply the same rule.
  */
 class ProductLocationDeleteGuardTest extends TestCase
 {
@@ -78,5 +86,171 @@ class ProductLocationDeleteGuardTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSoftDeleted('product_locations', ['id' => $empty->id]);
+    }
+
+    public function test_the_api_refuses_to_delete_a_location_that_still_holds_stock(): void
+    {
+        [$from, $to] = [$this->location('A'), $this->location('B')];
+        $product = $this->product($from, 5);
+        ProductLocationStock::create([
+            'organization_id' => $this->org->id, 'product_id' => $product->id, 'location_id' => $to->id, 'quantity' => 5,
+        ]);
+
+        Sanctum::actingAs($this->admin, ['*']);
+        $this->deleteJson("/api/v1/locations/{$to->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'has_stock');
+
+        $this->assertNotSoftDeleted('product_locations', ['id' => $to->id]);
+    }
+
+    public function test_the_api_refuses_to_delete_a_location_that_still_holds_variant_stock(): void
+    {
+        [$from, $to] = [$this->location('A'), $this->location('B')];
+        $product = $this->product($from, 0);
+        $variant = ProductVariant::create([
+            'organization_id' => $this->org->id, 'product_id' => $product->id, 'sku' => 'V', 'title' => 'V',
+            'option_values' => ['Size' => 'S'], 'stock' => 2, 'is_active' => true,
+        ]);
+        VariantLocationStock::create([
+            'organization_id' => $this->org->id, 'product_variant_id' => $variant->id, 'location_id' => $to->id, 'quantity' => 2,
+        ]);
+
+        Sanctum::actingAs($this->admin, ['*']);
+        $this->deleteJson("/api/v1/locations/{$to->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'has_stock');
+
+        $this->assertNotSoftDeleted('product_locations', ['id' => $to->id]);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function openTransfers(): iterable
+    {
+        foreach (['web', 'api'] as $surface) {
+            foreach (['pending', 'prepared', 'in_transit'] as $status) {
+                foreach (['from', 'to'] as $end) {
+                    yield "{$surface}, {$status}, {$end}" => [$surface, $status, $end];
+                }
+            }
+        }
+    }
+
+    #[DataProvider('openTransfers')]
+    public function test_a_location_with_an_open_transfer_cannot_be_deleted(string $surface, string $status, string $end): void
+    {
+        $locations = ['from' => $this->location('A'), 'to' => $this->location('B')];
+        $this->transfer($locations['from'], $locations['to'], $status);
+
+        $this->assertDeletionRefused($surface, $locations[$end]);
+    }
+
+    #[DataProvider('surfaces')]
+    public function test_a_location_can_be_deleted_once_its_transfers_are_finished(string $surface): void
+    {
+        [$from, $to] = [$this->location('A'), $this->location('B')];
+        $this->transfer($from, $to, 'completed');
+        $this->transfer($from, $to, 'cancelled');
+
+        if ($surface === 'web') {
+            $this->actingAs($this->admin)->delete(route('locations.destroy', $to))->assertSessionHas('success');
+        } else {
+            Sanctum::actingAs($this->admin, ['*']);
+            $this->deleteJson("/api/v1/locations/{$to->id}")->assertOk();
+        }
+
+        $this->assertSoftDeleted('product_locations', ['id' => $to->id]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function surfaces(): iterable
+    {
+        yield 'web' => ['web'];
+        yield 'api' => ['api'];
+    }
+
+    /**
+     * The whole story: goods on the road can still be received after someone
+     * tries to delete their destination.
+     */
+    public function test_goods_in_transit_can_still_be_received_after_a_refused_deletion(): void
+    {
+        [$from, $to] = [$this->location('A'), $this->location('B')];
+        $product = $this->product($from, 50);
+        $this->actingAs($this->admin);
+        $transfers = app(StockTransferService::class);
+        $transfer = $transfers->create($this->org->id, $this->admin, [
+            'from_location_id' => $from->id, 'to_location_id' => $to->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 10]],
+        ]);
+        $transfers->ship($transfer, $this->admin);
+
+        $this->delete(route('locations.destroy', $to))->assertSessionHasErrors('location');
+        $transfers->complete($transfer->fresh(), $this->admin);
+
+        $this->assertSame(50, (int) $product->fresh()->stock);
+        $this->assertSame(10, (int) ProductLocationStock::where('location_id', $to->id)->sum('quantity'));
+    }
+
+    public function test_a_transfer_is_not_created_for_a_location_deleted_meanwhile(): void
+    {
+        $from = $this->location('FROM');
+        $to = $this->location('TO');
+        $product = $this->product($from, 5);
+
+        // Deleted after the locations were checked, before the lock is held.
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Database\Events\TransactionBeginning::class,
+            fn () => \Illuminate\Support\Facades\DB::table('product_locations')->where('id', $to->id)->update(['deleted_at' => now()]),
+        );
+
+        try {
+            app(\App\Services\StockTransferService::class)->create($this->admin->organization_id, $this->admin, [
+                'from_location_id' => $from->id, 'to_location_id' => $to->id,
+                'items' => [['product_id' => $product->id, 'quantity' => 1]],
+            ]);
+            $this->fail('Expected the deleted location to be refused.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertSame(0, StockTransfer::count());
+        }
+    }
+
+    private function assertDeletionRefused(string $surface, ProductLocation $location): void
+    {
+        if ($surface === 'web') {
+            $this->actingAs($this->admin)->delete(route('locations.destroy', $location))->assertSessionHasErrors('location');
+        } else {
+            Sanctum::actingAs($this->admin, ['*']);
+            $this->deleteJson("/api/v1/locations/{$location->id}")
+                ->assertStatus(422)
+                ->assertJsonPath('error', 'has_open_transfers');
+        }
+
+        $this->assertNotSoftDeleted('product_locations', ['id' => $location->id]);
+    }
+
+    private function location(string $code): ProductLocation
+    {
+        return ProductLocation::create(['organization_id' => $this->org->id, 'name' => $code, 'code' => $code, 'is_active' => true]);
+    }
+
+    private function product(ProductLocation $primary, int $stock): Product
+    {
+        return Product::create([
+            'organization_id' => $this->org->id, 'sku' => 'P-1', 'name' => 'P',
+            'price' => 10, 'currency' => 'USD', 'stock' => $stock, 'location_id' => $primary->id, 'is_active' => true,
+        ]);
+    }
+
+    private function transfer(ProductLocation $from, ProductLocation $to, string $status): StockTransfer
+    {
+        return StockTransfer::create([
+            'organization_id' => $this->org->id, 'transfer_number' => StockTransfer::generateTransferNumber($this->org->id),
+            'from_location_id' => $from->id, 'to_location_id' => $to->id, 'transferred_by' => $this->admin->id, 'status' => $status,
+        ]);
     }
 }

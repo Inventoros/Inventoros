@@ -192,6 +192,8 @@ class BackupService
                 'driver' => $database['driver'],
                 'method' => $database['method'],
                 'file' => $database['file'],
+                // What there was, in case the dump tool was told to skip some.
+                'tables' => rescue(fn (): array => $this->tableNames(DB::connection($this->connectionName())), []),
             ],
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -505,7 +507,7 @@ class BackupService
         }
 
         match ($entry['method']) {
-            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path),
+            self::METHOD_MYSQLDUMP, self::METHOD_PG_DUMP => $this->nativeRestore($driver, $connection->getConfig(), $path, $connection, $entry['tables'] ?? []),
             self::METHOD_SQLITE => $this->sqliteRestore($connection, $path),
             self::METHOD_PHP => $this->phpRestore($path),
             default => throw new RuntimeException("Unknown database backup method '{$entry['method']}'"),
@@ -520,7 +522,7 @@ class BackupService
      * The database block of the backup manifest. Backups taken before the
      * manifest existed carry a bare database.sql, which only MySQL produced.
      *
-     * @return array{driver: string, method: string, file: string}|null
+     * @return array{driver: string, method: string, file: string, tables?: list<string>}|null
      */
     protected function databaseEntry(string $extractPath): ?array
     {
@@ -591,15 +593,33 @@ class BackupService
     /**
      * Load a mysqldump / pg_dump file with the matching client.
      *
+     * A dump only replaces the tables it holds. Tables created after it was
+     * taken (by the release being rolled back) are removed too: PostgreSQL
+     * refuses to replace a table they reference, and on MySQL they would make
+     * the next update fail on "table already exists".
+     *
      * @param  array<string, mixed>  $config
+     * @param  Connection|null  $connection  The connection the dump is loaded into; null loads the dump only
+     * @param  list<string>  $backedUp  The tables there were when the dump was made, when the backup says
      */
-    protected function nativeRestore(string $driver, array $config, string $sqlPath): void
+    protected function nativeRestore(string $driver, array $config, string $sqlPath, ?Connection $connection = null, array $backedUp = []): void
     {
         if (! $this->canExec()) {
             throw new RuntimeException('This backup was made with a command-line dump tool, but exec() is disabled so it cannot be restored here');
         }
 
+        // A dump without tables, or one that was cut off, says nothing about
+        // what should go: load it as it is.
+        $dumped = $connection !== null ? $this->dumpedTables($driver, $sqlPath) : [];
+        $current = $dumped !== [] ? $this->tableNames($connection) : [];
+        $clearPath = null;
+        $created = [];
+
         if ($driver === 'mysql') {
+            // Compared without case: lower_case_table_names may have changed it.
+            $kept = array_map('strtolower', [...$dumped, ...$backedUp]);
+            $created = array_values(array_filter($current, fn (string $table): bool => ! in_array(strtolower($table), $kept, true)));
+
             $command = sprintf(
                 'mysql --user=%s --host=%s --port=%s %s < %s',
                 escapeshellarg((string) ($config['username'] ?? '')),
@@ -610,21 +630,151 @@ class BackupService
             );
             $env = 'MYSQL_PWD';
         } else {
+            if ($connection !== null) {
+                $this->omitUnknownSettings($connection, $sqlPath);
+            }
+
+            // pg_dump --clean drops without CASCADE, so every table goes first.
+            // Same psql run, same transaction: if the dump does not load, the
+            // tables are still there.
+            $clear = '';
+            if ($current !== []) {
+                $clearPath = dirname($sqlPath).'/clear-database.sql';
+                // With the schema: psql does not know the connection's search_path.
+                $quote = fn (string $name): string => '"'.str_replace('"', '""', $name).'"';
+                $prefix = $quote($this->pgsqlSchema($connection)).'.';
+                $quoted = array_map(fn (string $table): string => $prefix.$quote($table), $current);
+                File::put($clearPath, 'DROP TABLE IF EXISTS '.implode(', ', $quoted)." CASCADE;\n");
+                $clear = '--file='.escapeshellarg($clearPath).' ';
+            }
+
             $command = sprintf(
-                'psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --single-transaction --host=%s --port=%s --username=%s --dbname=%s --file=%s',
+                'psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --single-transaction --host=%s --port=%s --username=%s --dbname=%s %s--file=%s',
                 escapeshellarg((string) ($config['host'] ?? '127.0.0.1')),
                 escapeshellarg((string) ($config['port'] ?? '5432')),
                 escapeshellarg((string) ($config['username'] ?? '')),
                 escapeshellarg((string) ($config['database'] ?? '')),
+                $clear,
                 escapeshellarg($sqlPath)
             );
             $env = 'PGPASSWORD';
         }
 
-        $code = $this->withEnv($env, (string) ($config['password'] ?? ''), fn () => $this->runCommand($command));
+        try {
+            $code = $this->withEnv($env, (string) ($config['password'] ?? ''), fn () => $this->runCommand($command));
+        } finally {
+            if ($clearPath !== null) {
+                File::delete($clearPath);
+            }
+        }
 
         if ($code !== 0) {
             throw new RuntimeException(strtok($command, ' ')." exited with code {$code} while restoring the database");
+        }
+
+        // MySQL cannot undo a DROP, so only once the dump is in.
+        if ($created !== []) {
+            $this->dropMysqlTables($connection, $created);
+        }
+    }
+
+    /**
+     * pg_dump 17 and later write a setting that older servers refuse, which
+     * stopped the restore at the top of the file. Turned into a comment of
+     * the same length, in the unpacked copy of the backup.
+     */
+    private function omitUnknownSettings(Connection $connection, string $sqlPath): void
+    {
+        $handle = @fopen($sqlPath, 'r+b');
+        if ($handle === false) {
+            throw new RuntimeException("Could not open {$sqlPath}");
+        }
+
+        try {
+            // pg_dump writes its settings before anything else.
+            $position = strpos("\n".fread($handle, 4096), "\nSET transaction_timeout = 0;");
+
+            if ($position !== false && version_compare($this->serverVersion($connection), '17', '<')) {
+                fseek($handle, $position);
+                fwrite($handle, '-- ');
+            }
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    protected function serverVersion(Connection $connection): string
+    {
+        return $connection->getServerVersion();
+    }
+
+    /**
+     * The tables a mysqldump / pg_dump file creates, or none when the file
+     * does not end the way the tool ends a complete one. Both tools start the
+     * statement on its own line and escape line breaks inside rows.
+     *
+     * @return list<string>
+     */
+    private function dumpedTables(string $driver, string $sqlPath): array
+    {
+        $pattern = $driver === 'mysql'
+            ? '/^CREATE TABLE (?:IF NOT EXISTS )?`((?:[^`]|``)+)`/'
+            : '/^CREATE (?:UNLOGGED )?TABLE (?:IF NOT EXISTS )?(\S.*?) ?\(/';
+
+        $handle = @fopen($sqlPath, 'rb');
+        if ($handle === false) {
+            throw new RuntimeException("Could not open {$sqlPath}");
+        }
+
+        $tables = [];
+        $lineStart = true;
+
+        try {
+            // pg_dump may add a line after it.
+            fseek($handle, max(0, (int) filesize($sqlPath) - 512));
+            $complete = $driver === 'mysql' ? '-- Dump completed' : '-- PostgreSQL database dump complete';
+            if (! str_contains((string) stream_get_contents($handle), $complete)) {
+                Log::warning('The database dump does not end as a complete one; tables it does not name are kept', ['file' => basename($sqlPath)]);
+
+                return [];
+            }
+            rewind($handle);
+
+            // Rows can be very long, so a line is read in pieces.
+            while (($chunk = fgets($handle, 8192)) !== false) {
+                if ($lineStart && preg_match($pattern, $chunk, $m) === 1) {
+                    $tables[] = str_replace('``', '`', $m[1]);
+                }
+                $lineStart = str_ends_with($chunk, "\n");
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        return $tables;
+    }
+
+    /**
+     * The schema tableNames() reads: the one the connection creates tables in.
+     */
+    protected function pgsqlSchema(Connection $connection): string
+    {
+        return (string) ($connection->getSchemaBuilder()->getCurrentSchemaName() ?? 'public');
+    }
+
+    /**
+     * @param  list<string>  $tables
+     */
+    protected function dropMysqlTables(Connection $connection, array $tables): void
+    {
+        $quoted = array_map(fn (string $table): string => '`'.str_replace('`', '``', $table).'`', $tables);
+
+        $connection->unprepared('SET FOREIGN_KEY_CHECKS=0');
+
+        try {
+            $connection->unprepared('DROP TABLE IF EXISTS '.implode(', ', $quoted));
+        } finally {
+            $connection->unprepared('SET FOREIGN_KEY_CHECKS=1');
         }
     }
 

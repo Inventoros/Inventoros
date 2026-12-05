@@ -264,6 +264,19 @@ final class TrackedStockAllocationService
         return max(0, min($quantity, (int) $answer));
     }
 
+    /**
+     * How many of a batch's units a work order line may draw on: what FEFO
+     * allows, less the units active reservations hold.
+     *
+     * @return \Closure(ProductBatch): int
+     */
+    private function productionQuantity(Product $product, WorkOrderItem $line): \Closure
+    {
+        $reserved = app(StockReservationService::class)->reservedByBatch((int) $product->id);
+
+        return fn (ProductBatch $batch): int => max(0, $this->allocatableQuantity($batch, $product, $line) - ($reserved[$batch->id] ?? 0));
+    }
+
     private function releaseBatches(OrderItem $orderItem, ?int $limit = null): int
     {
         if ($limit !== null && $limit <= 0) {
@@ -313,7 +326,8 @@ final class TrackedStockAllocationService
     /**
      * How many tracked units a work order may draw on: available serials for
      * a serial-tracked product, allocatable batch quantity for a batch-tracked
-     * one. Null for a product that is not tracked.
+     * one, both less what active reservations hold. Null for a product that
+     * is not tracked.
      */
     public function availableForProduction(Product $product, WorkOrderItem $line): ?int
     {
@@ -322,13 +336,14 @@ final class TrackedStockAllocationService
                 ->where('organization_id', $product->organization_id)
                 ->where('product_id', $product->id)
                 ->where('status', ProductSerial::STATUS_AVAILABLE)
+                ->whereNotIn('id', app(StockReservationService::class)->heldSerialIds((int) $product->id))
                 ->count(),
             TrackingType::BATCH => (int) ProductBatch::withoutGlobalScopes()
                 ->where('organization_id', $product->organization_id)
                 ->where('product_id', $product->id)
                 ->where('quantity', '>', 0)
                 ->get()
-                ->sum(fn (ProductBatch $batch) => $this->allocatableQuantity($batch, $product, $line)),
+                ->sum($this->productionQuantity($product, $line)),
             default => null,
         };
     }
@@ -341,7 +356,8 @@ final class TrackedStockAllocationService
      *
      * $serialIds / $batches name the units the user chose; null picks them
      * the same way orders do (oldest serial first; batches first-expiry-first
-     * with undated batches last).
+     * with undated batches last). Serials and batch units held by an active
+     * reservation are neither picked nor may be chosen.
      *
      * Runs inside the work order transaction, which already holds the product
      * row lock; the tracking rows are locked here in ascending id order.
@@ -405,6 +421,8 @@ final class TrackedStockAllocationService
      */
     private function consumeSerialsForProduction(Product $product, int $quantity, WorkOrderItem $line, ?array $serialIds): void
     {
+        $held = app(StockReservationService::class)->heldSerialIds((int) $product->id);
+
         $query = ProductSerial::withoutGlobalScopes()
             ->where('organization_id', $product->organization_id)
             ->where('product_id', $product->id)
@@ -412,7 +430,9 @@ final class TrackedStockAllocationService
             ->lockForUpdate();
 
         if ($serialIds === null) {
-            $serials = $query->where('status', ProductSerial::STATUS_AVAILABLE)->limit($quantity)->get();
+            $serials = $query->where('status', ProductSerial::STATUS_AVAILABLE)
+                ->when($held !== [], fn ($q) => $q->whereNotIn('id', $held))
+                ->limit($quantity)->get();
 
             if ($serials->count() < $quantity) {
                 throw new InsufficientStockException(
@@ -441,7 +461,8 @@ final class TrackedStockAllocationService
                 throw new InvalidStateException("A chosen serial was not found for {$product->name}.", 'invalid_serial');
             }
 
-            $unavailable = $serials->first(fn (ProductSerial $serial) => $serial->status !== ProductSerial::STATUS_AVAILABLE);
+            $unavailable = $serials->first(fn (ProductSerial $serial) => $serial->status !== ProductSerial::STATUS_AVAILABLE
+                || in_array((int) $serial->id, $held, true));
             if ($unavailable !== null) {
                 throw new InvalidStateException("Serial {$unavailable->serial_number} is not available.", 'serial_unavailable');
             }
@@ -472,6 +493,7 @@ final class TrackedStockAllocationService
             ->where('product_id', $product->id)
             ->lockForUpdate();
 
+        $allocatable = $this->productionQuantity($product, $line);
         $plan = [];
 
         if ($chosen === null) {
@@ -487,7 +509,7 @@ final class TrackedStockAllocationService
                 if ($remaining <= 0) {
                     break;
                 }
-                $take = min($remaining, $this->allocatableQuantity($batch, $product, $line));
+                $take = min($remaining, $allocatable($batch));
                 if ($take > 0) {
                     $plan[] = [$batch, $take];
                     $remaining -= $take;
@@ -522,10 +544,10 @@ final class TrackedStockAllocationService
 
             foreach ($batches as $batch) {
                 $take = $wanted[$batch->id];
-                $allocatable = $this->allocatableQuantity($batch, $product, $line);
-                if ($take > $allocatable) {
+                $available = $allocatable($batch);
+                if ($take > $available) {
                     throw new InsufficientStockException(
-                        "Batch {$batch->batch_number} has {$allocatable} units available; {$take} were chosen."
+                        "Batch {$batch->batch_number} has {$available} units available; {$take} were chosen."
                     );
                 }
                 $plan[] = [$batch, $take];

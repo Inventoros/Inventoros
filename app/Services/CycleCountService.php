@@ -14,6 +14,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use App\Services\Organizations\ActiveOrganization;
 use App\Services\Organizations\OrganizationMembershipService;
+use App\Support\SequenceNumberRetry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -65,7 +66,7 @@ final class CycleCountService
     {
         $now ??= Carbon::now();
 
-        return DB::transaction(function () use ($schedule, $now, $advance) {
+        return SequenceNumberRetry::create(fn () => DB::transaction(function () use ($schedule, $now, $advance) {
             $schedule = CycleCountSchedule::withoutGlobalScope(OrganizationScope::class)->whereKey($schedule->getKey())->lockForUpdate()->firstOrFail();
 
             $audit = null;
@@ -96,13 +97,15 @@ final class CycleCountService
             }
 
             return $audit;
-        });
+        }));
     }
 
     /**
      * The products the next run should count: active products in scope,
      * least recently counted first (never counted before anything else),
-     * then by id for a stable order.
+     * then by id for a stable order. Products with nothing to count (no
+     * active variant, or no bin in the warehouse) are left out: they would
+     * never be counted and so would be picked again on every run.
      *
      * @return Collection<int, Product>
      */
@@ -124,6 +127,7 @@ final class CycleCountService
             ->select('products.*', 'last_counts.last_counted_at');
 
         $this->applyScope($query, $schedule);
+        $this->snapshot()->countable($query, $schedule->scope_type === 'warehouse' ? (int) $schedule->scope_id : null);
 
         return $query
             ->orderByRaw('CASE WHEN last_counts.last_counted_at IS NULL THEN 0 ELSE 1 END')
@@ -194,7 +198,14 @@ final class CycleCountService
         return StockAudit::withoutGlobalScope(OrganizationScope::class)
             ->whereKey($schedule->last_audit_id)
             ->whereIn('status', ['draft', 'in_progress'])
+            // An audit with no lines can never be started or completed.
+            ->whereHas('items')
             ->exists();
+    }
+
+    private function snapshot(): StockAuditSnapshot
+    {
+        return app(StockAuditSnapshot::class);
     }
 
     /**
@@ -247,7 +258,7 @@ final class CycleCountService
 
         // The audit's warehouse_location_id is the schedule's location scope,
         // so the snapshot counts that bin, or the product's total otherwise.
-        app(StockAuditSnapshot::class)->seed(
+        $this->snapshot()->seed(
             $audit,
             Product::withoutGlobalScope(OrganizationScope::class)
                 ->where('organization_id', $schedule->organization_id)

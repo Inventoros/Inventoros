@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "لا يمكن حذف موقع مرتبط بمنتجات.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "لا يمكن حذف موقع يحتوي على مخزون. انقل المخزون إلى موقع آخر أولاً.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "لا يمكن حذف موقع يحتوي على مخزون متغيرات. انقل المخزون إلى موقع آخر أولاً.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "لا يمكن حذف موقع له تحويلات مخزون مفتوحة. أكملها أو ألغها أولاً.",
     "Create a new audit to change its warehouse count scope.": "أنشئ جرداً جديداً لتغيير نطاق جرد المستودع.",
     "Invalid data source.": "مصدر البيانات غير صالح.",
     "Invalid columns: :columns": "أعمدة غير صالحة: :columns",

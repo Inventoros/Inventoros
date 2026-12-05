@@ -25,7 +25,6 @@ We welcome contributions! Please see [CONTRIBUTING.md](../CONTRIBUTING.md) for g
 ## Community & Support
 
 - [GitHub Issues](https://github.com/Inventoros/Inventoros/issues) -- Bug reports and feature requests
-- [GitHub Discussions](https://github.com/Inventoros/Inventoros/discussions) -- Questions and ideas
 - [Security Policy](../SECURITY.md) -- Reporting vulnerabilities
 
 ## Acknowledgments

@@ -609,4 +609,51 @@ class CheckReorderPointsCommandTest extends TestCase
             $blocker->release();
         }
     }
+
+    #[Test]
+    public function it_does_not_buy_inactive_products(): void
+    {
+        $this->dueProduct($this->organization, $this->supplier, ['sku' => 'OFF', 'is_active' => false]);
+        $active = $this->dueProduct($this->organization, $this->supplier, ['sku' => 'ON']);
+
+        $this->artisan('inventory:check-reorder-points')->assertExitCode(0);
+
+        $this->assertSame([$active->id], PurchaseOrderItem::pluck('product_id')->all());
+    }
+
+    #[Test]
+    public function it_does_not_run_for_inactive_organizations(): void
+    {
+        $supplier = Supplier::create(['organization_id' => $this->otherOrganization->id, 'name' => 'Other supplier', 'is_active' => true]);
+        $this->dueProduct($this->otherOrganization, $supplier);
+        $this->otherOrganization->update(['is_active' => false]);
+        $this->dueProduct($this->organization, $this->supplier);
+
+        $this->artisan('inventory:check-reorder-points')->assertExitCode(0);
+
+        $this->assertSame([$this->organization->id], PurchaseOrder::pluck('organization_id')->all());
+    }
+
+    #[Test]
+    public function the_dashboard_does_not_suggest_reordering_inactive_products(): void
+    {
+        $this->dueProduct($this->organization, $this->supplier, ['sku' => 'OFF', 'is_active' => false]);
+        $active = $this->dueProduct($this->organization, $this->supplier, ['sku' => 'ON']);
+
+        $this->withoutVite()->actingAs($this->admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->has('reorderSuggestions', 1)
+                ->where('reorderSuggestions.0.id', $active->id));
+    }
+
+    private function dueProduct(Organization $organization, Supplier $supplier, array $attributes = []): Product
+    {
+        $product = Product::create($attributes + [
+            'organization_id' => $organization->id, 'name' => 'Due', 'sku' => 'DUE-'.uniqid(), 'price' => 10, 'stock' => 0,
+            'min_stock' => 0, 'reorder_point' => 5, 'reorder_quantity' => 10, 'is_active' => true,
+        ]);
+        $product->suppliers()->attach($supplier->id, ['cost_price' => 5, 'is_primary' => true]);
+
+        return $product;
+    }
 }

@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "Cannot delete location with associated products.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Cannot delete a location with open stock transfers. Finish or cancel them first.",
     "Create a new audit to change its warehouse count scope.": "Create a new audit to change its warehouse count scope.",
     "Invalid data source.": "Invalid data source.",
     "Invalid columns: :columns": "Invalid columns: :columns",

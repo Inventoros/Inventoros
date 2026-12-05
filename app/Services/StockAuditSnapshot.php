@@ -92,10 +92,48 @@ final class StockAuditSnapshot
     }
 
     /**
-     * Re-read the system quantity of every line of $audit.
+     * Narrow $products to those seed() makes at least one line for: a product
+     * stocked by variant needs an active variant, and a warehouse count needs
+     * a bin in the warehouse (or no bins and its primary location there).
      *
-     * @return int the number of lines updated
+     * @param  EloquentBuilder<Product>  $products
+     * @return EloquentBuilder<Product>
      */
+    public function countable(EloquentBuilder $products, ?int $warehouseId = null): EloquentBuilder
+    {
+        $variants = fn (QueryBuilder $query): QueryBuilder => $query->selectRaw('1')->from('product_variants as cv')
+            ->whereColumn('cv.product_id', 'products.id')->whereNull('cv.deleted_at');
+
+        return $products->where(fn ($query) => $query
+            ->where(function ($query) use ($variants, $warehouseId): void {
+                $query->where(fn ($q) => $q->where('products.has_variants', false)->orWhereNotExists(fn ($q) => $variants($q)));
+                if ($warehouseId !== null) {
+                    $this->whereInWarehouse($query, $warehouseId, 'product_location_stocks', 'product_id', 'products.id');
+                }
+            })
+            ->orWhere(fn ($query) => $query
+                ->where('products.has_variants', true)
+                ->whereExists(function ($query) use ($variants, $warehouseId): void {
+                    $variants($query)->where('cv.is_active', true)->whereColumn('cv.organization_id', 'products.organization_id');
+                    if ($warehouseId !== null) {
+                        $this->whereInWarehouse($query, $warehouseId, 'variant_location_stocks', 'product_variant_id', 'cv.id');
+                    }
+                })));
+    }
+
+    private function whereInWarehouse(EloquentBuilder|QueryBuilder $query, int $warehouseId, string $table, string $column, string $target): void
+    {
+        $locations = fn (QueryBuilder $query): QueryBuilder => $query->select('id')->from('product_locations')
+            ->where('warehouse_id', $warehouseId)->whereNull('deleted_at');
+
+        $query->where(fn ($query) => $query
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from($table.' as cb')
+                ->whereColumn('cb.'.$column, $target)->whereIn('cb.location_id', fn ($q) => $locations($q)))
+            ->orWhere(fn ($query) => $query
+                ->whereIn('products.location_id', fn ($q) => $locations($q))
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from($table.' as cb')->whereColumn('cb.'.$column, $target))));
+    }
+
     /**
      * Re-read system quantities from current stock: every line of the audit,
      * or just $item when given (used when a count is recorded).

@@ -285,7 +285,12 @@ final class WorkOrderService
 
                 // Consume in proportion to what was produced, so a partial
                 // completion does not burn components for units never made.
-                $target = (int) ceil((float) $item->quantity_required * ($produced / $locked->quantity));
+                // In whole hundredths (the column's precision): a float ratio
+                // such as 100 * (55 / 100) lands just above 55 and would round
+                // up to an extra component.
+                $hundredths = (int) round((float) $item->quantity_required * 100) * $produced;
+                $perUnit = 100 * (int) $locked->quantity;
+                $target = intdiv($hundredths + $perUnit - 1, $perUnit);
                 $consume = $target - (int) $item->quantity_consumed;
                 $choice = $allocations[$item->id] ?? null;
 

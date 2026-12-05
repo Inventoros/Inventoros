@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "Non è possibile eliminare un’ubicazione con prodotti associati.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Non è possibile eliminare un’ubicazione che contiene ancora scorte. Trasferirle prima altrove.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Non è possibile eliminare un’ubicazione che contiene ancora scorte di varianti. Trasferirle prima altrove.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Non è possibile eliminare un’ubicazione con trasferimenti di scorte aperti. Completarli o annullarli prima.",
     "Create a new audit to change its warehouse count scope.": "Creare un nuovo inventario per modificare l’ambito di conteggio del magazzino.",
     "Invalid data source.": "Origine dati non valida.",
     "Invalid columns: :columns": "Colonne non valide: :columns",

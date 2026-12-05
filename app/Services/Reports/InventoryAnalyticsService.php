@@ -50,13 +50,32 @@ class InventoryAnalyticsService
     public const COST_BASIS = 'cost_at_sale';
 
     /**
-     * Per-line cost aggregates shared by the margin and turnover queries.
+     * Per-line cost aggregates of the turnover query.
      */
     private const LINE_COST_AGGREGATES = '
         COALESCE(SUM(order_items.quantity * COALESCE(order_items.unit_cost, 0)), 0) as cogs,
         COALESCE(SUM(CASE WHEN order_items.unit_cost IS NULL THEN order_items.quantity ELSE 0 END), 0) as units_without_cost,
         COALESCE(SUM(CASE WHEN order_items.unit_cost_backfilled_at IS NOT NULL THEN order_items.quantity ELSE 0 END), 0) as units_estimated_cost
     ';
+
+    /**
+     * Figures of the sold lines (soldLines() as `sold_lines`) in one currency. A
+     * cost recorded in another currency (a dollar product sold in euros) is
+     * not comparable, so it counts as missing rather than being subtracted.
+     */
+    private const SOLD_LINE_AGGREGATES = '
+        COALESCE(SUM(sold_lines.quantity), 0) as units,
+        COALESCE(SUM(sold_lines.net_revenue), 0) as revenue,
+        COALESCE(SUM(CASE WHEN sold_lines.cost_currency = sold_lines.currency THEN sold_lines.quantity * COALESCE(sold_lines.unit_cost, 0) ELSE 0 END), 0) as cogs,
+        COALESCE(SUM(CASE WHEN sold_lines.unit_cost IS NULL OR sold_lines.cost_currency <> sold_lines.currency THEN sold_lines.quantity ELSE 0 END), 0) as units_without_cost,
+        COALESCE(SUM(CASE WHEN sold_lines.unit_cost_backfilled_at IS NOT NULL AND sold_lines.cost_currency = sold_lines.currency THEN sold_lines.quantity ELSE 0 END), 0) as units_estimated_cost
+    ';
+
+    /**
+     * A product that keeps its units on its variants, as in
+     * Product::effectiveStockSql().
+     */
+    private const SELLS_BY_VARIANT = '(products.has_variants = TRUE AND EXISTS (SELECT 1 FROM product_variants hv WHERE hv.product_id = products.id AND hv.deleted_at IS NULL))';
 
     public function maxRows(): int
     {
@@ -217,12 +236,17 @@ class InventoryAnalyticsService
      * are that closing figure minus the net of adjustments inside the period.
      * Average units = (opening + closing) / 2, each clamped at zero, valued at
      * the current purchase price (the value of stock on hand). Stock changes
-     * that bypassed the adjustment ledger are not reflected, and
-     * variant-level adjustments are ignored because they move variant stock,
-     * not the product's own.
+     * that bypassed the adjustment ledger are not reflected. A product sold
+     * by variant adds up its active variants, each reconstructed from its own
+     * stock and adjustments and valued at its own cost (else the product's).
      *
      * COGS = the sum of each sold line's quantity x its unit cost recorded at
      * sale (see COST_BASIS).
+     *
+     * Money is in the product's currency and never added across currencies:
+     * rows carry their `currency` (a category has one per currency), the
+     * summary is in the organization's and lists each in `by_currency`.
+     * Counts cover every currency.
      *
      * @return array{products: array<int, array<string, mixed>>, categories: array<int, array<string, mixed>>, summary: array<string, mixed>, truncated: bool}
      */
@@ -245,22 +269,59 @@ class InventoryAnalyticsService
                 [$period->to, $period->to]
             );
 
+        $variantAdjustments = DB::table('stock_adjustments')
+            ->where('organization_id', $organizationId)
+            ->whereNotNull('product_variant_id')
+            ->where('created_at', '>=', $period->from)
+            ->groupBy('product_variant_id')
+            ->selectRaw(
+                'product_variant_id,
+                SUM(CASE WHEN created_at > ? THEN adjustment_quantity ELSE 0 END) as after_net,
+                SUM(CASE WHEN created_at <= ? THEN adjustment_quantity ELSE 0 END) as within_net',
+                [$period->to, $period->to]
+            );
+
+        $clamped = fn (string $units) => "(CASE WHEN {$units} < 0 THEN 0 ELSE {$units} END)";
         $closing = '(products.stock - COALESCE(adj.after_net, 0))';
-        $opening = "({$closing} - COALESCE(adj.within_net, 0))";
-        $closingClamped = "(CASE WHEN {$closing} < 0 THEN 0 ELSE {$closing} END)";
-        $openingClamped = "(CASE WHEN {$opening} < 0 THEN 0 ELSE {$opening} END)";
+        $closingClamped = $clamped($closing);
+        $openingClamped = $clamped("({$closing} - COALESCE(adj.within_net, 0))");
         $cost = 'COALESCE(products.purchase_price, 0)';
+
+        $variantClosing = '(product_variants.stock - COALESCE(vadj.after_net, 0))';
+        $variantClosingClamped = $clamped($variantClosing);
+        $variantOpeningClamped = $clamped("({$variantClosing} - COALESCE(vadj.within_net, 0))");
+
+        $variantStock = DB::table('product_variants')
+            ->join('products as vp', 'vp.id', '=', 'product_variants.product_id')
+            ->leftJoinSub($variantAdjustments, 'vadj', 'vadj.product_variant_id', '=', 'product_variants.id')
+            ->where('vp.organization_id', $organizationId)
+            ->where('product_variants.is_active', true)
+            ->whereNull('product_variants.deleted_at')
+            ->groupBy('product_variants.product_id')
+            ->selectRaw("
+                product_variants.product_id as product_id,
+                SUM({$variantOpeningClamped}) as opening_units,
+                SUM({$variantClosingClamped}) as closing_units,
+                SUM((({$variantOpeningClamped} + {$variantClosingClamped}) / 2.0) * COALESCE(product_variants.purchase_price, vp.purchase_price, 0)) as average_value,
+                MAX(CASE WHEN vadj.product_variant_id IS NULL THEN 0 ELSE 1 END) as adjusted
+            ");
+
+        $byVariant = fn (string $column, string $own) => '(CASE WHEN '.self::SELLS_BY_VARIANT." THEN COALESCE(variant_stock.{$column}, 0) ELSE {$own} END)";
+        $currency = Organization::currencyFor($organizationId);
 
         $base = DB::table('products')
             ->leftJoinSub($sold, 'sold', 'sold.product_id', '=', 'products.id')
             ->leftJoinSub($adjustments, 'adj', 'adj.product_id', '=', 'products.id')
+            ->leftJoinSub($variantStock, 'variant_stock', 'variant_stock.product_id', '=', 'products.id')
             ->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id')
             ->where('products.organization_id', $organizationId)
             ->whereNull('products.deleted_at')
             ->where(fn (Builder $q) => $q
                 ->where('sold.units_sold', '>', 0)
-                ->orWhere('products.stock', '>', 0)
-                ->orWhereNotNull('adj.product_id'))
+                // A product sold by variant counts its active variants' stock.
+                ->orWhereRaw(Product::effectiveStockSql().' > 0')
+                ->orWhereNotNull('adj.product_id')
+                ->orWhere('variant_stock.adjusted', 1))
             ->selectRaw("
                 products.id,
                 products.name,
@@ -268,19 +329,20 @@ class InventoryAnalyticsService
                 products.category_id,
                 product_categories.name as category,
                 COALESCE(sold.units_sold, 0) as units_sold,
-                {$openingClamped} as opening_units,
-                {$closingClamped} as closing_units,
-                ((({$openingClamped}) + ({$closingClamped})) / 2.0) * {$cost} as average_value,
+                {$this->currencySql('products.currency')} as currency,
+                {$byVariant('opening_units', $openingClamped)} as opening_units,
+                {$byVariant('closing_units', $closingClamped)} as closing_units,
+                {$byVariant('average_value', "((({$openingClamped}) + ({$closingClamped})) / 2.0) * {$cost}")} as average_value,
                 COALESCE(sold.cogs, 0) as cogs,
                 COALESCE(sold.units_without_cost, 0) as units_without_cost,
                 COALESCE(sold.units_estimated_cost, 0) as units_estimated_cost
-            ");
+            ", [$currency]);
 
         $days = $period->days();
 
-        $products = (clone $base)
-            ->orderByDesc('cogs')
-            ->orderBy('products.id')
+        $products = $this->baseCurrencyFirst(DB::query()->fromSub(clone $base, 't'), 't.currency', $currency)
+            ->orderByDesc('t.cogs')
+            ->orderBy('t.id')
             ->limit($this->maxRows())
             ->get()
             ->map(fn ($row) => [
@@ -288,43 +350,52 @@ class InventoryAnalyticsService
                 'name' => $row->name,
                 'sku' => $row->sku,
                 'category' => $row->category,
+                'currency' => $row->currency,
                 'units_sold' => (int) $row->units_sold,
                 'opening_units' => round((float) $row->opening_units, 2),
                 'closing_units' => round((float) $row->closing_units, 2),
             ] + $this->turnoverFigures((float) $row->cogs, (float) $row->average_value, $days))
             ->all();
 
-        $categories = DB::query()
-            ->fromSub(clone $base, 't')
-            ->groupBy('category_id', 'category')
-            ->selectRaw('category_id, category, COUNT(*) as products, SUM(units_sold) as units_sold, SUM(cogs) as cogs, SUM(average_value) as average_value')
+        $categories = $this->baseCurrencyFirst(DB::query()->fromSub(clone $base, 't'), 't.currency', $currency)
+            ->groupBy('t.category_id', 't.category', 't.currency')
+            ->selectRaw('t.category_id as category_id, t.category as category, t.currency as currency, COUNT(*) as products, SUM(t.units_sold) as units_sold, SUM(t.cogs) as cogs, SUM(t.average_value) as average_value')
             ->orderByDesc('cogs')
             ->limit($this->maxRows())
             ->get()
             ->map(fn ($row) => [
                 'category_id' => $row->category_id === null ? null : (int) $row->category_id,
                 'category' => $row->category,
+                'currency' => $row->currency,
                 'products' => (int) $row->products,
                 'units_sold' => (int) $row->units_sold,
             ] + $this->turnoverFigures((float) $row->cogs, (float) $row->average_value, $days))
             ->all();
 
-        $totals = DB::query()
-            ->fromSub(clone $base, 't')
-            ->selectRaw('COUNT(*) as products, COALESCE(SUM(cogs), 0) as cogs, COALESCE(SUM(average_value), 0) as average_value,
-                COALESCE(SUM(units_without_cost), 0) as units_without_cost, COALESCE(SUM(units_estimated_cost), 0) as units_estimated_cost')
-            ->first();
+        $totals = $this->baseCurrencyFirst(DB::query()->fromSub(clone $base, 't'), 't.currency', $currency)
+            ->groupBy('t.currency')
+            ->selectRaw('t.currency as currency, COUNT(*) as products, COALESCE(SUM(t.cogs), 0) as cogs, COALESCE(SUM(t.average_value), 0) as average_value,
+                COALESCE(SUM(t.units_without_cost), 0) as units_without_cost, COALESCE(SUM(t.units_estimated_cost), 0) as units_estimated_cost')
+            ->get();
+        $byCurrency = $this->withBaseCurrency(
+            $totals->map(fn ($row) => [
+                'currency' => $row->currency,
+                'products' => (int) $row->products,
+            ] + $this->turnoverFigures((float) $row->cogs, (float) $row->average_value, $days))->all(),
+            ['currency' => $currency, 'products' => 0] + $this->turnoverFigures(0.0, 0.0, $days),
+        );
 
         return [
             'products' => $products,
             'categories' => $categories,
             'summary' => [
-                'products' => (int) $totals->products,
+                'products' => (int) $totals->sum('products'),
                 'period_days' => $days,
-                'units_without_cost' => (int) $totals->units_without_cost,
-                'units_estimated_cost' => (int) $totals->units_estimated_cost,
-            ] + $this->turnoverFigures((float) $totals->cogs, (float) $totals->average_value, $days),
-            'truncated' => (int) $totals->products > count($products),
+                'units_without_cost' => (int) $totals->sum('units_without_cost'),
+                'units_estimated_cost' => (int) $totals->sum('units_estimated_cost'),
+                'by_currency' => $byCurrency,
+            ] + $byCurrency[0],
+            'truncated' => (int) $totals->sum('products') > count($products),
             'cost_basis' => self::COST_BASIS,
         ];
     }
@@ -347,31 +418,37 @@ class InventoryAnalyticsService
     // ----------------------------------------------------------------------
 
     /**
-     * Revenue (order line subtotals, i.e. before tax), COGS at the unit cost
+     * Revenue (what the goods were sold for: after line and order discounts,
+     * before tax and shipping; see soldLines()), COGS at the unit cost
      * recorded at sale (see COST_BASIS), gross margin and margin % per product
      * and per category. Lines with no recorded cost count as zero cost and are
      * flagged; backfilled (estimated) costs are counted and flagged too.
+     *
+     * Money is never added across currencies: there is a row per product (or
+     * category) and order currency, the organization's first, and the summary
+     * is in the organization's with each currency in `by_currency`. Counts
+     * in the summary cover every currency.
      *
      * @return array{products: array<int, array<string, mixed>>, categories: array<int, array<string, mixed>>, summary: array<string, mixed>, cost_basis: string, truncated: bool}
      */
     public function profitMargin(int $organizationId, ReportPeriod $period): array
     {
-        $aggregates = '
-            SUM(order_items.quantity) as units,
-            COALESCE(SUM(order_items.subtotal), 0) as revenue,
-        '.self::LINE_COST_AGGREGATES;
-
-        $lines = fn () => $this->costedSalesLines($organizationId, $period);
+        $currency = Organization::currencyFor($organizationId);
+        $lines = fn () => $this->baseCurrencyFirst(
+            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency), 'sold_lines'),
+            'sold_lines.currency',
+            $currency,
+        );
 
         $products = $lines()
-            ->groupBy('order_items.product_id')
-            ->selectRaw("
-                order_items.product_id as product_id,
-                COALESCE(MAX(products.name), MAX(order_items.product_name)) as name,
-                COALESCE(MAX(products.sku), MAX(order_items.sku)) as sku,
-                MAX(product_categories.name) as category,
-                {$aggregates}
-            ")
+            ->groupBy('sold_lines.product_id', 'sold_lines.currency')
+            ->selectRaw('
+                sold_lines.product_id as product_id,
+                sold_lines.currency as currency,
+                COALESCE(MAX(sold_lines.product_name), MAX(sold_lines.line_name)) as name,
+                COALESCE(MAX(sold_lines.product_sku), MAX(sold_lines.line_sku)) as sku,
+                MAX(sold_lines.category) as category,
+                '.self::SOLD_LINE_AGGREGATES)
             ->orderByDesc('revenue')
             ->limit($this->maxRows())
             ->get()
@@ -380,31 +457,49 @@ class InventoryAnalyticsService
                 'name' => $row->name,
                 'sku' => $row->sku,
                 'category' => $row->category,
+                'currency' => $row->currency,
             ] + $this->marginFigures($row))
             ->all();
 
         $categories = $lines()
-            ->groupBy('products.category_id', 'product_categories.name')
-            ->selectRaw("products.category_id as category_id, product_categories.name as category, {$aggregates}")
+            ->groupBy('sold_lines.category_id', 'sold_lines.category', 'sold_lines.currency')
+            ->selectRaw('sold_lines.category_id as category_id, sold_lines.category as category, sold_lines.currency as currency, '.self::SOLD_LINE_AGGREGATES)
             ->orderByDesc('revenue')
             ->limit($this->maxRows())
             ->get()
             ->map(fn ($row) => [
                 'category_id' => $row->category_id === null ? null : (int) $row->category_id,
                 'category' => $row->category,
+                'currency' => $row->currency,
             ] + $this->marginFigures($row))
             ->all();
 
         $totals = $lines()
-            ->selectRaw("COUNT(DISTINCT order_items.product_id) as products, {$aggregates}")
-            ->first();
+            ->groupBy('sold_lines.currency')
+            ->selectRaw('sold_lines.currency as currency, COUNT(DISTINCT sold_lines.product_id) as products, '.self::SOLD_LINE_AGGREGATES)
+            ->get();
+        $byCurrency = $this->withBaseCurrency(
+            $totals->map(fn ($row) => ['currency' => $row->currency] + $this->marginFigures($row))->all(),
+            ['currency' => $currency] + $this->marginFigures((object) [
+                'units' => 0, 'revenue' => 0, 'cogs' => 0, 'units_without_cost' => 0, 'units_estimated_cost' => 0,
+            ]),
+        );
+        $withoutCost = (int) $totals->sum('units_without_cost');
+        $estimatedCost = (int) $totals->sum('units_estimated_cost');
 
         return [
             'products' => $products,
             'categories' => $categories,
-            'summary' => $this->marginFigures($totals),
+            'summary' => [
+                'units' => (int) $totals->sum('units'),
+                'units_without_cost' => $withoutCost,
+                'cost_missing' => $withoutCost > 0,
+                'units_estimated_cost' => $estimatedCost,
+                'cost_estimated' => $estimatedCost > 0,
+                'by_currency' => $byCurrency,
+            ] + $byCurrency[0],
             'cost_basis' => self::COST_BASIS,
-            'truncated' => (int) $totals->products > count($products),
+            'truncated' => (int) $totals->sum('products') > count($products),
         ];
     }
 
@@ -429,16 +524,6 @@ class InventoryAnalyticsService
         ];
     }
 
-    private function costedSalesLines(int $organizationId, ReportPeriod $period): Builder
-    {
-        return $this->salesLines($organizationId, $period->from, $period->to)
-            ->leftJoin('products', function (JoinClause $join) use ($organizationId) {
-                $join->on('products.id', '=', 'order_items.product_id')
-                    ->where('products.organization_id', '=', $organizationId);
-            })
-            ->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id');
-    }
-
     // ----------------------------------------------------------------------
     // Sales by warehouse / location
     // ----------------------------------------------------------------------
@@ -447,6 +532,9 @@ class InventoryAnalyticsService
      * Sales (order totals, as on the Sales Analysis report) by the order's
      * warehouse, and units + line totals by the sold product's assigned
      * location, each with the previous equal-length period and its delta %.
+     * One row per warehouse (or location) and order currency, the
+     * organization's currency first: sales in different currencies are never
+     * added together.
      *
      * @param  array<int, int>|null  $warehouseIds  The viewer's accessible warehouses
      *                                              (WarehouseAccessService::accessibleWarehouseIds); null = unrestricted.
@@ -457,20 +545,23 @@ class InventoryAnalyticsService
     public function salesByLocation(int $organizationId, ReportPeriod $period, ?array $warehouseIds = null): array
     {
         $previous = $period->previous();
+        $currency = Organization::currencyFor($organizationId);
+        $orderCurrency = $this->currencySql('orders.currency');
 
-        $warehouses = fn (ReportPeriod $p) => $this->salesOrders($organizationId, $p->from, $p->to)
+        $warehouses = fn (ReportPeriod $p) => $this->baseCurrencyFirst(DB::query()->fromSub($this->salesOrders($organizationId, $p->from, $p->to)
             ->leftJoin('warehouses', function (JoinClause $join) use ($organizationId) {
                 $join->on('warehouses.id', '=', 'orders.warehouse_id')
                     ->where('warehouses.organization_id', '=', $organizationId);
             })
             ->when($warehouseIds !== null, fn (Builder $q) => $q->whereIn('orders.warehouse_id', $warehouseIds))
-            ->groupBy('orders.warehouse_id', 'warehouses.name')
-            ->selectRaw('orders.warehouse_id as id, warehouses.name as name, COUNT(*) as orders, COALESCE(SUM(orders.total), 0) as revenue')
+            ->selectRaw("orders.warehouse_id as id, warehouses.name as name, {$orderCurrency} as currency, orders.total as total", [$currency]), 'sales'), 'sales.currency', $currency)
+            ->groupBy('sales.id', 'sales.name', 'sales.currency')
+            ->selectRaw('sales.id as id, sales.name as name, sales.currency as currency, COUNT(*) as orders, COALESCE(SUM(sales.total), 0) as revenue')
             ->orderByDesc('revenue')
             ->limit($this->maxRows())
             ->get();
 
-        $locations = fn (ReportPeriod $p) => $this->salesLines($organizationId, $p->from, $p->to)
+        $locations = fn (ReportPeriod $p) => $this->baseCurrencyFirst(DB::query()->fromSub($this->salesLines($organizationId, $p->from, $p->to)
             ->leftJoin('products', function (JoinClause $join) use ($organizationId) {
                 $join->on('products.id', '=', 'order_items.product_id')
                     ->where('products.organization_id', '=', $organizationId);
@@ -484,8 +575,9 @@ class InventoryAnalyticsService
                     ->where('warehouses.organization_id', '=', $organizationId);
             })
             ->when($warehouseIds !== null, fn (Builder $q) => $q->whereIn('product_locations.warehouse_id', $warehouseIds))
-            ->groupBy('product_locations.id', 'product_locations.name', 'warehouses.name')
-            ->selectRaw('product_locations.id as id, product_locations.name as name, warehouses.name as warehouse, COUNT(DISTINCT orders.id) as orders, COALESCE(SUM(order_items.quantity), 0) as units, COALESCE(SUM(order_items.total), 0) as revenue')
+            ->selectRaw("product_locations.id as id, product_locations.name as name, warehouses.name as warehouse, {$orderCurrency} as currency, orders.id as order_id, order_items.quantity as quantity, order_items.total as total", [$currency]), 'sales'), 'sales.currency', $currency)
+            ->groupBy('sales.id', 'sales.name', 'sales.warehouse', 'sales.currency')
+            ->selectRaw('sales.id as id, sales.name as name, sales.warehouse as warehouse, sales.currency as currency, COUNT(DISTINCT sales.order_id) as orders, COALESCE(SUM(sales.quantity), 0) as units, COALESCE(SUM(sales.total), 0) as revenue')
             ->orderByDesc('revenue')
             ->limit($this->maxRows())
             ->get();
@@ -556,7 +648,7 @@ class InventoryAnalyticsService
      */
     private function mergeWithPrevious($current, $previous, string $idKey, bool $withUnits): array
     {
-        $key = fn ($row) => $row->id === null ? 'none' : (string) $row->id;
+        $key = fn ($row) => ($row->id === null ? 'none' : (string) $row->id).'|'.$row->currency;
         $previousByKey = $previous->keyBy($key);
 
         $rows = [];
@@ -567,7 +659,7 @@ class InventoryAnalyticsService
         // whose sales dropped to zero shows as -100% rather than vanishing.
         foreach ($previous as $row) {
             if (! isset($rows[$key($row)])) {
-                $rows[$key($row)] = (object) ['id' => $row->id, 'name' => $row->name, 'warehouse' => $row->warehouse ?? null, 'orders' => 0, 'units' => 0, 'revenue' => 0];
+                $rows[$key($row)] = (object) ['id' => $row->id, 'name' => $row->name, 'warehouse' => $row->warehouse ?? null, 'currency' => $row->currency, 'orders' => 0, 'units' => 0, 'revenue' => 0];
             }
         }
 
@@ -579,6 +671,7 @@ class InventoryAnalyticsService
             $out = [
                 $idKey => $row->id === null ? null : (int) $row->id,
                 'name' => $row->name,
+                'currency' => $row->currency,
                 'orders' => (int) $row->orders,
                 'revenue' => $revenue,
                 'previous_orders' => $prev === null ? 0 : (int) $prev->orders,
@@ -602,8 +695,10 @@ class InventoryAnalyticsService
 
     /**
      * On-hand units and their cost / retail value per stock location, from the
-     * per-location stock table. Units a product holds beyond its per-location
-     * allocations are reported as one unallocated row (location_id null).
+     * per-location stock tables. Units a product holds beyond its per-location
+     * allocations are reported as one unallocated row (location_id null). A
+     * product sold by variant counts its active variants, each from its own
+     * bins and at its own price and cost, as the valuation totals do.
      *
      * @param  array<int, int>|null  $warehouseIds  The viewer's accessible warehouses; null = unrestricted.
      *                                              A restricted viewer sees only locations in those
@@ -614,33 +709,48 @@ class InventoryAnalyticsService
     {
         $currency = Organization::currencyFor($organizationId);
 
-        $rows = DB::table('product_location_stocks')
-            ->join('products', function (JoinClause $join) use ($organizationId) {
-                $join->on('products.id', '=', 'product_location_stocks.product_id')
-                    ->where('products.organization_id', '=', $organizationId);
-            })
+        $products = fn (JoinClause $join, string $key) => $join->on('products.id', '=', $key)
+            ->where('products.organization_id', '=', $organizationId)
+            ->whereNull('products.deleted_at')
+            ->where('products.is_active', '=', true);
+
+        $bins = DB::table('product_location_stocks')
+            ->join('products', fn (JoinClause $join) => $products($join, 'product_location_stocks.product_id'))
+            ->where('product_location_stocks.organization_id', $organizationId)
+            ->whereRaw('NOT '.self::SELLS_BY_VARIANT)
+            ->selectRaw('products.id as product_id, products.currency as currency, product_location_stocks.location_id as location_id,
+                product_location_stocks.quantity as quantity, COALESCE(products.purchase_price, 0) as unit_cost, COALESCE(products.price, 0) as unit_price');
+        $variantBins = DB::table('variant_location_stocks')
+            ->join('product_variants', 'product_variants.id', '=', 'variant_location_stocks.product_variant_id')
+            ->join('products', fn (JoinClause $join) => $products($join, 'product_variants.product_id'))
+            ->where('variant_location_stocks.organization_id', $organizationId)
+            ->where('products.has_variants', true)
+            ->where('product_variants.is_active', true)
+            ->whereNull('product_variants.deleted_at')
+            ->selectRaw('products.id as product_id, products.currency as currency, variant_location_stocks.location_id as location_id,
+                variant_location_stocks.quantity as quantity, COALESCE(product_variants.purchase_price, products.purchase_price, 0) as unit_cost,
+                COALESCE(product_variants.price, products.price, 0) as unit_price');
+
+        $rows = DB::query()->fromSub($bins->unionAll($variantBins), 'bins')
             ->join('product_locations', function (JoinClause $join) use ($organizationId) {
-                $join->on('product_locations.id', '=', 'product_location_stocks.location_id')
+                $join->on('product_locations.id', '=', 'bins.location_id')
                     ->where('product_locations.organization_id', '=', $organizationId);
             })
             ->leftJoin('warehouses', function (JoinClause $join) use ($organizationId) {
                 $join->on('warehouses.id', '=', 'product_locations.warehouse_id')
                     ->where('warehouses.organization_id', '=', $organizationId);
             })
-            ->where('product_location_stocks.organization_id', $organizationId)
-            ->whereNull('products.deleted_at')
-            ->where('products.is_active', true)
             ->when($warehouseIds !== null, fn (Builder $q) => $q->whereIn('product_locations.warehouse_id', $warehouseIds))
-            ->groupBy('product_locations.id', 'product_locations.name', 'warehouses.name', 'products.currency')
+            ->groupBy('product_locations.id', 'product_locations.name', 'warehouses.name', 'bins.currency')
             ->selectRaw('
                 product_locations.id as location_id,
                 product_locations.name as location,
                 warehouses.name as warehouse,
-                products.currency as currency,
-                COUNT(DISTINCT products.id) as products,
-                COALESCE(SUM(product_location_stocks.quantity), 0) as quantity,
-                COALESCE(SUM(product_location_stocks.quantity * COALESCE(products.purchase_price, 0)), 0) as cost_value,
-                COALESCE(SUM(product_location_stocks.quantity * products.price), 0) as retail_value
+                bins.currency as currency,
+                COUNT(DISTINCT bins.product_id) as products,
+                COALESCE(SUM(bins.quantity), 0) as quantity,
+                COALESCE(SUM(bins.quantity * bins.unit_cost), 0) as cost_value,
+                COALESCE(SUM(bins.quantity * bins.unit_price), 0) as retail_value
             ')
             ->get()
             ->groupBy('location_id')
@@ -665,21 +775,39 @@ class InventoryAnalyticsService
             ->groupBy('product_id')
             ->selectRaw('product_id, SUM(quantity) as quantity');
 
-        $remainder = '(products.stock - COALESCE(alloc.quantity, 0))';
-        $positive = "(CASE WHEN {$remainder} > 0 THEN {$remainder} ELSE 0 END)";
+        $variantAllocated = DB::table('variant_location_stocks')
+            ->where('organization_id', $organizationId)
+            ->groupBy('product_variant_id')
+            ->selectRaw('product_variant_id, SUM(quantity) as quantity');
 
-        $unallocated = DB::table('products')
+        $held = DB::table('products')
             ->leftJoinSub($allocated, 'alloc', 'alloc.product_id', '=', 'products.id')
             ->where('products.organization_id', $organizationId)
             ->whereNull('products.deleted_at')
             ->where('products.is_active', true)
-            ->groupBy('products.currency')
+            ->whereRaw('NOT '.self::SELLS_BY_VARIANT)
+            ->selectRaw('products.id as product_id, products.currency as currency, products.stock - COALESCE(alloc.quantity, 0) as remainder,
+                COALESCE(products.purchase_price, 0) as unit_cost, COALESCE(products.price, 0) as unit_price');
+        $variantHeld = DB::table('product_variants')
+            ->join('products', fn (JoinClause $join) => $products($join, 'product_variants.product_id'))
+            ->leftJoinSub($variantAllocated, 'alloc', 'alloc.product_variant_id', '=', 'product_variants.id')
+            ->where('products.has_variants', true)
+            ->where('product_variants.is_active', true)
+            ->whereNull('product_variants.deleted_at')
+            ->selectRaw('products.id as product_id, products.currency as currency, product_variants.stock - COALESCE(alloc.quantity, 0) as remainder,
+                COALESCE(product_variants.purchase_price, products.purchase_price, 0) as unit_cost,
+                COALESCE(product_variants.price, products.price, 0) as unit_price');
+
+        $positive = '(CASE WHEN held.remainder > 0 THEN held.remainder ELSE 0 END)';
+
+        $unallocated = DB::query()->fromSub($held->unionAll($variantHeld), 'held')
+            ->groupBy('held.currency')
             ->selectRaw("
-                products.currency as currency,
-                COALESCE(SUM(CASE WHEN {$remainder} > 0 THEN 1 ELSE 0 END), 0) as products,
+                held.currency as currency,
+                COUNT(DISTINCT CASE WHEN held.remainder > 0 THEN held.product_id END) as products,
                 COALESCE(SUM({$positive}), 0) as quantity,
-                COALESCE(SUM({$positive} * COALESCE(products.purchase_price, 0)), 0) as cost_value,
-                COALESCE(SUM({$positive} * products.price), 0) as retail_value
+                COALESCE(SUM({$positive} * held.unit_cost), 0) as cost_value,
+                COALESCE(SUM({$positive} * held.unit_price), 0) as retail_value
             ")
             ->get();
 
@@ -720,38 +848,47 @@ class InventoryAnalyticsService
     // ----------------------------------------------------------------------
 
     /**
-     * Rank products by revenue (line subtotals, before tax) in the period and
-     * classify them by cumulative share: A while the share BEFORE the product
+     * Rank products by revenue (after discounts, before tax; see soldLines())
+     * in the period and classify them by cumulative share: A while the share BEFORE the product
      * is under 80%, B while it is under 95%, C after that. The cumulative
      * pass runs in PHP over the already-aggregated, capped product list; the
      * grand total comes from SQL over every line, so shares stay correct
      * even when the list is capped (anything past the cap is class C).
      *
-     * @return array{rows: array<int, array<string, mixed>>, summary: array<string, array{count: int, revenue: float, share_pct: float}>, total_revenue: float, truncated: bool}
+     * Products are ranked within each order currency, the organization's
+     * first; the summary and total_revenue are the organization's currency
+     * and totals_by_currency lists each currency's own total.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, summary: array<string, array{count: int, revenue: float, share_pct: float}>, currency: string, total_revenue: float, totals_by_currency: array<int, array{currency: string, amount: float}>, truncated: bool}
      */
     public function abcAnalysis(int $organizationId, ReportPeriod $period): array
     {
-        $totals = $this->salesLines($organizationId, $period->from, $period->to)
-            ->selectRaw('COALESCE(SUM(order_items.subtotal), 0) as revenue, COUNT(DISTINCT order_items.product_id) as products')
-            ->first();
-        $total = (float) $totals->revenue;
+        $currency = Organization::currencyFor($organizationId);
+        $lines = fn () => $this->baseCurrencyFirst(
+            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency), 'sold_lines'),
+            'sold_lines.currency',
+            $currency,
+        );
 
-        $ranked = $this->salesLines($organizationId, $period->from, $period->to)
-            ->leftJoin('products', function (JoinClause $join) use ($organizationId) {
-                $join->on('products.id', '=', 'order_items.product_id')
-                    ->where('products.organization_id', '=', $organizationId);
-            })
-            ->groupBy('order_items.product_id')
-            ->havingRaw('SUM(order_items.subtotal) > 0')
+        $totals = $lines()
+            ->groupBy('sold_lines.currency')
+            ->selectRaw('sold_lines.currency as currency, COALESCE(SUM(sold_lines.net_revenue), 0) as revenue, COUNT(DISTINCT sold_lines.product_id) as products')
+            ->get()
+            ->keyBy('currency');
+
+        $ranked = $lines()
+            ->groupBy('sold_lines.product_id', 'sold_lines.currency')
+            ->havingRaw('SUM(sold_lines.net_revenue) > 0')
             ->selectRaw('
-                order_items.product_id as product_id,
-                COALESCE(MAX(products.name), MAX(order_items.product_name)) as name,
-                COALESCE(MAX(products.sku), MAX(order_items.sku)) as sku,
-                SUM(order_items.quantity) as units,
-                SUM(order_items.subtotal) as revenue
+                sold_lines.product_id as product_id,
+                sold_lines.currency as currency,
+                COALESCE(MAX(sold_lines.product_name), MAX(sold_lines.line_name)) as name,
+                COALESCE(MAX(sold_lines.product_sku), MAX(sold_lines.line_sku)) as sku,
+                SUM(sold_lines.quantity) as units,
+                SUM(sold_lines.net_revenue) as revenue
             ')
             ->orderByDesc('revenue')
-            ->orderBy('order_items.product_id')
+            ->orderBy('sold_lines.product_id')
             ->limit($this->maxRows())
             ->get();
 
@@ -762,7 +899,15 @@ class InventoryAnalyticsService
 
         $rows = [];
         $running = 0.0;
+        $total = 0.0;
+        $ranking = null;
         foreach ($ranked as $row) {
+            if ($row->currency !== $ranking) {
+                $ranking = $row->currency;
+                $running = 0.0;
+                $total = (float) ($totals->get($ranking)->revenue ?? 0);
+            }
+
             $revenue = (float) $row->revenue;
             $before = $total > 0 ? $running / $total * 100 : 100.0;
             $class = $before < self::ABC_A_THRESHOLD ? 'A' : ($before < self::ABC_B_THRESHOLD ? 'B' : 'C');
@@ -772,6 +917,7 @@ class InventoryAnalyticsService
                 'product_id' => $row->product_id === null ? null : (int) $row->product_id,
                 'name' => $row->name,
                 'sku' => $row->sku,
+                'currency' => $row->currency,
                 'units' => (int) $row->units,
                 'revenue' => round($revenue, 2),
                 'share_pct' => $total > 0 ? round($revenue / $total * 100, 2) : 0.0,
@@ -779,10 +925,13 @@ class InventoryAnalyticsService
                 'class' => $class,
             ];
 
-            $summary[$class]['count']++;
-            $summary[$class]['revenue'] += $revenue;
+            if ($row->currency === $currency) {
+                $summary[$class]['count']++;
+                $summary[$class]['revenue'] += $revenue;
+            }
         }
 
+        $total = (float) ($totals->get($currency)->revenue ?? 0);
         foreach ($summary as $class => $figures) {
             $summary[$class]['revenue'] = round($figures['revenue'], 2);
             $summary[$class]['share_pct'] = $total > 0 ? round($figures['revenue'] / $total * 100, 2) : 0.0;
@@ -791,14 +940,98 @@ class InventoryAnalyticsService
         return [
             'rows' => $rows,
             'summary' => $summary,
+            'currency' => $currency,
             'total_revenue' => round($total, 2),
-            'truncated' => (int) $totals->products > count($rows),
+            'totals_by_currency' => CurrencyTotals::list($totals->map(fn ($row) => $row->revenue), $currency),
+            // Products that earned nothing are not ranked, so fewer rows than
+            // products only means a cut list once the cap is reached.
+            'truncated' => count($rows) >= $this->maxRows() && (int) $totals->sum('products') > count($rows),
         ];
     }
 
     // ----------------------------------------------------------------------
     // Shared query bases
     // ----------------------------------------------------------------------
+
+    /**
+     * The period's sold lines with what each one earned (net_revenue): its
+     * subtotal less its line discount less its share of the order discount,
+     * before tax and shipping. The order discount is what orders.discount_amount
+     * holds beyond the line discounts, and it is shared across all lines in
+     * proportion to their nets, as order totals, tax and refunds do (LineTax).
+     *
+     * `currency` is the order's, `cost_currency` the product's, in which
+     * order_items.unit_cost was recorded.
+     */
+    private function soldLines(int $organizationId, ReportPeriod $period, string $currency): Builder
+    {
+        $orderNets = $this->salesLines($organizationId, $period->from, $period->to)
+            ->groupBy('order_items.order_id')
+            ->selectRaw('order_items.order_id as order_id, SUM(order_items.subtotal - order_items.discount_amount) as net, SUM(order_items.discount_amount) as line_discount');
+
+        $net = '(order_items.subtotal - order_items.discount_amount)';
+        $orderDiscount = '(orders.discount_amount - order_nets.line_discount)';
+        // x 1.0: SQLite would divide whole amounts as integers.
+        $netRevenue = "(CASE
+            WHEN {$orderDiscount} <= 0 OR order_nets.net <= 0 THEN {$net}
+            WHEN {$orderDiscount} >= order_nets.net THEN 0
+            ELSE {$net} - {$net} * 1.0 * {$orderDiscount} / order_nets.net
+        END)";
+        $orderCurrency = $this->currencySql('orders.currency');
+        $productCurrency = $this->currencySql('products.currency');
+
+        return $this->salesLines($organizationId, $period->from, $period->to)
+            ->joinSub($orderNets, 'order_nets', 'order_nets.order_id', '=', 'orders.id')
+            ->leftJoin('products', function (JoinClause $join) use ($organizationId) {
+                $join->on('products.id', '=', 'order_items.product_id')
+                    ->where('products.organization_id', '=', $organizationId);
+            })
+            ->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id')
+            ->selectRaw("
+                order_items.product_id as product_id,
+                order_items.product_name as line_name,
+                order_items.sku as line_sku,
+                products.name as product_name,
+                products.sku as product_sku,
+                products.category_id as category_id,
+                product_categories.name as category,
+                order_items.quantity as quantity,
+                order_items.unit_cost as unit_cost,
+                order_items.unit_cost_backfilled_at as unit_cost_backfilled_at,
+                {$netRevenue} as net_revenue,
+                {$orderCurrency} as currency,
+                CASE WHEN products.id IS NULL THEN {$orderCurrency} ELSE {$productCurrency} END as cost_currency
+            ", [$currency, $currency, $currency]);
+    }
+
+    /**
+     * SQL for an upper-case currency code; a blank one is the organization's,
+     * bound to its one placeholder. Select it in a subquery and group by the
+     * column: PostgreSQL does not see two bound copies as the same expression.
+     */
+    private function currencySql(string $column): string
+    {
+        return "UPPER(COALESCE(NULLIF(TRIM({$column}), ''), ?))";
+    }
+
+    /** Order by currency: the organization's first, the others alphabetically. */
+    private function baseCurrencyFirst(Builder $query, string $column, string $currency): Builder
+    {
+        return $query->orderByRaw("CASE WHEN {$column} = ? THEN 0 ELSE 1 END", [$currency])->orderBy($column);
+    }
+
+    /**
+     * Per-currency figures (organization's currency first), with its entry
+     * added when it has none.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<string, mixed>  $empty
+     * @return array<int, array<string, mixed>>
+     */
+    private function withBaseCurrency(array $rows, array $empty): array
+    {
+        return ($rows[0]['currency'] ?? null) === $empty['currency'] ? $rows : [$empty, ...$rows];
+    }
 
     /** Order lines on the organization's non-cancelled, non-deleted orders in [from, to]. */
     private function salesLines(int $organizationId, ?CarbonInterface $from, CarbonInterface $to): Builder

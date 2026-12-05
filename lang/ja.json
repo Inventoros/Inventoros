@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "商品が関連付けられているロケーションは削除できません。",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "在庫が残っているロケーションは削除できません。先に在庫を別の場所に移動してください。",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "バリエーションの在庫が残っているロケーションは削除できません。先に在庫を別の場所に移動してください。",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "未完了の在庫移動があるロケーションは削除できません。先に完了またはキャンセルしてください。",
     "Create a new audit to change its warehouse count scope.": "倉庫の棚卸範囲を変更するには、新しい棚卸を作成してください。",
     "Invalid data source.": "データソースが無効です。",
     "Invalid columns: :columns": "無効な列：:columns",

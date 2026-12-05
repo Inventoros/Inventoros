@@ -451,6 +451,18 @@ class UpdateService
                 throw new Exception('Backup file not found');
             }
 
+            // While the site is still up: once files are being replaced, a path
+            // that cannot be written leaves it in maintenance mode.
+            $unwritable = $this->fileService->unrestorablePaths();
+            if ($unwritable !== []) {
+                throw new Exception(
+                    'The backup cannot replace the application files: '.implode(', ', $unwritable)
+                    .' cannot be written by the user PHP runs as. Nothing was changed. On Docker, run the image of the '
+                    .'version the backup came from and restore its database from a database backup; otherwise give that '
+                    .'user write access and restore again.'
+                );
+            }
+
             // Put application in maintenance mode
             if (Artisan::call('down') !== 0) {
                 throw new Exception('Could not enable maintenance mode; the backup was not restored.');

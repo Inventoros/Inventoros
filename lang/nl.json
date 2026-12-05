@@ -185,6 +185,7 @@
     "Cannot delete location with associated products.": "Een locatie met gekoppelde producten kan niet worden verwijderd.",
     "Cannot delete a location that still holds stock. Transfer its stock elsewhere first.": "Een locatie met voorraad kan niet worden verwijderd. Verplaats de voorraad eerst naar een andere locatie.",
     "Cannot delete a location that still holds variant stock. Transfer its stock elsewhere first.": "Een locatie met variantvoorraad kan niet worden verwijderd. Verplaats de voorraad eerst naar een andere locatie.",
+    "Cannot delete a location with open stock transfers. Finish or cancel them first.": "Een locatie met openstaande voorraadoverboekingen kan niet worden verwijderd. Rond deze eerst af of annuleer ze.",
     "Create a new audit to change its warehouse count scope.": "Maak een nieuwe inventarisatie om het telbereik van het magazijn te wijzigen.",
     "Invalid data source.": "Ongeldige gegevensbron.",
     "Invalid columns: :columns": "Ongeldige kolommen: :columns",

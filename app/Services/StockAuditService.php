@@ -15,6 +15,8 @@ use App\Models\Inventory\StockAuditItem;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\ApprovalSettings;
+use App\Support\SequenceNumberRetry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,6 +33,7 @@ final class StockAuditService
     public function __construct(
         private readonly WarehouseAccessService $warehouseAccess,
         private readonly StockAuditSnapshot $snapshot,
+        private readonly ProductLocationStockService $bins,
     ) {}
 
     /**
@@ -65,7 +68,7 @@ final class StockAuditService
             $this->warehouseAccess->authorizeLocation($actor, $data['warehouse_location_id'] ?? null);
         }
 
-        return DB::transaction(function () use ($data, $organizationId, $actor, $warehouseId) {
+        return SequenceNumberRetry::create(fn () => DB::transaction(function () use ($data, $organizationId, $actor, $warehouseId) {
             $audit = StockAudit::create([
                 'organization_id' => $organizationId,
                 'audit_number' => StockAudit::generateAuditNumber($organizationId),
@@ -83,31 +86,71 @@ final class StockAuditService
             ]);
 
             // Get products to include in the audit
-            $productQuery = Product::forOrganization($organizationId)->active();
-
-            if (! empty($data['product_ids'])) {
+            $productQuery = ! empty($data['product_ids'])
                 // Specific products selected
-                $productQuery->whereIntegerInRaw('id', $data['product_ids']);
-            } elseif (! empty($data['warehouse_location_id'])) {
-                // Products assigned to the location, and products that have
-                // stock binned there although their primary location is
-                // elsewhere.
-                $locationId = (int) $data['warehouse_location_id'];
-                $productQuery->where(fn ($q) => $q
-                    ->where('location_id', $locationId)
-                    ->orWhereIn('id', ProductLocationStock::query()
-                        ->select('product_id')
-                        ->where('location_id', $locationId)
-                        ->where('quantity', '>', 0))
-                    ->orWhereHas('activeVariants.locationStocks', fn ($bins) => $bins->where('location_id', $locationId)->where('quantity', '>', 0)));
-            }
+                ? Product::forOrganization($organizationId)->active()->whereIntegerInRaw('id', $data['product_ids'])
+                : $this->productsInScope($organizationId, $audit->warehouse_location_id);
 
             // A location-scoped audit counts that bin; otherwise the line
             // shows the product's primary location.
             $this->snapshot->seed($audit, $productQuery);
 
             return $audit;
-        });
+        }));
+    }
+
+    /**
+     * Point a draft audit at another location (null: the whole organization)
+     * and rebuild its lines for it, so a line never carries the bin or the
+     * quantity of the old location. An audit that covered everything in its
+     * old scope covers everything in the new one; hand-picked products (or a
+     * cycle count's) stay picked.
+     *
+     * Runs inside the caller's transaction, which holds the audit row lock.
+     */
+    public function moveDraft(StockAudit $audit, ?int $locationId): void
+    {
+        if ($audit->status !== 'draft') {
+            throw new InvalidStateException('Only draft audits can be edited.', 'invalid_status');
+        }
+
+        $oldLocationId = $audit->warehouse_location_id !== null ? (int) $audit->warehouse_location_id : null;
+
+        if ($oldLocationId === $locationId) {
+            return;
+        }
+
+        $organizationId = (int) $audit->organization_id;
+        $listed = $audit->items()->distinct()->pluck('product_id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $inScope = $this->snapshot->countable($this->productsInScope($organizationId, $oldLocationId))
+            ->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        $audit->update(['warehouse_location_id' => $locationId]);
+        $audit->items()->delete();
+
+        $this->snapshot->seed($audit, $audit->cycle_count_schedule_id === null && $listed === $inScope
+            ? $this->productsInScope($organizationId, $locationId)
+            : Product::forOrganization($organizationId)->active()->whereIntegerInRaw('id', $listed));
+        $audit->unsetRelation('items');
+    }
+
+    /**
+     * The active products an audit of a location covers: those assigned to
+     * it, and those that have stock binned there although their primary
+     * location is elsewhere. Every active product without a location.
+     *
+     * @return Builder<Product>
+     */
+    private function productsInScope(int $organizationId, ?int $locationId): Builder
+    {
+        return Product::forOrganization($organizationId)->active()
+            ->when($locationId !== null, fn (Builder $query) => $query->where(fn ($q) => $q
+                ->where('location_id', $locationId)
+                ->orWhereIn('id', ProductLocationStock::query()
+                    ->select('product_id')
+                    ->where('location_id', $locationId)
+                    ->where('quantity', '>', 0))
+                ->orWhereHas('activeVariants.locationStocks', fn ($bins) => $bins->where('location_id', $locationId)->where('quantity', '>', 0))));
     }
 
     /**
@@ -335,11 +378,15 @@ final class StockAuditService
                     ? DB::table('product_variants')->where('id', $item->product_variant_id)->value('stock')
                     : DB::table('products')->where('id', $item->product_id)->value('stock'));
                 if ($discrepancy < 0 && $onHand + $discrepancy < 0) {
-                    $label = $item->variant?->sku ?? $item->product?->sku ?? $item->product?->name ?? (string) $item->product_id;
-                    throw new InvalidStateException(
-                        "Stock for {$label} has moved since it was counted and completing would take it below zero. Recount it, then complete the audit.",
-                        'stock_moved_since_count',
-                    );
+                    throw $this->stockMoved($item);
+                }
+
+                // The same for the bin the variance is booked into: units that
+                // left it since the count must not take it below zero.
+                $binId = $locked->warehouse_id !== null ? $item->location_id : $locked->warehouse_location_id;
+                if ($discrepancy < 0 && $binId !== null
+                    && $this->bins->onHandAt($item->variant ?? $item->product, (int) $binId) + $discrepancy < 0) {
+                    throw $this->stockMoved($item);
                 }
 
                 $item->update([
@@ -390,6 +437,16 @@ final class StockAuditService
     public static function organizationRequiresReview(int $organizationId): bool
     {
         return ApprovalSettings::forOrganization($organizationId)->stockAdjustmentsEnabled;
+    }
+
+    private function stockMoved(StockAuditItem $item): InvalidStateException
+    {
+        $label = $item->variant?->sku ?? $item->product?->sku ?? $item->product?->name ?? (string) $item->product_id;
+
+        return new InvalidStateException(
+            "Stock for {$label} has moved since it was counted and completing would take it below zero. Recount it, then complete the audit.",
+            'stock_moved_since_count',
+        );
     }
 
     private function assertWarehouseScope(StockAudit $audit): void

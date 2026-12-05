@@ -51,6 +51,14 @@ class FileUpdateService
     private const WEB_KEEP_IF_PRESENT = ['.htaccess', '.user.ini', 'web.config', 'robots.txt'];
 
     /**
+     * What a restore puts back into the application directory (see
+     * replaceFiles()). The web root is handled separately.
+     */
+    private const RESTORED_DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'lang', 'resources', 'routes', 'vendor'];
+
+    private const RESTORED_FILES = ['composer.json', 'composer.lock', 'artisan', 'VERSION'];
+
+    /**
      * Names of the entries an update run leaves in the temp directory: the
      * downloaded package, its extracted copy (and the `_final` folder used
      * while flattening it), the detached signature, and the folder a backup
@@ -654,6 +662,27 @@ class FileUpdateService
     }
 
     /**
+     * The existing paths replaceFiles() would have to write but this process
+     * cannot. Checked before a restore, for the same reason as above: it
+     * deletes a directory before copying the new one.
+     *
+     * @return array<int, string>
+     */
+    public function unrestorablePaths(): array
+    {
+        $base = $this->basePath();
+        $paths = array_map(
+            fn (string $name): string => "{$base}/{$name}",
+            [...self::RESTORED_DIRECTORIES, ...self::RESTORED_FILES],
+        );
+
+        return array_values(array_unique(array_filter(
+            [$base, ...$paths, $this->publicPath()],
+            fn (string $path): bool => file_exists($path) && ! is_writable($path),
+        )));
+    }
+
+    /**
      * The version recorded in the install's VERSION file ('1.0.0' when it
      * has none, as UpdateService reports).
      */
@@ -757,18 +786,7 @@ class FileUpdateService
     {
         $basePath = $this->basePath();
 
-        $directoriesToUpdate = [
-            'app',
-            'bootstrap',
-            'config',
-            'database',
-            'lang',
-            'resources',
-            'routes',
-            'vendor',
-        ];
-
-        foreach ($directoriesToUpdate as $dir) {
+        foreach (self::RESTORED_DIRECTORIES as $dir) {
             $sourceDir = "{$sourcePath}/{$dir}";
             $destDir = "{$basePath}/{$dir}";
 
@@ -804,7 +822,7 @@ class FileUpdateService
             }
         }
 
-        foreach (['composer.json', 'composer.lock', 'artisan', 'VERSION'] as $file) {
+        foreach (self::RESTORED_FILES as $file) {
             if (File::exists("{$sourcePath}/{$file}")) {
                 File::copy("{$sourcePath}/{$file}", "{$basePath}/{$file}");
             }
