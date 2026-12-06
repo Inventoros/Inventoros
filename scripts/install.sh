@@ -81,7 +81,7 @@ INVENTOROS_YES=true.
 Examples:
   sudo bash install.sh
   sudo bash install.sh --domain inventory.example.com
-  sudo bash install.sh --version 3.0.0 --port 8088
+  sudo bash install.sh --version 3.0.1 --port 8088
 EOF
 }
 

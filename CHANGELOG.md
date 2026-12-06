@@ -6,6 +6,14 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-06
+
+No migrations and no new settings.
+
+### Changed
+
+- Dependencies are updated within their existing version ranges, including Inertia 3.8, the GraphQL server (graphql-php 15.52, graphql-laravel 10.3), Laravel MCP 1.3, the Sentry and AWS SDKs, Vue 3.5.47, vue-i18n 11.4.26, axios 1.22 and Vite 8.4. No dependency has a known security advisory.
+
 ## [3.0.0] - 2026-12-05
 
 No migrations and no new settings.
@@ -570,7 +578,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/Inventoros/Inventoros/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/Inventoros/Inventoros/compare/v2.9.1...v3.0.0
 [2.9.1]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/Inventoros/Inventoros/compare/v2.8.0...v2.9.0
