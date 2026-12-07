@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Models\Auth\Organization;
+use App\Models\PermissionSet;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -26,6 +27,8 @@ class PermissionSetSecurityTest extends TestCase
     private User $admin;
 
     private User $delegate;
+
+    private Role $delegateRole;
 
     protected function setUp(): void
     {
@@ -52,6 +55,19 @@ class PermissionSetSecurityTest extends TestCase
             'permissions' => ['create_roles', 'edit_roles', 'view_products'],
         ]);
         $this->delegate->roles()->syncWithoutDetaching([$role->id]);
+        $this->delegateRole = $role;
+    }
+
+    /** A set an administrator switched off, still linked to the delegate's role. */
+    private function inactiveSetOnDelegateRole(array $permissions): PermissionSet
+    {
+        $set = PermissionSet::create([
+            'organization_id' => $this->org->id, 'name' => 'Staffing',
+            'permissions' => $permissions, 'is_active' => false,
+        ]);
+        $this->delegateRole->permissionSets()->attach($set->id);
+
+        return $set;
     }
 
     private function postSet(array $permissions)
@@ -95,5 +111,48 @@ class PermissionSetSecurityTest extends TestCase
         Sanctum::actingAs($this->admin);
 
         $this->postSet(['delete_users', 'manage_organization'])->assertStatus(201);
+    }
+
+    public function test_non_admin_cannot_reactivate_a_set_with_permissions_they_do_not_hold(): void
+    {
+        $set = $this->inactiveSetOnDelegateRole(['view_products', 'manage_members']);
+        Sanctum::actingAs($this->delegate);
+
+        $this->putJson("/api/v1/permission-sets/{$set->id}", ['is_active' => true])
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'forbidden');
+
+        $this->assertFalse($set->fresh()->is_active);
+        $this->assertFalse($this->delegate->fresh()->hasPermission('manage_members'));
+    }
+
+    public function test_non_admin_can_reactivate_a_set_built_from_permissions_they_hold(): void
+    {
+        $set = $this->inactiveSetOnDelegateRole(['view_products']);
+        Sanctum::actingAs($this->delegate);
+
+        $this->putJson("/api/v1/permission-sets/{$set->id}", ['is_active' => true])->assertOk();
+
+        $this->assertTrue($set->fresh()->is_active);
+    }
+
+    public function test_non_admin_can_rename_an_inactive_set_they_could_not_reactivate(): void
+    {
+        $set = $this->inactiveSetOnDelegateRole(['manage_members']);
+        Sanctum::actingAs($this->delegate);
+
+        $this->putJson("/api/v1/permission-sets/{$set->id}", ['name' => 'Renamed'])->assertOk();
+
+        $this->assertFalse($set->fresh()->is_active);
+    }
+
+    public function test_admin_may_reactivate_any_set(): void
+    {
+        $set = $this->inactiveSetOnDelegateRole(['manage_members']);
+        Sanctum::actingAs($this->admin);
+
+        $this->putJson("/api/v1/permission-sets/{$set->id}", ['is_active' => true])->assertOk();
+
+        $this->assertTrue($set->fresh()->is_active);
     }
 }

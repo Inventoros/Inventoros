@@ -136,7 +136,12 @@ class PermissionSetController extends Controller
 
         $validated = $request->validated();
 
-        if ($denied = $this->permissionsExceedingActor($request->user(), $validated['permissions'] ?? [])) {
+        // A set only confers its permissions while active, so switching one
+        // back on grants its stored permissions just as writing them would.
+        $activating = ($validated['is_active'] ?? false) && ! $permissionSet->is_active;
+        $requested = $validated['permissions'] ?? ($activating ? $permissionSet->permissions ?? [] : []);
+
+        if ($denied = $this->permissionsExceedingActor($request->user(), $requested)) {
             return $denied;
         }
 
