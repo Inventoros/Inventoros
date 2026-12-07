@@ -114,8 +114,9 @@ final class OrderService
      * fulfils a reservation passes `reservation_owner` and
      * `reservation_reference` in $data: it is checked against available plus
      * that reservation's holds, draws the held bins, serials and batch units,
-     * and consumes the holds in the same transaction (exactly once; a
-     * reservation that is no longer active is refused). Ignored when
+     * and consumes the holds on its lines' products in the same transaction
+     * (exactly once; holds on other products stay active; a reservation with
+     * no active hold on the order is refused). Ignored when
      * $adjustStock is false.
      *
      * @throws \Exception When a product is missing or stock is insufficient.
@@ -236,11 +237,21 @@ final class OrderService
 
             // An order fulfilling a reservation consumes its holds first, so
             // the checks below count it against available plus those holds.
+            // Only the holds on what the lines draw (kit components included)
+            // are consumed; the rest of the reservation stays active.
             // Rolled back with the order if anything below fails.
             $reservations = app(StockReservationService::class);
-            $claimed = $adjustStock && $reservationOwner !== null
-                ? $reservations->claim((int) $orgId, $reservationOwner, (string) $reservationReference)
-                : null;
+            $claimed = null;
+            if ($adjustStock && $reservationOwner !== null) {
+                $drawn = collect($lines)->flatMap(fn (array $line) => array_column($line['draws'], 'target'));
+                $claimed = $reservations->claim(
+                    (int) $orgId,
+                    $reservationOwner,
+                    (string) $reservationReference,
+                    $drawn->map(fn (Product|ProductVariant $t) => (int) ($t instanceof ProductVariant ? $t->product_id : $t->id))->unique()->values()->all(),
+                    $drawn->filter(fn (Product|ProductVariant $t) => $t instanceof ProductVariant)->map(fn (ProductVariant $t) => (int) $t->id)->unique()->values()->all(),
+                );
+            }
             foreach ($claimed ?? [] as $hold) {
                 if ($hold->location_id !== null) {
                     app(WarehouseAccessService::class)->authorizeLocation($creator, (int) $hold->location_id);

@@ -612,20 +612,30 @@ final class StockReservationService
      * checks no longer count them (available + that hold). Runs inside the
      * operation's transaction; rolls back with it.
      *
+     * Only the holds on what the operation takes are claimed: a hold on one
+     * of $productIds (a product hold covers the product's variants too), or
+     * on one of $variantIds. Holds on anything else stay active, since that
+     * stock never moved. The operation has already locked those products, so
+     * the lock order is unchanged.
+     *
+     * @param  array<int, int>  $productIds  the products the operation takes (a variant's product included)
+     * @param  array<int, int>  $variantIds  the variants it takes
      * @return Collection<int, StockReservation>
      *
-     * @throws InvalidStateException when the reservation has no active hold
+     * @throws InvalidStateException when the reservation has no active hold on them
      */
-    public function claim(int $organizationId, string $owner, string $reference): Collection
+    public function claim(int $organizationId, string $owner, string $reference, array $productIds, array $variantIds = []): Collection
     {
         $rows = $this->lockActive(
-            fn (Builder $query) => $query->where('owner_type', $owner)->where('owner_reference', $reference),
+            fn (Builder $query) => $query->where('owner_type', $owner)->where('owner_reference', $reference)
+                ->whereIn('product_id', $productIds)
+                ->where(fn (Builder $q) => $q->whereNull('product_variant_id')->orWhereIn('product_variant_id', $variantIds)),
             $organizationId,
         );
 
         if ($rows->isEmpty()) {
             throw new InvalidStateException(
-                "Reservation {$owner}/{$reference} has no active hold to consume (it was consumed, released or has expired).",
+                "Reservation {$owner}/{$reference} has no active hold to consume on this order's products (it was consumed, released or has expired, or holds other products).",
                 'reservation_not_active',
             );
         }
