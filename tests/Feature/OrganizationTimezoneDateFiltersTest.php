@@ -229,4 +229,16 @@ class OrganizationTimezoneDateFiltersTest extends TestCase
                 ->where('stats.revenueThisMonth', 40)
                 ->where('stats.revenueMonthToDate', 40));
     }
+
+    public function test_an_api_order_without_a_date_is_dated_the_organization_today(): void
+    {
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $id = $this->postJson('/api/v1/orders', [
+            'customer_name' => 'Casey',
+            'items' => [['product_id' => $this->product->id, 'quantity' => 1, 'unit_price' => 10]],
+        ])->assertCreated()->json('data.id');
+
+        $this->assertSame('2026-03-31', Order::findOrFail($id)->order_date->toDateString());
+    }
 }

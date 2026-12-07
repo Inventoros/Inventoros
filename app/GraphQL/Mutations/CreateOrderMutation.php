@@ -124,7 +124,6 @@ class CreateOrderMutation extends Mutation
         }
 
         $args['status'] ??= 'pending';
-        $args['order_date'] ??= now();
         // No currency: OrderService uses the organization's currency.
 
         try {

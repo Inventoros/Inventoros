@@ -144,7 +144,6 @@ class OrderController extends Controller
         // (lock → validate → ledger + decrement, wrapped in SequenceNumberRetry)
         // shared with the web/GraphQL/MCP surfaces.
         $validated['status'] ??= 'pending';
-        $validated['order_date'] ??= now();
         // No currency: OrderService uses the organization's currency.
 
         try {

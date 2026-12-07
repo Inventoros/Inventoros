@@ -71,7 +71,6 @@ class CreateOrderTool extends McpTool
         // The customer email given here was typed by the agent: never treat
         // it as an address on file when an MCP tool emails this order later.
         $validated['metadata'] = [McpRecipients::CREATED_VIA_KEY => McpRecipients::CREATED_VIA_MCP];
-        $validated['order_date'] ??= now();
         // No currency: OrderService uses the organization's currency.
 
         // OrderService owns the create invariant (lock → validate → ledger +
