@@ -193,6 +193,31 @@ final class OrganizationInvitationTest extends TestCase
         $this->invitations->{$operation}($other, $invitation);
     }
 
+    #[TestWith(['resend'])]
+    #[TestWith(['revoke'])]
+    public function test_a_delegated_manager_cannot_change_an_invitation_granting_more_than_they_could(string $operation): void
+    {
+        $invitation = $this->invitations->invite($this->admin, 'lee@example.test', null, 'admin');
+        $manager = $this->homeUser($this->organization, 'manager');
+        $this->grantInOrganization($manager, $this->organization, ['manage_members']);
+        try {
+            $this->invitations->{$operation}($manager, $invitation);
+            $this->fail('Expected the change to be refused.');
+        } catch (AuthorizationException) {
+            $this->assertNull($invitation->fresh()->revoked_at);
+            $this->assertSame($invitation->token_hash, $invitation->fresh()->token_hash);
+        }
+    }
+
+    public function test_a_delegated_manager_can_revoke_an_invitation_they_could_send(): void
+    {
+        $invitation = $this->invitations->invite($this->admin, 'lee@example.test', null, 'member');
+        $manager = $this->homeUser($this->organization, 'manager');
+        $this->grantInOrganization($manager, $this->organization, ['manage_members']);
+        $this->invitations->revoke($manager, $invitation);
+        $this->assertNotNull($invitation->fresh()->revoked_at);
+    }
+
     public function test_a_restricted_manager_cannot_grant_access_to_an_unassigned_warehouse(): void
     {
         $actor = $this->homeUser($this->organization, 'manager');
