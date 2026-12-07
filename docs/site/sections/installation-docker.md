@@ -2,7 +2,7 @@ Inventoros publishes a production Docker image to the GitHub Container Registry 
 
 ```
 ghcr.io/inventoros/inventoros:latest   # newest release
-ghcr.io/inventoros/inventoros:3.0.1    # an exact release
+ghcr.io/inventoros/inventoros:3.0.2    # an exact release
 ghcr.io/inventoros/inventoros:2.3      # newest patch of a minor line
 ghcr.io/inventoros/inventoros:2        # newest release of a major line
 ```
@@ -27,7 +27,7 @@ The repository contains a ready-to-use `docker-compose.prod.yml` that runs four 
 
 ```bash
 mkdir inventoros && cd inventoros
-curl -fsSLO https://raw.githubusercontent.com/Inventoros/Inventoros/v3.0.1/docker-compose.prod.yml
+curl -fsSLO https://raw.githubusercontent.com/Inventoros/Inventoros/v3.0.2/docker-compose.prod.yml
 ```
 
 2. Create a `.env` file next to it, pinning the same release:
@@ -38,7 +38,7 @@ APP_KEY=base64:$(openssl rand -base64 32)
 APP_URL=https://inventory.example.com
 DB_PASSWORD=$(openssl rand -hex 24)
 INVENTOROS_SETUP_TOKEN=$(openssl rand -hex 24)
-INVENTOROS_IMAGE=ghcr.io/inventoros/inventoros:3.0.1
+INVENTOROS_IMAGE=ghcr.io/inventoros/inventoros:3.0.2
 EOF
 ```
 
@@ -119,7 +119,7 @@ The usual setup runs nginx, Traefik, Caddy or a cloud load balancer in front of 
 
 1. `APP_URL` is the public `https://` address.
 2. The proxy sends the standard forwarding headers: `Host`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Port`.
-3. Inventoros trusts the proxy, so it believes those headers. `TRUSTED_PROXIES` defaults to `private_ranges`, which covers a proxy running on the Docker host or in another container. For a proxy elsewhere, set its address: `TRUSTED_PROXIES=203.0.113.20`, or a comma-separated list of addresses and CIDR ranges.
+3. Inventoros trusts the proxy, so it believes those headers. `TRUSTED_PROXIES` defaults to `private_ranges`, which covers a proxy running on the Docker host or in another container. For a proxy elsewhere, set its address: `TRUSTED_PROXIES=203.0.213.20`, or a comma-separated list of addresses and CIDR ranges.
 
 `private_ranges` also trusts every other machine on a private network. If people reach Inventoros directly on your LAN (no proxy in front), any of them could send their own `X-Forwarded-For` header and appear to come from another address, which weakens per-address rate limits and the IP addresses recorded in the activity log. In that case, or once you know your proxy's address, set `TRUSTED_PROXIES` to exactly that address (for example the Docker bridge gateway, `172.17.0.1`), or leave it empty to trust no proxy at all.
 
@@ -182,7 +182,7 @@ docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-With a pinned release, change `INVENTOROS_IMAGE` in `.env` to the new version (for example `ghcr.io/inventoros/inventoros:3.0.1`) before pulling. Back up first: see [Updates & Backups](updates). Do not use the in-app updater inside a container: it replaces files in the running container, and those changes are lost when the container is recreated.
+With a pinned release, change `INVENTOROS_IMAGE` in `.env` to the new version (for example `ghcr.io/inventoros/inventoros:3.0.2`) before pulling. Back up first: see [Updates & Backups](updates). Do not use the in-app updater inside a container: it replaces files in the running container, and those changes are lost when the container is recreated.
 
 ## Building the image yourself
 
