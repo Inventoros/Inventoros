@@ -8,6 +8,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Currency\Support\CurrencyTotals;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Purchasing\Services\ReorderService;
 use App\Domains\Reporting\Models\SavedReport;
 use App\Domains\Reporting\Services\InventoryAnalyticsService;
@@ -250,13 +251,12 @@ class ReportController extends Controller
             ->tap(fn ($query) => app(WarehouseAccessService::class)
                 ->scopeByLocation($query, $request->user(), 'stock_adjustments.location_id'));
 
-        // Date filters
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
+        // Date filters: the organization's days, midnight to midnight in its
+        // time zone.
+        $organization = $request->user()->organization;
+        $query
+            ->when(OrganizationCalendar::startOfDay($organization, $request->input('date_from')), fn ($q, $from) => $q->where('created_at', '>=', $from))
+            ->when(OrganizationCalendar::endOfDay($organization, $request->input('date_to')), fn ($q, $to) => $q->where('created_at', '<=', $to));
 
         // Product filter
         if ($request->filled('product_id')) {

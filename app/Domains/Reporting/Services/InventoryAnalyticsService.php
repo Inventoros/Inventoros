@@ -260,25 +260,25 @@ class InventoryAnalyticsService
         $adjustments = DB::table('stock_adjustments')
             ->where('organization_id', $organizationId)
             ->whereNull('product_variant_id')
-            ->where('created_at', '>=', $period->from)
+            ->where('created_at', '>=', $period->startsAt())
             ->groupBy('product_id')
             ->selectRaw(
                 'product_id,
                 SUM(CASE WHEN created_at > ? THEN adjustment_quantity ELSE 0 END) as after_net,
                 SUM(CASE WHEN created_at <= ? THEN adjustment_quantity ELSE 0 END) as within_net',
-                [$period->to, $period->to]
+                [$period->endsAt(), $period->endsAt()]
             );
 
         $variantAdjustments = DB::table('stock_adjustments')
             ->where('organization_id', $organizationId)
             ->whereNotNull('product_variant_id')
-            ->where('created_at', '>=', $period->from)
+            ->where('created_at', '>=', $period->startsAt())
             ->groupBy('product_variant_id')
             ->selectRaw(
                 'product_variant_id,
                 SUM(CASE WHEN created_at > ? THEN adjustment_quantity ELSE 0 END) as after_net,
                 SUM(CASE WHEN created_at <= ? THEN adjustment_quantity ELSE 0 END) as within_net',
-                [$period->to, $period->to]
+                [$period->endsAt(), $period->endsAt()]
             );
 
         $clamped = fn (string $units) => "(CASE WHEN {$units} < 0 THEN 0 ELSE {$units} END)";

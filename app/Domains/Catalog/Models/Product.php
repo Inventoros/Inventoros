@@ -11,6 +11,7 @@ use App\Domains\Catalog\Models\Concerns\HasPluginDisplayValues;
 use App\Domains\Catalog\Models\Concerns\HasProductVariants;
 use App\Domains\Organizations\Models\Concerns\BelongsToOrganization;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Concerns\LogsActivity;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
@@ -180,11 +181,13 @@ class Product extends Model
 
     /**
      * Whether the product is a preorder: it has a release date that has not
-     * arrived yet. It is released at the start of that day.
+     * arrived yet. It is released at the start of that day in the
+     * organization's time zone.
      */
     public function isPreorder(): bool
     {
-        return $this->release_date !== null && $this->release_date->isAfter(today());
+        return $this->release_date !== null
+            && $this->release_date->toDateString() > OrganizationCalendar::today($this->organization)->toDateString();
     }
 
     /**

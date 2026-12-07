@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Platform\Support;
 
 use App\Compatibility\ClassNames;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -67,7 +68,7 @@ final class HookManager
                 // crash the request. Log the failure and continue with the
                 // remaining callbacks at this and subsequent priorities.
                 try {
-                    call_user_func_array($callback, $args);
+                    self::isolated(fn () => call_user_func_array($callback, $args));
                 } catch (Throwable $e) {
                     Log::error('Plugin action hook threw an exception', [
                         'tag' => $tag,
@@ -155,7 +156,7 @@ final class HookManager
                 // crash the request just because one plugin's filter is
                 // buggy.
                 try {
-                    $value = call_user_func_array($callback, array_merge([$value], $args));
+                    $value = self::isolated(fn () => call_user_func_array($callback, array_merge([$value], $args)));
                 } catch (Throwable $e) {
                     Log::error('Plugin filter hook threw an exception', [
                         'tag' => $tag,
@@ -206,6 +207,19 @@ final class HookManager
                 }
             }
         }
+    }
+
+    /**
+     * Run a plugin callback. Inside a transaction it gets a savepoint of its
+     * own, so a callback that fails rolls back only its own writes: without
+     * one, a failed statement on PostgreSQL aborts the whole transaction and
+     * the core write around the hook fails too.
+     */
+    private static function isolated(callable $callback): mixed
+    {
+        $connection = DB::connection();
+
+        return $connection->transactionLevel() > 0 ? $connection->transaction($callback) : $callback();
     }
 
     /**

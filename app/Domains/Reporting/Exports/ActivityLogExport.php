@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Reporting\Exports;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -53,13 +55,11 @@ final class ActivityLogExport implements FromQuery, WithHeadings, WithMapping, W
             ->with('user')
             ->forOrganization($this->organizationId);
 
-        if (!empty($this->filters['date_from'])) {
-            $query->whereDate('created_at', '>=', $this->filters['date_from']);
-        }
-
-        if (!empty($this->filters['date_to'])) {
-            $query->whereDate('created_at', '<=', $this->filters['date_to']);
-        }
+        // A day is the organization's day, midnight to midnight in its time zone.
+        $organization = Organization::find($this->organizationId);
+        $query
+            ->when(OrganizationCalendar::startOfDay($organization, $this->filters['date_from'] ?? null), fn ($q, $from) => $q->where('created_at', '>=', $from))
+            ->when(OrganizationCalendar::endOfDay($organization, $this->filters['date_to'] ?? null), fn ($q, $to) => $q->where('created_at', '<=', $to));
 
         if (!empty($this->filters['user_id'])) {
             $query->where('user_id', $this->filters['user_id']);

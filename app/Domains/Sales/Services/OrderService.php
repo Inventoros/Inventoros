@@ -16,6 +16,7 @@ use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
@@ -154,6 +155,9 @@ final class OrderService
         $this->assertCreatableWhileAwaitingApproval($data);
         // Orders are in the organization's currency unless the caller names one.
         $data['currency'] = $this->currencyCode($data['currency'] ?? null, (int) $creator->organization_id);
+        // An order with no date is dated today in the organization's time
+        // zone: order_date is a calendar day, not the server's UTC day.
+        $data['order_date'] ??= OrganizationCalendar::today($creator->organization)->toDateString();
         [$reservationOwner, $reservationReference] = $this->reservationFrom($data);
         unset($data['reservation_owner'], $data['reservation_reference']);
 

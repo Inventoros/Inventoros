@@ -11,6 +11,7 @@ use App\Domains\Currency\Support\CurrencyTotals;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Platform\Services\PluginUIService;
 use App\Domains\Purchasing\Services\ReorderService;
@@ -25,6 +26,7 @@ use App\Support\SchedulerHealth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -73,8 +75,11 @@ class DashboardController extends Controller
         // order-level aggregates (count, pending count, month revenue) into
         // another. Categories and locations stay as separate counts because
         // they live in different tables.
-        $monthStart = now()->startOfMonth();
-        $monthEnd = now()->endOfMonth();
+        // order_date is a calendar day (stored at UTC midnight); the month is
+        // the one today falls in for the organization.
+        $today = Carbon::parse(OrganizationCalendar::today($user->organization)->toDateString());
+        $monthStart = $today->copy()->startOfMonth();
+        $monthEnd = $today->copy()->endOfMonth();
 
         // The product round-trip carries both the counts (view_products) and
         // the valuation (view_reports), so it runs when either is held and the
@@ -145,13 +150,13 @@ class DashboardController extends Controller
             $money('revenueMonthToDate', Order::where('organization_id', $orgId)
                 ->where('status', '!=', 'cancelled')
                 ->where('order_date', '>=', $monthStart)
-                ->where('order_date', '<=', now()->endOfDay())
+                ->where('order_date', '<=', $today->copy()->endOfDay())
                 ->groupBy('currency')
                 ->selectRaw('currency, COALESCE(SUM(total), 0) as amount')
                 ->pluck('amount', 'currency'));
             $lastMonthStart = $monthStart->copy()->subMonthNoOverflow();
             $lastMonthCutoff = $lastMonthStart->copy()
-                ->addDays(now()->day - 1)
+                ->addDays($today->day - 1)
                 ->endOfDay()
                 ->min($lastMonthStart->copy()->endOfMonth());
             $money('revenueSamePeriodLastMonth', Order::where('organization_id', $orgId)

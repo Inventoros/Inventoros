@@ -8,6 +8,7 @@ use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
@@ -57,11 +58,12 @@ class StockAdjustmentController extends Controller
             ->when($request->input('user_id'), function ($query, $userId) {
                 $query->where('user_id', $userId);
             })
-            ->when($request->input('date_from'), function ($query, $dateFrom) {
-                $query->whereDate('created_at', '>=', $dateFrom);
+            // The organization's days, midnight to midnight in its time zone.
+            ->when(OrganizationCalendar::startOfDay($request->user()->organization, $request->input('date_from')), function ($query, $from) {
+                $query->where('created_at', '>=', $from);
             })
-            ->when($request->input('date_to'), function ($query, $dateTo) {
-                $query->whereDate('created_at', '<=', $dateTo);
+            ->when(OrganizationCalendar::endOfDay($request->user()->organization, $request->input('date_to')), function ($query, $to) {
+                $query->where('created_at', '<=', $to);
             })
             ->latest();
 

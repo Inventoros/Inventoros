@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Reporting\Exports\ActivityLogExport;
 use App\Http\Controllers\Controller;
@@ -53,14 +54,12 @@ class ActivityLogController extends Controller
             $query->where('subject_type', $request->subject_type);
         }
 
-        // Filter by date range
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
+        // Filter by date range: the organization's days, midnight to midnight
+        // in its time zone.
+        $organization = $request->user()->organization;
+        $query
+            ->when(OrganizationCalendar::startOfDay($organization, $request->input('date_from')), fn ($q, $from) => $q->where('created_at', '>=', $from))
+            ->when(OrganizationCalendar::endOfDay($organization, $request->input('date_to')), fn ($q, $to) => $q->where('created_at', '<=', $to));
 
         // Search (wildcards in the term are matched literally)
         if ($request->filled('search')) {
