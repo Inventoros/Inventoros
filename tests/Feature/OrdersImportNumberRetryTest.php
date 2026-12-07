@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Facades\Hook;
 use App\Imports\OrdersImport;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Order\Order;
 use App\Models\System\SystemSetting;
 use App\Models\User;
+use App\Support\HookManager;
 use App\Support\SequenceNumberRetry;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\QueryException;
@@ -67,6 +69,10 @@ class OrdersImportNumberRetryTest extends TestCase
 
     public function test_a_collision_restarts_the_orders_whole_transaction(): void
     {
+        // Hook callbacks get a savepoint whenever a transaction is open, and
+        // the test's own transaction always is: run without them, so only
+        // the import's transactions are counted.
+        Hook::swap(new HookManager);
         $baseline = DB::transactionLevel();
         $levels = [];
         Event::listen(TransactionBeginning::class, function () use (&$levels) {
@@ -109,6 +115,10 @@ class OrdersImportNumberRetryTest extends TestCase
 
     public function test_each_order_is_its_own_top_level_transaction(): void
     {
+        // Hook callbacks get a savepoint whenever a transaction is open, and
+        // the test's own transaction always is: run without them, so only
+        // the import's transactions are counted.
+        Hook::swap(new HookManager);
         $baseline = DB::transactionLevel();
         $levels = [];
         Event::listen(TransactionBeginning::class, function () use (&$levels) {
