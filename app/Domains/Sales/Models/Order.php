@@ -12,6 +12,7 @@ use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Concerns\BelongsToOrganization;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Concerns\LogsActivity;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Support\SequenceNumber;
@@ -663,7 +664,7 @@ class Order extends Model
         $date = Product::withoutGlobalScopes()
             ->whereNull('deleted_at')
             ->whereIn('id', OrderItem::withoutGlobalScopes()->where('order_id', $this->getKey())->select('product_id'))
-            ->whereDate('release_date', '>', today()->toDateString())
+            ->whereDate('release_date', '>', OrganizationCalendar::today($this->organization)->toDateString())
             ->max('release_date');
 
         return $date !== null ? Carbon::parse($date)->startOfDay() : null;

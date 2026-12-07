@@ -15,6 +15,7 @@ use App\Services\OrderService;
 use App\Services\Shipping\ShipmentService;
 use App\Support\BackorderSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Shipping\ShippingTestHelpers;
 use Tests\TestCase;
@@ -46,6 +47,12 @@ class PreorderTest extends TestCase
             ]
         );
         $this->admin->roles()->syncWithoutDetaching([$role->id]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     private function backorders(bool $enabled): void
@@ -202,5 +209,26 @@ class PreorderTest extends TestCase
                 ->component('Orders/Show')
                 ->where('order.preorder_release_date', $product->release_date->toDateString())
                 ->where('order.items.0.preorder_release_date', $product->release_date->toDateString()));
+    }
+
+    public function test_the_release_date_arrives_on_the_organization_day_not_the_utc_day(): void
+    {
+        // 6pm on March 31 in Los Angeles is already April 1 in UTC.
+        Carbon::setTestNow(Carbon::parse('2026-04-01 01:00:00', 'UTC'));
+        $this->organization->update(['timezone' => 'America/Los_Angeles']);
+        $product = $this->preorderProduct(stock: 10, releaseDate: '2026-04-01');
+        $order = $this->makeOrder([[$product, 1]], ['order_date' => '2026-03-31']);
+
+        $this->assertTrue($product->fresh()->isPreorder());
+        $this->assertSame('2026-04-01', $order->fresh()->awaitingReleaseUntil()?->toDateString());
+        $this->assertSame('2026-04-01', $order->fresh('items.product')->awaitingReleaseUntil()?->toDateString());
+
+        // 5am on April 1 in Tokyo is still March 31 in UTC.
+        Carbon::setTestNow(Carbon::parse('2026-03-31 20:00:00', 'UTC'));
+        $this->organization->update(['timezone' => 'Asia/Tokyo']);
+
+        $this->assertFalse($product->fresh()->isPreorder());
+        $this->assertNull($order->fresh()->awaitingReleaseUntil());
+        $this->assertNull($order->fresh('items.product')->awaitingReleaseUntil());
     }
 }
