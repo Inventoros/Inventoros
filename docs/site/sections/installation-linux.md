@@ -17,7 +17,7 @@ less install.sh
 sudo bash install.sh
 ```
 
-When it finishes it prints the address to open, for example `http://203.0.113.10:8080/install`. The web installer first asks for the setup token, `INVENTOROS_SETUP_TOKEN` in `/opt/inventoros/.env`:
+When it finishes it prints the address to open, for example `http://203.0.213.10:8080/install`. The web installer first asks for the setup token, `INVENTOROS_SETUP_TOKEN` in `/opt/inventoros/.env`:
 
 ```bash
 sudo grep INVENTOROS_SETUP_TOKEN /opt/inventoros/.env
@@ -31,7 +31,7 @@ sudo grep DB_PASSWORD /opt/inventoros/.env
 
 Then create your organization and the administrator account.
 
-`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.0.1/install.sh`.
+`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.0.2/install.sh`.
 
 ## HTTPS with your own domain
 
@@ -87,7 +87,7 @@ Run the installer again. It keeps your secrets and settings, moves the image to 
 
 ```bash
 sudo bash install.sh                    # latest release
-sudo bash install.sh --version 3.0.1    # a specific release
+sudo bash install.sh --version 3.0.2    # a specific release
 ```
 
 Take a backup first (see [Updates & Backups](updates)). Moving back to an older release is refused, because migrations only run forward; restore a backup instead.
