@@ -16,6 +16,7 @@ use App\Domains\Stock\Models\Warehouse;
 use App\Models\Scopes\OrganizationScope;
 use App\Support\SpreadsheetSafety;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -284,10 +285,10 @@ final class OrdersImport implements ToCollection, WithHeadingRow
         $rules = [
             'product_sku' => 'nullable|string|max:255|required_without:variant_sku',
             'variant_sku' => 'nullable|string|max:255',
-            'quantity' => 'required|integer|min:1',
-            'unit_price' => 'nullable|numeric|decimal:0,2|min:0',
-            'line_tax' => 'nullable|numeric|decimal:0,2|min:0',
-            'unit_cost' => 'nullable|numeric|decimal:0,2|min:0',
+            'quantity' => 'required|integer|min:1|max:2147483647',
+            'unit_price' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
+            'line_tax' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
+            'unit_cost' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
         ];
 
         if ($withOrderRules) {
@@ -297,8 +298,8 @@ final class OrdersImport implements ToCollection, WithHeadingRow
                 'status' => ['nullable', Rule::in(OrderStatus::values())],
                 'customer_name' => 'nullable|string|max:255',
                 'customer_email' => 'nullable|email|max:255',
-                'order_tax' => 'nullable|numeric|decimal:0,2|min:0',
-                'order_shipping' => 'nullable|numeric|decimal:0,2|min:0',
+                'order_tax' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
+                'order_shipping' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
                 'currency' => ['nullable', 'string', Rule::in(array_keys(config('currencies.supported', [])))],
                 'shipped_at' => 'nullable|date',
                 'delivered_at' => 'nullable|date',
@@ -452,11 +453,11 @@ final class OrdersImport implements ToCollection, WithHeadingRow
             // rollback just removed.
             $this->customerIds = [];
 
-            $message = $e instanceof \Illuminate\Database\QueryException
+            $message = $e instanceof QueryException
                 ? 'The order could not be saved due to a database error.'
                 : $e->getMessage();
 
-            if ($e instanceof \Illuminate\Database\QueryException) {
+            if ($e instanceof QueryException) {
                 Log::error('Order import row failed with database error', [
                     'organization_id' => $this->organizationId,
                     'external_reference' => $order['reference'],
