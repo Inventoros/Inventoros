@@ -610,7 +610,9 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     }
 
     /**
-     * Trim cells, turn blanks into null, stringify identifiers, convert
+     * Drop the apostrophe the line-items export puts in front of a cell that
+     * starts like a formula (so "'-100-BLK" reads as the SKU "-100-BLK"),
+     * trim cells, turn blanks into null, stringify identifiers, convert
      * spreadsheet serial dates, and strip formula triggers from free text.
      *
      * @param  array<string, mixed>  $row
@@ -622,7 +624,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
 
         foreach ($row as $key => $value) {
             if (is_string($value)) {
-                $value = trim($value);
+                $value = trim(SpreadsheetSafety::restore($value));
             }
             if ($value === '' || $value === null) {
                 $value = null;
