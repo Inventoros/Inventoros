@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Queries;
 
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
@@ -99,12 +100,14 @@ class StockAdjustmentsQuery extends Query
             $query->ofType($args['type']);
         }
 
+        // A date is the organization's day, midnight to midnight in its time
+        // zone; a date and time is compared as given.
         if (! empty($args['date_from'])) {
-            $query->where('created_at', '>=', $args['date_from']);
+            $query->where('created_at', '>=', OrganizationCalendar::startOfDay($user->organization, $args['date_from']) ?? $args['date_from']);
         }
 
         if (! empty($args['date_to'])) {
-            $query->where('created_at', '<=', $args['date_to']);
+            $query->where('created_at', '<=', OrganizationCalendar::endOfDay($user->organization, $args['date_to']) ?? $args['date_to']);
         }
 
         $sortBy = $args['sort_by'] ?? 'created_at';

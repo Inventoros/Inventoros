@@ -6,6 +6,7 @@ namespace App\Domains\Sales\Services;
 
 use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Enums\PaymentStatus;
 use App\Domains\Sales\Models\Customer;
@@ -17,10 +18,11 @@ use Illuminate\Support\Carbon;
  * orders, bucketed by how old the order is.
  *
  * Orders carry no due date, so age is counted in calendar days from the order
- * date to today: "current" is an order placed today (or dated ahead), then
- * 1-30, 31-60, 61-90 and over 90 days. Overpaid orders owe nothing and are
- * left out rather than netted against other orders, and so are untracked
- * orders (placed before payment tracking, so nothing is known to be owed).
+ * date to today in the organization's time zone: "current" is an order placed
+ * today (or dated ahead), then 1-30, 31-60, 61-90 and over 90 days. Overpaid
+ * orders owe nothing and are left out rather than netted against other
+ * orders, and so are untracked orders (placed before payment tracking, so
+ * nothing is known to be owed).
  *
  * Money is summed with Money (exact decimals), not SQL SUM, so the buckets
  * reconcile to the cent with the total. Each currency is reported on its
@@ -58,7 +60,10 @@ final class ReceivablesAgingService
      */
     public function build(int $organizationId, ?Carbon $asOf = null, ?string $currency = null): array
     {
-        $today = ($asOf ?? now())->copy()->startOfDay();
+        // The order date is a calendar day stored at UTC midnight: today is
+        // the organization's date, at UTC midnight too.
+        $today = $asOf?->copy()->startOfDay()
+            ?? Carbon::parse(OrganizationCalendar::today(Organization::find($organizationId))->toDateString());
         $base = Organization::currencyFor($organizationId);
         $currency = filled($currency) ? strtoupper(trim($currency)) : $base;
         $totals = [];

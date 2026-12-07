@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
@@ -51,11 +52,13 @@ class StockAdjustmentController extends Controller
             ->when($request->input('type'), function ($query, $type) {
                 $query->ofType($type);
             })
-            ->when($request->input('date_from'), function ($query, $dateFrom) {
-                $query->where('created_at', '>=', $dateFrom);
+            // A date is the organization's day, midnight to midnight in its
+            // time zone; a date and time is compared as given.
+            ->when($request->input('date_from'), function ($query, $dateFrom) use ($request) {
+                $query->where('created_at', '>=', OrganizationCalendar::startOfDay($request->user()->organization, $dateFrom) ?? $dateFrom);
             })
-            ->when($request->input('date_to'), function ($query, $dateTo) {
-                $query->where('created_at', '<=', $dateTo);
+            ->when($request->input('date_to'), function ($query, $dateTo) use ($request) {
+                $query->where('created_at', '<=', OrganizationCalendar::endOfDay($request->user()->organization, $dateTo) ?? $dateTo);
             });
 
         // Sorting (allowlist to prevent SQL injection)
