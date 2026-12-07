@@ -86,6 +86,14 @@ final class OrderService
     ];
 
     /**
+     * Order and line amounts are stored as decimal(10,2). A larger figure (a
+     * large quantity times its price, or an order in IDR or VND) would fail
+     * the insert with a database error, so it is refused as a validation
+     * error instead (see assertWithinMoneyRange()).
+     */
+    private const MAX_AMOUNT = '99999999.99';
+
+    /**
      * Create an order with its line items and stock movements.
      *
      * @param  array<string, mixed>  $data  Validated order payload. Must contain
@@ -114,8 +122,9 @@ final class OrderService
      * fulfils a reservation passes `reservation_owner` and
      * `reservation_reference` in $data: it is checked against available plus
      * that reservation's holds, draws the held bins, serials and batch units,
-     * and consumes the holds in the same transaction (exactly once; a
-     * reservation that is no longer active is refused). Ignored when
+     * and consumes the holds on its lines' products in the same transaction
+     * (exactly once; holds on other products stay active; a reservation with
+     * no active hold on the order is refused). Ignored when
      * $adjustStock is false.
      *
      * @throws \Exception When a product is missing or stock is insufficient.
@@ -236,11 +245,21 @@ final class OrderService
 
             // An order fulfilling a reservation consumes its holds first, so
             // the checks below count it against available plus those holds.
+            // Only the holds on what the lines draw (kit components included)
+            // are consumed; the rest of the reservation stays active.
             // Rolled back with the order if anything below fails.
             $reservations = app(StockReservationService::class);
-            $claimed = $adjustStock && $reservationOwner !== null
-                ? $reservations->claim((int) $orgId, $reservationOwner, (string) $reservationReference)
-                : null;
+            $claimed = null;
+            if ($adjustStock && $reservationOwner !== null) {
+                $drawn = collect($lines)->flatMap(fn (array $line) => array_column($line['draws'], 'target'));
+                $claimed = $reservations->claim(
+                    (int) $orgId,
+                    $reservationOwner,
+                    (string) $reservationReference,
+                    $drawn->map(fn (Product|ProductVariant $t) => (int) ($t instanceof ProductVariant ? $t->product_id : $t->id))->unique()->values()->all(),
+                    $drawn->filter(fn (Product|ProductVariant $t) => $t instanceof ProductVariant)->map(fn (ProductVariant $t) => (int) $t->id)->unique()->values()->all(),
+                );
+            }
             foreach ($claimed ?? [] as $hold) {
                 if ($hold->location_id !== null) {
                     app(WarehouseAccessService::class)->authorizeLocation($creator, (int) $hold->location_id);
@@ -370,7 +389,7 @@ final class OrderService
                 && collect($lines)->contains(fn (array $l) => $l['product']->isPreorder())) {
                 throw new InvalidStateException(Order::PREORDER_HOLD_MESSAGE, 'invalid_state_transition');
             }
-            $this->applyTotals($order, $totals);
+            $this->applyTotals($order, $totals, $orderItemRows);
             $order->save();
 
             // Fill in the order_id-dependent fields and bulk-insert.
@@ -1388,7 +1407,7 @@ final class OrderService
             }
         }
 
-        $this->applyTotals($order, $totals);
+        $this->applyTotals($order, $totals, $lines);
     }
 
     /**
@@ -1762,6 +1781,14 @@ final class OrderService
 
         $rate = LineTax::rate($item['tax_rate'] ?? null);
         $tax = $rate === null ? Money::of($item['tax'] ?? 0) : '0.00';
+        $total = Money::add(Money::subtract($gross, $discount), $tax);
+
+        $this->assertWithinMoneyRange(
+            "items.{$index}.quantity",
+            'This line comes to more than an order can store (99,999,999.99). Lower the quantity or the unit price, or split it across orders.',
+            $gross,
+            $total,
+        );
 
         return [
             'subtotal' => $gross,
@@ -1770,7 +1797,7 @@ final class OrderService
             'discount_amount' => $discount,
             'tax_rate' => $rate,
             'tax' => $tax,
-            'total' => Money::add(Money::subtract($gross, $discount), $tax),
+            'total' => $total,
         ];
     }
 
@@ -1856,11 +1883,15 @@ final class OrderService
      * already paid (void or refund payments before cutting the order down).
      * Re-derives the payment status against the new total.
      *
+     * Refuses a figure larger than the order's columns hold: the order's
+     * subtotal, tax, shipping or total, or a recomputed line total in $lines.
+     *
      * @param  array<string, string|null>  $totals
+     * @param  array<array-key, array{total?: mixed}>  $lines  the lines as computeTotals() returned them
      *
      * @throws ValidationException
      */
-    private function applyTotals(Order $order, array $totals): void
+    private function applyTotals(Order $order, array $totals, array $lines = []): void
     {
         $order->fill(Arr::except($totals, ['total']));
 
@@ -1873,6 +1904,16 @@ final class OrderService
         }
 
         $order->total = Money::of((string) $total);
+
+        $this->assertWithinMoneyRange('tax', 'The order tax is larger than an order can store (99,999,999.99). Split it into smaller orders.', $order->tax);
+        $this->assertWithinMoneyRange(
+            'items',
+            'The order total is larger than an order can store (99,999,999.99). Split it into smaller orders.',
+            $order->subtotal,
+            $order->shipping,
+            $order->total,
+            ...array_values(array_map(fn (array $line) => $line['total'] ?? 0, $lines)),
+        );
 
         if (! $order->exists) {
             $order->amount_paid = '0.00';
@@ -1887,6 +1928,21 @@ final class OrderService
             throw ValidationException::withMessages([
                 'total' => "The order total ({$order->total}) cannot be less than the {$order->amount_paid} already paid. Void or refund payments first.",
             ]);
+        }
+    }
+
+    /**
+     * Refuse any of $amounts that is larger than an order or line amount
+     * column holds, as a validation error on $key.
+     *
+     * @throws ValidationException
+     */
+    private function assertWithinMoneyRange(string $key, string $message, int|float|string|null ...$amounts): void
+    {
+        foreach ($amounts as $amount) {
+            if (Money::compare($amount, self::MAX_AMOUNT) > 0) {
+                throw ValidationException::withMessages([$key => $message]);
+            }
         }
     }
 

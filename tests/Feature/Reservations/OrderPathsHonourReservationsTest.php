@@ -9,6 +9,7 @@ use App\Exceptions\InvalidStateException;
 use App\Imports\OrdersImport;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\CreateOrderTool;
+use App\Models\Auth\Organization;
 use App\Models\Inventory\ProductBatch;
 use App\Models\Inventory\ProductSerial;
 use App\Models\Inventory\StockReservation;
@@ -365,9 +366,58 @@ final class OrderPathsHonourReservationsTest extends TestCase
         $this->assertTrue(StockReservation::where('owner_reference', 'BOOKING-1')->sole()->isActive());
     }
 
+    public function test_an_order_consumes_only_the_holds_for_its_own_products(): void
+    {
+        $saw = $this->makeProduct('SAW', 5);
+        $sawHold = $this->hold(3, product: $saw);
+        $consumed = [];
+        add_action('stock_reservation_consumed', function ($reservation) use (&$consumed) {
+            $consumed[] = $reservation->id;
+        });
+
+        // The reservation holds 7 drills and 3 saws; this order takes drills only.
+        $order = $this->service()->create($this->orderData(10, ['reservation_owner' => 'rental', 'reservation_reference' => 'BOOKING-1']), $this->admin);
+
+        $drillHold = StockReservation::where('product_id', $this->product->id)->sole();
+        $this->assertSame($order->id, (int) $drillHold->consumed_by_id);
+        $this->assertSame([$drillHold->id], $consumed);
+        $this->assertTrue($sawHold->fresh()->isActive(), 'The saws never left stock, so their hold stays.');
+        $this->assertSame(5, $this->stockOf($saw));
+        $this->assertSame(3, $this->reservations()->reserved($saw));
+
+        // A later order for the saws consumes what is left of the reservation.
+        $sawOrder = $this->service()->create([
+            'customer_name' => 'Walk-in', 'status' => 'pending', 'order_date' => now()->toDateString(),
+            'reservation_owner' => 'rental', 'reservation_reference' => 'BOOKING-1',
+            'items' => [['product_id' => $saw->id, 'quantity' => 5, 'unit_price' => '10.00']],
+        ], $this->admin);
+        $this->assertSame($sawOrder->id, (int) $sawHold->fresh()->consumed_by_id);
+        $this->assertSame(0, $this->stockOf($saw));
+    }
+
+    public function test_a_reservation_holding_nothing_on_the_order_is_refused(): void
+    {
+        $saw = $this->makeProduct('SAW', 5);
+        $before = $this->snapshot();
+
+        try {
+            $this->service()->create([
+                'customer_name' => 'Walk-in', 'status' => 'pending', 'order_date' => now()->toDateString(),
+                'reservation_owner' => 'rental', 'reservation_reference' => 'BOOKING-1',
+                'items' => [['product_id' => $saw->id, 'quantity' => 1, 'unit_price' => '10.00']],
+            ], $this->admin);
+            $this->fail('The reservation holds no saws.');
+        } catch (InvalidStateException $e) {
+            $this->assertSame('reservation_not_active', $e->errorCode);
+        }
+
+        $this->assertSame($before, $this->snapshot());
+        $this->assertSame(5, $this->stockOf($saw));
+    }
+
     public function test_another_organizations_reservation_cannot_be_consumed(): void
     {
-        $other = \App\Models\Auth\Organization::create(['name' => 'Other', 'email' => 'x@other.test', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $other = Organization::create(['name' => 'Other', 'email' => 'x@other.test', 'currency' => 'USD', 'timezone' => 'UTC']);
         $otherProduct = $this->makeProduct('OTHER', 5, [], [], $other);
         $this->hold(5, 'THEIRS', product: $otherProduct);
 

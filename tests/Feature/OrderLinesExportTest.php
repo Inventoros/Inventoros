@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Exports\ExportFactory;
 use App\Exports\OrderLinesExport;
+use App\Imports\OrdersImport;
 use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\Product;
@@ -15,6 +16,9 @@ use App\Models\Order\OrderItem;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Maatwebsite\Excel\Excel as ExcelWriter;
+use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
 /**
@@ -133,6 +137,42 @@ final class OrderLinesExportTest extends TestCase
         $this->assertSame('\'=HYPERLINK("https://evil")', $row['Customer Name']);
         $this->assertSame("'+cmd", $row['Product Name']);
         $this->assertSame("'-SKU", $row['Product SKU']);
+    }
+
+    public function test_an_exported_sheet_imports_back_with_formula_guarded_cells_restored(): void
+    {
+        $order = $this->order($this->org, 'ORD-0003', ['external_reference' => '-SHOP-9']);
+        OrderItem::create([
+            'order_id' => $order->id, 'product_name' => 'Bolt', 'sku' => '-100-BLK',
+            'quantity' => 2, 'unit_price' => 1, 'subtotal' => 2, 'tax' => 0, 'total' => 2,
+        ]);
+        OrderItem::create([
+            'order_id' => $order->id, 'product_name' => 'Nut', 'sku' => '+NUT',
+            'quantity' => 1, 'unit_price' => 5, 'subtotal' => 5, 'tax' => 0, 'total' => 5,
+        ]);
+        $csv = Excel::raw(new OrderLinesExport($this->org->id), ExcelWriter::CSV);
+        $this->assertStringContainsString("'-100-BLK", $csv);
+
+        // Import the sheet into another organization that sells the same SKUs.
+        $other = Organization::create(['name' => 'Other', 'email' => 'x@org.com', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $importer = User::create([
+            'name' => 'Importer', 'email' => 'imp@org.com', 'password' => bcrypt('x'),
+            'organization_id' => $other->id, 'role' => 'admin',
+        ]);
+        foreach (['-100-BLK', '+NUT'] as $sku) {
+            Product::create([
+                'organization_id' => $other->id, 'sku' => $sku, 'name' => $sku,
+                'price' => 1, 'currency' => 'USD', 'stock' => 10, 'min_stock' => 0,
+            ]);
+        }
+
+        $import = new OrdersImport($importer, historical: true);
+        Excel::import($import, UploadedFile::fake()->createWithContent('order_lines.csv', $csv));
+
+        $this->assertSame([], $import->getStats()['errors']);
+        $imported = Order::withoutGlobalScopes()->where('organization_id', $other->id)->sole();
+        $this->assertSame('-SHOP-9', $imported->external_reference);
+        $this->assertSame(['-100-BLK', '+NUT'], $imported->items()->orderBy('id')->pluck('sku')->all());
     }
 
     public function test_it_only_exports_the_organizations_orders_and_applies_filters(): void

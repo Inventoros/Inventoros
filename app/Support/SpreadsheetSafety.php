@@ -62,6 +62,24 @@ final class SpreadsheetSafety
         return $value;
     }
 
+    /**
+     * Undo neutralise() on a cell read back from one of our exports: drop
+     * the apostrophe it put in front of a risky leading character, so
+     * "'-100-BLK" imports as the SKU "-100-BLK". An apostrophe that is not
+     * followed by a risky character was never added by neutralise() and is
+     * kept.
+     */
+    public static function restore(mixed $value): mixed
+    {
+        if (! is_string($value) || ! str_starts_with($value, "'")) {
+            return $value;
+        }
+
+        $plain = substr($value, 1);
+
+        return $plain !== '' && self::riskyPrefix($plain) !== null ? $plain : $value;
+    }
+
     private static function riskyPrefix(string $value): ?string
     {
         foreach (self::RISKY_LEADING_CHARS as $prefix) {

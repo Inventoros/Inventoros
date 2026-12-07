@@ -9,7 +9,6 @@ use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Sales\Actions\UpdateOrder;
 use App\Domains\Sales\Enums\DiscountType;
-use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Enums\PaymentStatus;
 use App\Domains\Sales\Exceptions\InvalidOrderItemException;
 use App\Domains\Sales\Models\Order;
@@ -127,10 +126,10 @@ class OrderController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'items.*.unit_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'items.*.unit_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             // Tax amount for a line without a rate (kept as sent).
-            'items.*.tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'items.*.tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             // Tax rate in percent: the server computes the line's tax from it
             // (after discounts) and ignores items.*.tax for that line.
             'items.*.tax_rate' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:100'],

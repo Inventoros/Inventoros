@@ -53,7 +53,7 @@ final class ProductSpreadsheetText
                 continue;
             }
             $plain = substr($value, 1);
-            if ($plain[0] === "'" || is_numeric($plain) || SpreadsheetSafety::neutralise($plain) !== $plain) {
+            if ($plain[0] === "'" || is_numeric($plain) || SpreadsheetSafety::restore($value) === $plain) {
                 $row->put($column, $plain);
             }
         }

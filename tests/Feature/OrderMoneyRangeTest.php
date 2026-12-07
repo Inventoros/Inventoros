@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Imports\OrdersImport;
+use App\Mcp\Servers\InventorosServer;
+use App\Mcp\Tools\CreateOrderTool;
+use App\Models\Auth\Organization;
+use App\Models\Inventory\Product;
+use App\Models\Order\Order;
+use App\Models\System\SystemSetting;
+use App\Models\User;
+use App\Services\OrderService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Laravel\Sanctum\Sanctum;
+use Maatwebsite\Excel\Facades\Excel;
+use Tests\TestCase;
+
+/**
+ * Order amounts are stored as decimal(10,2) and quantities as integers. A
+ * figure larger than the column holds, entered or computed (quantity times
+ * price, the order total), is refused as a validation error on every
+ * surface instead of failing the insert with a database error.
+ */
+final class OrderMoneyRangeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private Product $product;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        SystemSetting::set('installed', true, 'boolean');
+        $org = Organization::create(['name' => 'Big', 'email' => 'big@org.com', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $this->admin = User::create([
+            'name' => 'Admin', 'email' => 'admin@big.test', 'password' => bcrypt('x'),
+            'organization_id' => $org->id, 'role' => 'admin',
+        ]);
+        $this->product = Product::create([
+            'organization_id' => $org->id, 'sku' => 'BIG-1', 'name' => 'Item',
+            'price' => 10, 'currency' => 'USD', 'stock' => 100, 'min_stock' => 0, 'is_active' => true,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @param  array<int, array<string, mixed>>|null  $items
+     * @return array<string, mixed>
+     */
+    private function webOrder(array $overrides = [], ?array $items = null): array
+    {
+        return $overrides + [
+            'customer_name' => 'Web', 'status' => 'pending', 'order_date' => now()->toDateString(),
+            'items' => $items ?? [['product_id' => $this->product->id, 'quantity' => 1, 'unit_price' => '10.00']],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function line(int $quantity, string $unitPrice, array $extra = []): array
+    {
+        return $extra + ['product_id' => $this->product->id, 'quantity' => $quantity, 'unit_price' => $unitPrice];
+    }
+
+    public function test_web_create_refuses_amounts_larger_than_an_order_holds(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->post(route('orders.store'), $this->webOrder([], [$this->line(1, '100000000.00')]))->assertSessionHasErrors('items.0.unit_price');
+        $this->post(route('orders.store'), $this->webOrder([], [$this->line(1, '10', ['tax' => '100000000'])]))->assertSessionHasErrors('items.0.tax');
+        $this->post(route('orders.store'), $this->webOrder([], [$this->line(2147483648, '0')]))->assertSessionHasErrors('items.0.quantity');
+        $this->post(route('orders.store'), $this->webOrder(['tax' => '100000000', 'shipping' => '100000000']))->assertSessionHasErrors(['tax', 'shipping']);
+
+        // Each figure fits, but quantity times price does not.
+        $this->post(route('orders.store'), $this->webOrder([], [$this->line(20, '9999999.99')]))->assertSessionHasErrors('items.0.quantity');
+        // Each line fits, but the order total does not.
+        $this->post(route('orders.store'), $this->webOrder([], [$this->line(1, '60000000'), $this->line(1, '60000000')]))->assertSessionHasErrors('items');
+
+        $this->assertSame(0, Order::count());
+
+        $this->post(route('orders.store'), $this->webOrder(['shipping' => '0.01'], [$this->line(1, '99999999.98')]))->assertSessionHasNoErrors();
+        $this->assertSame('99999999.99', (string) Order::sole()->total);
+    }
+
+    public function test_web_update_refuses_amounts_larger_than_an_order_holds(): void
+    {
+        $order = app(OrderService::class)->create($this->webOrder(), $this->admin);
+        $this->actingAs($this->admin);
+
+        $this->put(route('orders.update', $order), $this->webOrder(['shipping' => '100000000']))->assertSessionHasErrors('shipping');
+        $this->put(route('orders.update', $order), $this->webOrder([], [$this->line(20, '9999999.99')]))->assertSessionHasErrors('items.0.quantity');
+        $this->put(route('orders.update', $order), $this->webOrder(['shipping' => '99999999'], [$this->line(1, '10')]))->assertSessionHasErrors('items');
+
+        $this->assertSame('10.00', (string) $order->fresh()->total);
+        $this->assertSame(99, (int) $this->product->fresh()->stock);
+    }
+
+    public function test_rest_refuses_amounts_larger_than_an_order_holds(): void
+    {
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $this->postJson('/api/v1/orders', ['customer_name' => 'Api', 'items' => [$this->line(1, '100000000', ['tax' => 100000000])]])
+            ->assertStatus(422)->assertJsonValidationErrors(['items.0.unit_price', 'items.0.tax']);
+        $this->postJson('/api/v1/orders', ['customer_name' => 'Api', 'items' => [$this->line(20, '9999999.99')]])
+            ->assertStatus(422)->assertJsonValidationErrors('items.0.quantity');
+
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_graphql_and_mcp_refuse_amounts_larger_than_an_order_holds(): void
+    {
+        Sanctum::actingAs($this->admin, ['*']);
+        $query = sprintf(
+            'mutation { createOrder(customer_name: "Gql", items: [{product_id: %d, quantity: 20, unit_price: 9999999.99}]) { id } }',
+            $this->product->id,
+        );
+        $this->assertNotEmpty($this->postJson('/graphql', ['query' => $query])->json('errors'));
+
+        InventorosServer::actingAs($this->admin)
+            ->tool(CreateOrderTool::class, ['customer_name' => 'Mcp', 'items' => [$this->line(1, '100000000')]])
+            ->assertHasErrors();
+        InventorosServer::actingAs($this->admin)
+            ->tool(CreateOrderTool::class, ['customer_name' => 'Mcp', 'items' => [$this->line(20, '9999999.99')]])
+            ->assertHasErrors();
+
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_import_reports_amounts_larger_than_an_order_holds_as_row_errors(): void
+    {
+        $csv = "external_reference,order_date,product_sku,quantity,unit_price,unit_cost,line_tax,order_tax,order_shipping\n"
+            ."IMP-1,2026-01-05,BIG-1,1,10,100000000,,,\n"
+            ."IMP-2,2026-01-05,BIG-1,1,100000000,,,,\n"
+            ."IMP-3,2026-01-05,BIG-1,1,10,,,100000000,100000000\n"
+            ."IMP-4,2026-01-05,BIG-1,20,9999999.99,,,,\n"
+            ."IMP-5,2026-01-05,BIG-1,1,10,4,1,1,2\n";
+
+        $import = new OrdersImport($this->admin);
+        Excel::import($import, UploadedFile::fake()->createWithContent('orders.csv', $csv));
+
+        $stats = $import->getStats();
+        $this->assertSame(1, $stats['imported']);
+        $this->assertSame(4, $stats['failed']);
+        $this->assertSame(['IMP-5'], Order::pluck('external_reference')->all());
+
+        $errors = strtolower(json_encode($stats['errors']));
+        $this->assertStringContainsString('unit cost', $errors);
+        $this->assertStringNotContainsString('database error', $errors);
+    }
+}

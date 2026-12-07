@@ -36,7 +36,7 @@ class OrderItemInputType extends InputType
             'unit_price' => [
                 'type' => Type::float(),
                 'description' => 'Unit price; when omitted, the product price in the order currency (an error if the product has none)',
-                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             ],
             'discount_type' => [
                 'type' => Type::string(),
@@ -51,7 +51,7 @@ class OrderItemInputType extends InputType
             'tax' => [
                 'type' => Type::float(),
                 'description' => 'Tax amount for this line item, kept as sent when the line has no tax_rate',
-                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             ],
             'tax_rate' => [
                 'type' => Type::float(),
