@@ -12,8 +12,6 @@ use App\Domains\Organizations\Models\OrganizationInvitation;
 use App\Domains\Organizations\Models\OrganizationMembership;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
-use App\Domains\Organizations\Services\SecurityEventLogger;
-use App\Domains\Organizations\Services\UserActivityAlertService;
 use App\Domains\Organizations\Support\RoleAssignmentGuard;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Mail\OrganizationInvitationEmail;
@@ -78,7 +76,12 @@ final class OrganizationInvitationService
     {
         DB::transaction(function () use ($actor, $invitation): void {
             $actor = $this->authorizeManager($actor, $invitation);
-            $this->markRevoked($this->lockedPending($invitation), $actor);
+            $invitation = $this->lockedPending($invitation);
+            // Only someone who could send this invitation may withdraw it.
+            if ($reason = $this->grantViolation($actor, $invitation)) {
+                throw new AuthorizationException(__($reason));
+            }
+            $this->markRevoked($invitation, $actor);
         });
     }
 
