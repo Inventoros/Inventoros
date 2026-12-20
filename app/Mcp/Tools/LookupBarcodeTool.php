@@ -6,6 +6,7 @@ namespace App\Mcp\Tools;
 
 use App\Domains\Catalog\Services\ScanLookupService;
 use App\Domains\Scanning\Services\ScanResolver;
+use App\Domains\Scanning\Support\ScanSummaries;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -68,17 +69,8 @@ class LookupBarcodeTool extends McpTool
                 'available_stock' => $variant->available_stock,
                 'price' => $variant->price,
                 'product' => ['id' => $match['product']->id, 'name' => $this->untrusted($match['product']->name)],
-                'batch' => $match['batch'] === null ? null : [
-                    'id' => $match['batch']->id,
-                    'batch_number' => $match['batch']->batch_number,
-                    'quantity' => $match['batch']->quantity,
-                    'expiry_date' => $match['batch']->expiry_date?->toDateString(),
-                ],
-                'serial' => $match['serial'] === null ? null : [
-                    'id' => $match['serial']->id,
-                    'serial_number' => $match['serial']->serial_number,
-                    'status' => $match['serial']->status,
-                ],
+                'batch' => ScanSummaries::batch($match['batch']),
+                'serial' => ScanSummaries::serial($match['serial']),
             ]);
         }
 
@@ -96,17 +88,8 @@ class LookupBarcodeTool extends McpTool
                 'available_stock' => $product->available_stock,
                 'price' => $product->price,
                 'selling_price' => $product->selling_price,
-                'batch' => $match['batch'] === null ? null : [
-                    'id' => $match['batch']->id,
-                    'batch_number' => $match['batch']->batch_number,
-                    'quantity' => $match['batch']->quantity,
-                    'expiry_date' => $match['batch']->expiry_date?->toDateString(),
-                ],
-                'serial' => $match['serial'] === null ? null : [
-                    'id' => $match['serial']->id,
-                    'serial_number' => $match['serial']->serial_number,
-                    'status' => $match['serial']->status,
-                ],
+                'batch' => ScanSummaries::batch($match['batch']),
+                'serial' => ScanSummaries::serial($match['serial']),
             ]);
         }
 

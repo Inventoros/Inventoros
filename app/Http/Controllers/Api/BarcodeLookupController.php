@@ -7,8 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Services\ScanLookupService;
 use App\Domains\Scanning\Services\ScanResolver;
-use App\Domains\Stock\Models\ProductBatch;
-use App\Domains\Stock\Models\ProductSerial;
+use App\Domains\Scanning\Support\ScanSummaries;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
@@ -105,42 +104,9 @@ class BarcodeLookupController extends Controller
             'type' => 'product',
             'product' => new ProductResource($match['product']),
             'variant' => $this->variantSummary($match['variant']),
-            'batch' => $this->batchSummary($match['batch']),
-            'serial' => $this->serialSummary($match['serial']),
+            'batch' => ScanSummaries::batch($match['batch']),
+            'serial' => ScanSummaries::serial($match['serial']),
         ]);
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function batchSummary(?ProductBatch $batch): ?array
-    {
-        if ($batch === null) {
-            return null;
-        }
-
-        return [
-            'id' => $batch->id,
-            'batch_number' => $batch->batch_number,
-            'quantity' => $batch->quantity,
-            'expiry_date' => $batch->expiry_date?->toDateString(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function serialSummary(?ProductSerial $serial): ?array
-    {
-        if ($serial === null) {
-            return null;
-        }
-
-        return [
-            'id' => $serial->id,
-            'serial_number' => $serial->serial_number,
-            'status' => $serial->status,
-        ];
     }
 
     /**
