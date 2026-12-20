@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Mcp;
 
+use App\Domains\Stock\Models\ProductBatch;
+use App\Domains\Stock\Models\ProductSerial;
 use App\Mcp\Resources\LowStockResource;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\AdjustStockTool;
@@ -219,6 +221,40 @@ class InventorosMcpServerTest extends TestCase
             ->assertOk()
             ->assertSee('Scanned Item')
             ->assertSee('product');
+    }
+
+    public function test_lookup_barcode_resolves_a_batch_number(): void
+    {
+        $product = $this->product(['name' => 'Batched Item']);
+        ProductBatch::create([
+            'organization_id' => $this->organization->id, 'product_id' => $product->id,
+            'batch_number' => 'LOT-MCP-5', 'quantity' => 8, 'expiry_date' => '2027-01-31',
+        ]);
+
+        InventorosServer::actingAs($this->admin)
+            ->tool(LookupBarcodeTool::class, ['code' => 'LOT-MCP-5'])
+            ->assertOk()
+            ->assertSee('"match":"product"')
+            ->assertSee('Batched Item')
+            ->assertSee('"batch_number":"LOT-MCP-5"')
+            ->assertSee('"serial":null');
+    }
+
+    public function test_lookup_barcode_resolves_a_serial_number(): void
+    {
+        $product = $this->product(['name' => 'Serialised Item']);
+        ProductSerial::create([
+            'organization_id' => $this->organization->id, 'product_id' => $product->id,
+            'serial_number' => 'SN-MCP-9', 'status' => 'available',
+        ]);
+
+        InventorosServer::actingAs($this->admin)
+            ->tool(LookupBarcodeTool::class, ['code' => 'SN-MCP-9'])
+            ->assertOk()
+            ->assertSee('"match":"product"')
+            ->assertSee('Serialised Item')
+            ->assertSee('"serial_number":"SN-MCP-9"')
+            ->assertSee('"batch":null');
     }
 
     public function test_lookup_barcode_does_not_leak_other_org_products(): void

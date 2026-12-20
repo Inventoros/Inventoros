@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Api;
 
+use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Models\ProductBatch;
+use App\Domains\Stock\Models\ProductSerial;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
@@ -314,5 +317,113 @@ class BarcodeLookupApiTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonPath('product.sku', 'SKU-001-A');
+    }
+
+    // ==================== BATCH, SERIAL AND DOCUMENT CODES ====================
+
+    private function lookupUrls(string $code): array
+    {
+        return [
+            'rest' => '/api/v1/barcode/'.rawurlencode($code),
+            'browser' => '/barcode/lookup?code='.rawurlencode($code),
+        ];
+    }
+
+    private function actAs(string $surface): void
+    {
+        $surface === 'rest' ? Sanctum::actingAs($this->admin) : $this->actingAs($this->admin);
+    }
+
+    public function test_batch_number_lookup_returns_product_with_batch(): void
+    {
+        $product = $this->createProduct(['sku' => 'BATCHED-1']);
+        $batch = ProductBatch::create([
+            'organization_id' => $this->organization->id, 'product_id' => $product->id,
+            'batch_number' => 'LOT-2026-77', 'quantity' => 12, 'expiry_date' => '2027-03-01',
+        ]);
+
+        foreach ($this->lookupUrls('LOT-2026-77') as $surface => $url) {
+            $this->actAs($surface);
+
+            $this->getJson($url)
+                ->assertOk()
+                ->assertJsonPath('found', true)
+                ->assertJsonPath('type', 'product')
+                ->assertJsonPath('product.id', $product->id)
+                ->assertJsonPath('variant', null)
+                ->assertJsonPath('serial', null)
+                ->assertJsonPath('batch.id', $batch->id)
+                ->assertJsonPath('batch.batch_number', 'LOT-2026-77')
+                ->assertJsonPath('batch.quantity', 12)
+                ->assertJsonPath('batch.expiry_date', '2027-03-01');
+        }
+    }
+
+    public function test_serial_number_lookup_returns_product_with_serial(): void
+    {
+        $product = $this->createProduct(['sku' => 'SERIALISED-1']);
+        $serial = ProductSerial::create([
+            'organization_id' => $this->organization->id, 'product_id' => $product->id,
+            'serial_number' => 'SN-0042', 'status' => 'available',
+        ]);
+
+        foreach ($this->lookupUrls('SN-0042') as $surface => $url) {
+            $this->actAs($surface);
+
+            $this->getJson($url)
+                ->assertOk()
+                ->assertJsonPath('type', 'product')
+                ->assertJsonPath('product.id', $product->id)
+                ->assertJsonPath('batch', null)
+                ->assertJsonPath('serial.id', $serial->id)
+                ->assertJsonPath('serial.serial_number', 'SN-0042')
+                ->assertJsonPath('serial.status', 'available');
+        }
+    }
+
+    public function test_existing_product_response_is_unchanged_apart_from_new_null_keys(): void
+    {
+        $product = $this->createProduct(['sku' => 'STABLE-1', 'barcode' => '5012345678900']);
+
+        foreach (['STABLE-1', '5012345678900'] as $code) {
+            foreach ($this->lookupUrls($code) as $surface => $url) {
+                $this->actAs($surface);
+
+                $json = $this->getJson($url)->assertOk()->json();
+
+                $this->assertSame(['found', 'type', 'product', 'variant', 'batch', 'serial'], array_keys($json));
+                $this->assertTrue($json['found']);
+                $this->assertSame('product', $json['type']);
+                $this->assertNull($json['variant']);
+                $this->assertNull($json['batch']);
+                $this->assertNull($json['serial']);
+                $this->assertEquals(
+                    (new \App\Http\Resources\ProductResource(
+                        app(\App\Domains\Catalog\Services\ScanLookupService::class)->resolve($this->organization->id, $code)['product']
+                    ))->response()->getData(true)['data'],
+                    $json['product']
+                );
+            }
+        }
+    }
+
+    public function test_document_numbers_are_not_matched_by_api_lookup(): void
+    {
+        Order::create([
+            'organization_id' => $this->organization->id, 'order_number' => 'SO-DOC-1', 'status' => 'pending',
+            'customer_name' => 'Buyer', 'order_date' => now()->toDateString(), 'subtotal' => 10, 'total' => 10, 'currency' => 'USD',
+        ]);
+
+        foreach ($this->lookupUrls('SO-DOC-1') as $surface => $url) {
+            $this->actAs($surface);
+
+            $this->getJson($url)
+                ->assertStatus(404)
+                ->assertExactJson([
+                    'found' => false,
+                    'product' => null,
+                    'message' => 'No product found with this barcode or SKU.',
+                ]);
+        }
     }
 }

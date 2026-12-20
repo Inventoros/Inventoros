@@ -130,7 +130,7 @@ All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 - Work Orders: list, show, create, then `start`, `complete`, `cancel`, and delete while draft or cancelled. Variants, serial and batch allocation, tracked output and kits are described in the Work Orders section
 - Webhooks: CRUD, `regenerate-secret` and `deliveries`. The signing secret is returned only on create and regenerate
 - Users: list, show, create and update, with the same role-assignment guards as the web app
-- Barcode lookup: `GET /barcode/{code}` resolves a barcode, SKU or location code to a product, variant or location
+- Barcode lookup: `GET /barcode/{code}` resolves a barcode, SKU, batch number, serial number or location code to a product, variant or location. A batch or serial match returns the product with `batch` or `serial` filled in (both are `null` otherwise)
 - Permission Sets: CRUD plus `GET /permission-sets/categories`
 - Saved Reports: CRUD plus `GET /reports/{id}/export`
 
