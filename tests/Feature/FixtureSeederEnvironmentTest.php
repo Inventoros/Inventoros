@@ -8,6 +8,7 @@ use App\Models\System\SystemSetting;
 use App\Models\User;
 use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\E2ELayoutSeeder;
+use Database\Seeders\E2EScanStationSeeder;
 use Database\Seeders\E2EStockAuditHistorySeeder;
 use Database\Seeders\E2EStockResetSeeder;
 use Database\Seeders\E2ETestSeeder;
@@ -43,6 +44,7 @@ final class FixtureSeederEnvironmentTest extends TestCase
             E2EStockResetSeeder::class,
             E2EStockAuditHistorySeeder::class,
             E2EVariantReplenishmentSeeder::class,
+            E2EScanStationSeeder::class,
             ReadmeDemoSeeder::class,
             DemoDataSeeder::class,
         ];

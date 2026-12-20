@@ -94,6 +94,7 @@ jobs:
             e2e/tests/audit-review.spec.ts \
             e2e/tests/audit-pagination.spec.ts \
             e2e/tests/variant-replenishment.spec.ts \
+            e2e/tests/scan-station.spec.ts \
             --project=setup --project=chromium
         env:
           CI: true
