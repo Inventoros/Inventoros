@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Scanning;
+
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockAuditItem;
+use App\Domains\Stock\Services\StockAuditService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Scanning\Concerns\StationWorld;
+use Tests\TestCase;
+
+final class CountTest extends TestCase
+{
+    use RefreshDatabase;
+    use StationWorld;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpWorld();
+    }
+
+    public function test_scans_add_up_into_the_core_audit_count_and_completion_books_the_difference(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id]);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertOk()->assertJsonPath('audit.counted', 1);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 6])->assertOk()->assertJsonPath('session.lines.0.quantity', 7);
+
+        $item = StockAuditItem::sole();
+        $this->assertSame(7, $item->counted_quantity);
+        $this->assertSame(-3, $item->discrepancy);
+        $this->assertSame($user->id, (int) $item->counted_by);
+        $this->assertSame(10, (int) $this->bolt->fresh()->stock, 'counting alone never moves stock');
+        $this->assertSame(0, StockAdjustment::count());
+
+        // Completion stays a core step (with its own permission and rules).
+        app(StockAuditService::class)->complete($audit->fresh(), $this->admin);
+        $this->assertSame(7, (int) $this->bolt->fresh()->stock);
+        $this->assertSame('recount', StockAdjustment::sole()->type);
+    }
+
+    public function test_recount_starts_the_line_again_from_zero(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id]);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 5]);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 2, 'reset' => true])->assertOk();
+
+        $this->assertSame(2, StockAuditItem::sole()->counted_quantity);
+    }
+
+    public function test_undo_restores_the_previous_count_but_not_a_first_count(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id]);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+
+        $first = $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 4])->json('scan.id');
+        $second = $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 3])->json('scan.id');
+
+        $this->undo($user, $second)->assertOk();
+        $this->assertSame(4, StockAuditItem::sole()->counted_quantity);
+
+        $this->undo($user, $first)->assertStatus(422);
+        $this->assertSame(4, StockAuditItem::sole()->counted_quantity, 'never turns a count into "uncounted" or zero');
+    }
+
+    public function test_items_outside_the_audit_and_audits_not_in_progress_are_refused(): void
+    {
+        $nut = $this->product('NUT-1', 'Nut', 3, $this->binB);
+        $audit = $this->auditInProgress([$this->bolt->id]);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+
+        $this->scan($user, $session, ['product_id' => $nut->id, 'quantity' => 1])->assertStatus(422);
+
+        $draft = app(StockAuditService::class)->create($this->organization->id, $this->admin, [
+            'name' => 'Draft', 'audit_type' => 'spot', 'product_ids' => [$nut->id],
+        ]);
+        $this->openSession($user, 'count', 'stock_audit', $draft->id)->assertStatus(422);
+
+        app(StockAuditService::class)->complete($audit->fresh(), $this->admin, allowUncounted: true);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertStatus(422);
+    }
+
+    public function test_counting_respects_the_audits_warehouse_and_permission(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id], $this->binA);
+
+        $this->openSession($this->worker(['view_products']), 'count', 'stock_audit', $audit->id)->assertForbidden();
+
+        $restricted = $this->restrictTo($this->workerFor('count'), $this->annex);
+        $this->openSession($restricted, 'count', 'stock_audit', $audit->id)->assertForbidden();
+    }
+}

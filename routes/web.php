@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/web/reports.php';
     require __DIR__.'/web/approvals.php';
     require __DIR__.'/web/cycle-counts.php';
+    require __DIR__.'/web/scanning.php';
 });
 
 require __DIR__.'/auth.php';
