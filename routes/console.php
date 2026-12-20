@@ -79,3 +79,8 @@ Schedule::command('update:clean-temp --older-than=24')->dailyAt('04:00');
 // Paid plugin licences: refresh each connected organization's signed
 // entitlements from the marketplace once a day.
 Schedule::command('marketplace:refresh-entitlements')->dailyAt('04:15')->withoutOverlapping();
+
+// Scan station history: scans and closed sessions older than 180 days. The
+// core records the scans made (adjustments, transfers, shipments, audit
+// counts) are untouched; open sessions are kept whatever their age.
+Schedule::command('scan:prune-history')->dailyAt('04:20')->withoutOverlapping();

@@ -272,6 +272,15 @@ export const ROUTE_PERMISSIONS = {
     "roles.show": [
         "view_roles"
     ],
+    "scan.commands": [
+        "view_products"
+    ],
+    "scan.history": [
+        "view_products"
+    ],
+    "scan.station": [
+        "view_products"
+    ],
     "settings.email.index": [
         "manage_organization"
     ],

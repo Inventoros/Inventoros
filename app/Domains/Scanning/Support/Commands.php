@@ -18,7 +18,7 @@ namespace App\Domains\Scanning\Support;
  *   CMD:MODE:<workflow>  switch workflow
  *   CMD:HOME             back to the workflow menu
  *
- * The station parses the same grammar in the browser (resources/js/lib/scanCommands.js),
+ * The station parses the same grammar in the browser (resources/js/lib/scanning/commands.js),
  * so commands work instantly; the server parses them to refuse a command
  * posted where a product was expected and to print the sheet.
  */
