@@ -34,6 +34,7 @@ models stay plain Eloquent.
 | **Approvals** | Approval rules and decisions |
 | **Notifications** | In-app and email notifications, webhooks |
 | **Documents** | PDF documents and who they are sent to |
+| **Scanning** | The scan station: scan sessions, session lines and the scan history, command barcodes, and which core permission each scan workflow needs |
 | **Reporting** | Reports, saved and scheduled reports, data exports, organization overview |
 
 ## Rules

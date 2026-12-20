@@ -40,6 +40,7 @@ final class DomainBoundariesTest extends TestCase
         'Manufacturing' => ['Catalog', 'Stock', 'Notifications'],
         'Sales' => ['Catalog', 'Stock', 'Approvals', 'Notifications', 'Documents'],
         'Fulfillment' => ['Catalog', 'Stock', 'Sales', 'Notifications', 'Documents'],
+        'Scanning' => ['Catalog', 'Stock', 'Purchasing', 'Sales', 'Fulfillment', 'Approvals', 'Notifications', 'Documents'],
         'Reporting' => ['Catalog', 'Stock', 'Purchasing', 'Manufacturing', 'Sales', 'Fulfillment', 'Approvals', 'Notifications', 'Documents'],
     ];
 
