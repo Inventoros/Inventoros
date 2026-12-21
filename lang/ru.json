@@ -277,5 +277,21 @@
     "This scan was already undone.": "Это сканирование уже отменено.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Отменить это сканирование может только тот, кто его выполнил, или администратор.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Это был первый подсчёт по этой позиции. Используйте Пересчёт и отсканируйте правильное количество.",
-    "The count changed since this scan. Recount the line instead.": "Количество изменилось после этого сканирования. Пересчитайте позицию вместо этого."
+    "The count changed since this scan. Recount the line instead.": "Количество изменилось после этого сканирования. Пересчитайте позицию вместо этого.",
+    "Serial :serial belongs to another product.": "Серийный номер :serial относится к другому товару.",
+    "This order line does not record serials.": "Эта строка заказа не учитывает серийные номера.",
+    "Serial :serial is reserved.": "Серийный номер :serial зарезервирован.",
+    "Serial :serial has already been sold.": "Серийный номер :serial уже продан.",
+    "Serial :serial is damaged.": "Серийный номер :serial поврежден.",
+    "Serial :serial was written off.": "Серийный номер :serial списан.",
+    "Serial :serial was used up by a work order.": "Серийный номер :serial израсходован производственным заказом.",
+    "Serial :serial was transferred to another organization.": "Серийный номер :serial передан другой организации.",
+    "Serial :serial is not available.": "Серийный номер :serial недоступен.",
+    "Every serial on this line has already been scanned.": "Все серийные номера этой строки уже отсканированы.",
+    "The quantity must be at least 1.": "Количество должно быть не меньше 1.",
+    "Batch :batch belongs to another product.": "Партия :batch относится к другому товару.",
+    "This order line does not record batches.": "Эта строка заказа не учитывает партии.",
+    "Batch :batch has expired.": "Срок годности партии :batch истек.",
+    "Only :available units of batch :batch are available.": "В партии :batch доступно только :available ед.",
+    "This order line has no room for :qty more units.": "В этой строке заказа нет места еще для :qty ед."
 }

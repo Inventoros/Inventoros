@@ -277,5 +277,21 @@
     "This scan was already undone.": "이 스캔은 이미 취소되었습니다.",
     "Only the person who scanned it, or an admin, can undo this scan.": "스캔한 사람 또는 관리자만 이 스캔을 취소할 수 있습니다.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "이것은 해당 항목의 첫 번째 집계였습니다. 재계산을 사용하여 올바른 수량을 스캔하세요.",
-    "The count changed since this scan. Recount the line instead.": "이 스캔 이후 집계 수량이 변경되었습니다. 대신 해당 항목을 다시 집계하세요."
+    "The count changed since this scan. Recount the line instead.": "이 스캔 이후 집계 수량이 변경되었습니다. 대신 해당 항목을 다시 집계하세요.",
+    "Serial :serial belongs to another product.": "일련번호 :serial은(는) 다른 제품의 것입니다.",
+    "This order line does not record serials.": "이 주문 항목은 일련번호를 기록하지 않습니다.",
+    "Serial :serial is reserved.": "일련번호 :serial은(는) 예약되어 있습니다.",
+    "Serial :serial has already been sold.": "일련번호 :serial은(는) 이미 판매되었습니다.",
+    "Serial :serial is damaged.": "일련번호 :serial은(는) 손상되었습니다.",
+    "Serial :serial was written off.": "일련번호 :serial은(는) 상각 처리되었습니다.",
+    "Serial :serial was used up by a work order.": "일련번호 :serial은(는) 작업 지시에서 소비되었습니다.",
+    "Serial :serial was transferred to another organization.": "일련번호 :serial은(는) 다른 조직으로 이전되었습니다.",
+    "Serial :serial is not available.": "일련번호 :serial은(는) 사용할 수 없습니다.",
+    "Every serial on this line has already been scanned.": "이 항목의 모든 일련번호가 이미 스캔되었습니다.",
+    "The quantity must be at least 1.": "수량은 1 이상이어야 합니다.",
+    "Batch :batch belongs to another product.": "배치 :batch은(는) 다른 제품의 것입니다.",
+    "This order line does not record batches.": "이 주문 항목은 배치를 기록하지 않습니다.",
+    "Batch :batch has expired.": "배치 :batch은(는) 만료되었습니다.",
+    "Only :available units of batch :batch are available.": "배치 :batch에서 사용 가능한 수량은 :available개뿐입니다.",
+    "This order line has no room for :qty more units.": "이 주문 항목에는 :qty개를 더 담을 수 없습니다."
 }

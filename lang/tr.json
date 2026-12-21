@@ -277,5 +277,21 @@
     "This scan was already undone.": "Bu tarama zaten geri alındı.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Bu taramayı yalnızca tarayan kişi veya bir yönetici geri alabilir.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Bu, satırın ilk sayımıydı. Yeniden sayım kullanın ve doğru miktarı tarayın.",
-    "The count changed since this scan. Recount the line instead.": "Bu taramadan sonra sayım değişti. Bunun yerine satırı yeniden sayın."
+    "The count changed since this scan. Recount the line instead.": "Bu taramadan sonra sayım değişti. Bunun yerine satırı yeniden sayın.",
+    "Serial :serial belongs to another product.": ":serial seri numarası başka bir ürüne ait.",
+    "This order line does not record serials.": "Bu sipariş satırı seri numarası kaydetmez.",
+    "Serial :serial is reserved.": ":serial seri numarası rezerve edilmiş.",
+    "Serial :serial has already been sold.": ":serial seri numarası zaten satıldı.",
+    "Serial :serial is damaged.": ":serial seri numarası hasarlı.",
+    "Serial :serial was written off.": ":serial seri numarası kayıttan düşüldü.",
+    "Serial :serial was used up by a work order.": ":serial seri numarası bir iş emrinde tüketildi.",
+    "Serial :serial was transferred to another organization.": ":serial seri numarası başka bir kuruluşa aktarıldı.",
+    "Serial :serial is not available.": ":serial seri numarası kullanılamıyor.",
+    "Every serial on this line has already been scanned.": "Bu satırdaki tüm seri numaraları zaten tarandı.",
+    "The quantity must be at least 1.": "Miktar en az 1 olmalıdır.",
+    "Batch :batch belongs to another product.": ":batch partisi başka bir ürüne ait.",
+    "This order line does not record batches.": "Bu sipariş satırı parti kaydetmez.",
+    "Batch :batch has expired.": ":batch partisinin son kullanma tarihi geçti.",
+    "Only :available units of batch :batch are available.": ":batch partisinde yalnızca :available birim mevcut.",
+    "This order line has no room for :qty more units.": "Bu sipariş satırında :qty birim daha için yer yok."
 }

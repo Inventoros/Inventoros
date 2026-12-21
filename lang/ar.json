@@ -277,5 +277,21 @@
     "This scan was already undone.": "تم التراجع عن هذا المسح مسبقاً.",
     "Only the person who scanned it, or an admin, can undo this scan.": "يمكن فقط للشخص الذي قام بالمسح، أو مسؤول، التراجع عن هذا المسح.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "كان هذا أول عدّ لهذا البند. استخدم إعادة العدّ وامسح الكمية الصحيحة.",
-    "The count changed since this scan. Recount the line instead.": "تغيّر العدد منذ هذا المسح. أعد عدّ البند بدلاً من ذلك."
+    "The count changed since this scan. Recount the line instead.": "تغيّر العدد منذ هذا المسح. أعد عدّ البند بدلاً من ذلك.",
+    "Serial :serial belongs to another product.": "الرقم التسلسلي :serial يخص منتجًا آخر.",
+    "This order line does not record serials.": "بند الطلب هذا لا يسجل أرقامًا تسلسلية.",
+    "Serial :serial is reserved.": "الرقم التسلسلي :serial محجوز.",
+    "Serial :serial has already been sold.": "الرقم التسلسلي :serial تم بيعه بالفعل.",
+    "Serial :serial is damaged.": "الرقم التسلسلي :serial تالف.",
+    "Serial :serial was written off.": "تم شطب الرقم التسلسلي :serial.",
+    "Serial :serial was used up by a work order.": "تم استهلاك الرقم التسلسلي :serial في أمر عمل.",
+    "Serial :serial was transferred to another organization.": "تم نقل الرقم التسلسلي :serial إلى مؤسسة أخرى.",
+    "Serial :serial is not available.": "الرقم التسلسلي :serial غير متاح.",
+    "Every serial on this line has already been scanned.": "تم مسح كل الأرقام التسلسلية في هذا البند بالفعل.",
+    "The quantity must be at least 1.": "يجب أن تكون الكمية 1 على الأقل.",
+    "Batch :batch belongs to another product.": "الدفعة :batch تخص منتجًا آخر.",
+    "This order line does not record batches.": "بند الطلب هذا لا يسجل الدفعات.",
+    "Batch :batch has expired.": "انتهت صلاحية الدفعة :batch.",
+    "Only :available units of batch :batch are available.": "المتاح من الدفعة :batch هو :available وحدة فقط.",
+    "This order line has no room for :qty more units.": "لا يتسع بند الطلب هذا لـ :qty وحدة إضافية."
 }

@@ -277,5 +277,21 @@
     "This scan was already undone.": "Ce scan a déjà été annulé.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Seule la personne qui a scanné, ou un administrateur, peut annuler ce scan.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "C'était le premier comptage de cette ligne. Utilisez Recomptage et scannez la bonne quantité.",
-    "The count changed since this scan. Recount the line instead.": "Le comptage a changé depuis ce scan. Recomptez la ligne à la place."
+    "The count changed since this scan. Recount the line instead.": "Le comptage a changé depuis ce scan. Recomptez la ligne à la place.",
+    "Serial :serial belongs to another product.": "Le numéro de série :serial appartient à un autre produit.",
+    "This order line does not record serials.": "Cette ligne de commande n'enregistre pas de numéros de série.",
+    "Serial :serial is reserved.": "Le numéro de série :serial est réservé.",
+    "Serial :serial has already been sold.": "Le numéro de série :serial a déjà été vendu.",
+    "Serial :serial is damaged.": "Le numéro de série :serial est endommagé.",
+    "Serial :serial was written off.": "Le numéro de série :serial a été sorti du stock.",
+    "Serial :serial was used up by a work order.": "Le numéro de série :serial a été consommé par un ordre de fabrication.",
+    "Serial :serial was transferred to another organization.": "Le numéro de série :serial a été transféré à une autre organisation.",
+    "Serial :serial is not available.": "Le numéro de série :serial n'est pas disponible.",
+    "Every serial on this line has already been scanned.": "Tous les numéros de série de cette ligne ont déjà été scannés.",
+    "The quantity must be at least 1.": "La quantité doit être d'au moins 1.",
+    "Batch :batch belongs to another product.": "Le lot :batch appartient à un autre produit.",
+    "This order line does not record batches.": "Cette ligne de commande n'enregistre pas de lots.",
+    "Batch :batch has expired.": "Le lot :batch est périmé.",
+    "Only :available units of batch :batch are available.": "Seules :available unités du lot :batch sont disponibles.",
+    "This order line has no room for :qty more units.": "Cette ligne de commande ne peut pas recevoir :qty unités de plus."
 }

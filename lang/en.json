@@ -277,5 +277,21 @@
     "This scan was already undone.": "This scan was already undone.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Only the person who scanned it, or an admin, can undo this scan.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "This was the first count of the line. Use Recount and scan the right quantity.",
-    "The count changed since this scan. Recount the line instead.": "The count changed since this scan. Recount the line instead."
+    "The count changed since this scan. Recount the line instead.": "The count changed since this scan. Recount the line instead.",
+    "Serial :serial belongs to another product.": "Serial :serial belongs to another product.",
+    "This order line does not record serials.": "This order line does not record serials.",
+    "Serial :serial is reserved.": "Serial :serial is reserved.",
+    "Serial :serial has already been sold.": "Serial :serial has already been sold.",
+    "Serial :serial is damaged.": "Serial :serial is damaged.",
+    "Serial :serial was written off.": "Serial :serial was written off.",
+    "Serial :serial was used up by a work order.": "Serial :serial was used up by a work order.",
+    "Serial :serial was transferred to another organization.": "Serial :serial was transferred to another organization.",
+    "Serial :serial is not available.": "Serial :serial is not available.",
+    "Every serial on this line has already been scanned.": "Every serial on this line has already been scanned.",
+    "The quantity must be at least 1.": "The quantity must be at least 1.",
+    "Batch :batch belongs to another product.": "Batch :batch belongs to another product.",
+    "This order line does not record batches.": "This order line does not record batches.",
+    "Batch :batch has expired.": "Batch :batch has expired.",
+    "Only :available units of batch :batch are available.": "Only :available units of batch :batch are available.",
+    "This order line has no room for :qty more units.": "This order line has no room for :qty more units."
 }

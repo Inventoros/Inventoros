@@ -277,5 +277,21 @@
     "This scan was already undone.": "Ten skan został już wycofany.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Tylko osoba, która zeskanowała, lub administrator może wycofać ten skan.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "To było pierwsze liczenie tej pozycji. Użyj Przeliczenia i zeskanuj poprawną ilość.",
-    "The count changed since this scan. Recount the line instead.": "Liczba zmieniła się od tego skanu. Przelicz pozycję ponownie."
+    "The count changed since this scan. Recount the line instead.": "Liczba zmieniła się od tego skanu. Przelicz pozycję ponownie.",
+    "Serial :serial belongs to another product.": "Numer seryjny :serial należy do innego produktu.",
+    "This order line does not record serials.": "Ta pozycja zamówienia nie rejestruje numerów seryjnych.",
+    "Serial :serial is reserved.": "Numer seryjny :serial jest zarezerwowany.",
+    "Serial :serial has already been sold.": "Numer seryjny :serial został już sprzedany.",
+    "Serial :serial is damaged.": "Numer seryjny :serial jest uszkodzony.",
+    "Serial :serial was written off.": "Numer seryjny :serial został odpisany.",
+    "Serial :serial was used up by a work order.": "Numer seryjny :serial został zużyty przez zlecenie produkcyjne.",
+    "Serial :serial was transferred to another organization.": "Numer seryjny :serial został przeniesiony do innej organizacji.",
+    "Serial :serial is not available.": "Numer seryjny :serial jest niedostępny.",
+    "Every serial on this line has already been scanned.": "Wszystkie numery seryjne tej pozycji zostały już zeskanowane.",
+    "The quantity must be at least 1.": "Ilość musi wynosić co najmniej 1.",
+    "Batch :batch belongs to another product.": "Partia :batch należy do innego produktu.",
+    "This order line does not record batches.": "Ta pozycja zamówienia nie rejestruje partii.",
+    "Batch :batch has expired.": "Partia :batch straciła ważność.",
+    "Only :available units of batch :batch are available.": "Z partii :batch dostępnych jest tylko :available szt.",
+    "This order line has no room for :qty more units.": "Ta pozycja zamówienia nie zmieści kolejnych :qty szt."
 }

@@ -277,5 +277,21 @@
     "This scan was already undone.": "Deze scan is al ongedaan gemaakt.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Alleen de persoon die heeft gescand, of een beheerder, kan deze scan ongedaan maken.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Dit was de eerste telling van de regel. Gebruik Hertelling en scan de juiste hoeveelheid.",
-    "The count changed since this scan. Recount the line instead.": "De telling is gewijzigd sinds deze scan. Tel de regel in plaats daarvan opnieuw."
+    "The count changed since this scan. Recount the line instead.": "De telling is gewijzigd sinds deze scan. Tel de regel in plaats daarvan opnieuw.",
+    "Serial :serial belongs to another product.": "Serienummer :serial hoort bij een ander product.",
+    "This order line does not record serials.": "Deze orderregel legt geen serienummers vast.",
+    "Serial :serial is reserved.": "Serienummer :serial is gereserveerd.",
+    "Serial :serial has already been sold.": "Serienummer :serial is al verkocht.",
+    "Serial :serial is damaged.": "Serienummer :serial is beschadigd.",
+    "Serial :serial was written off.": "Serienummer :serial is afgeschreven.",
+    "Serial :serial was used up by a work order.": "Serienummer :serial is verbruikt door een werkorder.",
+    "Serial :serial was transferred to another organization.": "Serienummer :serial is overgedragen aan een andere organisatie.",
+    "Serial :serial is not available.": "Serienummer :serial is niet beschikbaar.",
+    "Every serial on this line has already been scanned.": "Alle serienummers op deze regel zijn al gescand.",
+    "The quantity must be at least 1.": "Het aantal moet minstens 1 zijn.",
+    "Batch :batch belongs to another product.": "Batch :batch hoort bij een ander product.",
+    "This order line does not record batches.": "Deze orderregel legt geen batches vast.",
+    "Batch :batch has expired.": "Batch :batch is verlopen.",
+    "Only :available units of batch :batch are available.": "Van batch :batch zijn maar :available eenheden beschikbaar.",
+    "This order line has no room for :qty more units.": "Deze orderregel heeft geen ruimte voor nog :qty eenheden."
 }

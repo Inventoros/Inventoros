@@ -277,5 +277,21 @@
     "This scan was already undone.": "此扫描已被撤销。",
     "Only the person who scanned it, or an admin, can undo this scan.": "只有扫描人本人或管理员才能撤销此扫描。",
     "This was the first count of the line. Use Recount and scan the right quantity.": "这是该行的首次盘点。请使用重新盘点并扫描正确的数量。",
-    "The count changed since this scan. Recount the line instead.": "自本次扫描后数量已发生变化，请改为重新盘点该行。"
+    "The count changed since this scan. Recount the line instead.": "自本次扫描后数量已发生变化，请改为重新盘点该行。",
+    "Serial :serial belongs to another product.": "序列号 :serial 属于其他产品。",
+    "This order line does not record serials.": "此订单行不记录序列号。",
+    "Serial :serial is reserved.": "序列号 :serial 已被预留。",
+    "Serial :serial has already been sold.": "序列号 :serial 已售出。",
+    "Serial :serial is damaged.": "序列号 :serial 已损坏。",
+    "Serial :serial was written off.": "序列号 :serial 已核销。",
+    "Serial :serial was used up by a work order.": "序列号 :serial 已被工单消耗。",
+    "Serial :serial was transferred to another organization.": "序列号 :serial 已转移到其他组织。",
+    "Serial :serial is not available.": "序列号 :serial 不可用。",
+    "Every serial on this line has already been scanned.": "此行的所有序列号都已扫描。",
+    "The quantity must be at least 1.": "数量必须至少为 1。",
+    "Batch :batch belongs to another product.": "批次 :batch 属于其他产品。",
+    "This order line does not record batches.": "此订单行不记录批次。",
+    "Batch :batch has expired.": "批次 :batch 已过期。",
+    "Only :available units of batch :batch are available.": "批次 :batch 仅有 :available 个可用。",
+    "This order line has no room for :qty more units.": "此订单行无法再容纳 :qty 个。"
 }

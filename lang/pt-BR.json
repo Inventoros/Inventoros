@@ -277,5 +277,21 @@
     "This scan was already undone.": "Esta leitura já foi desfeita.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Somente a pessoa que leu, ou um administrador, pode desfazer esta leitura.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Esta foi a primeira contagem da linha. Use Recontagem e leia a quantidade correta.",
-    "The count changed since this scan. Recount the line instead.": "A contagem mudou desde esta leitura. Reconte a linha em vez disso."
+    "The count changed since this scan. Recount the line instead.": "A contagem mudou desde esta leitura. Reconte a linha em vez disso.",
+    "Serial :serial belongs to another product.": "O número de série :serial pertence a outro produto.",
+    "This order line does not record serials.": "Esta linha do pedido não registra números de série.",
+    "Serial :serial is reserved.": "O número de série :serial está reservado.",
+    "Serial :serial has already been sold.": "O número de série :serial já foi vendido.",
+    "Serial :serial is damaged.": "O número de série :serial está danificado.",
+    "Serial :serial was written off.": "O número de série :serial foi baixado.",
+    "Serial :serial was used up by a work order.": "O número de série :serial foi consumido por uma ordem de produção.",
+    "Serial :serial was transferred to another organization.": "O número de série :serial foi transferido para outra organização.",
+    "Serial :serial is not available.": "O número de série :serial não está disponível.",
+    "Every serial on this line has already been scanned.": "Todos os números de série desta linha já foram escaneados.",
+    "The quantity must be at least 1.": "A quantidade deve ser pelo menos 1.",
+    "Batch :batch belongs to another product.": "O lote :batch pertence a outro produto.",
+    "This order line does not record batches.": "Esta linha do pedido não registra lotes.",
+    "Batch :batch has expired.": "O lote :batch está vencido.",
+    "Only :available units of batch :batch are available.": "Apenas :available unidades do lote :batch estão disponíveis.",
+    "This order line has no room for :qty more units.": "Esta linha do pedido não comporta mais :qty unidades."
 }

@@ -277,5 +277,21 @@
     "This scan was already undone.": "Dieser Scan wurde bereits rückgängig gemacht.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Nur die Person, die gescannt hat, oder ein Administrator kann diesen Scan rückgängig machen.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Dies war die erste Zählung dieser Position. Neuzählung verwenden und die richtige Menge scannen.",
-    "The count changed since this scan. Recount the line instead.": "Die Zählung hat sich seit diesem Scan geändert. Stattdessen die Position neu zählen."
+    "The count changed since this scan. Recount the line instead.": "Die Zählung hat sich seit diesem Scan geändert. Stattdessen die Position neu zählen.",
+    "Serial :serial belongs to another product.": "Seriennummer :serial gehört zu einem anderen Produkt.",
+    "This order line does not record serials.": "Diese Auftragsposition erfasst keine Seriennummern.",
+    "Serial :serial is reserved.": "Seriennummer :serial ist reserviert.",
+    "Serial :serial has already been sold.": "Seriennummer :serial wurde bereits verkauft.",
+    "Serial :serial is damaged.": "Seriennummer :serial ist beschädigt.",
+    "Serial :serial was written off.": "Seriennummer :serial wurde abgeschrieben.",
+    "Serial :serial was used up by a work order.": "Seriennummer :serial wurde in einem Fertigungsauftrag verbraucht.",
+    "Serial :serial was transferred to another organization.": "Seriennummer :serial wurde an eine andere Organisation übertragen.",
+    "Serial :serial is not available.": "Seriennummer :serial ist nicht verfügbar.",
+    "Every serial on this line has already been scanned.": "Alle Seriennummern dieser Position wurden bereits gescannt.",
+    "The quantity must be at least 1.": "Die Menge muss mindestens 1 betragen.",
+    "Batch :batch belongs to another product.": "Charge :batch gehört zu einem anderen Produkt.",
+    "This order line does not record batches.": "Diese Auftragsposition erfasst keine Chargen.",
+    "Batch :batch has expired.": "Charge :batch ist abgelaufen.",
+    "Only :available units of batch :batch are available.": "Von Charge :batch sind nur :available Einheiten verfügbar.",
+    "This order line has no room for :qty more units.": "Diese Auftragsposition hat keinen Platz für :qty weitere Einheiten."
 }
