@@ -18,6 +18,7 @@ use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Models\StockReservation;
 use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Allocates and releases tracked units (serials) as orders are fulfilled and
@@ -99,7 +100,8 @@ final class TrackedStockAllocationService
      *
      * - confirm: the serial is already sold and pinned to the line;
      * - assign: the serial is free and the line holds fewer serials than it
-     *   fulfilled, so the serial would be pinned as order creation does;
+     *   fulfilled (less units a received return restocked), so the serial
+     *   would be pinned as order creation does;
      * - swap: the serial is free, the line is full, and one of its pinned
      *   serials is not in $protectedSerialIds (serials other scans confirmed),
      *   so that one would go back to available and the scanned one take its
@@ -141,9 +143,10 @@ final class TrackedStockAllocationService
     public function applyScannedSerial(OrderItem $item, ProductSerial $serial, array $protectedSerialIds): string
     {
         $locked = ProductSerial::withoutGlobalScopes()->whereKey($serial->getKey())->lockForUpdate()->first();
-        if ($locked !== null) {
-            $serial->setRawAttributes($locked->getAttributes(), true);
+        if ($locked === null) {
+            throw new InvalidStateException(__('Serial :serial is not available.', ['serial' => $serial->serial_number]), 'serial_unavailable');
         }
+        $serial->setRawAttributes($locked->getAttributes(), true);
 
         ['outcome' => $outcome, 'product' => $product, 'out' => $out] = $this->planSerialScan($item, $serial, $protectedSerialIds, true);
 
@@ -179,13 +182,15 @@ final class TrackedStockAllocationService
      *
      * - confirm: the line already holds at least $quantity from the batch;
      * - assign: the missing units come from the batch's allocatable quantity
-     *   and fill a line that holds fewer units than it fulfilled;
+     *   and fill a line that holds fewer units than it fulfilled (less units
+     *   a received return restocked);
      * - move: the line is full, so the same number of units goes back from
      *   its other batch allocations (latest expiry first, undated first, and
      *   never from a batch in $protectedBatchIds) to their batches.
      *
      * A line that is short by less than the missing units is filled first and
-     * the rest moved ("move"). The line never holds more than it fulfilled.
+     * the rest moved ("move"). The line never holds more than it fulfilled,
+     * less what received returns restocked.
      *
      * @param  array<int, int>  $protectedBatchIds  batches other scans confirmed on the line
      * @return 'confirm'|'move'|'assign'
@@ -218,9 +223,13 @@ final class TrackedStockAllocationService
     public function applyScannedBatch(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = []): string
     {
         $locked = ProductBatch::withoutGlobalScopes()->whereKey($batch->getKey())->lockForUpdate()->first();
-        if ($locked !== null) {
-            $batch->setRawAttributes($locked->getAttributes(), true);
+        if ($locked === null) {
+            throw new InvalidStateException(
+                __('Only :available units of batch :batch are available.', ['batch' => $batch->batch_number, 'available' => 0]),
+                'batch_insufficient',
+            );
         }
+        $batch->setRawAttributes($locked->getAttributes(), true);
 
         $plan = $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, true);
 
@@ -797,9 +806,9 @@ final class TrackedStockAllocationService
             ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get();
 
-        // A short line (best-effort skip, partial return, backorder filled
-        // later) is filled first, as order creation would have filled it.
-        if ($pinned->count() < (int) $item->quantity_fulfilled) {
+        // A short line (best-effort skip, backorder filled later) is filled
+        // first, as order creation would have filled it.
+        if ($pinned->count() < $this->scanCapacity($item, $product)) {
             return ['outcome' => 'assign', 'product' => $product, 'out' => null];
         }
 
@@ -870,7 +879,7 @@ final class TrackedStockAllocationService
         }
 
         // Fill a short line first; only the rest moves from other batches.
-        $room = max(0, (int) $item->quantity_fulfilled - (int) $allocations->sum('quantity'));
+        $room = max(0, $this->scanCapacity($item, $product) - (int) $allocations->sum('quantity'));
         $remaining = $missing - min($missing, $room);
 
         $protected = array_map('intval', $protectedBatchIds);
@@ -939,6 +948,30 @@ final class TrackedStockAllocationService
         }
 
         return $product;
+    }
+
+    /**
+     * How many tracked units a line may hold when a scan assigns one: the
+     * units it fulfilled, less those a received return restocked. Receiving
+     * such a return released that many serials or batch units from the line
+     * (ReturnOrderService::receive), and the customer no longer holds them,
+     * so they never reopen room on the line. A return that was not restocked
+     * left its units with the customer (or written off) and counts nothing.
+     *
+     * Read through the query builder, as the return tables belong to Sales.
+     */
+    private function scanCapacity(OrderItem $item, Product $product): int
+    {
+        $restocked = (int) DB::table('return_order_items')
+            ->join('return_orders', 'return_orders.id', '=', 'return_order_items.return_order_id')
+            ->where('return_orders.organization_id', $product->organization_id)
+            ->where('return_orders.order_id', $item->order_id)
+            ->whereIn('return_orders.status', ['received', 'completed'])
+            ->where('return_order_items.order_item_id', $item->id)
+            ->where('return_order_items.restock', true)
+            ->sum('return_order_items.quantity');
+
+        return max(0, (int) $item->quantity_fulfilled - $restocked);
     }
 
     private function orderNumber(OrderItem $item): string

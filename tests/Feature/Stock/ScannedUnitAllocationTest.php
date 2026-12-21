@@ -13,7 +13,10 @@ use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\OrderItem;
 use App\Domains\Sales\Models\OrderItemBatchAllocation;
+use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Models\ReturnOrderItem;
 use App\Domains\Sales\Services\OrderService;
+use App\Domains\Sales\Services\ReturnOrderService;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Services\StockReservationService;
@@ -105,18 +108,24 @@ final class ScannedUnitAllocationTest extends TestCase
 
     public function test_free_serial_is_assigned_to_short_line(): void
     {
-        [$product, $serials] = $this->serialProduct(4);
+        // Stock 5 but a single serial on record: order creation's best-effort
+        // allocation skips the line of 2, which holds no serial at all.
+        [$product, $serials] = $this->serialProduct(1, stock: 5);
         $item = $this->line($product, 2);
-        // A partial return gave one serial back: the line holds 1 of 2.
-        $this->service()->releaseForOrderItem($item, 1);
+        $this->assertSame([], $this->pinned($item));
+        $serials[] = ProductSerial::create([
+            'organization_id' => $this->org->id, 'product_id' => $product->id,
+            'serial_number' => 'SN-2', 'status' => ProductSerial::STATUS_AVAILABLE,
+        ]);
 
+        $this->assertSame('assign', $this->service()->applyScannedSerial($item, $serials[0]->fresh(), []));
         // A short line is filled before anything is swapped out, even when
-        // its remaining serial is not protected.
-        $this->assertSame('assign', $this->service()->applyScannedSerial($item, $serials[3]->fresh(), []));
+        // its pinned serial is not protected.
+        $this->assertSame('assign', $this->service()->applyScannedSerial($item, $serials[1]->fresh(), []));
 
-        $this->assertSame([$serials[1]->id, $serials[3]->id], $this->pinned($item));
-        $this->assertSame(ProductSerial::STATUS_SOLD, $serials[3]->fresh()->status);
-        $this->assertSame(1, ActivityLog::where('action', 'scanned_serial_assigned')->count());
+        $this->assertSame([$serials[0]->id, $serials[1]->id], $this->pinned($item));
+        $this->assertSame(ProductSerial::STATUS_SOLD, $serials[1]->fresh()->status);
+        $this->assertSame(2, ActivityLog::where('action', 'scanned_serial_assigned')->count());
     }
 
     public function test_reserved_serial_is_refused(): void
@@ -371,6 +380,64 @@ final class ScannedUnitAllocationTest extends TestCase
         $this->assertRefused('batch_wrong_product', fn () => $this->service()->applyScannedBatch($item, $other->fresh(), 1));
     }
 
+    public function test_restocked_return_does_not_reopen_capacity(): void
+    {
+        // Serial line of 4, delivered; 1 unit comes back and is restocked,
+        // which releases SN-1. The customer still holds 3, so the line has no
+        // room: a free scanned serial swaps, or is refused, never assigned.
+        [$product, $serials] = $this->serialProduct(6);
+        $item = $this->line($product, 4, status: 'delivered');
+        $this->receiveRestockedReturn($item, 1);
+        $this->assertSame([$serials[1]->id, $serials[2]->id, $serials[3]->id], $this->pinned($item));
+
+        $this->assertSame('swap', $this->service()->serialScanOutcome($item, $serials[4]->fresh(), [$serials[2]->id]));
+        $this->assertSame('swap', $this->service()->applyScannedSerial($item, $serials[4]->fresh(), [$serials[2]->id]));
+        $this->assertSame([$serials[2]->id, $serials[3]->id, $serials[4]->id], $this->pinned($item));
+        $this->assertSame(ProductSerial::STATUS_AVAILABLE, $serials[1]->fresh()->status);
+
+        $protected = [$serials[2]->id, $serials[3]->id, $serials[4]->id];
+        $this->assertRefused('line_full', fn () => $this->service()->applyScannedSerial($item, $serials[5]->fresh(), $protected));
+        $this->assertSame(3, count($this->pinned($item)));
+        $this->assertSame(0, ActivityLog::where('action', 'scanned_serial_assigned')->count());
+
+        // Batch line of 4 from EARLY, delivered; 1 unit is returned and
+        // restocked, so the line holds 3 and may hold no more.
+        $batched = $this->batchProduct();
+        $early = $this->batch($batched, 'EARLY', 10, now()->addMonth());
+        $batchLine = $this->line($batched, 4, status: 'delivered');
+        $this->receiveRestockedReturn($batchLine, 1);
+        $this->assertSame([$early->id => 3], $this->allocations($batchLine));
+        $scanned = $this->batch($batched, 'NEW', 5, now()->addYear());
+
+        $this->assertSame('move', $this->service()->applyScannedBatch($batchLine, $scanned->fresh(), 1));
+        $this->assertSame([$early->id => 2, $scanned->id => 1], $this->allocations($batchLine));
+
+        $this->assertRefused('line_full', fn () => $this->service()->applyScannedBatch($batchLine, $scanned->fresh(), 2, [$early->id]));
+        $this->assertSame(3, array_sum($this->allocations($batchLine)));
+        $this->assertSame(0, ActivityLog::where('action', 'scanned_batch_assigned')->count());
+    }
+
+    public function test_serial_or_batch_deleted_before_the_lock_is_refused(): void
+    {
+        [$product, $serials] = $this->serialProduct(3);
+        $item = $this->line($product, 1);
+        $serial = $serials[2]->fresh();
+        ProductSerial::whereKey($serial->id)->delete();
+
+        $this->assertRefused('serial_unavailable', fn () => $this->service()->applyScannedSerial($item, $serial, []));
+        $this->assertSame([$serials[0]->id], $this->pinned($item));
+
+        $batched = $this->batchProduct();
+        $early = $this->batch($batched, 'EARLY', 4, now()->addMonth());
+        $batchLine = $this->line($batched, 2);
+        $gone = $this->batch($batched, 'GONE', 5, now()->addYear())->fresh();
+        ProductBatch::whereKey($gone->id)->delete();
+
+        $this->assertRefused('batch_insufficient', fn () => $this->service()->applyScannedBatch($batchLine, $gone, 1));
+        $this->assertSame([$early->id => 2], $this->allocations($batchLine));
+        $this->assertSame(0, OrderItemBatchAllocation::where('product_batch_id', $gone->id)->count());
+    }
+
     // Helpers
 
     private function service(): TrackedStockAllocationService
@@ -381,9 +448,9 @@ final class ScannedUnitAllocationTest extends TestCase
     /**
      * @return array{0: Product, 1: list<ProductSerial>}
      */
-    private function serialProduct(int $serials, string $prefix = 'SN'): array
+    private function serialProduct(int $serials, string $prefix = 'SN', ?int $stock = null): array
     {
-        $product = $this->product('serial', $serials);
+        $product = $this->product('serial', $stock ?? $serials);
         $rows = [];
         for ($i = 1; $i <= $serials; $i++) {
             $rows[] = ProductSerial::create([
@@ -423,10 +490,10 @@ final class ScannedUnitAllocationTest extends TestCase
      * One order line for $product. With $allocate false the line is created
      * while the product has no tracked stock, so nothing is allocated to it.
      */
-    private function line(Product $product, int $quantity, bool $allocate = true): OrderItem
+    private function line(Product $product, int $quantity, bool $allocate = true, string $status = 'pending'): OrderItem
     {
         $order = app(OrderService::class)->create([
-            'customer_name' => 'Acme', 'status' => 'pending', 'order_date' => now()->toDateString(),
+            'customer_name' => 'Acme', 'status' => $status, 'order_date' => now()->toDateString(),
             'items' => [['product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => 10.00]],
         ], $this->admin);
 
@@ -437,6 +504,25 @@ final class ScannedUnitAllocationTest extends TestCase
         }
 
         return $item->fresh();
+    }
+
+    /**
+     * Receive a restocking return of $quantity units of the line, as the
+     * returns screen does: stock comes back and the units are released.
+     */
+    private function receiveRestockedReturn(OrderItem $item, int $quantity): void
+    {
+        $return = ReturnOrder::create([
+            'organization_id' => $this->org->id, 'order_id' => $item->order_id,
+            'return_number' => ReturnOrder::generateReturnNumber($this->org->id),
+            'type' => 'return', 'status' => 'approved', 'reason' => 'Changed mind', 'refund_amount' => 0,
+        ]);
+        ReturnOrderItem::create([
+            'return_order_id' => $return->id, 'order_item_id' => $item->id, 'product_id' => $item->product_id,
+            'quantity' => $quantity, 'condition' => 'new', 'restock' => true,
+        ]);
+
+        app(ReturnOrderService::class)->receive($return, $this->admin);
     }
 
     /**
