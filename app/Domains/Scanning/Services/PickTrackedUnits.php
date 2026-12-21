@@ -160,13 +160,12 @@ final class PickTrackedUnits
      *
      * @throws StationRefusal|InvalidStateException
      */
-    public function checkBatch(User $user, Order $order, OrderItem $item, ProductBatch $batch, int $quantity): void
+    public function checkBatch(User $user, ScanSession $session, Order $order, OrderItem $item, ProductBatch $batch, int $quantity): void
     {
         $claims = $this->claims($order);
-        $floors = $this->batchFloors($claims, $item);
-        $floors[$batch->id] = ($floors[$batch->id] ?? 0) + $quantity;
+        $target = $this->batchTarget($claims, $session, $item, (int) $batch->id) + $quantity;
 
-        $outcome = $this->allocation->batchScanOutcome($item, $batch, $floors[$batch->id], $this->protectedBatchIds($item, $floors, (int) $batch->id));
+        $outcome = $this->allocation->batchScanOutcome($item, $batch, $target, [], $this->batchFloors($claims, $item));
 
         if ($outcome !== 'confirm') {
             $this->authorizeChange($user, $item, $outcome, $claims);
@@ -279,12 +278,13 @@ final class PickTrackedUnits
             $item = $items->get($unit->item_id);
             $serial = $serials->get($unit->product_serial_id);
 
-            // A line that no longer records serials takes nothing.
-            if ($item === null || $this->tracking($item) !== TrackingType::SERIAL->value) {
-                continue;
-            }
-
             try {
+                // The product's tracking changed since the scan, or the line
+                // left the order: the unit cannot be recorded as scanned.
+                if ($item === null || $this->tracking($item) !== TrackingType::SERIAL->value) {
+                    throw StationRefusal::because('This order line does not record serials.');
+                }
+
                 if ($serial === null) {
                     throw StationRefusal::because('That serial or batch was not found.');
                 }
@@ -309,24 +309,29 @@ final class PickTrackedUnits
             $item = $items->get($unit->item_id);
             $batch = $batches->get($unit->product_batch_id);
 
-            if ($item === null || $this->tracking($item) !== TrackingType::BATCH->value) {
-                continue;
-            }
-
             try {
+                if ($item === null || $this->tracking($item) !== TrackingType::BATCH->value) {
+                    throw StationRefusal::because('This order line does not record batches.');
+                }
+
                 if ($batch === null) {
                     throw StationRefusal::because('That serial or batch was not found.');
                 }
 
+                // The line must hold what this session picked from the batch
+                // plus what completed picks took from it; other batches keep
+                // every unit any open or completed pick claimed.
+                $target = $this->batchTarget($claims, $session, $item, (int) $batch->id);
                 $floors = $this->batchFloors($claims, $item);
-                $target = $floors[$batch->id] ?? (int) $group->sum('quantity');
-                $outcome = $this->allocation->batchScanOutcome($item, $batch, $target, $this->protectedBatchIds($item, $floors, (int) $batch->id));
+                $outcome = $this->allocation->batchScanOutcome($item, $batch, $target, [], $floors);
 
                 if ($outcome !== 'confirm') {
                     $this->authorizeChange($user, $item, $outcome, $claims);
                 }
 
-                $this->applyBatch($item, $batch, $target, $floors);
+                // One call does the whole move; it throws line_full rather
+                // than stopping short of the target.
+                $this->allocation->applyScannedBatch($item, $batch, $target, [], $floors);
             } catch (StationRefusal|InvalidStateException $e) {
                 $failures[] = $this->failure($batch?->batch_number ?? '#'.$unit->product_batch_id, $unit->line_label, $e);
             }
@@ -563,23 +568,20 @@ final class PickTrackedUnits
     }
 
     /**
-     * Batches a move may not take from: those the line holds no more of than
-     * was claimed. A batch holding more than its claims may give up the
-     * surplus, which applyBatch() never exceeds.
+     * Units of a batch the line must hold for a pick of it to be recorded:
+     * what this session picked from the batch, plus what completed picks
+     * (with a live shipment) took from it. Other open sessions' units never
+     * count: they are written when that session completes, if it does.
      *
-     * @param  array<int, int>  $floors
-     * @return list<int>
+     * @param  Collection<int, object>  $claims
      */
-    private function protectedBatchIds(OrderItem $item, array $floors, int $scannedBatchId): array
+    private function batchTarget(Collection $claims, ScanSession $session, OrderItem $item, int $batchId): int
     {
-        $protected = [];
-        foreach ($this->allocations($item) as $batchId => $held) {
-            if ($batchId !== $scannedBatchId && $held <= ($floors[$batchId] ?? 0)) {
-                $protected[] = $batchId;
-            }
-        }
-
-        return $protected;
+        return (int) $claims
+            ->filter(fn ($c) => (int) $c->item_id === (int) $item->id
+                && (int) $c->batch_id === $batchId
+                && ((int) $c->session_id === (int) $session->id || $c->status === ScanSession::COMPLETED))
+            ->sum('quantity');
     }
 
     /**
@@ -593,47 +595,6 @@ final class PickTrackedUnits
         }
 
         return $held;
-    }
-
-    /**
-     * Make the line hold $target units of $batch without taking any other
-     * batch below its claimed floor.
-     *
-     * TrackedStockAllocationService protects whole batches. Each step here
-     * takes no more than the smallest surplus among the batches it may take
-     * from, so whichever one it draws on, no claimed unit is given back.
-     *
-     * @param  array<int, int>  $floors
-     */
-    private function applyBatch(OrderItem $item, ProductBatch $batch, int $target, array $floors): void
-    {
-        for ($step = 0; $step < 1000; $step++) {
-            $held = $this->allocations($item);
-            $have = $held[$batch->id] ?? 0;
-
-            if ($have >= $target) {
-                return;
-            }
-
-            $needed = $target - $have;
-            $protected = [];
-            $surplus = [];
-            foreach ($held as $batchId => $quantity) {
-                if ($batchId === (int) $batch->id) {
-                    continue;
-                }
-
-                $floor = $floors[$batchId] ?? 0;
-                if ($quantity <= $floor) {
-                    $protected[] = $batchId;
-                } else {
-                    $surplus[] = $quantity - $floor;
-                }
-            }
-
-            $take = $surplus === [] ? $needed : min($needed, min($surplus));
-            $this->allocation->applyScannedBatch($item, $batch, $have + $take, $protected);
-        }
     }
 
     /**

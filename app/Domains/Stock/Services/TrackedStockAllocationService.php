@@ -193,15 +193,16 @@ final class TrackedStockAllocationService
      * less what received returns restocked.
      *
      * @param  array<int, int>  $protectedBatchIds  batches other scans confirmed on the line
+     * @param  array<int, int>  $floors  batch id => units of it the line must keep (other scans confirmed them); a move takes back only what the line holds above the floor
      * @return 'confirm'|'move'|'assign'
      *
      * @throws InvalidStateException when the batch is expired, of another product, short, or the line has no room
      *
      * @api
      */
-    public function batchScanOutcome(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = []): string
+    public function batchScanOutcome(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = [], array $floors = []): string
     {
-        return $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, false)['outcome'];
+        return $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, false, $floors)['outcome'];
     }
 
     /**
@@ -214,13 +215,14 @@ final class TrackedStockAllocationService
      * batches); the batch and the line's allocations are re-read under lock.
      *
      * @param  array<int, int>  $protectedBatchIds  batches other scans confirmed on the line
+     * @param  array<int, int>  $floors  batch id => units of it the line must keep (see batchScanOutcome)
      * @return 'confirm'|'move'|'assign'
      *
      * @throws InvalidStateException when the batch is expired, of another product, short, or the line has no room
      *
      * @api
      */
-    public function applyScannedBatch(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = []): string
+    public function applyScannedBatch(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = [], array $floors = []): string
     {
         $locked = ProductBatch::withoutGlobalScopes()->whereKey($batch->getKey())->lockForUpdate()->first();
         if ($locked === null) {
@@ -231,7 +233,7 @@ final class TrackedStockAllocationService
         }
         $batch->setRawAttributes($locked->getAttributes(), true);
 
-        $plan = $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, true);
+        $plan = $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, true, $floors);
 
         if ($plan['outcome'] === 'confirm') {
             return 'confirm';
@@ -827,9 +829,10 @@ final class TrackedStockAllocationService
      * and the batches they draw on are read under lock.
      *
      * @param  array<int, int>  $protectedBatchIds
+     * @param  array<int, int>  $floors  batch id => units the line must keep of it
      * @return array{outcome: 'confirm'|'move'|'assign', product: Product|null, missing: int, existing: OrderItemBatchAllocation|null, takeBack: list<array{0: OrderItemBatchAllocation, 1: ProductBatch, 2: int}>}
      */
-    private function planBatchScan(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds, bool $lock): array
+    private function planBatchScan(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds, bool $lock, array $floors = []): array
     {
         if ($quantity < 1) {
             throw new InvalidStateException(__('The quantity must be at least 1.'), 'invalid_quantity');
@@ -906,15 +909,28 @@ final class TrackedStockAllocationService
                     <=> [$y === null ? 0 : 1, $x ?? '', (int) $a->product_batch_id, (int) $a->id];
             });
 
+        // What each batch may give up: everything it holds on the line, less
+        // its floor (units other scans confirmed). No floors: all of it.
+        $spare = [];
+        foreach ($others as $row) {
+            $id = (int) $row->product_batch_id;
+            $spare[$id] = ($spare[$id] ?? 0) + (int) $row->quantity;
+        }
+        foreach ($spare as $id => $held) {
+            $spare[$id] = max(0, $held - (int) ($floors[$id] ?? 0));
+        }
+
         $takeBack = [];
         foreach ($others as $row) {
             if ($remaining <= 0) {
                 break;
             }
-            $take = min($remaining, (int) $row->quantity);
+            $id = (int) $row->product_batch_id;
+            $take = min($remaining, (int) $row->quantity, $spare[$id]);
             if ($take > 0) {
                 $takeBack[] = [$row, $batches[$row->product_batch_id], $take];
                 $remaining -= $take;
+                $spare[$id] -= $take;
             }
         }
 

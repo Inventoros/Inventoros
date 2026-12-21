@@ -585,7 +585,7 @@ class StationService
 
         if ($tracking === 'batch') {
             foreach ($plan as $itemId => $take) {
-                $this->trackedUnits->checkBatch($user, $order, $items->firstWhere('id', $itemId), $batch, $take);
+                $this->trackedUnits->checkBatch($user, $session, $order, $items->firstWhere('id', $itemId), $batch, $take);
             }
         }
 

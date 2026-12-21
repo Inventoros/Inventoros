@@ -313,6 +313,44 @@ final class ScannedUnitAllocationTest extends TestCase
         $this->assertRefused('line_full', fn () => $this->service()->applyScannedBatch($item, $this->batch($product, 'MORE', 9, now()->addYear())->fresh(), 2, [$mid->id, $scanned->id]));
     }
 
+    public function test_batch_move_never_takes_a_batch_below_its_floor(): void
+    {
+        $product = $this->batchProduct();
+        $early = $this->batch($product, 'EARLY', 4, now()->addMonth());
+        $mid = $this->batch($product, 'MID', 4, now()->addMonths(3));
+        $item = $this->line($product, 6);
+        $scanned = $this->batch($product, 'NEW', 5, now()->addYear());
+        $this->assertSame([$early->id => 4, $mid->id => 2], $this->allocations($item));
+
+        // Other scans confirmed MID 2 and EARLY 3: only one EARLY unit is spare.
+        $floors = [$mid->id => 2, $early->id => 3];
+        $this->assertRefused('line_full', fn () => $this->service()->batchScanOutcome($item, $scanned->fresh(), 2, [], $floors));
+        $this->assertRefused('line_full', fn () => $this->service()->applyScannedBatch($item, $scanned->fresh(), 2, [], $floors));
+        $this->assertSame([$early->id => 4, $mid->id => 2], $this->allocations($item));
+
+        $this->assertSame('move', $this->service()->batchScanOutcome($item, $scanned->fresh(), 1, [], $floors));
+        $this->assertSame('move', $this->service()->applyScannedBatch($item, $scanned->fresh(), 1, [], $floors));
+        $this->assertSame([$early->id => 3, $mid->id => 2, $scanned->id => 1], $this->allocations($item));
+    }
+
+    public function test_batch_move_across_several_batches_is_one_call_and_one_log_entry(): void
+    {
+        $product = $this->batchProduct();
+        $early = $this->batch($product, 'EARLY', 4, now()->addMonth());
+        $mid = $this->batch($product, 'MID', 4, now()->addMonths(3));
+        $item = $this->line($product, 6);
+        $scanned = $this->batch($product, 'NEW', 5, now()->addYear());
+        $total = (int) ProductBatch::sum('quantity') + (int) OrderItemBatchAllocation::sum('quantity');
+
+        // MID gives back its one spare unit (latest expiry first), EARLY the rest.
+        $this->assertSame('move', $this->service()->applyScannedBatch($item, $scanned->fresh(), 4, [], [$mid->id => 1]));
+
+        $this->assertSame([$early->id => 1, $mid->id => 1, $scanned->id => 4], $this->allocations($item));
+        $this->assertSame($total, (int) ProductBatch::sum('quantity') + (int) OrderItemBatchAllocation::sum('quantity'));
+        $log = ActivityLog::where('action', 'scanned_batch_moved')->sole();
+        $this->assertEquals(['MID' => 1, 'EARLY' => 3], $log->properties['removed']);
+    }
+
     public function test_batch_assign_consumes_batch_quantity_for_unallocated_line(): void
     {
         $product = $this->batchProduct();

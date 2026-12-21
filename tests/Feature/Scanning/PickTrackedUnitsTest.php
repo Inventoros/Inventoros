@@ -176,7 +176,8 @@ final class PickTrackedUnitsTest extends TestCase
 
         $this->pickSerial($user, $session, $serials[3])
             ->assertStatus(422)
-            ->assertJsonPath('scan.outcome', 'refused');
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', 'Scan an assigned unit of CAM (CAM-1, CAM-2). Its stock is also in warehouses you cannot access.');
         $this->assertSame(0, ScanSessionUnit::count());
 
         // The serials core assigned can still be picked.
@@ -369,6 +370,70 @@ final class PickTrackedUnitsTest extends TestCase
         $this->assertSame(2, (int) $late->fresh()->quantity);
     }
 
+    public function test_another_open_sessions_batch_units_are_not_written_by_this_completion(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $first = $this->batch($product, 'L1', 5, now()->addMonth());
+        $order = $this->order([[$product, 5]]);
+        $item = $order->items[0];
+        $second = $this->batch($product, 'L2', 5, now()->addMonths(6));
+        $this->assertSame([$first->id => 5], $this->allocations($item));
+
+        $b = $this->workerFor('pick', ['edit_products']);
+        $a = $this->workerFor('pick', ['edit_products']);
+        $sessionB = $this->sessionId($b, 'pick', 'order', $order->id);
+        $sessionA = $this->sessionId($a, 'pick', 'order', $order->id);
+        $this->scan($b, $sessionB, ['product_id' => $product->id, 'batch_id' => $second->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
+        $this->scan($a, $sessionA, ['product_id' => $product->id, 'batch_id' => $second->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $this->complete($a, $sessionA)->assertOk();
+        $this->cancel($b, $sessionB)->assertOk();
+
+        // Only the one unit A picked moved to L2.
+        $this->assertSame([$first->id => 4, $second->id => 1], $this->allocations($item));
+        $this->assertSame(1, (int) $first->fresh()->quantity);
+        $this->assertSame(4, (int) $second->fresh()->quantity);
+        $this->assertEquals(['L1' => 1], ActivityLog::where('action', 'scanned_batch_moved')->sole()->properties['removed']);
+    }
+
+    public function test_large_batch_move_is_written_in_one_call(): void
+    {
+        $product = $this->batchProduct('MILK', 200);
+        $b1 = $this->batch($product, 'B1', 1, now()->addMonth());
+        $b2 = $this->batch($product, 'B2', 99, now()->addMonths(2));
+        $order = $this->order([[$product, 100]]);
+        $item = $order->items[0];
+        $b3 = $this->batch($product, 'B3', 99, now()->addMonths(6));
+        $this->assertSame([$b1->id => 1, $b2->id => 99], $this->allocations($item));
+
+        $user = $this->workerFor('pick', ['edit_products']);
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $b3->id, 'location_id' => $this->binA->id, 'quantity' => 99])->assertOk();
+
+        $this->complete($user, $session)->assertOk();
+
+        $this->assertSame([$b1->id => 1, $b3->id => 99], $this->allocations($item));
+        $this->assertSame(1, ActivityLog::where('action', 'like', 'scanned_batch_%')->count());
+        $this->assertSame([0, 99, 0], [(int) $b1->fresh()->quantity, (int) $b2->fresh()->quantity, (int) $b3->fresh()->quantity]);
+    }
+
+    public function test_unit_on_a_line_whose_tracking_changed_must_be_rescanned(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 4);
+        $order = $this->order([[$product, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->pickSerial($user, $session, $serials[0])->assertOk();
+
+        $product->forceFill(['tracking_type' => 'batch'])->save();
+
+        $this->complete($user, $session)
+            ->assertStatus(422)
+            ->assertJsonPath('rescan.0.code', 'CAM-1')
+            ->assertJsonPath('rescan.0.reason', 'This order line does not record serials.');
+        $this->assertSame(0, Shipment::count());
+    }
+
     public function test_undo_removes_recorded_unit(): void
     {
         [$product, $serials] = $this->serialProduct('CAM', 4);
@@ -454,6 +519,29 @@ final class PickTrackedUnitsTest extends TestCase
             ->assertJsonPath('session.summary.mismatched_units', []);
     }
 
+    public function test_verify_reports_batch_not_on_order(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $early = $this->batch($product, 'L-EARLY', 5, now()->addMonth());
+        $order = $this->order([[$product, 2]]);
+        $late = $this->batch($product, 'L-LATE', 5, now()->addMonths(6));
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $early->id, 'quantity' => 1])->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $late->id, 'quantity' => 1])
+            ->assertOk()
+            ->assertJsonPath('scan.message', 'Batch L-LATE is not allocated to '.$order->order_number.'.');
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonCount(1, 'session.summary.mismatched_units')
+            ->assertJsonPath('session.summary.mismatched_units.0.type', 'batch')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'L-LATE')
+            ->assertJsonPath('session.summary.mismatched_units.0.quantity', 1);
+    }
+
     // ---------- helpers ----------
 
     /**
@@ -477,9 +565,9 @@ final class PickTrackedUnitsTest extends TestCase
         return [$product->fresh(), $serials];
     }
 
-    private function batchProduct(string $sku): Product
+    private function batchProduct(string $sku, int $stock = 40): Product
     {
-        $product = $this->product($sku, 'Batch '.$sku, 40, $this->binA);
+        $product = $this->product($sku, 'Batch '.$sku, $stock, $this->binA);
         $product->forceFill(['tracking_type' => 'batch'])->save();
 
         return $product->fresh();
