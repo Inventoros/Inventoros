@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Scanning;
+
+use App\Domains\Catalog\Services\BarcodeService;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Scanning\Models\Scan;
+use App\Domains\Scanning\Models\ScanSession;
+use App\Domains\Scanning\Support\Commands;
+use App\Domains\Scanning\Support\StationPermissions;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The scan station's pages: the station itself, the printable command sheet
+ * and the scan history. Each needs view_products (route middleware); what a
+ * user may do at the station is checked per workflow by StationController.
+ */
+final class StationPageController extends Controller
+{
+    /** History rows shown at most. */
+    private const HISTORY_LIMIT = 200;
+
+    /** Open sessions listed for an admin at most. */
+    private const OPEN_SESSIONS_LIMIT = 100;
+
+    public function station(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('Scanning/Station', [
+            'workflows' => StationPermissions::workflowsFor($user),
+            'canReceiveBlind' => StationPermissions::allows($user, 'receive'),
+            'canReceivePo' => StationPermissions::allows($user, 'receive', 'purchase_order'),
+            'reasons' => Commands::REASONS,
+            'urls' => [
+                'resolve' => route('scan.resolve'),
+                'sessions' => route('scan.sessions.store'),
+                'commands' => route('scan.commands'),
+                'history' => route('scan.history'),
+            ],
+        ]);
+    }
+
+    /**
+     * Command barcodes as Code 128 SVG data URIs, drawn by the same
+     * BarcodeService as product labels.
+     */
+    public function commandSheet(BarcodeService $barcodes): Response
+    {
+        $groups = [];
+
+        foreach (Commands::sheet() as $group => $codes) {
+            $groups[$group] = array_map(static fn (string $code) => [
+                'code' => $code,
+                'image' => 'data:image/svg+xml;base64,'.base64_encode($barcodes->generateSVG($code, 2, 60)),
+            ], $codes);
+        }
+
+        return Inertia::render('Scanning/CommandSheet', [
+            'groups' => $groups,
+            'stationUrl' => route('scan.station'),
+        ]);
+    }
+
+    /**
+     * The latest scans: everyone's in the organization for an admin, the
+     * viewer's own otherwise. An admin also sees every open session, with a
+     * way to cancel one someone left open.
+     */
+    public function history(Request $request): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $workflow = (string) $request->query('workflow', '');
+        $known = array_key_exists($workflow, StationPermissions::WORKFLOWS);
+
+        $scans = Scan::forOrganization((int) $user->organization_id)
+            ->with('user:id,name')
+            ->when(! $user->isAdmin(), fn ($query) => $query->where('user_id', $user->id))
+            ->when($known, fn ($query) => $query->where('workflow', $workflow))
+            ->where('action', '!=', 'pending')
+            ->latest('id')
+            ->limit(self::HISTORY_LIMIT)
+            ->get()
+            ->map(fn (Scan $scan) => $scan->toStation() + [
+                'user' => $scan->user?->name,
+                'session_id' => $scan->scan_session_id,
+            ])
+            ->all();
+
+        return Inertia::render('Scanning/History', [
+            'scans' => $scans,
+            'workflow' => $known ? $workflow : '',
+            'workflows' => array_keys(StationPermissions::WORKFLOWS),
+            'allUsers' => $user->isAdmin(),
+            'openSessions' => $user->isAdmin() ? $this->openSessions($user) : [],
+            'stationUrl' => route('scan.station'),
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function openSessions(User $user): array
+    {
+        return ScanSession::forOrganization((int) $user->organization_id)
+            ->with('user:id,name')
+            ->where('status', ScanSession::OPEN)
+            ->latest('id')
+            ->limit(self::OPEN_SESSIONS_LIMIT)
+            ->get()
+            ->map(fn (ScanSession $session) => [
+                'id' => $session->id,
+                'workflow' => $session->workflow,
+                'user' => $session->user?->name,
+                'reference' => $session->reference_label,
+                'created_at' => $session->created_at?->toIso8601String(),
+                'cancel_url' => route('scan.sessions.cancel', $session->id),
+            ])
+            ->values()
+            ->all();
+    }
+}

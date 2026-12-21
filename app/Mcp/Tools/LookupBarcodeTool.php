@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Domains\Catalog\Services\ScanLookupService;
+use App\Domains\Scanning\Services\ScanResolver;
+use App\Domains\Scanning\Support\ScanSummaries;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -16,7 +18,7 @@ class LookupBarcodeTool extends McpTool
 {
     protected string $name = 'lookup_barcode';
 
-    protected string $description = 'Look up a scanned code: a product or variant by exact barcode/SKU/UPC, a product QR deep link, or a storage location by its QR code (LOC:<code>) or location code. Same resolution as the in-app scanner.';
+    protected string $description = 'Look up a scanned code: a product or variant by exact barcode/SKU/UPC, a product QR deep link, a batch number or serial number (returned with its product), or a storage location by its QR code (LOC:<code>) or location code. Same resolution as the in-app scanner.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -36,7 +38,8 @@ class LookupBarcodeTool extends McpTool
 
         $code = (string) $request->get('code');
         $scans = app(ScanLookupService::class);
-        $match = $scans->resolve((int) $this->organizationId(), $code);
+        // Document numbers belong to the scan station: none are looked up here.
+        $match = app(ScanResolver::class)->resolve((int) $this->organizationId(), $code, documentTypes: []);
 
         // A location in a warehouse the user may not access answers like an
         // unknown code, as list_locations and the REST location endpoints do.
@@ -62,6 +65,8 @@ class LookupBarcodeTool extends McpTool
                 'available_stock' => $variant->available_stock,
                 'price' => $variant->price,
                 'product' => ['id' => $match['product']->id, 'name' => $this->untrusted($match['product']->name)],
+                'batch' => ScanSummaries::batch($match['batch']),
+                'serial' => ScanSummaries::serial($match['serial']),
             ]);
         }
 
@@ -79,6 +84,8 @@ class LookupBarcodeTool extends McpTool
                 'available_stock' => $product->available_stock,
                 'price' => $product->price,
                 'selling_price' => $product->selling_price,
+                'batch' => ScanSummaries::batch($match['batch']),
+                'serial' => ScanSummaries::serial($match['serial']),
             ]);
         }
 

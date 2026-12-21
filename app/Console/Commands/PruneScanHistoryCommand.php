@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Domains\Scanning\Models\Scan;
+use App\Domains\Scanning\Models\ScanSession;
+use App\Domains\Scanning\Models\ScanSessionLine;
+use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Deletes scan station history older than --days: scans, and finished or
+ * cancelled sessions with their lines. Open sessions and their scans are kept
+ * whatever their age, so a session left open can still be finished or
+ * undone. Only the station's own history goes: the stock adjustments,
+ * transfers, shipments and audit counts the scans made are core records and
+ * stay.
+ */
+final class PruneScanHistoryCommand extends Command
+{
+    protected $signature = 'scan:prune-history {--days=180 : Keep this many days of scan history}';
+
+    protected $description = 'Delete scan station history (scans and closed sessions) older than the given number of days';
+
+    private const BATCH = 1000;
+
+    public function handle(): int
+    {
+        $days = (int) $this->option('days');
+
+        if ($days < 1) {
+            $this->error('--days must be 1 or more.');
+
+            return self::FAILURE;
+        }
+
+        $cutoff = now()->subDays($days);
+
+        // Scans first, outside open sessions (a scan with no session has
+        // nothing to keep it).
+        $scans = $this->deleteInBatches(
+            Scan::query()
+                ->where('created_at', '<', $cutoff)
+                ->where(fn (Builder $query) => $query
+                    ->whereNull('scan_session_id')
+                    ->orWhereNotIn('scan_session_id', ScanSession::query()->select('id')->where('status', ScanSession::OPEN))),
+        );
+
+        $sessions = 0;
+        ScanSession::query()
+            ->where('status', '!=', ScanSession::OPEN)
+            ->where('updated_at', '<', $cutoff)
+            ->select('id')
+            ->chunkById(self::BATCH, function ($chunk) use (&$scans, &$sessions): void {
+                $ids = $chunk->modelKeys();
+                $scans += Scan::query()->whereIn('scan_session_id', $ids)->delete();
+                ScanSessionLine::query()->whereIn('scan_session_id', $ids)->delete();
+                $sessions += ScanSession::query()->whereKey($ids)->delete();
+            });
+
+        $this->info("Deleted {$scans} scans and {$sessions} sessions older than {$days} days.");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Delete in batches of ids so a first run over a long history never holds
+     * one long lock on the table.
+     *
+     * @param  Builder<Scan>  $query
+     */
+    private function deleteInBatches(Builder $query): int
+    {
+        $deleted = 0;
+
+        do {
+            $ids = (clone $query)->orderBy('id')->limit(self::BATCH)->pluck('id');
+            if ($ids->isEmpty()) {
+                break;
+            }
+            $deleted += Scan::query()->whereKey($ids->all())->delete();
+        } while ($ids->count() === self::BATCH);
+
+        return $deleted;
+    }
+}

@@ -114,7 +114,7 @@ Catalog (read):
 - `list_products` (`view_products`). Paginated product list with search, category, warehouse, and low-stock filters.
 - `search_products` (`view_products`). Lightweight substring search on name, SKU or barcode returning 10 matches by default (up to 25).
 - `get_product` (`view_products`). Single product with category, location, suppliers, options, and active variants.
-- `lookup_barcode` (`view_products`). Resolve a scanned code the same way the in-app scanner does: a product or variant by exact barcode, SKU or UPC, a product QR link, or a storage location by its QR code or location code (only in warehouses the user may access).
+- `lookup_barcode` (`view_products`). Resolve a scanned code the same way the in-app scanner does: a product or variant by exact barcode, SKU or UPC, a product QR link, a batch number or serial number (the product comes back with its `batch` or `serial`), or a storage location by its QR code or location code (only in warehouses the user may access).
 - `list_categories` (`manage_categories` or `view_products`). Category list.
 - `list_locations` (`manage_locations` or `view_products`). Storage locations, optionally filtered by warehouse.
 - `list_warehouses` (`view_warehouses` or `view_products`). Warehouse list. Addresses only with `view_warehouses`.

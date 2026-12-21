@@ -95,6 +95,9 @@
     "Returns/Index",
     "Returns/SelectOrder",
     "Returns/Show",
+    "Scanning/CommandSheet",
+    "Scanning/History",
+    "Scanning/Station",
     "Settings/Account/Index",
     "Settings/ApiTokens/Index",
     "Settings/Email",
@@ -1092,6 +1095,42 @@
       ]
     },
     {
+      "name": "scan.station",
+      "uri": "scan",
+      "pages": [
+        "Scanning/Station"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\CheckPermission:view_products"
+      ]
+    },
+    {
+      "name": "scan.commands",
+      "uri": "scan/commands",
+      "pages": [
+        "Scanning/CommandSheet"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\CheckPermission:view_products"
+      ]
+    },
+    {
+      "name": "scan.history",
+      "uri": "scan/history",
+      "pages": [
+        "Scanning/History"
+      ],
+      "middleware": [
+        "web",
+        "Illuminate\\Auth\\Middleware\\Authenticate",
+        "App\\Http\\Middleware\\CheckPermission:view_products"
+      ]
+    },
+    {
       "name": "settings.index",
       "uri": "settings",
       "pages": [
@@ -1719,7 +1758,8 @@
     "resources/js/Pages/Settings/Partials/NotificationPreferences.vue",
     "resources/js/Pages/Settings/Webhooks/Index.vue",
     "resources/js/Pages/Settings/Webhooks/Show.vue",
-    "resources/js/Pages/StockAudits/CycleCounts/Form.vue"
+    "resources/js/Pages/StockAudits/CycleCounts/Form.vue",
+    "resources/js/Pages/Scanning/Station.vue"
   ],
   "table_sources": [
     "resources/js/Pages/Admin/Members/Index.vue",
@@ -1783,7 +1823,9 @@
     "resources/js/Pages/Reports/Builder/Show.vue",
     "resources/js/Pages/Settings/ApiTokens/Index.vue",
     "resources/js/Pages/Settings/Webhooks/Index.vue",
-    "resources/js/Pages/Settings/Webhooks/Show.vue"
+    "resources/js/Pages/Settings/Webhooks/Show.vue",
+    "resources/js/Pages/Scanning/History.vue",
+    "resources/js/Pages/Scanning/Station.vue"
   ],
   "conditional_error_templates": [
     "Errors/403"

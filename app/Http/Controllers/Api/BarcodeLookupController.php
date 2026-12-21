@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Services\ScanLookupService;
+use App\Domains\Scanning\Services\ScanResolver;
+use App\Domains\Scanning\Support\ScanSummaries;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
@@ -17,7 +19,10 @@ use Illuminate\Http\Request;
  */
 class BarcodeLookupController extends Controller
 {
-    public function __construct(private readonly ScanLookupService $scans) {}
+    public function __construct(
+        private readonly ScanLookupService $scans,
+        private readonly ScanResolver $resolver,
+    ) {}
 
     /**
      * Lookup a product or storage location by a scanned code.
@@ -26,8 +31,10 @@ class BarcodeLookupController extends Controller
      * or SKU (the response names that variant so a scanner can pick it
      * directly; `variant` is null for a product match); a product deep link
      * printed in a QR code; then a location QR code (`LOC:<code>` or
-     * `LOC:#<id>`) or a plain location code. The response carries `type` =
-     * `product` or `location`.
+     * `LOC:#<id>`) or a plain location code. A code that matches none of
+     * those is tried as a batch number and then a serial number, which
+     * return the product with `batch` or `serial` filled in (both are null
+     * otherwise). The response carries `type` = `product` or `location`.
      *
      * @param  Request  $request  The incoming HTTP request
      * @param  string  $code  The scanned code
@@ -56,7 +63,10 @@ class BarcodeLookupController extends Controller
 
     private function find(Request $request, string $code): JsonResponse
     {
-        $match = $this->scans->resolve((int) $request->user()->organization_id, $code);
+        // Document numbers (orders, purchase orders, shipments, audits) are
+        // for the scan station: none are looked up here, so they answer like
+        // an unknown code.
+        $match = $this->resolver->resolve((int) $request->user()->organization_id, $code, documentTypes: []);
 
         // A storage location in a warehouse the user may not access answers
         // like an unknown code, as the location list and REST location
@@ -81,6 +91,8 @@ class BarcodeLookupController extends Controller
                 'product' => null,
                 'variant' => null,
                 'location' => $this->scans->locationSummary($match['location']),
+                'batch' => null,
+                'serial' => null,
             ]);
         }
 
@@ -89,6 +101,8 @@ class BarcodeLookupController extends Controller
             'type' => 'product',
             'product' => new ProductResource($match['product']),
             'variant' => $this->variantSummary($match['variant']),
+            'batch' => ScanSummaries::batch($match['batch']),
+            'serial' => ScanSummaries::serial($match['serial']),
         ]);
     }
 

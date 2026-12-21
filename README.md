@@ -83,7 +83,7 @@
 - Assembly and work orders
 - Batch, lot, expiry and serial tracking
 - Code 128, EAN, UPC, Code 39, QR labels
-- Camera and keyboard-wedge scanning
+- Scan station, camera and USB scanners
 - SKU patterns with auto-generation
 - CSV import and export
 - Cycle counts and stock audits

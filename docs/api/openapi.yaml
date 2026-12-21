@@ -2197,7 +2197,7 @@ paths:
       - { name: code, in: path, required: true, schema: { type: string }, description: "Barcode value or SKU." }
     get:
       tags: [Barcode Lookup]
-      summary: Look up a product by barcode or SKU
+      summary: Look up a product by barcode, SKU, batch number or serial number
       responses:
         '200':
           description: Product found
@@ -2208,6 +2208,23 @@ paths:
                 properties:
                   found: { type: boolean }
                   product: { $ref: '#/components/schemas/Product' }
+                  batch:
+                    type: object
+                    nullable: true
+                    description: Set when the code was a batch number; null otherwise.
+                    properties:
+                      id: { type: integer }
+                      batch_number: { type: string }
+                      quantity: { type: integer }
+                      expiry_date: { type: string, format: date, nullable: true }
+                  serial:
+                    type: object
+                    nullable: true
+                    description: Set when the code was a serial number; null otherwise.
+                    properties:
+                      id: { type: integer }
+                      serial_number: { type: string }
+                      status: { type: string }
         '404':
           description: No product found
           content:

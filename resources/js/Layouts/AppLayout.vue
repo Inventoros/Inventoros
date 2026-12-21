@@ -26,6 +26,7 @@ import {
     PanelLeftOpen,
     Search,
     Menu,
+    ScanLine,
     X,
 } from '@lucide/vue';
 import {
@@ -246,6 +247,7 @@ const sections = computed(() => [
             { icon: IconStockByWarehouse, name: t('warehouseStock.title'), href: route('stock.index'), active: ['stock.*'], perm: 'view_products' },
             { icon: IconStockTransfers, name: t('nav.stockTransfers'), href: route('stock-transfers.index'), active: ['stock-transfers.*'], perm: 'transfer_stock' },
             { icon: IconStockAudits, name: t('nav.stockAudits'), href: route('stock-audits.index'), active: ['stock-audits.*'], perm: 'view_stock_audits' },
+            { icon: ScanLine, name: t('nav.scanStation'), href: route('scan.station'), active: ['scan.*'], perm: 'view_products' },
             { icon: IconWorkOrders, name: t('nav.workOrders'), href: route('work-orders.index'), active: ['work-orders.*'], perm: 'manage_stock' },
             { icon: IconReservations, name: t('nav.reservations'), href: route('reservations.index'), active: ['reservations.*'], perm: 'view_products' },
         ],

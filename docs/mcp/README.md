@@ -127,7 +127,7 @@ Call `who_am_i` first to confirm the token works.
 | `list_products` | `view_products` | Paginated product list with search, category, warehouse, low-stock filters. |
 | `search_products` | `view_products` | Lightweight substring search returning up to 25 matches. |
 | `get_product` | `view_products` | Single product with category, location, suppliers, options, active variants. |
-| `lookup_barcode` | `view_products` | Exact match on barcode/SKU across products and variants, or a storage location by its code (only in warehouses the user may access). |
+| `lookup_barcode` | `view_products` | Exact match on barcode/SKU across products and variants, a batch or serial number (returned with its product as `batch` or `serial`), or a storage location by its code (only in warehouses the user may access). |
 | `list_categories` | `manage_categories` or `view_products` | Category list. |
 | `list_locations` | `manage_locations` or `view_products` | Storage locations, optionally filtered by warehouse. |
 | `list_warehouses` | `view_warehouses` or `view_products` | Warehouse list. Addresses only with `view_warehouses`. |

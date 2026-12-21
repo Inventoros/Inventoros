@@ -1,0 +1,1440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Scanning\Services;
+
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Fulfillment\Exceptions\ShippingException;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Models\PurchaseOrderItem;
+use App\Domains\Purchasing\Services\PurchaseOrderService;
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\OrderItem;
+use App\Domains\Scanning\Exceptions\StationRefusal;
+use App\Domains\Scanning\Models\Scan;
+use App\Domains\Scanning\Models\ScanSession;
+use App\Domains\Scanning\Models\ScanSessionLine;
+use App\Domains\Scanning\Models\ScanSessionUnit;
+use App\Domains\Scanning\Support\Commands;
+use App\Domains\Scanning\Support\StationPermissions;
+use App\Domains\Stock\Exceptions\InsufficientStockException;
+use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockAdjustmentRequest;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockAuditItem;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\StockAuditService;
+use App\Domains\Stock\Services\StockTransferService;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The scan station's write side. Every inventory change goes through the
+ * core service that owns it, so approvals, warehouse access, row locks,
+ * ledger rows and hooks behave exactly as they do on the other core screens:
+ *
+ *   receive against a purchase order  PurchaseOrderService::receive()
+ *   receive without one (blind)        ApprovalService::submitStockAdjustment()
+ *   adjust                             ApprovalService::submitStockAdjustment()
+ *   move between locations             StockTransferService::create() + complete()
+ *   count                              StockAuditService::recordCount()
+ *   pick, then hand off                ShipmentService::create() (pending shipment)
+ *
+ * Picking and verifying never change stock: core took the stock out when the
+ * order was created, and a shipment only records which units left.
+ *
+ * Each scan carries a client id. The first request with a given id claims a
+ * row under a unique index inside the same transaction as its effect, so a
+ * retried, double-submitted or concurrent duplicate returns the first result
+ * and applies nothing.
+ */
+class StationService
+{
+    public const MAX_QUANTITY = 99999;
+
+    public function __construct(
+        private readonly ApprovalService $approvals,
+        private readonly PurchaseOrderService $purchaseOrders,
+        private readonly StockTransferService $transfers,
+        private readonly StockAuditService $audits,
+        private readonly ShipmentService $shipments,
+        private readonly WarehouseAccessService $warehouseAccess,
+        private readonly PickTrackedUnits $trackedUnits,
+    ) {}
+
+    // ==================== SESSIONS ====================
+
+    /**
+     * Open a session, or resume the user's open one for the same workflow
+     * and document.
+     *
+     * @throws StationRefusal
+     * @throws AuthorizationException
+     */
+    public function open(User $user, string $workflow, ?string $documentType = null, ?int $documentId = null): ScanSession
+    {
+        $this->authorizeWorkflow($user, $workflow, $documentType);
+
+        $reference = $this->reference($user, $workflow, $documentType, $documentId);
+
+        $existing = ScanSession::forOrganization((int) $user->organization_id)
+            ->where('user_id', $user->id)
+            ->where('workflow', $workflow)
+            ->where('status', ScanSession::OPEN)
+            ->where('reference_type', $reference['type'])
+            ->where('reference_id', $reference['id'])
+            ->latest('id')
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($user, $workflow, $reference) {
+            $session = ScanSession::create([
+                'organization_id' => (int) $user->organization_id,
+                'user_id' => $user->id,
+                'workflow' => $workflow,
+                'status' => ScanSession::OPEN,
+                'reference_type' => $reference['type'],
+                'reference_id' => $reference['id'],
+                'reference_label' => $reference['label'],
+            ]);
+
+            if ($workflow === 'verify') {
+                $this->seedVerifyLines($session, $reference['model']);
+            }
+
+            if ($workflow === 'pick') {
+                $this->seedPickLines($session, $reference['model']);
+            }
+
+            return $session;
+        });
+    }
+
+    /**
+     * Close a session without handing anything off. Nothing in core changes:
+     * picked and verified units were only recorded in the session.
+     *
+     * An admin may cancel anyone's session in the organization, so a pick
+     * session someone left open stops holding its order's units.
+     */
+    public function cancel(User $user, ScanSession $session): ScanSession
+    {
+        if ($session->user_id !== $user->id || $session->organization_id !== (int) $user->organization_id) {
+            $this->assertAdminOfSession($user, $session);
+        }
+
+        return DB::transaction(function () use ($session) {
+            $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isOpen()) {
+                $locked->update(['status' => ScanSession::CANCELLED, 'completed_at' => now()]);
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * Finish a session. A pick session hands its picked units to a new
+     * pending core shipment; a verification stores its result.
+     *
+     * @throws StationRefusal
+     */
+    public function complete(User $user, ScanSession $session): ScanSession
+    {
+        $this->assertOwnSession($user, $session);
+        $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+
+        try {
+            return DB::transaction(function () use ($user, $session) {
+                // A pick locks its order before the session, as every pick
+                // scan does, so completion and picking cannot deadlock.
+                $order = $session->workflow === 'pick'
+                    ? Order::withoutGlobalScopes()
+                        ->where('organization_id', $user->organization_id)
+                        ->whereKey($session->reference_id)
+                        ->lockForUpdate()
+                        ->firstOrFail()
+                    : null;
+
+                $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+                if (! $locked->isOpen()) {
+                    // A repeated "done" (double press, retry) finds the session
+                    // already closed and changes nothing.
+                    return $locked;
+                }
+
+                if ($order !== null) {
+                    $this->handOffPicks($user, $locked, $order);
+                }
+
+                if ($locked->workflow === 'verify') {
+                    $locked->summary = $this->verificationSummary($locked);
+                }
+
+                $locked->status = ScanSession::COMPLETED;
+                $locked->completed_at = now();
+                $locked->save();
+
+                return $locked;
+            });
+        } catch (ShippingException|InvalidStateException $e) {
+            throw new StationRefusal($e->getMessage(), 0, $e);
+        }
+    }
+
+    // ==================== SCANS ====================
+
+    /**
+     * Commit one scan in a session.
+     *
+     * @param  array<string, mixed>  $input  client_id, product_id, variant_id, location_id, to_location_id, quantity, type, reason, reset, code
+     * @return array{scan: Scan, duplicate: bool}
+     *
+     * @throws AuthorizationException
+     */
+    public function commit(User $user, ScanSession $session, array $input): array
+    {
+        $this->assertOwnSession($user, $session);
+
+        if (! $session->isOpen()) {
+            throw StationRefusal::because('This session is closed. Start a new one.');
+        }
+
+        $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+
+        return $this->once($user, $session, (string) $input['client_id'], $session->workflow, $input, function (Scan $scan) use ($user, $session, $input) {
+            match ($session->workflow) {
+                'receive' => $this->receive($user, $session, $input, $scan),
+                'adjust' => $this->adjust($user, $input, $scan),
+                'move' => $this->move($user, $input, $scan),
+                'pick' => $this->pick($user, $session, $input, $scan),
+                'verify' => $this->verify($user, $session, $input, $scan),
+                'count' => $this->count($user, $session, $input, $scan),
+                default => throw StationRefusal::because('Nothing to confirm in this workflow.'),
+            };
+        });
+    }
+
+    /**
+     * Record a lookup (identify, locate) in the session history.
+     *
+     * @param  array<string, mixed>|null  $result  the presented lookup result
+     */
+    public function recordLookup(User $user, ScanSession $session, string $code, ?array $result): Scan
+    {
+        return Scan::create([
+            'organization_id' => (int) $user->organization_id,
+            'scan_session_id' => $session->id,
+            'user_id' => $user->id,
+            'workflow' => $session->workflow,
+            'action' => 'lookup',
+            'outcome' => $result === null ? Scan::REFUSED : Scan::LOOKUP,
+            'code' => mb_substr($code, 0, 255),
+            'product_id' => $result['product']['id'] ?? null,
+            'product_variant_id' => $result['variant']['id'] ?? null,
+            'location_id' => $result['location']['id'] ?? null,
+            'message' => $result === null
+                ? __('Nothing matches :code.', ['code' => mb_substr($code, 0, 80)])
+                : ($result['product']['name'] ?? $result['location']['name'] ?? $result['document']['label'] ?? null),
+        ]);
+    }
+
+    /**
+     * Undo a scan where that is safe. Inventory changes are reversed through
+     * the same core path (so approvals apply to the reversal too); session
+     * tallies are decremented. Receipts against a purchase order and changes
+     * still waiting for approval cannot be undone here.
+     *
+     * @return array{scan: Scan, duplicate: bool}
+     */
+    public function undo(User $user, Scan $original, string $clientId): array
+    {
+        if ($original->organization_id !== (int) $user->organization_id) {
+            throw new AuthorizationException;
+        }
+
+        if ($original->user_id !== $user->id && ! $user->isAdmin()) {
+            throw new AuthorizationException(__('Only the person who scanned it, or an admin, can undo this scan.'));
+        }
+
+        $session = $original->session;
+        if ($session === null) {
+            throw StationRefusal::because('This scan cannot be undone here.');
+        }
+
+        $this->authorizeWorkflow($user, $original->workflow, $session->reference_type);
+
+        return $this->once($user, $session, $clientId, $original->workflow, ['undo' => true], function (Scan $scan) use ($user, $original, $session) {
+            $locked = Scan::whereKey($original->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->undone_at !== null) {
+                throw StationRefusal::because('This scan was already undone.');
+            }
+
+            $plan = $locked->undo_data ?? [];
+            if (($plan['kind'] ?? null) === null) {
+                throw StationRefusal::because('This scan cannot be undone here.');
+            }
+
+            $scan->forceFill([
+                'action' => 'undo',
+                'undo_of_id' => $locked->id,
+                'product_id' => $locked->product_id,
+                'product_variant_id' => $locked->product_variant_id,
+                'location_id' => $locked->location_id,
+                'to_location_id' => $locked->to_location_id,
+                'quantity' => $locked->quantity,
+            ]);
+
+            match ($plan['kind']) {
+                'reverse_adjustment' => $this->undoAdjustment($user, $locked, $scan),
+                'reverse_move' => $this->undoMove($user, $locked, $scan),
+                'cancel_transfer' => $this->undoHeldMove($user, $locked, $scan),
+                'unpick', 'unverify' => $this->undoTally($session, $plan, $scan),
+                'uncount' => $this->undoCount($user, $session, $plan, $scan),
+                default => throw StationRefusal::because('This scan cannot be undone here.'),
+            };
+
+            $locked->forceFill(['undone_at' => now(), 'undone_by' => $user->id])->save();
+        });
+    }
+
+    // ==================== WORKFLOWS ====================
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function receive(User $user, ScanSession $session, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+        $quantity = $this->positiveQuantity($input);
+
+        if ($session->reference_type === 'purchase_order') {
+            $this->receiveAgainstPurchaseOrder($user, $session, $product, $variant, $quantity, $scan);
+
+            return;
+        }
+
+        // Blind receipt: stock arrives without a purchase order, so it is a
+        // manual adjustment, held for approval when the rules say so.
+        $locationId = $variant === null ? $this->requiredLocationId($user, $input, 'location_id') : null;
+
+        $result = $this->approvals->submitStockAdjustment(
+            user: $user,
+            product: $product,
+            variant: $variant,
+            quantity: $quantity,
+            type: 'manual',
+            reason: __('Received by scan without a purchase order'),
+            notes: __('Scan station session #:session', ['session' => $session->id]),
+            locationId: $locationId,
+        );
+
+        $this->fillAdjustmentResult($scan, 'receive_blind', $product, $variant, $locationId, $quantity, $result);
+    }
+
+    private function receiveAgainstPurchaseOrder(User $user, ScanSession $session, Product $product, ?ProductVariant $variant, int $quantity, Scan $scan): void
+    {
+        $po = PurchaseOrder::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->findOrFail($session->reference_id);
+
+        $lines = PurchaseOrderItem::query()
+            ->where('purchase_order_id', $po->id)
+            ->where('product_id', $product->id)
+            ->where('product_variant_id', $variant?->id)
+            ->orderBy('id')
+            ->get();
+
+        if ($lines->isEmpty()) {
+            throw StationRefusal::because(':item is not on :po.', ['item' => $this->label($product, $variant), 'po' => $po->po_number]);
+        }
+
+        $line = $lines->first(fn (PurchaseOrderItem $l) => $l->remaining_quantity > 0);
+        if ($line === null) {
+            throw StationRefusal::because(':item on :po is already fully received.', ['item' => $this->label($product, $variant), 'po' => $po->po_number]);
+        }
+
+        if ($quantity > $line->remaining_quantity) {
+            throw StationRefusal::because('Only :remaining left to receive for :item.', ['remaining' => $line->remaining_quantity, 'item' => $this->label($product, $variant)]);
+        }
+
+        try {
+            $this->purchaseOrders->receive($po, $user, [['id' => $line->id, 'quantity_to_receive' => $quantity]]);
+        } catch (InvalidStateException) {
+            throw StationRefusal::because(':po cannot receive items (it must be sent or partly received).', ['po' => $po->po_number]);
+        }
+
+        $adjustment = StockAdjustment::query()
+            ->where('organization_id', $po->organization_id)
+            ->where('reference_type', (new PurchaseOrder)->getMorphClass())
+            ->where('reference_id', $po->id)
+            ->where('product_id', $product->id)
+            ->latest('id')
+            ->first();
+
+        $location = $variant === null && $product->location_id
+            ? ProductLocation::withoutGlobalScopes()->find($product->location_id)
+            : null;
+
+        $scan->forceFill([
+            'action' => 'receive_po',
+            'outcome' => Scan::APPLIED,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'location_id' => $location?->id,
+            'quantity' => $quantity,
+            'effect_type' => $adjustment ? 'stock_adjustment' : null,
+            'effect_id' => $adjustment?->id,
+            // Core has no "un-receive": a mistaken receipt is corrected with
+            // an adjustment, which keeps the PO's received quantities honest.
+            'undo_data' => null,
+            'message' => $location
+                ? __('Received :qty x :item on :po into :location.', ['qty' => $quantity, 'item' => $this->label($product, $variant), 'po' => $po->po_number, 'location' => $location->code ?: $location->name])
+                : __('Received :qty x :item on :po.', ['qty' => $quantity, 'item' => $this->label($product, $variant), 'po' => $po->po_number]),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function adjust(User $user, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+
+        $quantity = (int) ($input['quantity'] ?? 0);
+        if ($quantity === 0 || abs($quantity) > self::MAX_QUANTITY) {
+            throw StationRefusal::because('Enter a quantity between 1 and 99999.');
+        }
+
+        $type = (string) ($input['type'] ?? 'manual');
+        if (! in_array($type, Commands::REASONS, true)) {
+            throw StationRefusal::because('Choose an adjustment reason.');
+        }
+
+        $locationId = null;
+        if ($variant === null && ! empty($input['location_id'])) {
+            $locationId = $this->locationId($user, (int) $input['location_id']);
+        }
+
+        // Same rule as the core adjustment form: a restricted user changes
+        // stock only in a bin of one of their warehouses.
+        $this->warehouseAccess->authorizeLocation($user, $locationId);
+
+        $reason = trim((string) ($input['reason'] ?? ''));
+
+        $result = $this->approvals->submitStockAdjustment(
+            user: $user,
+            product: $product,
+            variant: $variant,
+            quantity: $quantity,
+            type: $type,
+            reason: $reason !== '' ? mb_substr($reason, 0, 255) : __('Scan station adjustment'),
+            notes: __('Scan station session #:session', ['session' => $scan->scan_session_id]),
+            locationId: $locationId,
+        );
+
+        $this->fillAdjustmentResult($scan, 'adjust', $product, $variant, $locationId, $quantity, $result);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function move(User $user, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+        if ($variant !== null) {
+            throw StationRefusal::because('Variants have no per-location stock. Move the product instead.');
+        }
+
+        $quantity = $this->positiveQuantity($input);
+        $from = $this->requiredLocationId($user, $input, 'location_id');
+        $to = $this->requiredLocationId($user, $input, 'to_location_id', authorize: false);
+
+        if ($from === $to) {
+            throw StationRefusal::because('The destination is the same as the source.');
+        }
+
+        $transfer = $this->transferAndMaybeComplete($user, $product, $from, $to, $quantity);
+
+        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
+        $replace = [
+            'qty' => $quantity,
+            'item' => $this->label($product, null),
+            'from' => $this->locationLabel($from),
+            'to' => $this->locationLabel($to),
+            'transfer' => $transfer->transfer_number,
+        ];
+
+        $scan->forceFill([
+            'action' => 'move',
+            'outcome' => $held ? Scan::HELD : Scan::APPLIED,
+            'product_id' => $product->id,
+            'location_id' => $from,
+            'to_location_id' => $to,
+            'quantity' => $quantity,
+            'effect_type' => 'stock_transfer',
+            'effect_id' => $transfer->id,
+            'undo_data' => ['kind' => $held ? 'cancel_transfer' : 'reverse_move'],
+            'message' => $held
+                ? __('Move of :qty x :item from :from to :to is waiting for approval (:transfer).', $replace)
+                : __('Moved :qty x :item from :from to :to (:transfer).', $replace),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function pick(User $user, ScanSession $session, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+        [$serial, $batch] = $this->trackedUnits->scannedUnit($user, $product, $input);
+        $quantity = $this->positiveQuantity($input);
+        $locationId = $this->requiredLocationId($user, $input, 'location_id');
+
+        // Serialize every picker of this order on the order row, so two
+        // sessions can never pick the same remaining units twice.
+        $order = Order::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->whereKey($session->reference_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $this->assertPickable($order);
+
+        $lockedSession = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+        if (! $lockedSession->isOpen()) {
+            throw StationRefusal::because('This session is closed. Start a new one.');
+        }
+
+        $remaining = $this->shipments->remainingQuantities($order);
+        $pickedElsewhere = $this->pickedInOtherSessions($order, $session);
+
+        $items = OrderItem::where('order_id', $order->id)
+            ->where('product_id', $product->id)
+            ->where('product_variant_id', $variant?->id)
+            ->orderBy('id')
+            ->get();
+
+        if ($items->isEmpty()) {
+            throw StationRefusal::because(':item is not on :order.', ['item' => $this->label($product, $variant), 'order' => $order->order_number]);
+        }
+
+        // A serial- or batch-tracked line records the unit picked; variant
+        // and kit lines hold no tracked units in core and pick as before.
+        $tracking = $this->trackedUnits->tracking($items->first());
+        if ($tracking === 'serial') {
+            if ($serial === null) {
+                throw StationRefusal::because('Scan the serial number of :item.', ['item' => $this->label($product, $variant)]);
+            }
+            if ($quantity !== 1) {
+                throw StationRefusal::because('Scan serials one at a time.');
+            }
+        }
+        if ($tracking === 'batch' && $batch === null) {
+            throw StationRefusal::because('Scan the batch number of :item.', ['item' => $this->label($product, $variant)]);
+        }
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)->get()->keyBy('line_key');
+
+        $room = [];
+        foreach ($items as $item) {
+            $already = (int) ($lines->get('item:'.$item->id)?->quantity ?? 0);
+            $available = ($remaining[$item->id] ?? 0) - ($pickedElsewhere[$item->id] ?? 0) - $already;
+            if ($available > 0) {
+                $room[$item->id] = $available;
+            }
+        }
+
+        $plan = [];
+        $left = $quantity;
+        if ($tracking === 'serial' && $room !== []) {
+            $line = $this->trackedUnits->checkSerial($user, $session, $order, $items->whereIn('id', array_keys($room))->values(), $serial);
+            $plan[$line->id] = 1;
+            $left = 0;
+        } else {
+            foreach ($room as $itemId => $available) {
+                $take = min($available, $left);
+                $plan[$itemId] = $take;
+                $left -= $take;
+                if ($left === 0) {
+                    break;
+                }
+            }
+        }
+
+        if ($left > 0) {
+            throw StationRefusal::because('Only :available left to pick for :item on :order.', [
+                'available' => $quantity - $left,
+                'item' => $this->label($product, $variant),
+                'order' => $order->order_number,
+            ]);
+        }
+
+        if ($tracking === 'batch') {
+            foreach ($plan as $itemId => $take) {
+                $this->trackedUnits->checkBatch($user, $session, $order, $items->firstWhere('id', $itemId), $batch, $take);
+            }
+        }
+
+        $unitIds = [];
+        foreach ($plan as $itemId => $take) {
+            $line = ScanSessionLine::firstOrCreate(
+                ['scan_session_id' => $session->id, 'line_key' => 'item:'.$itemId],
+                [
+                    'organization_id' => $session->organization_id,
+                    'source_id' => $itemId,
+                    'product_id' => $product->id,
+                    'product_variant_id' => $variant?->id,
+                    'label' => $this->label($product, $variant),
+                    'expected' => (int) ($remaining[$itemId] ?? 0),
+                    'quantity' => 0,
+                ],
+            );
+            $line->forceFill(['quantity' => $line->quantity + $take, 'location_id' => $locationId])->save();
+
+            if ($tracking !== null) {
+                $unitIds[] = $this->trackedUnits->record($line, $tracking === 'serial' ? $serial : null, $tracking === 'batch' ? $batch : null, $take)->id;
+            }
+        }
+
+        $replace = [
+            'qty' => $quantity,
+            'item' => $this->label($product, $variant),
+            'location' => $this->locationLabel($locationId),
+            'order' => $order->order_number,
+        ];
+
+        $scan->forceFill([
+            'action' => 'pick',
+            'outcome' => Scan::RECORDED,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'location_id' => $locationId,
+            'quantity' => $quantity,
+            'undo_data' => ['kind' => 'unpick', 'lines' => array_combine(
+                array_map(fn ($id) => 'item:'.$id, array_keys($plan)),
+                array_values($plan),
+            ), 'units' => $unitIds],
+            'message' => match ($tracking) {
+                'serial' => __('Picked :item serial :serial from :location for :order.', $replace + ['serial' => $serial->serial_number]),
+                'batch' => __('Picked :qty x :item from batch :batch at :location for :order.', $replace + ['batch' => $batch->batch_number]),
+                default => __('Picked :qty x :item from :location for :order.', $replace),
+            },
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function verify(User $user, ScanSession $session, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+        [$serial, $batch] = $this->trackedUnits->scannedUnit($user, $product, $input);
+        $quantity = $this->positiveQuantity($input);
+        if ($serial !== null && $quantity !== 1) {
+            throw StationRefusal::because('Scan serials one at a time.');
+        }
+
+        ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+        if ($serial !== null && $this->trackedUnits->scannedInSession($session, $serial)) {
+            throw StationRefusal::because('Serial :serial was already scanned in this session.', ['serial' => $serial->serial_number]);
+        }
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)
+            ->where('product_id', $product->id)
+            ->where('product_variant_id', $variant?->id)
+            ->orderBy('id')
+            ->get();
+
+        $extra = $lines->isEmpty();
+        $line = $lines->first(fn (ScanSessionLine $l) => $l->quantity < $l->expected) ?? $lines->last();
+
+        if ($line === null) {
+            $line = ScanSessionLine::create([
+                'organization_id' => $session->organization_id,
+                'scan_session_id' => $session->id,
+                'line_key' => 'extra:'.$product->id.':'.($variant?->id ?? 0),
+                'product_id' => $product->id,
+                'product_variant_id' => $variant?->id,
+                'label' => $this->label($product, $variant),
+                'expected' => 0,
+                'quantity' => 0,
+            ]);
+        }
+
+        $line->forceFill(['quantity' => $line->quantity + $quantity])->save();
+
+        // A scanned serial or batch is a mismatch only when it is allocated
+        // to no line of the order, so units shipped separately never are.
+        $units = [];
+        $foreign = false;
+        if ($serial !== null || $batch !== null) {
+            $units[] = $this->trackedUnits->record($line, $serial, $batch, $quantity)->id;
+            $orderId = $this->trackedUnits->orderIdFor($session);
+            $foreign = ! $extra && $orderId !== null && ! $this->trackedUnits->allocatedToOrder($orderId, $serial, $batch);
+        }
+
+        $over = $line->quantity > $line->expected;
+        $item = $this->label($product, $variant);
+
+        $scan->forceFill([
+            'action' => 'verify',
+            'outcome' => Scan::RECORDED,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'quantity' => $quantity,
+            'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity], 'units' => $units],
+            'message' => match (true) {
+                $extra => __(':item is not on :document.', ['item' => $item, 'document' => $session->reference_label]),
+                $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label]),
+                $foreign => __('Batch :batch is not allocated to :document.', ['batch' => $batch->batch_number, 'document' => $session->reference_label]),
+                $over => __('Too many: :item scanned :scanned, expected :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
+                default => __(':item: :scanned of :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
+            },
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function count(User $user, ScanSession $session, array $input, Scan $scan): void
+    {
+        [$product, $variant] = $this->productAndVariant($user, $input);
+
+        $reset = filter_var($input['reset'] ?? false, FILTER_VALIDATE_BOOL);
+        $quantity = (int) ($input['quantity'] ?? 0);
+        if ($quantity < 0 || $quantity > self::MAX_QUANTITY || ($quantity === 0 && ! $reset)) {
+            throw StationRefusal::because('Enter a quantity between 1 and 99999.');
+        }
+
+        $audit = StockAudit::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->findOrFail($session->reference_id);
+
+        $item = StockAuditItem::query()
+            ->where('stock_audit_id', $audit->id)
+            ->where('product_id', $product->id)
+            ->where('product_variant_id', $variant?->id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($item === null) {
+            throw StationRefusal::because(':item is not part of :audit.', ['item' => $this->label($product, $variant), 'audit' => $audit->audit_number]);
+        }
+
+        $previous = $item->counted_quantity;
+        $counted = ($reset ? 0 : (int) ($previous ?? 0)) + $quantity;
+
+        try {
+            $this->audits->recordCount($audit, $item, $user, $counted);
+        } catch (InvalidStateException) {
+            throw StationRefusal::because(':audit is not in progress.', ['audit' => $audit->audit_number]);
+        }
+
+        $line = ScanSessionLine::firstOrCreate(
+            ['scan_session_id' => $session->id, 'line_key' => 'audit_item:'.$item->id],
+            [
+                'organization_id' => $session->organization_id,
+                'source_id' => $item->id,
+                'product_id' => $product->id,
+                'product_variant_id' => $variant?->id,
+                'label' => $this->label($product, $variant),
+                'expected' => 0,
+                'quantity' => 0,
+            ],
+        );
+        $line->forceFill(['quantity' => $counted])->save();
+
+        $scan->forceFill([
+            'action' => $reset ? 'recount' : 'count',
+            'outcome' => Scan::APPLIED,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'quantity' => $quantity,
+            'effect_type' => 'stock_audit_item',
+            'effect_id' => $item->id,
+            'undo_data' => ['kind' => 'uncount', 'item_id' => $item->id, 'previous' => $previous, 'set_to' => $counted],
+            'message' => __(':item counted: :counted (:audit).', ['item' => $this->label($product, $variant), 'counted' => $counted, 'audit' => $audit->audit_number]),
+        ]);
+    }
+
+    // ==================== UNDO ====================
+
+    private function undoAdjustment(User $user, Scan $original, Scan $scan): void
+    {
+        $adjustment = StockAdjustment::query()
+            ->where('organization_id', $user->organization_id)
+            ->findOrFail($original->effect_id);
+
+        $product = $this->productById($user, (int) $adjustment->product_id);
+        $variant = $adjustment->product_variant_id
+            ? ProductVariant::where('product_id', $product->id)->findOrFail($adjustment->product_variant_id)
+            : null;
+
+        $this->warehouseAccess->authorizeLocation($user, $adjustment->location_id);
+
+        $result = $this->approvals->submitStockAdjustment(
+            user: $user,
+            product: $product,
+            variant: $variant,
+            quantity: -1 * (int) $adjustment->adjustment_quantity,
+            type: 'correction',
+            reason: __('Undo of scan station scan #:scan', ['scan' => $original->id]),
+            notes: __('Scan station session #:session', ['session' => $original->scan_session_id]),
+            locationId: $variant ? null : $adjustment->location_id,
+        );
+
+        $held = $result instanceof StockAdjustmentRequest;
+
+        $scan->forceFill([
+            'outcome' => $held ? Scan::HELD : Scan::APPLIED,
+            'effect_type' => $held ? 'stock_adjustment_request' : 'stock_adjustment',
+            'effect_id' => $result->id,
+            'message' => $this->undoneMessage($original->id, $held),
+        ]);
+    }
+
+    private function undoMove(User $user, Scan $original, Scan $scan): void
+    {
+        $product = $this->productById($user, (int) $original->product_id);
+
+        $transfer = $this->transferAndMaybeComplete($user, $product, (int) $original->to_location_id, (int) $original->location_id, $original->quantity);
+        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
+
+        $scan->forceFill([
+            'outcome' => $held ? Scan::HELD : Scan::APPLIED,
+            'location_id' => $original->to_location_id,
+            'to_location_id' => $original->location_id,
+            'effect_type' => 'stock_transfer',
+            'effect_id' => $transfer->id,
+            'message' => $this->undoneMessage($original->id, $held),
+        ]);
+    }
+
+    private function undoHeldMove(User $user, Scan $original, Scan $scan): void
+    {
+        $transfer = StockTransfer::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->findOrFail($original->effect_id);
+
+        if ($transfer->status === 'completed') {
+            // Approved and completed since the scan: move it back instead.
+            $this->undoMove($user, $original, $scan);
+
+            return;
+        }
+
+        if ($transfer->status !== 'pending') {
+            throw StationRefusal::because('This scan cannot be undone here.');
+        }
+
+        $this->transfers->cancel($transfer, $user);
+
+        $scan->forceFill([
+            'outcome' => Scan::APPLIED,
+            'effect_type' => 'stock_transfer',
+            'effect_id' => $transfer->id,
+            'message' => $this->undoneMessage($original->id, false),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function undoTally(ScanSession $session, array $plan, Scan $scan): void
+    {
+        $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+        if (! $locked->isOpen()) {
+            throw StationRefusal::because('This session is closed. Start a new one.');
+        }
+
+        foreach ((array) ($plan['lines'] ?? []) as $key => $quantity) {
+            $line = ScanSessionLine::where('scan_session_id', $session->id)->where('line_key', $key)->first();
+            if ($line !== null) {
+                $line->forceFill(['quantity' => max(0, $line->quantity - (int) $quantity)])->save();
+            }
+        }
+
+        // The serials and batches the scan recorded go with it.
+        $unitIds = array_map('intval', (array) ($plan['units'] ?? []));
+        if ($unitIds !== []) {
+            ScanSessionUnit::whereIn('id', $unitIds)
+                ->whereIn('scan_session_line_id', ScanSessionLine::where('scan_session_id', $session->id)->select('id'))
+                ->delete();
+        }
+
+        $scan->forceFill([
+            'outcome' => Scan::RECORDED,
+            'message' => $this->undoneMessage((int) $scan->undo_of_id, false),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function undoCount(User $user, ScanSession $session, array $plan, Scan $scan): void
+    {
+        $item = StockAuditItem::query()->lockForUpdate()->findOrFail((int) $plan['item_id']);
+        $audit = StockAudit::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->findOrFail($item->stock_audit_id);
+
+        if ($plan['previous'] === null) {
+            // Core has no "uncount": recording 0 would book the whole line as
+            // missing at completion. The operator recounts instead.
+            throw StationRefusal::because('This was the first count of the line. Use Recount and scan the right quantity.');
+        }
+
+        if ($item->counted_quantity !== (int) $plan['set_to']) {
+            throw StationRefusal::because('The count changed since this scan. Recount the line instead.');
+        }
+
+        try {
+            $this->audits->recordCount($audit, $item, $user, (int) $plan['previous']);
+        } catch (InvalidStateException) {
+            throw StationRefusal::because(':audit is not in progress.', ['audit' => $audit->audit_number]);
+        }
+
+        ScanSessionLine::where('scan_session_id', $session->id)
+            ->where('line_key', 'audit_item:'.$item->id)
+            ->update(['quantity' => (int) $plan['previous']]);
+
+        $scan->forceFill([
+            'outcome' => Scan::APPLIED,
+            'effect_type' => 'stock_audit_item',
+            'effect_id' => $item->id,
+            'message' => $this->undoneMessage((int) $scan->undo_of_id, false),
+        ]);
+    }
+
+    private function undoneMessage(int $scanId, bool $held): string
+    {
+        return $held
+            ? __('Undo of scan #:scan sent for approval.', ['scan' => $scanId])
+            : __('Scan #:scan undone.', ['scan' => $scanId]);
+    }
+
+    // ==================== HAND-OFF AND RESULTS ====================
+
+    /**
+     * Hand a pick session's units to a new pending shipment. The caller holds
+     * the order row lock, then the session lock.
+     */
+    private function handOffPicks(User $user, ScanSession $session, Order $order): void
+    {
+        // The order may have been cancelled, shipped or sent for approval
+        // since the units were picked.
+        $this->assertPickable($order);
+
+        $items = ScanSessionLine::where('scan_session_id', $session->id)
+            ->where('quantity', '>', 0)
+            ->whereNotNull('source_id')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ScanSessionLine $line) => ['order_item_id' => $line->source_id, 'quantity' => $line->quantity])
+            ->values()
+            ->all();
+
+        if ($items === []) {
+            throw StationRefusal::because('Nothing has been picked yet.');
+        }
+
+        $this->pickCompleting($user, $session, $order);
+
+        // A pending manual shipment: packing, labels and shipping stay on the
+        // core shipment screens. Shipping never touches stock.
+        $shipment = $this->shipments->create($order, [
+            'carrier' => 'manual',
+            'items' => $items,
+            'notify_customer' => false,
+        ], $user);
+
+        $session->shipment_id = $shipment->id;
+        $session->summary = ['shipment_id' => $shipment->id, 'units' => array_sum(array_column($items, 'quantity'))];
+    }
+
+    /**
+     * Runs inside the completion transaction of a pick session, after the
+     * order and session rows are locked and before its shipment is created.
+     * Throwing here (a StationRefusal) rolls the whole completion back.
+     *
+     * Writes the scanned serials and batches to the order lines: each is
+     * checked again under locks, then confirmed, swapped, moved or assigned.
+     */
+    protected function pickCompleting(User $user, ScanSession $session, Order $order): void
+    {
+        $this->trackedUnits->complete($user, $session, $order);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function verificationSummary(ScanSession $session): array
+    {
+        $short = [];
+        $over = [];
+        $extra = [];
+
+        foreach (ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get() as $line) {
+            $row = ['label' => $line->label, 'expected' => $line->expected, 'scanned' => $line->quantity];
+
+            if ($line->expected === 0 && $line->quantity > 0) {
+                $extra[] = $row;
+            } elseif ($line->quantity < $line->expected) {
+                $short[] = $row;
+            } elseif ($line->quantity > $line->expected) {
+                $over[] = $row;
+            }
+        }
+
+        $mismatched = $this->trackedUnits->mismatchedUnits($session);
+
+        return [
+            'result' => $short === [] && $over === [] && $extra === [] && $mismatched === [] ? 'match' : 'mismatch',
+            'short' => $short,
+            'over' => $over,
+            'extra' => $extra,
+            'mismatched_units' => $mismatched,
+        ];
+    }
+
+    // ==================== HELPERS ====================
+
+    /**
+     * Claim the client id, run the work in one transaction, and return the
+     * first result for any repeat of the same id.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  \Closure(Scan): void  $work
+     * @return array{scan: Scan, duplicate: bool}
+     */
+    private function once(User $user, ScanSession $session, string $clientId, string $workflow, array $input, \Closure $work): array
+    {
+        $organizationId = (int) $user->organization_id;
+
+        $existing = $this->existing($organizationId, $clientId);
+        if ($existing !== null) {
+            return ['scan' => $existing, 'duplicate' => true];
+        }
+
+        $base = [
+            'organization_id' => $organizationId,
+            'scan_session_id' => $session->id,
+            'user_id' => $user->id,
+            'client_id' => $clientId,
+            'workflow' => $workflow,
+            'code' => isset($input['code']) ? mb_substr((string) $input['code'], 0, 255) : null,
+        ];
+
+        try {
+            $scan = DB::transaction(function () use ($base, $work) {
+                // Claim first: a concurrent duplicate blocks on this unique
+                // key and fails once we commit, rolling its own work back.
+                $scan = Scan::create($base + ['action' => 'pending', 'outcome' => Scan::REFUSED]);
+                $work($scan);
+                $scan->save();
+
+                return $scan;
+            });
+
+            return ['scan' => $scan, 'duplicate' => false];
+        } catch (UniqueConstraintViolationException $e) {
+            $existing = $this->existing($organizationId, $clientId);
+            if ($existing !== null) {
+                return ['scan' => $existing, 'duplicate' => true];
+            }
+
+            throw $e;
+        } catch (StationRefusal|InsufficientStockException|ApprovalException|InvalidStateException|ShippingException $e) {
+            // Nothing was applied (the transaction rolled back). Remember the
+            // refusal under the same client id so a retry gets the same answer.
+            try {
+                $scan = Scan::create($base + [
+                    'action' => isset($input['undo']) ? 'undo' : $workflow,
+                    'outcome' => Scan::REFUSED,
+                    'product_id' => isset($input['product_id']) ? (int) $input['product_id'] : null,
+                    'quantity' => (int) ($input['quantity'] ?? 0),
+                    'message' => mb_substr($e->getMessage(), 0, 500),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                $scan = $this->existing($organizationId, $clientId);
+            }
+
+            return ['scan' => $scan, 'duplicate' => false];
+        }
+    }
+
+    private function existing(int $organizationId, string $clientId): ?Scan
+    {
+        return Scan::forOrganization($organizationId)->where('client_id', $clientId)->first();
+    }
+
+    private function transferAndMaybeComplete(User $user, Product $product, int $from, int $to, int $quantity): StockTransfer
+    {
+        $transfer = $this->transfers->create((int) $user->organization_id, $user, [
+            'from_location_id' => $from,
+            'to_location_id' => $to,
+            'notes' => __('Moved at the scan station'),
+            'items' => [['product_id' => $product->id, 'quantity' => $quantity]],
+        ]);
+
+        if ($transfer->approval_status === StockTransfer::APPROVAL_PENDING) {
+            return $transfer;
+        }
+
+        return $this->transfers->complete($transfer, $user);
+    }
+
+    private function fillAdjustmentResult(Scan $scan, string $action, Product $product, ?ProductVariant $variant, ?int $locationId, int $quantity, StockAdjustment|StockAdjustmentRequest $result): void
+    {
+        $held = $result instanceof StockAdjustmentRequest;
+        $item = $this->label($product, $variant);
+        $signed = ($quantity > 0 ? '+' : '').$quantity;
+
+        $scan->forceFill([
+            'action' => $action,
+            'outcome' => $held ? Scan::HELD : Scan::APPLIED,
+            'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
+            'location_id' => $locationId,
+            'quantity' => $quantity,
+            'effect_type' => $held ? 'stock_adjustment_request' : 'stock_adjustment',
+            'effect_id' => $result->id,
+            // A held request is decided by an approver; it cannot be undone here.
+            'undo_data' => $held ? null : ['kind' => 'reverse_adjustment'],
+            'message' => match (true) {
+                $held => __('Sent for approval: :qty x :item. Stock changes once it is approved.', ['qty' => $signed, 'item' => $item]),
+                $action === 'receive_blind' && $locationId !== null => __('Received :qty x :item into :location.', ['qty' => $quantity, 'item' => $item, 'location' => $this->locationLabel($locationId)]),
+                $action === 'receive_blind' => __('Received :qty x :item.', ['qty' => $quantity, 'item' => $item]),
+                default => __('Adjusted :item by :qty. On hand: :stock.', ['qty' => $signed, 'item' => $item, 'stock' => $variant?->stock ?? $product->stock]),
+            },
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{0: Product, 1: ProductVariant|null}
+     */
+    private function productAndVariant(User $user, array $input): array
+    {
+        if (empty($input['product_id'])) {
+            throw StationRefusal::because('Scan a product first.');
+        }
+
+        $product = $this->productById($user, (int) $input['product_id']);
+
+        $variant = null;
+        if (! empty($input['variant_id'])) {
+            $variant = ProductVariant::withoutGlobalScopes()
+                ->where('product_id', $product->id)
+                ->find((int) $input['variant_id']);
+
+            if ($variant === null) {
+                throw StationRefusal::because('Scan a product first.');
+            }
+        }
+
+        return [$product, $variant];
+    }
+
+    private function productById(User $user, int $id): Product
+    {
+        $product = Product::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->whereNull('deleted_at')
+            ->find($id);
+
+        if ($product === null) {
+            throw StationRefusal::because('Scan a product first.');
+        }
+
+        return $product;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function positiveQuantity(array $input): int
+    {
+        $quantity = (int) ($input['quantity'] ?? 0);
+
+        if ($quantity < 1 || $quantity > self::MAX_QUANTITY) {
+            throw StationRefusal::because('Enter a quantity between 1 and 99999.');
+        }
+
+        return $quantity;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function requiredLocationId(User $user, array $input, string $key, bool $authorize = true): int
+    {
+        if (empty($input[$key])) {
+            throw StationRefusal::because($key === 'to_location_id' ? 'Scan the destination location.' : 'Scan a location.');
+        }
+
+        $id = $this->locationId($user, (int) $input[$key]);
+
+        if ($authorize) {
+            $this->warehouseAccess->authorizeLocation($user, $id);
+        }
+
+        return $id;
+    }
+
+    private function locationId(User $user, int $id): int
+    {
+        $location = ProductLocation::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->whereNull('deleted_at')
+            ->find($id);
+
+        if ($location === null) {
+            throw StationRefusal::because('Scan a location.');
+        }
+
+        return $location->id;
+    }
+
+    private function locationLabel(?int $id): string
+    {
+        if ($id === null) {
+            return '';
+        }
+
+        $location = ProductLocation::withoutGlobalScopes()->find($id);
+
+        return $location ? ($location->code ?: $location->name) : '#'.$id;
+    }
+
+    private function label(Product $product, ?ProductVariant $variant): string
+    {
+        return $variant ? ($variant->sku ?: $product->sku).' '.$variant->title : (string) $product->sku;
+    }
+
+    private function assertOwnSession(User $user, ScanSession $session): void
+    {
+        if ($session->organization_id !== (int) $user->organization_id || $session->user_id !== $user->id) {
+            throw new AuthorizationException(__('This session belongs to another user.'));
+        }
+    }
+
+    /**
+     * The same admin rule as undoing another user's scan.
+     *
+     * @throws AuthorizationException
+     */
+    private function assertAdminOfSession(User $user, ScanSession $session): void
+    {
+        if ($session->organization_id !== (int) $user->organization_id || ! $user->isAdmin()) {
+            throw new AuthorizationException(__('Only the person who started it, or an admin, can cancel this session.'));
+        }
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    private function authorizeWorkflow(User $user, string $workflow, ?string $documentType): void
+    {
+        if (! StationPermissions::allows($user, $workflow, $documentType)) {
+            throw new AuthorizationException(__('You do not have permission for this workflow.'));
+        }
+    }
+
+    /**
+     * Resolve and check the document a session works against.
+     *
+     * @return array{type: string|null, id: int|null, label: string|null, model: mixed}
+     */
+    private function reference(User $user, string $workflow, ?string $type, ?int $id): array
+    {
+        $none = ['type' => null, 'id' => null, 'label' => null, 'model' => null];
+        $organizationId = (int) $user->organization_id;
+
+        $required = match ($workflow) {
+            'pick' => ['order'],
+            'verify' => ['order', 'shipment'],
+            'count' => ['stock_audit'],
+            'receive' => ['purchase_order', null],
+            default => [null],
+        };
+
+        if (! in_array($type, $required, true) || ($type !== null && $id === null)) {
+            throw StationRefusal::because(match ($workflow) {
+                'pick' => 'Scan an order to pick.',
+                'verify' => 'Scan an order or a shipment to verify.',
+                'count' => 'Scan a stock audit number.',
+                'receive' => 'Scan a purchase order, or receive without one.',
+                default => 'This workflow does not use a document.',
+            });
+        }
+
+        if ($type === null) {
+            return $none;
+        }
+
+        switch ($type) {
+            case 'purchase_order':
+                $po = PurchaseOrder::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
+                    ?? throw StationRefusal::because('That document was not found.');
+                if (! $po->canReceiveItems()) {
+                    throw StationRefusal::because(':po cannot receive items (it must be sent or partly received).', ['po' => $po->po_number]);
+                }
+
+                return ['type' => $type, 'id' => $po->id, 'label' => $po->po_number, 'model' => $po];
+
+            case 'order':
+                $order = Order::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
+                    ?? throw StationRefusal::because('That document was not found.');
+                if ($order->warehouse_id !== null) {
+                    $this->warehouseAccess->authorizeWarehouse($user, (int) $order->warehouse_id);
+                }
+                if ($workflow === 'pick') {
+                    $this->assertPickable($order);
+                }
+
+                return ['type' => $type, 'id' => $order->id, 'label' => $order->order_number, 'model' => $order];
+
+            case 'shipment':
+                $shipment = Shipment::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
+                    ?? throw StationRefusal::because('That document was not found.');
+                if ($shipment->warehouse_id !== null) {
+                    $this->warehouseAccess->authorizeWarehouse($user, (int) $shipment->warehouse_id);
+                }
+
+                return ['type' => $type, 'id' => $shipment->id, 'label' => ScanResolver::SHIPMENT_PREFIX.$shipment->id, 'model' => $shipment];
+
+            case 'stock_audit':
+                $audit = StockAudit::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
+                    ?? throw StationRefusal::because('That document was not found.');
+                $this->warehouseAccess->authorizeLocation($user, $audit->warehouse_location_id);
+                if ($audit->status !== 'in_progress') {
+                    throw $audit->status === 'draft'
+                        ? StationRefusal::because(':audit has not been started. Start it on the stock audit page first.', ['audit' => $audit->audit_number])
+                        : StationRefusal::because(':audit is not in progress.', ['audit' => $audit->audit_number]);
+                }
+
+                return ['type' => $type, 'id' => $audit->id, 'label' => $audit->audit_number, 'model' => $audit];
+        }
+
+        return $none;
+    }
+
+    private function assertPickable(Order $order): void
+    {
+        if (! in_array($order->status, [OrderStatus::PENDING, OrderStatus::PROCESSING], true)) {
+            throw StationRefusal::because(':order is :status and cannot be picked.', ['order' => $order->order_number, 'status' => $order->status->value]);
+        }
+
+        if ($order->isPendingApproval()) {
+            throw StationRefusal::because(':order is waiting for approval.', ['order' => $order->order_number]);
+        }
+    }
+
+    /**
+     * Units of each order line already picked in other open pick sessions.
+     *
+     * @return array<int, int>
+     */
+    private function pickedInOtherSessions(Order $order, ScanSession $session): array
+    {
+        return ScanSessionLine::query()
+            ->join('scan_sessions', 'scan_sessions.id', '=', 'scan_session_lines.scan_session_id')
+            ->where('scan_sessions.organization_id', $order->organization_id)
+            ->where('scan_sessions.workflow', 'pick')
+            ->where('scan_sessions.status', ScanSession::OPEN)
+            ->where('scan_sessions.reference_type', 'order')
+            ->where('scan_sessions.reference_id', $order->id)
+            ->where('scan_sessions.id', '!=', $session->id)
+            ->groupBy('scan_session_lines.source_id')
+            ->selectRaw('scan_session_lines.source_id as item_id, SUM(scan_session_lines.quantity) as picked')
+            ->pluck('picked', 'item_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+    }
+
+    /**
+     * One line per order line that still has units to ship, so the picker
+     * sees the whole pick list from the start.
+     */
+    private function seedPickLines(ScanSession $session, Order $order): void
+    {
+        $remaining = $this->shipments->remainingQuantities($order);
+
+        foreach (OrderItem::where('order_id', $order->id)->orderBy('id')->get() as $item) {
+            if (($remaining[$item->id] ?? 0) <= 0) {
+                continue;
+            }
+
+            ScanSessionLine::create([
+                'organization_id' => $session->organization_id,
+                'scan_session_id' => $session->id,
+                'line_key' => 'item:'.$item->id,
+                'source_id' => $item->id,
+                'product_id' => $item->product_id,
+                'product_variant_id' => $item->product_variant_id,
+                'label' => mb_substr(trim($item->sku.' '.$item->product_name), 0, 255),
+                'expected' => (int) $remaining[$item->id],
+                'quantity' => 0,
+            ]);
+        }
+    }
+
+    private function seedVerifyLines(ScanSession $session, mixed $document): void
+    {
+        $rows = [];
+
+        if ($document instanceof Order) {
+            foreach (OrderItem::where('order_id', $document->id)->orderBy('id')->get() as $item) {
+                $rows[] = ['key' => 'item:'.$item->id, 'source' => $item->id, 'product' => $item->product_id,
+                    'variant' => $item->product_variant_id, 'label' => trim($item->sku.' '.$item->product_name), 'expected' => (int) $item->quantity];
+            }
+        }
+
+        if ($document instanceof Shipment) {
+            $items = $document->items()->with('orderItem')->orderBy('id')->get();
+            foreach ($items as $shipmentItem) {
+                $item = $shipmentItem->orderItem;
+                if ($item === null) {
+                    continue;
+                }
+                $rows[] = ['key' => 'shipment_item:'.$shipmentItem->id, 'source' => $shipmentItem->id, 'product' => $item->product_id,
+                    'variant' => $item->product_variant_id, 'label' => trim($item->sku.' '.$item->product_name), 'expected' => (int) $shipmentItem->quantity];
+            }
+        }
+
+        foreach ($rows as $row) {
+            ScanSessionLine::create([
+                'organization_id' => $session->organization_id,
+                'scan_session_id' => $session->id,
+                'line_key' => $row['key'],
+                'source_id' => $row['source'],
+                'product_id' => $row['product'],
+                'product_variant_id' => $row['variant'],
+                'label' => mb_substr($row['label'], 0, 255),
+                'expected' => $row['expected'],
+                'quantity' => 0,
+            ]);
+        }
+    }
+}

@@ -8,6 +8,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Manufacturing\Models\WorkOrderAllocation;
 use App\Domains\Manufacturing\Models\WorkOrderItem;
 use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Sales\Models\OrderItem;
 use App\Domains\Sales\Models\OrderItemBatchAllocation;
 use App\Domains\Stock\Enums\TrackingType;
@@ -15,7 +16,9 @@ use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Models\StockReservation;
+use App\Models\Scopes\OrganizationScope;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Allocates and releases tracked units (serials) as orders are fulfilled and
@@ -89,6 +92,189 @@ final class TrackedStockAllocationService
     public function releaseForOrderItem(OrderItem $orderItem, ?int $limit = null): int
     {
         return $this->releaseSerials($orderItem, $limit) + $this->releaseBatches($orderItem, $limit);
+    }
+
+    /**
+     * What scanning $serial against an order line at pick would do, without
+     * changing anything:
+     *
+     * - confirm: the serial is already sold and pinned to the line;
+     * - assign: the serial is free and the line holds fewer serials than it
+     *   fulfilled (less units a received return restocked), so the serial
+     *   would be pinned as order creation does;
+     * - swap: the serial is free, the line is full, and one of its pinned
+     *   serials is not in $protectedSerialIds (serials other scans confirmed),
+     *   so that one would go back to available and the scanned one take its
+     *   place.
+     *
+     * Free means available, not held by an active stock reservation, of the
+     * line's product, on the product's own line (never a variant or kit line,
+     * which order creation never allocates tracked units to).
+     *
+     * @param  array<int, int>  $protectedSerialIds
+     * @return 'confirm'|'swap'|'assign'
+     *
+     * @throws InvalidStateException with one error code per reason the serial is refused
+     *
+     * @api
+     */
+    public function serialScanOutcome(OrderItem $item, ProductSerial $serial, array $protectedSerialIds): string
+    {
+        return $this->planSerialScan($item, $serial, $protectedSerialIds, false)['outcome'];
+    }
+
+    /**
+     * Apply serialScanOutcome(): pin the scanned serial to the line, swapping
+     * out an unprotected one when the line is full, and record the change in
+     * the activity log. A confirm changes nothing.
+     *
+     * The caller holds the transaction and the locks, in the order every
+     * stock path takes them (order, product, then serials). The serial and
+     * the line's pinned serials are re-read under lock here, so a change
+     * since the caller loaded them is seen.
+     *
+     * @param  array<int, int>  $protectedSerialIds
+     * @return 'confirm'|'swap'|'assign'
+     *
+     * @throws InvalidStateException with one error code per reason the serial is refused
+     *
+     * @api
+     */
+    public function applyScannedSerial(OrderItem $item, ProductSerial $serial, array $protectedSerialIds): string
+    {
+        $locked = ProductSerial::withoutGlobalScopes()->whereKey($serial->getKey())->lockForUpdate()->first();
+        if ($locked === null) {
+            throw new InvalidStateException(__('Serial :serial is not available.', ['serial' => $serial->serial_number]), 'serial_unavailable');
+        }
+        $serial->setRawAttributes($locked->getAttributes(), true);
+
+        ['outcome' => $outcome, 'product' => $product, 'out' => $out] = $this->planSerialScan($item, $serial, $protectedSerialIds, true);
+
+        if ($outcome === 'confirm') {
+            return $outcome;
+        }
+
+        if ($out !== null) {
+            $out->status = ProductSerial::STATUS_AVAILABLE;
+            $out->order_item_id = null;
+            $out->save();
+        }
+
+        // order_item_id is not mass-assignable; set it directly.
+        $serial->status = ProductSerial::STATUS_SOLD;
+        $serial->order_item_id = $item->id;
+        $serial->save();
+
+        $order = $this->orderNumber($item);
+        $this->logScan($item, $product, $outcome === 'swap' ? 'scanned_serial_swapped' : 'scanned_serial_assigned',
+            $outcome === 'swap'
+                ? "Order {$order}: scanned serial {$serial->serial_number} replaced {$out?->serial_number} of {$product->name}"
+                : "Order {$order}: scanned serial {$serial->serial_number} of {$product->name} assigned",
+            ['added' => $serial->serial_number, 'removed' => $out?->serial_number],
+        );
+
+        return $outcome;
+    }
+
+    /**
+     * What scanning $quantity units of $batch against an order line at pick
+     * would do, without changing anything:
+     *
+     * - confirm: the line already holds at least $quantity from the batch;
+     * - assign: the missing units come from the batch's allocatable quantity
+     *   and fill a line that holds fewer units than it fulfilled (less units
+     *   a received return restocked);
+     * - move: the line is full, so the same number of units goes back from
+     *   its other batch allocations (latest expiry first, undated first, and
+     *   never from a batch in $protectedBatchIds) to their batches.
+     *
+     * A line that is short by less than the missing units is filled first and
+     * the rest moved ("move"). The line never holds more than it fulfilled,
+     * less what received returns restocked.
+     *
+     * @param  array<int, int>  $protectedBatchIds  batches other scans confirmed on the line
+     * @param  array<int, int>  $floors  batch id => units of it the line must keep (other scans confirmed them); a move takes back only what the line holds above the floor
+     * @return 'confirm'|'move'|'assign'
+     *
+     * @throws InvalidStateException when the batch is expired, of another product, short, or the line has no room
+     *
+     * @api
+     */
+    public function batchScanOutcome(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = [], array $floors = []): string
+    {
+        return $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, false, $floors)['outcome'];
+    }
+
+    /**
+     * Apply batchScanOutcome(): take the missing units from the scanned batch,
+     * give back what moves from the line's other batches, keep one allocation
+     * row per batch, and record the change in the activity log. A confirm
+     * changes nothing.
+     *
+     * The caller holds the transaction and the locks (order, product, then
+     * batches); the batch and the line's allocations are re-read under lock.
+     *
+     * @param  array<int, int>  $protectedBatchIds  batches other scans confirmed on the line
+     * @param  array<int, int>  $floors  batch id => units of it the line must keep (see batchScanOutcome)
+     * @return 'confirm'|'move'|'assign'
+     *
+     * @throws InvalidStateException when the batch is expired, of another product, short, or the line has no room
+     *
+     * @api
+     */
+    public function applyScannedBatch(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds = [], array $floors = []): string
+    {
+        $locked = ProductBatch::withoutGlobalScopes()->whereKey($batch->getKey())->lockForUpdate()->first();
+        if ($locked === null) {
+            throw new InvalidStateException(
+                __('Only :available units of batch :batch are available.', ['batch' => $batch->batch_number, 'available' => 0]),
+                'batch_insufficient',
+            );
+        }
+        $batch->setRawAttributes($locked->getAttributes(), true);
+
+        $plan = $this->planBatchScan($item, $batch, $quantity, $protectedBatchIds, true, $floors);
+
+        if ($plan['outcome'] === 'confirm') {
+            return 'confirm';
+        }
+
+        $removed = [];
+        foreach ($plan['takeBack'] as [$allocation, $other, $take]) {
+            $other->increment('quantity', $take);
+
+            if ($take >= (int) $allocation->quantity) {
+                $allocation->delete();
+            } else {
+                $allocation->decrement('quantity', $take);
+            }
+
+            $removed[$other->batch_number] = $take;
+        }
+
+        $batch->decrement('quantity', $plan['missing']);
+
+        if ($plan['existing'] !== null) {
+            $plan['existing']->increment('quantity', $plan['missing']);
+        } else {
+            OrderItemBatchAllocation::create([
+                'organization_id' => $plan['product']->organization_id,
+                'order_item_id' => $item->id,
+                'product_batch_id' => $batch->id,
+                'quantity' => $plan['missing'],
+            ]);
+        }
+
+        $product = $plan['product'];
+        $order = $this->orderNumber($item);
+        $this->logScan($item, $product, $plan['outcome'] === 'move' ? 'scanned_batch_moved' : 'scanned_batch_assigned',
+            $plan['outcome'] === 'move'
+                ? "Order {$order}: {$plan['missing']} of {$product->name} moved to scanned batch {$batch->batch_number}"
+                : "Order {$order}: {$plan['missing']} of {$product->name} assigned from scanned batch {$batch->batch_number}",
+            ['added' => [$batch->batch_number => $plan['missing']], 'removed' => $removed],
+        );
+
+        return $plan['outcome'];
     }
 
     /**
@@ -566,6 +752,265 @@ final class TrackedStockAllocationService
                 'quantity' => $take,
             ]);
         }
+    }
+
+    /**
+     * The rules behind serialScanOutcome(). With $lock the line's pinned
+     * serials are read under lock, for the caller that writes.
+     *
+     * @param  array<int, int>  $protectedSerialIds
+     * @return array{outcome: 'confirm'|'swap'|'assign', product: Product|null, out: ProductSerial|null}
+     */
+    private function planSerialScan(OrderItem $item, ProductSerial $serial, array $protectedSerialIds, bool $lock): array
+    {
+        if ((int) $serial->order_item_id === (int) $item->id && $serial->status === ProductSerial::STATUS_SOLD) {
+            return ['outcome' => 'confirm', 'product' => null, 'out' => null];
+        }
+
+        $label = ['serial' => $serial->serial_number];
+
+        if ($item->product_id === null || (int) $serial->product_id !== (int) $item->product_id) {
+            throw new InvalidStateException(__('Serial :serial belongs to another product.', $label), 'serial_wrong_product');
+        }
+
+        $product = $this->scanLineProduct($item, TrackingType::SERIAL, 'This order line does not record serials.');
+
+        // Products are per organization, so the same product id already rules
+        // out a serial of another organization; this keeps it explicit.
+        if ((int) $serial->organization_id !== (int) $product->organization_id) {
+            throw new InvalidStateException(__('Serial :serial belongs to another product.', $label), 'serial_wrong_product');
+        }
+
+        [$message, $code] = match ($serial->status) {
+            // Held by a reservation, a serial keeps its available status; it
+            // is excluded exactly as allocateSerials() excludes it.
+            ProductSerial::STATUS_AVAILABLE => in_array((int) $serial->id, app(StockReservationService::class)->heldSerialIds((int) $product->id), true)
+                ? ['Serial :serial is reserved.', 'serial_reserved']
+                : [null, null],
+            ProductSerial::STATUS_SOLD => ['Serial :serial has already been sold.', 'serial_sold'],
+            ProductSerial::STATUS_RESERVED => ['Serial :serial is reserved.', 'serial_reserved'],
+            ProductSerial::STATUS_DAMAGED => ['Serial :serial is damaged.', 'serial_damaged'],
+            ProductSerial::STATUS_WRITTEN_OFF => ['Serial :serial was written off.', 'serial_written_off'],
+            ProductSerial::STATUS_CONSUMED => ['Serial :serial was used up by a work order.', 'serial_consumed'],
+            ProductSerial::STATUS_TRANSFERRED => ['Serial :serial was transferred to another organization.', 'serial_transferred'],
+            default => ['Serial :serial is not available.', 'serial_unavailable'],
+        };
+
+        if ($message !== null) {
+            throw new InvalidStateException(__($message, $label), $code);
+        }
+
+        $pinned = ProductSerial::withoutGlobalScopes()
+            ->where('organization_id', $product->organization_id)
+            ->where('order_item_id', $item->id)
+            ->where('status', ProductSerial::STATUS_SOLD)
+            ->orderBy('id')
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->get();
+
+        // A short line (best-effort skip, backorder filled later) is filled
+        // first, as order creation would have filled it.
+        if ($pinned->count() < $this->scanCapacity($item, $product)) {
+            return ['outcome' => 'assign', 'product' => $product, 'out' => null];
+        }
+
+        $protected = array_map('intval', $protectedSerialIds);
+        $out = $pinned->first(fn (ProductSerial $pin) => ! in_array((int) $pin->id, $protected, true));
+
+        if ($out === null) {
+            throw new InvalidStateException(__('Every serial on this line has already been scanned.'), 'line_full');
+        }
+
+        return ['outcome' => 'swap', 'product' => $product, 'out' => $out];
+    }
+
+    /**
+     * The rules behind batchScanOutcome(). With $lock the line's allocations
+     * and the batches they draw on are read under lock.
+     *
+     * @param  array<int, int>  $protectedBatchIds
+     * @param  array<int, int>  $floors  batch id => units the line must keep of it
+     * @return array{outcome: 'confirm'|'move'|'assign', product: Product|null, missing: int, existing: OrderItemBatchAllocation|null, takeBack: list<array{0: OrderItemBatchAllocation, 1: ProductBatch, 2: int}>}
+     */
+    private function planBatchScan(OrderItem $item, ProductBatch $batch, int $quantity, array $protectedBatchIds, bool $lock, array $floors = []): array
+    {
+        if ($quantity < 1) {
+            throw new InvalidStateException(__('The quantity must be at least 1.'), 'invalid_quantity');
+        }
+
+        $label = ['batch' => $batch->batch_number];
+
+        if ($item->product_id === null || (int) $batch->product_id !== (int) $item->product_id) {
+            throw new InvalidStateException(__('Batch :batch belongs to another product.', $label), 'batch_wrong_product');
+        }
+
+        $product = $this->scanLineProduct($item, TrackingType::BATCH, 'This order line does not record batches.');
+
+        if ((int) $batch->organization_id !== (int) $product->organization_id) {
+            throw new InvalidStateException(__('Batch :batch belongs to another product.', $label), 'batch_wrong_product');
+        }
+
+        $allocations = OrderItemBatchAllocation::withoutGlobalScopes()
+            ->where('organization_id', $product->organization_id)
+            ->where('order_item_id', $item->id)
+            ->orderBy('id')
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->get();
+
+        $existing = $allocations->first(fn (OrderItemBatchAllocation $row) => (int) $row->product_batch_id === (int) $batch->id);
+        $onLine = (int) $allocations->where('product_batch_id', $batch->id)->sum('quantity');
+
+        if ($onLine >= $quantity) {
+            return ['outcome' => 'confirm', 'product' => $product, 'missing' => 0, 'existing' => $existing, 'takeBack' => []];
+        }
+
+        if ($batch->isExpired()) {
+            throw new InvalidStateException(__('Batch :batch has expired.', $label), 'batch_expired');
+        }
+
+        $missing = $quantity - $onLine;
+        // What FEFO could draw on (batch_allocatable_quantity), less the units
+        // active reservations hold: the same rule as allocateBatches().
+        $reserved = app(StockReservationService::class)->reservedByBatch((int) $product->id);
+        $allocatable = max(0, $this->allocatableQuantity($batch, $product, $item) - ($reserved[$batch->id] ?? 0));
+
+        if ($missing > $allocatable) {
+            throw new InvalidStateException(
+                __('Only :available units of batch :batch are available.', $label + ['available' => $allocatable]),
+                'batch_insufficient',
+            );
+        }
+
+        // Fill a short line first; only the rest moves from other batches.
+        $room = max(0, $this->scanCapacity($item, $product) - (int) $allocations->sum('quantity'));
+        $remaining = $missing - min($missing, $room);
+
+        $protected = array_map('intval', $protectedBatchIds);
+        $others = $allocations->filter(fn (OrderItemBatchAllocation $row) => (int) $row->product_batch_id !== (int) $batch->id
+            && ! in_array((int) $row->product_batch_id, $protected, true));
+
+        $batches = $others->isEmpty() ? new Collection : ProductBatch::withoutGlobalScopes()
+            ->where('organization_id', $product->organization_id)
+            ->whereIn('id', $others->pluck('product_batch_id')->all())
+            ->orderBy('id')
+            ->when($lock, fn ($q) => $q->lockForUpdate())
+            ->get()
+            ->keyBy('id');
+
+        // Latest expiry gives back first: the reverse of FEFO, so undated
+        // batches (drawn last) come first, then the latest date, newest row.
+        $others = $others
+            ->filter(fn (OrderItemBatchAllocation $row) => $batches->has($row->product_batch_id))
+            ->sort(function (OrderItemBatchAllocation $a, OrderItemBatchAllocation $b) use ($batches): int {
+                $x = $batches[$a->product_batch_id]->expiry_date?->toDateString();
+                $y = $batches[$b->product_batch_id]->expiry_date?->toDateString();
+
+                return [$x === null ? 0 : 1, $y ?? '', (int) $b->product_batch_id, (int) $b->id]
+                    <=> [$y === null ? 0 : 1, $x ?? '', (int) $a->product_batch_id, (int) $a->id];
+            });
+
+        // What each batch may give up: everything it holds on the line, less
+        // its floor (units other scans confirmed). No floors: all of it.
+        $spare = [];
+        foreach ($others as $row) {
+            $id = (int) $row->product_batch_id;
+            $spare[$id] = ($spare[$id] ?? 0) + (int) $row->quantity;
+        }
+        foreach ($spare as $id => $held) {
+            $spare[$id] = max(0, $held - (int) ($floors[$id] ?? 0));
+        }
+
+        $takeBack = [];
+        foreach ($others as $row) {
+            if ($remaining <= 0) {
+                break;
+            }
+            $id = (int) $row->product_batch_id;
+            $take = min($remaining, (int) $row->quantity, $spare[$id]);
+            if ($take > 0) {
+                $takeBack[] = [$row, $batches[$row->product_batch_id], $take];
+                $remaining -= $take;
+                $spare[$id] -= $take;
+            }
+        }
+
+        if ($remaining > 0) {
+            throw new InvalidStateException(__('This order line has no room for :qty more units.', ['qty' => $missing]), 'line_full');
+        }
+
+        return [
+            'outcome' => $takeBack === [] ? 'assign' : 'move',
+            'product' => $product,
+            'missing' => $missing,
+            'existing' => $existing,
+            'takeBack' => $takeBack,
+        ];
+    }
+
+    /**
+     * The product of a line that tracked units may be scanned onto: the
+     * product's own line, tracked as $type. Variant and kit lines never hold
+     * tracked allocations (order creation skips them), so they are refused.
+     */
+    private function scanLineProduct(OrderItem $item, TrackingType $type, string $message): Product
+    {
+        $product = $item->product_variant_id === null && $item->product_id !== null
+            ? Product::withoutGlobalScope(OrganizationScope::class)->find($item->product_id)
+            : null;
+
+        if ($product === null || $product->isKit() || $this->trackingType($product) !== $type
+            || $item->kitComponents()->withoutGlobalScopes()->exists()) {
+            throw new InvalidStateException(__($message), 'line_not_tracked');
+        }
+
+        return $product;
+    }
+
+    /**
+     * How many tracked units a line may hold when a scan assigns one: the
+     * units it fulfilled, less those a received return restocked. Receiving
+     * such a return released that many serials or batch units from the line
+     * (ReturnOrderService::receive), and the customer no longer holds them,
+     * so they never reopen room on the line. A return that was not restocked
+     * left its units with the customer (or written off) and counts nothing.
+     *
+     * Read through the query builder, as the return tables belong to Sales.
+     */
+    private function scanCapacity(OrderItem $item, Product $product): int
+    {
+        $restocked = (int) DB::table('return_order_items')
+            ->join('return_orders', 'return_orders.id', '=', 'return_order_items.return_order_id')
+            ->where('return_orders.organization_id', $product->organization_id)
+            ->where('return_orders.order_id', $item->order_id)
+            ->whereIn('return_orders.status', ['received', 'completed'])
+            ->where('return_order_items.order_item_id', $item->id)
+            ->where('return_order_items.restock', true)
+            ->sum('return_order_items.quantity');
+
+        return max(0, (int) $item->quantity_fulfilled - $restocked);
+    }
+
+    private function orderNumber(OrderItem $item): string
+    {
+        return (string) ($item->order()->withoutGlobalScopes()->value('order_number') ?? "#{$item->order_id}");
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    private function logScan(OrderItem $item, Product $product, string $action, string $description, array $changes): void
+    {
+        ActivityLog::create([
+            'organization_id' => $product->organization_id,
+            'user_id' => auth()->id(),
+            'subject_type' => $item->getMorphClass(),
+            'subject_id' => $item->getKey(),
+            'action' => $action,
+            'description' => $description,
+            'properties' => ['order_id' => $item->order_id, 'product_id' => $product->id] + $changes,
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent(),
+        ]);
     }
 
     /**

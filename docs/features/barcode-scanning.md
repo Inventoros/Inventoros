@@ -1,90 +1,185 @@
-# Barcode Scanning Feature
+# Barcode scanning
 
-## Overview
+Inventoros reads barcodes in two places. Most screens that take a product have a scan button and accept a keyboard-wedge scanner. The scan station is one screen built for a handheld scanner, where receiving, moving, adjusting, picking, verifying and counting are all done by scan.
 
-The barcode scanning feature enables quick product lookup and selection using device cameras or manual barcode entry across multiple workflows.
+Every lookup is scoped to the signed-in user's organization.
 
-## Where It's Available
+## What a code can match
 
-### 1. Products Index Page
-- **Access:** Floating blue button (bottom-right corner)
-- **Keyboard Shortcut:** `Ctrl+B` (Windows/Linux) or `Cmd+B` (Mac)
-- **Behavior:** Scan → Navigate to product Show page
-- **Permission Required:** `view_products`
+Scan surfaces try a code in this order:
 
-### 2. Stock Adjustments Create Page
-- **Access:** Scan icon next to product dropdown field
-- **Behavior:** Scan → Auto-fill product selection → Focus quantity field
-- **Permissions Required:** `manage_stock` and `view_products` for barcode lookup
+1. A product's own barcode or SKU.
+2. A variant's barcode or SKU. The result names the variant.
+3. A product barcode or SKU that differs from the code only in letter case. Exact matches in steps 1 and 2 come first.
+4. A product link printed in a product QR code.
+5. A location QR code (`LOC:<code>` or `LOC:#<id>`) or a plain location code.
+6. A batch number. It matches only when the batch number belongs to exactly one product. At the station's pick and verify, it is matched among the order's products first, so two products can share a batch number.
+7. A serial number.
+8. At the scan station only: an order number, purchase order number, stock audit number, shipment tracking number or a shipment code (`SHP:<id>`). The REST, browser and MCP lookups never match documents.
+9. The `scan_lookup.parse` filter, described below.
 
-### 3. Purchase Orders (Already Implemented)
-- **Access:** Scan icon in receive workflow
-- **Behavior:** Scan → Auto-fill received items
+Batch numbers, serial numbers, documents and the parse filter are tried only when nothing before them matched, so a code that found a product before the scan station existed finds the same product now.
 
-### 4. Order Create Page
-- **Access:** Scan button in the order items section
-- **Behavior:** Scan a product or variant barcode to add the matching order line
-- **Permissions Required:** `create_orders` and `view_products` for barcode lookup
+The station changes the order in one case. While it waits for a document (the first scan of a pick, verify or count, and every scan while receiving), it tries that document type first: an order for pick and verify, a stock audit for count, a purchase order for receive. A code that is both an order number and a SKU then opens the order. Every other code goes through the list above.
 
-## How to Use
+Document matches at the station depend on the user's permissions:
 
-### Camera Mode (Default)
-1. Click scan button/icon
-2. Grant camera permission (browser prompt, first time only)
-3. Point camera at barcode
-4. Product auto-detected and selected/navigated
+| Document | Matched for a user with |
+|---|---|
+| Purchase order | `receive_purchase_orders` or `view_purchase_orders` |
+| Order | `view_orders` |
+| Shipment | `view_shipments` |
+| Stock audit | `manage_stock_audits` or `view_stock_audits` |
 
-### Manual Entry Mode
-1. Click scan button/icon
-2. Click "Manual Entry" toggle
-3. Type barcode or SKU
-4. Click "Lookup" button
+Orders, shipments and stock audits in a warehouse the user cannot access are skipped as well. A document the user may not see is never tried, so it cannot hide a product with the same code.
 
-## Supported Barcode Formats
+## Scanning on other screens
 
-- UPC (Universal Product Code)
-- EAN (European Article Number)
-- Code 128
-- QR Codes
-- Or match by SKU (exact match)
+A scan button opens the camera scanner, which also has a manual entry field. Camera scanning uses the html5-qrcode library and needs the browser's camera permission.
+
+- **Products:** the scan button, or `Ctrl+B` (`Cmd+B` on a Mac), opens the scanner. A product opens its page; a location opens the products stored there.
+- **Stock adjustments, stock transfers, stock audits, purchase orders (create and receive) and new orders:** a scan fills in the matching product or line. Order creation, stock transfers and stock audits also accept a keyboard-wedge scanner without opening the scanner.
+
+These screens look codes up at `GET /barcode/lookup?code=...` with the browser session. It needs `view_products`, as well as the permission for the screen itself.
+
+## The scan station
+
+Open **Stock > Scan station** (`/scan`). The page needs `view_products`. It is made for a handheld or keyboard-wedge scanner: the scan field keeps focus, and every step can be done with scans and keys alone. The **Camera** button scans with the device camera instead.
+
+Choose a workflow by scanning its mode barcode (`CMD:MODE:PICK`, for example) or by typing its number in the menu and pressing Enter.
+
+### Workflows and permissions
+
+The station grants nothing of its own. Resolving a scan needs `view_products`, and each workflow needs the core permissions that guard the same change on the other screens:
+
+| Workflow | What it does | Permissions |
+|---|---|---|
+| Identify | Shows a scanned product, variant, batch or serial with its stock per location, batches and variants | `view_products` |
+| Locate | Shows what is stored in a scanned location | `view_products` |
+| Receive | Receives against a purchase order | `receive_purchase_orders` |
+| Receive | Receives without a purchase order (blind) into a scanned location | `manage_stock` |
+| Move | Moves stock from one location to another | `transfer_stock` |
+| Adjust | Adds or removes stock with a reason | `manage_stock` |
+| Pick | Picks an order, then hands the picked units to a new shipment | `view_orders` and `create_shipments` |
+| Verify | Checks an order by scan | `view_orders` |
+| Verify | Checks a shipment by scan | `view_orders` and `view_shipments` |
+| Count | Records counts into a stock audit that is in progress | `manage_stock_audits` |
+
+The menu shows only the workflows the user may run, and the server checks the permissions again on every request. Warehouse restrictions apply as they do elsewhere:
+
+- A restricted user cannot find or open an order, shipment or audit in a warehouse they cannot access.
+- A location in such a warehouse answers like an unknown code, as it does in the REST and MCP lookups. The exception is the move workflow: core lets a user with `transfer_stock` send stock to any location, so there every location resolves. The location stock is taken from must still be in one of the user's warehouses.
+- The warehouse rules of the adjustment and transfer screens apply to adjusting and moving.
+
+Each change goes through the core service that owns it, so approvals, ledger rows, row locks and plugin hooks behave as they do on the other screens:
+
+- **Receive** against a purchase order records a normal purchase order receipt. A blind receipt is a manual stock adjustment, held for approval when the approval rules say so.
+- **Adjust** submits a stock adjustment, held for approval when the rules say so.
+- **Move** creates and completes a stock transfer, or leaves it waiting for approval. Variants have no per-location stock, so they cannot be moved.
+- **Count** records the count on the audit line. The audit must be started on its own page first.
+- **Pick** and **verify** never change stock. Core took the stock out when the order was created. When a pick is finished, the station creates a pending manual shipment with the picked units. Packing, labels and shipping stay on the order's shipment screens.
+
+### Keys and command barcodes
+
+| Key | Command barcode | Effect |
+|---|---|---|
+| Enter | `CMD:CONFIRM` | Confirm the pending scan |
+| Esc | `CMD:CANCEL` | Drop the pending scan |
+| F8 | `CMD:UNDO` | Undo the last scan of the session, where that is safe |
+| F9 | `CMD:DONE` | Finish the session |
+| | `CMD:HOME` | Back to the workflow menu |
+| `x12` or `*12` | `CMD:QTY:12` | Set the quantity of the pending scan |
+| `+5`, `-3` | | Set the quantity and direction of an adjustment |
+| | `CMD:ADD`, `CMD:REMOVE` | Set the direction of an adjustment |
+| | `CMD:REASON:<type>` | Set the adjustment type: `MANUAL`, `RECOUNT`, `DAMAGE`, `LOSS`, `RETURN` or `CORRECTION` |
+| | `CMD:RECOUNT` | Start the next counted line again from zero |
+| | `CMD:MODE:<workflow>` | Switch workflow |
+
+**Command barcodes** (`/scan/commands`) prints every command as a Code 128 barcode, to keep at the station. `CMD:QTY:<n>` accepts 1 to 9999; the sheet prints the common quantities.
+
+Each scan carries its own id. If the scanner sends a code twice or the network retries a request, the scan is applied once and the second request gets the first result.
+
+### Undo
+
+F8 undoes the last scan of the session. Only the person who scanned it, or an admin, can undo a scan.
+
+- An adjustment or blind receipt is reversed with a correction adjustment, which goes through approval like any other.
+- A move is moved back. A move still waiting for approval is cancelled instead.
+- A pick or verify scan is taken off the session.
+- A count goes back to the previous count. The first count of a line cannot be undone; use `CMD:RECOUNT` and scan the right quantity.
+- A receipt against a purchase order, and a change still waiting for approval, cannot be undone at the station. Correct a receipt with a stock adjustment.
+
+### Picking
+
+Scan the order, then the location you are picking from, then each item. The order must be pending or processing and not waiting for approval. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
+
+### Verifying
+
+Scan an order or a shipment, then each item. When the session is finished, the result lists lines that are short, lines with too many, items that are not on the document, and scanned serials or batches that are not allocated to the order. Verifying changes nothing.
+
+## Serial and lot capture at pick
+
+On an order line for a serial-tracked product, each unit is picked by scanning its serial, one at a time. On a line for a batch-tracked product, the picker scans the batch number and sets the quantity. A picker can scan the product and then the serial or batch, or scan the serial or batch number on its own. Variant and kit lines never hold serials or batches in core, so they are picked as before.
+
+While picking, the station only records the scanned units on the session. Core changes nothing until the pick is finished. Undoing a scan or cancelling the session leaves core unchanged.
+
+When the pick is finished, every scanned unit is checked again under row locks and written to its order line:
+
+- **Confirm:** core already assigned this serial, or this many units of this batch, to the line. Nothing changes.
+- **Swap** (serial): the scanned serial replaces one the line holds, and the replaced serial goes back to available.
+- **Move** (batch): units move to the scanned batch from the line's other batches, which get them back. Batches with no expiry date give units back first, then batches with the latest expiry.
+- **Assign:** the line holds fewer serials or batch units than it fulfilled, for example because the tracked records were short when the order was created, so the scanned unit fills the gap.
+
+A scanned serial must be available, of the line's product, and not held by a stock reservation. A scanned batch must not be expired and must have enough free units. A batch the line already holds enough units of is confirmed even if it has expired, because nothing changes. A serial or batch that another pick already took for the same order cannot be swapped or moved out.
+
+A plain confirm needs no extra permission. Swapping in, assigning or moving a serial or lot needs `edit_products` and warehouse access: a warehouse-restricted user may do it only when the product's home location and every location holding it are in their warehouses. Otherwise the station refuses the scan. When core has assigned units to the line, the refusal names them, so the picker can scan one of those instead. On a line partly shipped by a shipment made outside the station, serials cannot be swapped and batch units cannot be moved, because core cannot tell which units left in that shipment.
+
+A line can hold serials and batch units for the quantity it fulfilled, less units that received returns restocked. A restocked return does not reopen room on the line. Backordered units never get a serial or lot at the station.
+
+The same serial cannot be picked in two open sessions for the same order: the second scan is refused. If a race lets both through, the first session to finish keeps the serial and the second finish is refused. If any unit fails the check at the finish, nothing is written and no shipment is created. The station lists the units to undo and scan again.
+
+Each swap, move or assignment is recorded in the activity log on the order line as `scanned_serial_swapped`, `scanned_serial_assigned`, `scanned_batch_moved` or `scanned_batch_assigned`.
+
+## History
+
+**History** (`/scan/history`) shows the latest 200 scans in the organization: an admin sees everyone's, and other users see their own. It can be filtered by workflow.
+
+An admin also sees the open sessions in the organization and can cancel any of them. An open pick session holds its order's units until it ends, so cancelling one that someone left open lets others pick the order. Cancelling only closes the session: changes its scans already applied stay as they are. Other users can cancel only their own sessions.
+
+The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
+
+## Lookups over the API and MCP
+
+- **REST:** `GET /api/v1/barcode/{code}` with a Sanctum token and `view_products`.
+- **Browser session:** `GET /barcode/lookup?code=...`, for codes that contain `/`.
+- **MCP:** the `lookup_barcode` tool, with `view_products`.
+
+All three resolve codes as listed at the top of this page, including batch and serial numbers. A batch or serial match returns its product with `batch` or `serial` filled in; both are `null` for other matches. They never look up document numbers, so a document number answers as an unknown code unless the `scan_lookup.parse` filter decodes it. A location in a warehouse the user cannot access also answers as an unknown code.
+
+## Parsing labels in a plugin
+
+Core does not parse GS1 itself. A plugin can parse labels such as GS1-128 through the `scan_lookup.parse` filter:
+
+```php
+add_filter('scan_lookup.parse', function ($parsed, $code, $organizationId) {
+    if ($parsed !== null || ! str_starts_with($code, '01')) {
+        return $parsed; // not a code this plugin reads
+    }
+
+    // Decode the label, then return what it holds, for example:
+    return ['gtin' => '09506000134352', 'lot' => 'L4521', 'expiry' => '2027-03-31'];
+});
+```
+
+The filter runs only when nothing else matched, so it never changes what an existing code means. Return an array with `gtin` and, optionally, `lot`, `serial`, `expiry` (`Y-m-d`) and `quantity`:
+
+- `gtin` is required for a match. Core looks it up as a product or variant code; without it, or when it finds no product, the code is unknown.
+- `lot` and `serial` are read only together with `gtin`, and are looked up within that product.
+- `expiry` and `quantity` are not used by core. They are passed through in the station's lookup result, which includes the whole array as `parsed`. See [Plugin development](../PLUGIN_DEVELOPMENT.md).
 
 ## Troubleshooting
 
-### Camera Not Working
-- Grant camera permission in browser settings
-- Use manual entry mode as fallback
-- Check browser compatibility (Chrome/Edge recommended)
-
-### Product Not Found
-- Verify barcode is assigned to product
-- Try entering SKU manually
-- Check product exists and is not deleted
-
-### Scanner Won't Open
-- Check `view_products` for barcode lookup and the permission for the page (`manage_stock` or `create_orders`)
-- Verify JavaScript is enabled
-- Try refreshing the page
-
-## Technical Details
-
-- **Component:** `resources/js/Components/BarcodeScannerModal.vue`
-- **Library:** html5-qrcode
-- **Browser Endpoint:** `GET /barcode/lookup?code=...`, using the signed-in browser session
-- **API Endpoint:** `GET /api/v1/barcode/{code}`, using a Sanctum bearer token
-- **Multi-tenant:** Scoped to user's organization
-
-## Browser Compatibility
-
-| Browser | Camera Support | Manual Entry |
-|---------|---------------|--------------|
-| Chrome  | ✓ Excellent   | ✓            |
-| Edge    | ✓ Excellent   | ✓            |
-| Firefox | ✓ Good        | ✓            |
-| Safari  | ✓ Good        | ✓            |
-| Mobile  | ✓ Yes         | ✓            |
-
-## Future Enhancements
-
-- Batch scanning mode
-- Custom keyboard shortcuts
-- Scan history/recent scans
+- **The camera does not start:** allow camera access in the browser settings, or use manual entry.
+- **A code is not found:** check that the barcode, SKU, batch or serial number is on the product and that the product is not deleted. A batch number shared by several products is not matched outside a pick or verify session.
+- **A workflow is missing from the menu:** the user lacks one of the permissions in the table above.
+- **A pick scan is refused with "needs permission to edit products":** the scanned serial or batch is not the one core assigned. Scan an assigned unit, or ask a user with `edit_products` to pick it.

@@ -10,6 +10,7 @@
 - **Batch tracking** with lot numbers, expiry dates, and manufacturing dates
 - **Serial number tracking** with individual status management
 - Barcodes in Code 128, EAN-13, UPC-A, EAN-8 and Code 39, QR codes for products and locations, bulk printing, and keyboard-wedge or camera scanning
+- **Scan station** for receiving, moving, adjusting, picking, verifying and counting with a handheld scanner and printed command barcodes, with serial and lot capture at pick ([guide](features/barcode-scanning.md))
 - Configurable SKU patterns with auto-generation
 - CSV import/export for products, orders and users, with row-by-row results
 - Scheduled cycle counts and stock audits

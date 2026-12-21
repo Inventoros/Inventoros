@@ -575,6 +575,11 @@ final class HookRegistry
     public static function getFilters(): array
     {
         return [
+            'scan_lookup.parse' => [
+                'description' => 'Decode a scanned code that nothing else matched (for example a GS1 element string). Return an array with gtin and, optionally, lot, serial, expiry (Y-m-d) and quantity. gtin is required for a match and is resolved as a product or variant code; lot and serial are read only together with it, within that product; expiry and quantity are passed through as parsed and not used by core. Runs only when no product, location, batch, serial or document matched',
+                'parameters' => ['$parsedOrNull', '$code', '$organizationId'],
+                'example' => "add_filter('scan_lookup.parse', function (\$parsed, \$code, \$organizationId) { return \$parsed; });",
+            ],
             'order_invoice_document' => [
                 'description' => 'Render an issued provider-specific invoice snapshot; null means its renderer is unavailable',
                 'parameters' => ['$documentOrNull', '$provider', '$order', '$forCustomerPortal'],
