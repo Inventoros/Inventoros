@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Diese Auftragsposition erfasst keine Chargen.",
     "Batch :batch has expired.": "Charge :batch ist abgelaufen.",
     "Only :available units of batch :batch are available.": "Von Charge :batch sind nur :available Einheiten verfügbar.",
-    "This order line has no room for :qty more units.": "Diese Auftragsposition hat keinen Platz für :qty weitere Einheiten."
+    "This order line has no room for :qty more units.": "Diese Auftragsposition hat keinen Platz für :qty weitere Einheiten.",
+    "That serial or batch was not found.": "Diese Seriennummer oder Charge wurde nicht gefunden.",
+    "Serial :serial was already scanned in this session.": "Seriennummer :serial wurde in dieser Sitzung bereits gescannt.",
+    "Serial :serial is already picked in another session for :order.": "Seriennummer :serial wird bereits in einer anderen Sitzung für :order kommissioniert.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Für :item ist die Berechtigung zum Bearbeiten von Produkten nötig: Es sind noch keine Einheiten zugeordnet.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Scannen Sie eine zugeordnete Einheit von :item (:units). Für eine andere ist die Berechtigung zum Bearbeiten von Produkten nötig.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "Der Bestand von :item liegt in Lagern, auf die Sie keinen Zugriff haben. Ein Benutzer ohne Einschränkung muss ihn kommissionieren.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Scannen Sie eine zugeordnete Einheit von :item (:units). Ihr Bestand liegt auch in Lagern, auf die Sie keinen Zugriff haben.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Ein Teil von :item wurde außerhalb der Scanstation versandt, daher können nur die zugeordneten Einheiten kommissioniert werden: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Einige gescannte Einheiten können nicht mehr kommissioniert werden. Rückgängig machen und neu scannen: :units",
+    "Scan the serial number of :item.": "Scannen Sie die Seriennummer von :item.",
+    "Scan serials one at a time.": "Scannen Sie Seriennummern einzeln.",
+    "Scan the batch number of :item.": "Scannen Sie die Chargennummer von :item.",
+    "Picked :item serial :serial from :location for :order.": ":item mit Seriennummer :serial aus :location für :order kommissioniert.",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item aus Charge :batch an :location für :order kommissioniert.",
+    "Serial :serial is not allocated to :document.": "Seriennummer :serial ist :document nicht zugeordnet.",
+    "Batch :batch is not allocated to :document.": "Charge :batch ist :document nicht zugeordnet."
 }

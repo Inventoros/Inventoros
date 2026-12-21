@@ -4508,7 +4508,9 @@
       "over": "Too many",
       "extra": "Not expected",
       "serial": "Serial {serial} ({status})",
-      "batch": "Batch {batch}"
+      "batch": "Batch {batch}",
+      "notAllocated": "Not allocated to this order",
+      "rescan": "Undo and rescan these units"
     },
     "workflows": {
       "receive": "Receive",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Scan each item. Scan CMD:DONE to see the result.",
       "countDocument": "Scan the stock audit number.",
       "countItem": "Scan each item you count. Scan CMD:DONE when finished.",
-      "finished": "Session finished. Scan another document or choose a workflow."
+      "finished": "Session finished. Scan another document or choose a workflow.",
+      "pickSerial": "Now scan the serial number of {item}.",
+      "pickBatch": "Now scan the batch number of {item}."
     },
     "outcomes": {
       "applied": "Done",

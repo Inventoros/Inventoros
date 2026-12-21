@@ -4508,7 +4508,9 @@
       "over": "Za dużo",
       "extra": "Nieoczekiwane",
       "serial": "Numer seryjny {serial} ({status})",
-      "batch": "Partia {batch}"
+      "batch": "Partia {batch}",
+      "notAllocated": "Nieprzypisane do tego zamówienia",
+      "rescan": "Cofnij i zeskanuj ponownie te jednostki"
     },
     "workflows": {
       "receive": "Przyjęcie",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Zeskanuj każdy towar. Zeskanuj CMD:DONE, aby zobaczyć wynik.",
       "countDocument": "Zeskanuj numer inwentaryzacji.",
       "countItem": "Zeskanuj każdy zliczany towar. Zeskanuj CMD:DONE po zakończeniu.",
-      "finished": "Sesja zakończona. Zeskanuj kolejny dokument lub wybierz przepływ pracy."
+      "finished": "Sesja zakończona. Zeskanuj kolejny dokument lub wybierz przepływ pracy.",
+      "pickSerial": "Teraz zeskanuj numer seryjny {item}.",
+      "pickBatch": "Teraz zeskanuj numer partii {item}."
     },
     "outcomes": {
       "applied": "Wykonano",

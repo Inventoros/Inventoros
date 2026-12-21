@@ -293,5 +293,21 @@
     "This order line does not record batches.": "This order line does not record batches.",
     "Batch :batch has expired.": "Batch :batch has expired.",
     "Only :available units of batch :batch are available.": "Only :available units of batch :batch are available.",
-    "This order line has no room for :qty more units.": "This order line has no room for :qty more units."
+    "This order line has no room for :qty more units.": "This order line has no room for :qty more units.",
+    "That serial or batch was not found.": "That serial or batch was not found.",
+    "Serial :serial was already scanned in this session.": "Serial :serial was already scanned in this session.",
+    "Serial :serial is already picked in another session for :order.": "Serial :serial is already picked in another session for :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Picking :item needs permission to edit products: none of its units are assigned yet.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Some scanned units can no longer be picked. Undo and rescan: :units",
+    "Scan the serial number of :item.": "Scan the serial number of :item.",
+    "Scan serials one at a time.": "Scan serials one at a time.",
+    "Scan the batch number of :item.": "Scan the batch number of :item.",
+    "Picked :item serial :serial from :location for :order.": "Picked :item serial :serial from :location for :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "Picked :qty x :item from batch :batch at :location for :order.",
+    "Serial :serial is not allocated to :document.": "Serial :serial is not allocated to :document.",
+    "Batch :batch is not allocated to :document.": "Batch :batch is not allocated to :document."
 }

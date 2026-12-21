@@ -293,5 +293,21 @@
     "This order line does not record batches.": "بند الطلب هذا لا يسجل الدفعات.",
     "Batch :batch has expired.": "انتهت صلاحية الدفعة :batch.",
     "Only :available units of batch :batch are available.": "المتاح من الدفعة :batch هو :available وحدة فقط.",
-    "This order line has no room for :qty more units.": "لا يتسع بند الطلب هذا لـ :qty وحدة إضافية."
+    "This order line has no room for :qty more units.": "لا يتسع بند الطلب هذا لـ :qty وحدة إضافية.",
+    "That serial or batch was not found.": "لم يُعثر على هذا الرقم التسلسلي أو الدفعة.",
+    "Serial :serial was already scanned in this session.": "تم مسح الرقم التسلسلي :serial بالفعل في هذه الجلسة.",
+    "Serial :serial is already picked in another session for :order.": "الرقم التسلسلي :serial قيد الانتقاء بالفعل في جلسة أخرى للطلب :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "يتطلب انتقاء :item صلاحية تعديل المنتجات: لم تُخصص أي وحدة منه بعد.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "امسح وحدة مخصصة من :item (:units). يتطلب انتقاء وحدة أخرى صلاحية تعديل المنتجات.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "مخزون :item موجود في مستودعات لا يمكنك الوصول إليها، لذا يجب أن ينتقيه مستخدم غير مقيد.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "امسح وحدة مخصصة من :item (:units). مخزونه موجود أيضًا في مستودعات لا يمكنك الوصول إليها.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "شُحن جزء من :item خارج محطة المسح، لذا لا يمكن انتقاء إلا وحداته المخصصة: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "لم يعد بالإمكان انتقاء بعض الوحدات الممسوحة. تراجع وأعد المسح: :units",
+    "Scan the serial number of :item.": "امسح الرقم التسلسلي لـ :item.",
+    "Scan serials one at a time.": "امسح الأرقام التسلسلية واحدًا تلو الآخر.",
+    "Scan the batch number of :item.": "امسح رقم الدفعة لـ :item.",
+    "Picked :item serial :serial from :location for :order.": "تم انتقاء :item بالرقم التسلسلي :serial من :location للطلب :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "تم انتقاء :qty x :item من الدفعة :batch في :location للطلب :order.",
+    "Serial :serial is not allocated to :document.": "الرقم التسلسلي :serial غير مخصص لـ :document.",
+    "Batch :batch is not allocated to :document.": "الدفعة :batch غير مخصصة لـ :document."
 }

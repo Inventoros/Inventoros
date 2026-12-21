@@ -37,9 +37,10 @@ final class StationPresenter
     ) {}
 
     /**
+     * @param  array<int, int>|null  $productIds  products batch numbers are matched among first (an order's, when picking or verifying)
      * @return array<string, mixed>|null
      */
-    public function lookup(User $user, string $code, ?string $expect = null): ?array
+    public function lookup(User $user, string $code, ?string $expect = null, ?array $productIds = null): ?array
     {
         if (Commands::isCommand($code)) {
             $command = Commands::parse($code);
@@ -47,7 +48,12 @@ final class StationPresenter
             return $command === null ? null : ['type' => 'command', 'command' => $command];
         }
 
-        $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect);
+        $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect, $productIds);
+        if ($match === null && $productIds !== null) {
+            // Not among the order's products: look everywhere, so the
+            // operator hears what the code is (and that it is not on the order).
+            $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect);
+        }
 
         return $match === null ? null : $this->result($match);
     }

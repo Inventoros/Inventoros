@@ -293,5 +293,21 @@
     "This order line does not record batches.": "此订单行不记录批次。",
     "Batch :batch has expired.": "批次 :batch 已过期。",
     "Only :available units of batch :batch are available.": "批次 :batch 仅有 :available 个可用。",
-    "This order line has no room for :qty more units.": "此订单行无法再容纳 :qty 个。"
+    "This order line has no room for :qty more units.": "此订单行无法再容纳 :qty 个。",
+    "That serial or batch was not found.": "未找到该序列号或批次。",
+    "Serial :serial was already scanned in this session.": "序列号 :serial 已在本次会话中扫描。",
+    "Serial :serial is already picked in another session for :order.": "序列号 :serial 已在 :order 的另一个会话中拣货。",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "拣货 :item 需要编辑产品的权限：其单元尚未分配。",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "请扫描 :item 的已分配单元（:units）。拣选其他单元需要编辑产品的权限。",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": ":item 的库存位于您无权访问的仓库中，必须由不受限制的用户拣货。",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "请扫描 :item 的已分配单元（:units）。其库存也位于您无权访问的仓库中。",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item 的一部分已在扫描站之外发货，因此只能拣选其已分配单元：:units。",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "部分已扫描单元已无法拣货。请撤销并重新扫描：:units",
+    "Scan the serial number of :item.": "请扫描 :item 的序列号。",
+    "Scan serials one at a time.": "请逐个扫描序列号。",
+    "Scan the batch number of :item.": "请扫描 :item 的批次号。",
+    "Picked :item serial :serial from :location for :order.": "已从 :location 为 :order 拣选 :item，序列号 :serial。",
+    "Picked :qty x :item from batch :batch at :location for :order.": "已在 :location 从批次 :batch 为 :order 拣选 :qty x :item。",
+    "Serial :serial is not allocated to :document.": "序列号 :serial 未分配给 :document。",
+    "Batch :batch is not allocated to :document.": "批次 :batch 未分配给 :document。"
 }

@@ -4508,7 +4508,9 @@
       "over": "Trop",
       "extra": "Non attendu",
       "serial": "Numéro de série {serial} ({status})",
-      "batch": "Lot {batch}"
+      "batch": "Lot {batch}",
+      "notAllocated": "Non attribué à cette commande",
+      "rescan": "Annulez et scannez à nouveau ces unités"
     },
     "workflows": {
       "receive": "Réceptionner",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Scannez chaque article. Scannez CMD:DONE pour voir le résultat.",
       "countDocument": "Scannez le numéro de l'inventaire.",
       "countItem": "Scannez chaque article compté. Scannez CMD:DONE une fois terminé.",
-      "finished": "Session terminée. Scannez un autre document ou choisissez un workflow."
+      "finished": "Session terminée. Scannez un autre document ou choisissez un workflow.",
+      "pickSerial": "Scannez maintenant le numéro de série de {item}.",
+      "pickBatch": "Scannez maintenant le numéro de lot de {item}."
     },
     "outcomes": {
       "applied": "Effectué",

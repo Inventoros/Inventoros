@@ -4508,7 +4508,9 @@
       "over": "과다",
       "extra": "예상되지 않음",
       "serial": "일련번호 {serial} ({status})",
-      "batch": "배치 {batch}"
+      "batch": "배치 {batch}",
+      "notAllocated": "이 주문에 할당되지 않음",
+      "rescan": "이 단위를 취소하고 다시 스캔하세요"
     },
     "workflows": {
       "receive": "입고",
@@ -4548,7 +4550,9 @@
       "verifyItem": "각 품목을 스캔하세요. 결과를 보려면 CMD:DONE을 스캔하세요.",
       "countDocument": "재고 실사 번호를 스캔하세요.",
       "countItem": "집계할 각 품목을 스캔하세요. 완료되면 CMD:DONE을 스캔하세요.",
-      "finished": "세션이 종료되었습니다. 다른 문서를 스캔하거나 워크플로를 선택하세요."
+      "finished": "세션이 종료되었습니다. 다른 문서를 스캔하거나 워크플로를 선택하세요.",
+      "pickSerial": "이제 {item}의 일련번호를 스캔하세요.",
+      "pickBatch": "이제 {item}의 배치 번호를 스캔하세요."
     },
     "outcomes": {
       "applied": "완료됨",

@@ -293,5 +293,21 @@
     "This order line does not record batches.": "この注文明細ではロットを記録しません。",
     "Batch :batch has expired.": "ロット :batch は期限切れです。",
     "Only :available units of batch :batch are available.": "ロット :batch の利用可能数は :available 個のみです。",
-    "This order line has no room for :qty more units.": "この注文明細にはあと :qty 個を追加する余地がありません。"
+    "This order line has no room for :qty more units.": "この注文明細にはあと :qty 個を追加する余地がありません。",
+    "That serial or batch was not found.": "そのシリアル番号またはロットが見つかりません。",
+    "Serial :serial was already scanned in this session.": "シリアル番号 :serial はこのセッションですでにスキャンされています。",
+    "Serial :serial is already picked in another session for :order.": "シリアル番号 :serial は :order の別のセッションですでにピッキング中です。",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": ":item のピッキングには商品の編集権限が必要です。まだ割り当てられたユニットがありません。",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": ":item の割り当て済みユニット (:units) をスキャンしてください。別のユニットをピッキングするには商品の編集権限が必要です。",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": ":item の在庫はアクセスできない倉庫にあるため、制限のないユーザーがピッキングする必要があります。",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": ":item の割り当て済みユニット (:units) をスキャンしてください。在庫はアクセスできない倉庫にもあります。",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item の一部はスキャンステーション以外で出荷されたため、割り当て済みユニットのみピッキングできます: :units。",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "スキャンした一部のユニットはピッキングできなくなりました。取り消して再スキャンしてください: :units",
+    "Scan the serial number of :item.": ":item のシリアル番号をスキャンしてください。",
+    "Scan serials one at a time.": "シリアル番号は1つずつスキャンしてください。",
+    "Scan the batch number of :item.": ":item のロット番号をスキャンしてください。",
+    "Picked :item serial :serial from :location for :order.": ":item (シリアル番号 :serial) を :location から :order 用にピッキングしました。",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item をロット :batch から :location で :order 用にピッキングしました。",
+    "Serial :serial is not allocated to :document.": "シリアル番号 :serial は :document に割り当てられていません。",
+    "Batch :batch is not allocated to :document.": "ロット :batch は :document に割り当てられていません。"
 }

@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Deze orderregel legt geen batches vast.",
     "Batch :batch has expired.": "Batch :batch is verlopen.",
     "Only :available units of batch :batch are available.": "Van batch :batch zijn maar :available eenheden beschikbaar.",
-    "This order line has no room for :qty more units.": "Deze orderregel heeft geen ruimte voor nog :qty eenheden."
+    "This order line has no room for :qty more units.": "Deze orderregel heeft geen ruimte voor nog :qty eenheden.",
+    "That serial or batch was not found.": "Dat serienummer of die batch is niet gevonden.",
+    "Serial :serial was already scanned in this session.": "Serienummer :serial is al gescand in deze sessie.",
+    "Serial :serial is already picked in another session for :order.": "Serienummer :serial wordt al in een andere sessie gepickt voor :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Voor het picken van :item is toestemming nodig om producten te bewerken: er zijn nog geen eenheden toegewezen.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Scan een toegewezen eenheid van :item (:units). Voor een andere is toestemming nodig om producten te bewerken.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "De voorraad van :item ligt in magazijnen waar u geen toegang toe hebt, dus een gebruiker zonder beperking moet het picken.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Scan een toegewezen eenheid van :item (:units). De voorraad ligt ook in magazijnen waar u geen toegang toe hebt.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Een deel van :item is buiten het scanstation verzonden, dus alleen de toegewezen eenheden kunnen worden gepickt: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Sommige gescande eenheden kunnen niet meer worden gepickt. Maak ongedaan en scan opnieuw: :units",
+    "Scan the serial number of :item.": "Scan het serienummer van :item.",
+    "Scan serials one at a time.": "Scan serienummers een voor een.",
+    "Scan the batch number of :item.": "Scan het batchnummer van :item.",
+    "Picked :item serial :serial from :location for :order.": ":item met serienummer :serial gepickt uit :location voor :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item gepickt uit batch :batch op :location voor :order.",
+    "Serial :serial is not allocated to :document.": "Serienummer :serial is niet toegewezen aan :document.",
+    "Batch :batch is not allocated to :document.": "Batch :batch is niet toegewezen aan :document."
 }

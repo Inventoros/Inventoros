@@ -10,6 +10,7 @@ use App\Domains\Scanning\Exceptions\StationRefusal;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
+use App\Domains\Scanning\Services\PickTrackedUnits;
 use App\Domains\Scanning\Services\ScanResolver;
 use App\Domains\Scanning\Services\StationPresenter;
 use App\Domains\Scanning\Services\StationService;
@@ -29,6 +30,7 @@ final class StationController extends Controller
     public function __construct(
         private readonly StationService $station,
         private readonly StationPresenter $presenter,
+        private readonly PickTrackedUnits $trackedUnits,
     ) {}
 
     public function resolve(Request $request): JsonResponse
@@ -43,9 +45,13 @@ final class StationController extends Controller
             'session_id' => ['nullable', 'integer'],
         ]);
 
-        $result = $this->presenter->lookup($user, $validated['code'], $validated['expect'] ?? null);
-
         $session = isset($validated['session_id']) ? $this->ownSession($user, (int) $validated['session_id']) : null;
+
+        // Picking and verifying look batch numbers up among the order's
+        // products first: a batch number may be shared by several products.
+        $productIds = $session !== null && $session->isOpen() ? $this->trackedUnits->productIdsFor($session) : null;
+
+        $result = $this->presenter->lookup($user, $validated['code'], $validated['expect'] ?? null, $productIds);
 
         if ($result !== null && $session !== null && $session->isOpen()) {
             if ($session->workflow === 'identify' && $result['type'] === 'product' && StationPermissions::allows($user, 'identify')) {
@@ -115,6 +121,8 @@ final class StationController extends Controller
             'code' => ['nullable', 'string', 'max:255'],
             'product_id' => ['nullable', 'integer'],
             'variant_id' => ['nullable', 'integer'],
+            'serial_id' => ['nullable', 'integer'],
+            'batch_id' => ['nullable', 'integer'],
             'location_id' => ['nullable', 'integer'],
             'to_location_id' => ['nullable', 'integer'],
             'quantity' => ['nullable', 'integer', 'between:-99999,99999'],
@@ -160,7 +168,7 @@ final class StationController extends Controller
         try {
             $model = $this->station->complete($user, $this->ownSession($user, $session));
         } catch (StationRefusal $e) {
-            return $this->refused($e->getMessage());
+            return $this->refused($e->getMessage(), $e->rescan);
         }
 
         return response()->json($this->state($user, $model));
@@ -187,9 +195,12 @@ final class StationController extends Controller
         ] + ($session ? $this->state($user, $session->fresh()) : []), $scan->outcome === Scan::REFUSED ? 422 : 200);
     }
 
-    private function refused(string $message): JsonResponse
+    /**
+     * @param  list<array<string, mixed>>  $rescan  units a refused pick completion asks to rescan
+     */
+    private function refused(string $message, array $rescan = []): JsonResponse
     {
-        return response()->json(['message' => $message, 'refused' => true], 422);
+        return response()->json(['message' => $message, 'refused' => true] + ($rescan === [] ? [] : ['rescan' => $rescan]), 422);
     }
 
     private function ownSession(User $user, int $id): ScanSession
@@ -206,6 +217,10 @@ final class StationController extends Controller
      */
     private function state(User $user, ScanSession $session): array
     {
+        // What each line records (serial, batch or nothing) and the units
+        // scanned on it.
+        $details = in_array($session->workflow, ['pick', 'verify'], true) ? $this->trackedUnits->lineDetails($session) : [];
+
         $state = [
             'session' => [
                 'id' => $session->id,
@@ -220,7 +235,7 @@ final class StationController extends Controller
                 'shipment_url' => $session->shipment_id ? route('orders.show', $session->reference_id) : null,
                 'summary' => $session->summary,
                 'lines' => ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get()
-                    ->map(fn (ScanSessionLine $line) => $line->toStation())->all(),
+                    ->map(fn (ScanSessionLine $line) => $line->toStation() + ($details[$line->id] ?? ['tracking' => null, 'units' => []]))->all(),
                 'urls' => [
                     'show' => route('scan.sessions.show', $session->id),
                     'scans' => route('scan.sessions.scans', $session->id),

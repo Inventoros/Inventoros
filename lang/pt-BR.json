@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Esta linha do pedido não registra lotes.",
     "Batch :batch has expired.": "O lote :batch está vencido.",
     "Only :available units of batch :batch are available.": "Apenas :available unidades do lote :batch estão disponíveis.",
-    "This order line has no room for :qty more units.": "Esta linha do pedido não comporta mais :qty unidades."
+    "This order line has no room for :qty more units.": "Esta linha do pedido não comporta mais :qty unidades.",
+    "That serial or batch was not found.": "Esse número de série ou lote não foi encontrado.",
+    "Serial :serial was already scanned in this session.": "O número de série :serial já foi escaneado nesta sessão.",
+    "Serial :serial is already picked in another session for :order.": "O número de série :serial já está sendo separado em outra sessão para :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Separar :item exige permissão para editar produtos: nenhuma unidade dele foi atribuída ainda.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Escaneie uma unidade atribuída de :item (:units). Separar outra exige permissão para editar produtos.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "O estoque de :item está em armazéns aos quais você não tem acesso, então um usuário sem restrição precisa separá-lo.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Escaneie uma unidade atribuída de :item (:units). O estoque dele também está em armazéns aos quais você não tem acesso.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Parte de :item foi enviada fora da estação de leitura, então só as unidades atribuídas podem ser separadas: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Algumas unidades escaneadas não podem mais ser separadas. Desfaça e escaneie de novo: :units",
+    "Scan the serial number of :item.": "Escaneie o número de série de :item.",
+    "Scan serials one at a time.": "Escaneie os números de série um de cada vez.",
+    "Scan the batch number of :item.": "Escaneie o número do lote de :item.",
+    "Picked :item serial :serial from :location for :order.": "Separado :item com número de série :serial de :location para :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "Separadas :qty x :item do lote :batch em :location para :order.",
+    "Serial :serial is not allocated to :document.": "O número de série :serial não está atribuído a :document.",
+    "Batch :batch is not allocated to :document.": "O lote :batch não está atribuído a :document."
 }

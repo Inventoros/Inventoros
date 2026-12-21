@@ -4508,7 +4508,9 @@
       "over": "Fazla",
       "extra": "Beklenmeyen",
       "serial": "Seri numarası {serial} ({status})",
-      "batch": "Parti {batch}"
+      "batch": "Parti {batch}",
+      "notAllocated": "Bu siparişe atanmamış",
+      "rescan": "Bu birimleri geri alın ve yeniden tarayın"
     },
     "workflows": {
       "receive": "Mal kabul",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Her ürünü tarayın. Sonucu görmek için CMD:DONE tarayın.",
       "countDocument": "Stok sayımı numarasını tarayın.",
       "countItem": "Saydığınız her ürünü tarayın. Bittiğinde CMD:DONE tarayın.",
-      "finished": "Oturum tamamlandı. Başka bir belge tarayın veya bir iş akışı seçin."
+      "finished": "Oturum tamamlandı. Başka bir belge tarayın veya bir iş akışı seçin.",
+      "pickSerial": "Şimdi {item} seri numarasını tarayın.",
+      "pickBatch": "Şimdi {item} parti numarasını tarayın."
     },
     "outcomes": {
       "applied": "Tamamlandı",

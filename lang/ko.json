@@ -293,5 +293,21 @@
     "This order line does not record batches.": "이 주문 항목은 배치를 기록하지 않습니다.",
     "Batch :batch has expired.": "배치 :batch은(는) 만료되었습니다.",
     "Only :available units of batch :batch are available.": "배치 :batch에서 사용 가능한 수량은 :available개뿐입니다.",
-    "This order line has no room for :qty more units.": "이 주문 항목에는 :qty개를 더 담을 수 없습니다."
+    "This order line has no room for :qty more units.": "이 주문 항목에는 :qty개를 더 담을 수 없습니다.",
+    "That serial or batch was not found.": "해당 일련번호 또는 배치를 찾을 수 없습니다.",
+    "Serial :serial was already scanned in this session.": "일련번호 :serial은(는) 이 세션에서 이미 스캔되었습니다.",
+    "Serial :serial is already picked in another session for :order.": "일련번호 :serial은(는) :order의 다른 세션에서 이미 피킹 중입니다.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": ":item 피킹에는 제품 편집 권한이 필요합니다. 아직 할당된 단위가 없습니다.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": ":item의 할당된 단위(:units)를 스캔하세요. 다른 단위를 피킹하려면 제품 편집 권한이 필요합니다.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": ":item의 재고가 접근할 수 없는 창고에 있으므로 제한 없는 사용자가 피킹해야 합니다.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": ":item의 할당된 단위(:units)를 스캔하세요. 재고가 접근할 수 없는 창고에도 있습니다.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item의 일부가 스캔 스테이션 밖에서 출고되어 할당된 단위만 피킹할 수 있습니다: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "스캔한 일부 단위를 더 이상 피킹할 수 없습니다. 취소 후 다시 스캔하세요: :units",
+    "Scan the serial number of :item.": ":item의 일련번호를 스캔하세요.",
+    "Scan serials one at a time.": "일련번호는 하나씩 스캔하세요.",
+    "Scan the batch number of :item.": ":item의 배치 번호를 스캔하세요.",
+    "Picked :item serial :serial from :location for :order.": ":item 일련번호 :serial을(를) :location에서 :order용으로 피킹했습니다.",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item을(를) 배치 :batch에서 :location의 :order용으로 피킹했습니다.",
+    "Serial :serial is not allocated to :document.": "일련번호 :serial은(는) :document에 할당되지 않았습니다.",
+    "Batch :batch is not allocated to :document.": "배치 :batch은(는) :document에 할당되지 않았습니다."
 }

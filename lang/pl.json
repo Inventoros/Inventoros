@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Ta pozycja zamówienia nie rejestruje partii.",
     "Batch :batch has expired.": "Partia :batch straciła ważność.",
     "Only :available units of batch :batch are available.": "Z partii :batch dostępnych jest tylko :available szt.",
-    "This order line has no room for :qty more units.": "Ta pozycja zamówienia nie zmieści kolejnych :qty szt."
+    "This order line has no room for :qty more units.": "Ta pozycja zamówienia nie zmieści kolejnych :qty szt.",
+    "That serial or batch was not found.": "Nie znaleziono tego numeru seryjnego ani partii.",
+    "Serial :serial was already scanned in this session.": "Numer seryjny :serial został już zeskanowany w tej sesji.",
+    "Serial :serial is already picked in another session for :order.": "Numer seryjny :serial jest już kompletowany w innej sesji dla :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Kompletowanie :item wymaga uprawnienia do edycji produktów: żadna jednostka nie jest jeszcze przypisana.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Zeskanuj przypisaną jednostkę :item (:units). Kompletowanie innej wymaga uprawnienia do edycji produktów.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "Zapas :item znajduje się w magazynach, do których nie masz dostępu, więc musi go skompletować użytkownik bez ograniczeń.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Zeskanuj przypisaną jednostkę :item (:units). Jej zapas znajduje się też w magazynach, do których nie masz dostępu.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Część :item została wysłana poza stacją skanowania, więc można kompletować tylko przypisane jednostki: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Niektórych zeskanowanych jednostek nie można już skompletować. Cofnij i zeskanuj ponownie: :units",
+    "Scan the serial number of :item.": "Zeskanuj numer seryjny :item.",
+    "Scan serials one at a time.": "Skanuj numery seryjne pojedynczo.",
+    "Scan the batch number of :item.": "Zeskanuj numer partii :item.",
+    "Picked :item serial :serial from :location for :order.": "Skompletowano :item o numerze seryjnym :serial z :location dla :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "Skompletowano :qty x :item z partii :batch w :location dla :order.",
+    "Serial :serial is not allocated to :document.": "Numer seryjny :serial nie jest przypisany do :document.",
+    "Batch :batch is not allocated to :document.": "Partia :batch nie jest przypisana do :document."
 }

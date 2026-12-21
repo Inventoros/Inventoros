@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Cette ligne de commande n'enregistre pas de lots.",
     "Batch :batch has expired.": "Le lot :batch est périmé.",
     "Only :available units of batch :batch are available.": "Seules :available unités du lot :batch sont disponibles.",
-    "This order line has no room for :qty more units.": "Cette ligne de commande ne peut pas recevoir :qty unités de plus."
+    "This order line has no room for :qty more units.": "Cette ligne de commande ne peut pas recevoir :qty unités de plus.",
+    "That serial or batch was not found.": "Ce numéro de série ou ce lot est introuvable.",
+    "Serial :serial was already scanned in this session.": "Le numéro de série :serial a déjà été scanné dans cette session.",
+    "Serial :serial is already picked in another session for :order.": "Le numéro de série :serial est déjà prélevé dans une autre session pour :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Prélever :item nécessite l'autorisation de modifier les produits : aucune de ses unités n'est encore attribuée.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Scannez une unité attribuée de :item (:units). En prélever une autre nécessite l'autorisation de modifier les produits.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "Le stock de :item se trouve dans des entrepôts auxquels vous n'avez pas accès, il doit donc être prélevé par un utilisateur sans restriction.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Scannez une unité attribuée de :item (:units). Son stock se trouve aussi dans des entrepôts auxquels vous n'avez pas accès.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Une partie de :item a été expédiée hors de la station de scan, seules ses unités attribuées peuvent donc être prélevées : :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Certaines unités scannées ne peuvent plus être prélevées. Annulez et scannez à nouveau : :units",
+    "Scan the serial number of :item.": "Scannez le numéro de série de :item.",
+    "Scan serials one at a time.": "Scannez les numéros de série un par un.",
+    "Scan the batch number of :item.": "Scannez le numéro de lot de :item.",
+    "Picked :item serial :serial from :location for :order.": ":item numéro de série :serial prélevé dans :location pour :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item prélevé(s) du lot :batch dans :location pour :order.",
+    "Serial :serial is not allocated to :document.": "Le numéro de série :serial n'est pas attribué à :document.",
+    "Batch :batch is not allocated to :document.": "Le lot :batch n'est pas attribué à :document."
 }

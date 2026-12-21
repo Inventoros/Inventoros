@@ -4508,7 +4508,9 @@
       "over": "过多",
       "extra": "非预期",
       "serial": "序列号 {serial}（{status}）",
-      "batch": "批次 {batch}"
+      "batch": "批次 {batch}",
+      "notAllocated": "未分配给此订单",
+      "rescan": "撤销并重新扫描这些单元"
     },
     "workflows": {
       "receive": "收货",
@@ -4548,7 +4550,9 @@
       "verifyItem": "扫描每件商品。扫描 CMD:DONE 查看结果。",
       "countDocument": "扫描盘点单编号。",
       "countItem": "扫描每件已盘点的商品。完成后扫描 CMD:DONE。",
-      "finished": "会话已结束。请扫描其他单据或选择一个工作流。"
+      "finished": "会话已结束。请扫描其他单据或选择一个工作流。",
+      "pickSerial": "现在请扫描 {item} 的序列号。",
+      "pickBatch": "现在请扫描 {item} 的批次号。"
     },
     "outcomes": {
       "applied": "已完成",

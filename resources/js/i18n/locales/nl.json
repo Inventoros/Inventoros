@@ -4508,7 +4508,9 @@
       "over": "Te veel",
       "extra": "Niet verwacht",
       "serial": "Serienummer {serial} ({status})",
-      "batch": "Batch {batch}"
+      "batch": "Batch {batch}",
+      "notAllocated": "Niet toegewezen aan deze order",
+      "rescan": "Maak deze eenheden ongedaan en scan ze opnieuw"
     },
     "workflows": {
       "receive": "Ontvangen",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Scan elk artikel. Scan CMD:DONE om het resultaat te zien.",
       "countDocument": "Scan het nummer van de voorraadtelling.",
       "countItem": "Scan elk artikel dat je telt. Scan CMD:DONE wanneer je klaar bent.",
-      "finished": "Sessie voltooid. Scan een ander document of kies een workflow."
+      "finished": "Sessie voltooid. Scan een ander document of kies een workflow.",
+      "pickSerial": "Scan nu het serienummer van {item}.",
+      "pickBatch": "Scan nu het batchnummer van {item}."
     },
     "outcomes": {
       "applied": "Voltooid",

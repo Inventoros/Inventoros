@@ -4508,7 +4508,9 @@
       "over": "Troppo",
       "extra": "Non previsto",
       "serial": "Numero di serie {serial} ({status})",
-      "batch": "Lotto {batch}"
+      "batch": "Lotto {batch}",
+      "notAllocated": "Non assegnato a questo ordine",
+      "rescan": "Annulla e scansiona di nuovo queste unità"
     },
     "workflows": {
       "receive": "Ricevi",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Scansiona ogni articolo. Scansiona CMD:DONE per vedere il risultato.",
       "countDocument": "Scansiona il numero dell'inventario.",
       "countItem": "Scansiona ogni articolo contato. Scansiona CMD:DONE quando hai finito.",
-      "finished": "Sessione terminata. Scansiona un altro documento o scegli un flusso di lavoro."
+      "finished": "Sessione terminata. Scansiona un altro documento o scegli un flusso di lavoro.",
+      "pickSerial": "Ora scansiona il numero di serie di {item}.",
+      "pickBatch": "Ora scansiona il numero di lotto di {item}."
     },
     "outcomes": {
       "applied": "Fatto",

@@ -44,6 +44,7 @@ const poLines = ref([]);
 const audit = ref(null);
 const finished = ref(null);
 const result = ref(null);
+const rescan = ref([]);
 const code = ref('');
 const input = ref(null);
 const busy = ref(false);
@@ -54,6 +55,10 @@ const status = reactive({ kind: 'info', text: '' });
 const blank = () => ({
     product: null,
     variant: null,
+    serial: null,
+    batch: null,
+    // 'serial' or 'batch' while a tracked pick line waits for its unit
+    awaitUnit: null,
     location: null,
     toLocation: null,
     quantity: 1,
@@ -92,7 +97,10 @@ const prompt = computed(() => {
             return pending.product ? t('scanStation.prompts.adjustConfirm') : t('scanStation.prompts.adjustItem');
         case 'pick':
             if (!session.value) return t('scanStation.prompts.pickDocument');
-            return pending.location ? t('scanStation.prompts.pickItem') : t('scanStation.prompts.pickLocation');
+            if (!pending.location) return t('scanStation.prompts.pickLocation');
+            if (pending.awaitUnit === 'serial') return t('scanStation.prompts.pickSerial', { item: itemLabel(pending.product, pending.variant) });
+            if (pending.awaitUnit === 'batch') return t('scanStation.prompts.pickBatch', { item: itemLabel(pending.product, pending.variant) });
+            return t('scanStation.prompts.pickItem');
         case 'verify':
             return session.value ? t('scanStation.prompts.verifyItem') : t('scanStation.prompts.verifyDocument');
         case 'count':
@@ -130,6 +138,12 @@ const chips = computed(() => {
 });
 
 const lines = computed(() => session.value?.lines ?? []);
+
+// What a pick line records: 'serial', 'batch' or null (untracked, variant or kit).
+const trackingFor = (product, variant) =>
+    lines.value.find((line) => line.product_id === product?.id && (line.variant_id ?? null) === (variant?.id ?? null))?.tracking ?? null;
+
+const unitsText = (units) => (units ?? []).map((unit) => (unit.serial ? unit.serial : `${unit.batch} x ${unit.quantity}`)).join(', ');
 
 const STATUS_CLASSES = {
     info: 'border-border-strong bg-surface-sunken text-text-primary',
@@ -353,6 +367,7 @@ function goHome(announce = true) {
     audit.value = null;
     finished.value = null;
     result.value = null;
+    rescan.value = [];
     resetPending();
     status.kind = 'info';
     status.text = '';
@@ -493,6 +508,24 @@ async function onProduct(found) {
         return say('error', t('scanStation.prompts.pickLocation'));
     }
 
+    // A serial- or batch-tracked pick line records the unit picked: a product
+    // barcode alone waits for the serial or batch number.
+    if (w === 'pick') {
+        const tracking = trackingFor(found.product, found.variant);
+        pending.serial = tracking === 'serial' ? (found.serial ?? null) : null;
+        pending.batch = tracking === 'batch' ? (found.batch ?? null) : null;
+        if ((tracking === 'serial' && !pending.serial) || (tracking === 'batch' && !pending.batch)) {
+            pending.awaitUnit = tracking;
+            return say('info', prompt.value);
+        }
+        pending.awaitUnit = null;
+    }
+
+    if (w === 'verify') {
+        pending.serial = found.serial ?? null;
+        pending.batch = found.batch ?? null;
+    }
+
     if (w === 'receive' && !session.value.reference && !pending.location && !found.variant) {
         return say('error', t('scanStation.prompts.receiveLocation'));
     }
@@ -505,9 +538,11 @@ async function onProduct(found) {
 async function commit() {
     const payload = {
         client_id: newClientId(),
-        code: pending.product ? pending.variant?.sku || pending.product.sku : null,
+        code: pending.product ? pending.serial?.serial_number || pending.batch?.batch_number || pending.variant?.sku || pending.product.sku : null,
         product_id: pending.product?.id ?? null,
         variant_id: pending.variant?.id ?? null,
+        serial_id: pending.serial?.id ?? null,
+        batch_id: pending.batch?.id ?? null,
         location_id: pending.location?.id ?? null,
         to_location_id: pending.toLocation?.id ?? null,
         quantity: workflow.value === 'adjust' ? pending.sign * pending.quantity : pending.quantity,
@@ -518,6 +553,7 @@ async function commit() {
     const data = await postWithRetry(session.value.urls.scans, payload);
     if (data === null) return;
 
+    rescan.value = [];
     applyState(data);
     announce(data);
 
@@ -609,7 +645,15 @@ async function done() {
         return goHome();
     }
 
-    const { data } = await axios.post(session.value.urls.complete);
+    let data;
+    try {
+        ({ data } = await axios.post(session.value.urls.complete));
+    } catch (error) {
+        // A refused pick lists the scanned units to undo and rescan.
+        rescan.value = error?.response?.data?.rescan ?? [];
+        throw error;
+    }
+    rescan.value = [];
     applyState(data);
     finished.value = data.session;
 
@@ -771,8 +815,21 @@ const tool = 'min-h-11';
                         <li v-for="row in finished.summary.short" :key="`s-${row.label}`">{{ t('scanStation.station.short') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>
                         <li v-for="row in finished.summary.over" :key="`o-${row.label}`">{{ t('scanStation.station.over') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>
                         <li v-for="row in finished.summary.extra" :key="`e-${row.label}`">{{ t('scanStation.station.extra') }}: {{ row.label }} ({{ row.scanned }})</li>
+                        <li v-for="unit in finished.summary.mismatched_units ?? []" :key="`m-${unit.type}-${unit.code}`" data-testid="mismatched-unit">
+                            {{ t('scanStation.station.notAllocated') }}: {{ unit.code }} <span v-if="unit.label" class="text-text-tertiary">({{ unit.label }})</span>
+                        </li>
                     </ul>
                 </template>
+            </section>
+
+            <!-- Units a refused pick asks to undo and rescan -->
+            <section v-if="rescan.length" class="flex flex-col gap-2 rounded-xl border border-status-danger bg-status-danger-soft p-4 text-status-danger" data-testid="rescan">
+                <h2 class="text-lg font-bold">{{ t('scanStation.station.rescan') }}</h2>
+                <ul class="flex flex-col gap-1">
+                    <li v-for="unit in rescan" :key="`r-${unit.code}`" class="[overflow-wrap:anywhere]">
+                        <span class="font-mono font-bold">{{ unit.code }}</span>: {{ unit.reason }}
+                    </li>
+                </ul>
             </section>
 
             <!-- Purchase order lines while receiving -->
@@ -824,7 +881,10 @@ const tool = 'min-h-11';
                                             : 'text-text-primary',
                                 ]"
                             >
-                                <td class="px-2 py-2 [overflow-wrap:anywhere]">{{ line.label }}</td>
+                                <td class="px-2 py-2 [overflow-wrap:anywhere]">
+                                    {{ line.label }}
+                                    <span v-if="line.units?.length" class="block font-mono text-sm text-text-tertiary" data-testid="line-units">{{ unitsText(line.units) }}</span>
+                                </td>
                                 <td v-if="workflow !== 'count'" class="px-2 py-2 text-end font-bold tabular-nums">{{ line.expected }}</td>
                                 <td class="px-2 py-2 text-end font-bold tabular-nums">{{ line.quantity }}</td>
                             </tr>

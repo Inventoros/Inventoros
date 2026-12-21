@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Эта строка заказа не учитывает партии.",
     "Batch :batch has expired.": "Срок годности партии :batch истек.",
     "Only :available units of batch :batch are available.": "В партии :batch доступно только :available ед.",
-    "This order line has no room for :qty more units.": "В этой строке заказа нет места еще для :qty ед."
+    "This order line has no room for :qty more units.": "В этой строке заказа нет места еще для :qty ед.",
+    "That serial or batch was not found.": "Такой серийный номер или партия не найдены.",
+    "Serial :serial was already scanned in this session.": "Серийный номер :serial уже отсканирован в этом сеансе.",
+    "Serial :serial is already picked in another session for :order.": "Серийный номер :serial уже собирается в другом сеансе для :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Для сборки :item нужно право на редактирование товаров: ни одна его единица ещё не назначена.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Отсканируйте назначенную единицу :item (:units). Для сборки другой нужно право на редактирование товаров.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "Запас :item находится на складах, к которым у вас нет доступа, поэтому его должен собрать пользователь без ограничений.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Отсканируйте назначенную единицу :item (:units). Его запас находится и на складах, к которым у вас нет доступа.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Часть :item отправлена не через станцию сканирования, поэтому можно собирать только назначенные единицы: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Некоторые отсканированные единицы больше нельзя собрать. Отмените и отсканируйте заново: :units",
+    "Scan the serial number of :item.": "Отсканируйте серийный номер :item.",
+    "Scan serials one at a time.": "Сканируйте серийные номера по одному.",
+    "Scan the batch number of :item.": "Отсканируйте номер партии :item.",
+    "Picked :item serial :serial from :location for :order.": "Собран :item с серийным номером :serial из :location для :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "Собрано :qty x :item из партии :batch в :location для :order.",
+    "Serial :serial is not allocated to :document.": "Серийный номер :serial не назначен :document.",
+    "Batch :batch is not allocated to :document.": "Партия :batch не назначена :document."
 }

@@ -23,6 +23,7 @@ use App\Domains\Scanning\Exceptions\StationRefusal;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
+use App\Domains\Scanning\Models\ScanSessionUnit;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
@@ -70,6 +71,7 @@ class StationService
         private readonly StockAuditService $audits,
         private readonly ShipmentService $shipments,
         private readonly WarehouseAccessService $warehouseAccess,
+        private readonly PickTrackedUnits $trackedUnits,
     ) {}
 
     // ==================== SESSIONS ====================
@@ -155,6 +157,16 @@ class StationService
 
         try {
             return DB::transaction(function () use ($user, $session) {
+                // A pick locks its order before the session, as every pick
+                // scan does, so completion and picking cannot deadlock.
+                $order = $session->workflow === 'pick'
+                    ? Order::withoutGlobalScopes()
+                        ->where('organization_id', $user->organization_id)
+                        ->whereKey($session->reference_id)
+                        ->lockForUpdate()
+                        ->firstOrFail()
+                    : null;
+
                 $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
 
                 if (! $locked->isOpen()) {
@@ -163,8 +175,8 @@ class StationService
                     return $locked;
                 }
 
-                if ($locked->workflow === 'pick') {
-                    $this->handOffPicks($user, $locked);
+                if ($order !== null) {
+                    $this->handOffPicks($user, $locked, $order);
                 }
 
                 if ($locked->workflow === 'verify') {
@@ -488,6 +500,7 @@ class StationService
     private function pick(User $user, ScanSession $session, array $input, Scan $scan): void
     {
         [$product, $variant] = $this->productAndVariant($user, $input);
+        [$serial, $batch] = $this->trackedUnits->scannedUnit($user, $product, $input);
         $quantity = $this->positiveQuantity($input);
         $locationId = $this->requiredLocationId($user, $input, 'location_id');
 
@@ -519,21 +532,46 @@ class StationService
             throw StationRefusal::because(':item is not on :order.', ['item' => $this->label($product, $variant), 'order' => $order->order_number]);
         }
 
+        // A serial- or batch-tracked line records the unit picked; variant
+        // and kit lines hold no tracked units in core and pick as before.
+        $tracking = $this->trackedUnits->tracking($items->first());
+        if ($tracking === 'serial') {
+            if ($serial === null) {
+                throw StationRefusal::because('Scan the serial number of :item.', ['item' => $this->label($product, $variant)]);
+            }
+            if ($quantity !== 1) {
+                throw StationRefusal::because('Scan serials one at a time.');
+            }
+        }
+        if ($tracking === 'batch' && $batch === null) {
+            throw StationRefusal::because('Scan the batch number of :item.', ['item' => $this->label($product, $variant)]);
+        }
+
         $lines = ScanSessionLine::where('scan_session_id', $session->id)->get()->keyBy('line_key');
 
-        $plan = [];
-        $left = $quantity;
+        $room = [];
         foreach ($items as $item) {
             $already = (int) ($lines->get('item:'.$item->id)?->quantity ?? 0);
             $available = ($remaining[$item->id] ?? 0) - ($pickedElsewhere[$item->id] ?? 0) - $already;
-            if ($available <= 0) {
-                continue;
+            if ($available > 0) {
+                $room[$item->id] = $available;
             }
-            $take = min($available, $left);
-            $plan[$item->id] = $take;
-            $left -= $take;
-            if ($left === 0) {
-                break;
+        }
+
+        $plan = [];
+        $left = $quantity;
+        if ($tracking === 'serial' && $room !== []) {
+            $line = $this->trackedUnits->checkSerial($user, $session, $order, $items->whereIn('id', array_keys($room))->values(), $serial);
+            $plan[$line->id] = 1;
+            $left = 0;
+        } else {
+            foreach ($room as $itemId => $available) {
+                $take = min($available, $left);
+                $plan[$itemId] = $take;
+                $left -= $take;
+                if ($left === 0) {
+                    break;
+                }
             }
         }
 
@@ -545,6 +583,13 @@ class StationService
             ]);
         }
 
+        if ($tracking === 'batch') {
+            foreach ($plan as $itemId => $take) {
+                $this->trackedUnits->checkBatch($user, $order, $items->firstWhere('id', $itemId), $batch, $take);
+            }
+        }
+
+        $unitIds = [];
         foreach ($plan as $itemId => $take) {
             $line = ScanSessionLine::firstOrCreate(
                 ['scan_session_id' => $session->id, 'line_key' => 'item:'.$itemId],
@@ -559,7 +604,18 @@ class StationService
                 ],
             );
             $line->forceFill(['quantity' => $line->quantity + $take, 'location_id' => $locationId])->save();
+
+            if ($tracking !== null) {
+                $unitIds[] = $this->trackedUnits->record($line, $tracking === 'serial' ? $serial : null, $tracking === 'batch' ? $batch : null, $take)->id;
+            }
         }
+
+        $replace = [
+            'qty' => $quantity,
+            'item' => $this->label($product, $variant),
+            'location' => $this->locationLabel($locationId),
+            'order' => $order->order_number,
+        ];
 
         $scan->forceFill([
             'action' => 'pick',
@@ -571,13 +627,12 @@ class StationService
             'undo_data' => ['kind' => 'unpick', 'lines' => array_combine(
                 array_map(fn ($id) => 'item:'.$id, array_keys($plan)),
                 array_values($plan),
-            )],
-            'message' => __('Picked :qty x :item from :location for :order.', [
-                'qty' => $quantity,
-                'item' => $this->label($product, $variant),
-                'location' => $this->locationLabel($locationId),
-                'order' => $order->order_number,
-            ]),
+            ), 'units' => $unitIds],
+            'message' => match ($tracking) {
+                'serial' => __('Picked :item serial :serial from :location for :order.', $replace + ['serial' => $serial->serial_number]),
+                'batch' => __('Picked :qty x :item from batch :batch at :location for :order.', $replace + ['batch' => $batch->batch_number]),
+                default => __('Picked :qty x :item from :location for :order.', $replace),
+            },
         ]);
     }
 
@@ -587,9 +642,17 @@ class StationService
     private function verify(User $user, ScanSession $session, array $input, Scan $scan): void
     {
         [$product, $variant] = $this->productAndVariant($user, $input);
+        [$serial, $batch] = $this->trackedUnits->scannedUnit($user, $product, $input);
         $quantity = $this->positiveQuantity($input);
+        if ($serial !== null && $quantity !== 1) {
+            throw StationRefusal::because('Scan serials one at a time.');
+        }
 
         ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+        if ($serial !== null && $this->trackedUnits->scannedInSession($session, $serial)) {
+            throw StationRefusal::because('Serial :serial was already scanned in this session.', ['serial' => $serial->serial_number]);
+        }
 
         $lines = ScanSessionLine::where('scan_session_id', $session->id)
             ->where('product_id', $product->id)
@@ -615,6 +678,16 @@ class StationService
 
         $line->forceFill(['quantity' => $line->quantity + $quantity])->save();
 
+        // A scanned serial or batch is a mismatch only when it is allocated
+        // to no line of the order, so units shipped separately never are.
+        $units = [];
+        $foreign = false;
+        if ($serial !== null || $batch !== null) {
+            $units[] = $this->trackedUnits->record($line, $serial, $batch, $quantity)->id;
+            $orderId = $this->trackedUnits->orderIdFor($session);
+            $foreign = ! $extra && $orderId !== null && ! $this->trackedUnits->allocatedToOrder($orderId, $serial, $batch);
+        }
+
         $over = $line->quantity > $line->expected;
         $item = $this->label($product, $variant);
 
@@ -624,9 +697,11 @@ class StationService
             'product_id' => $product->id,
             'product_variant_id' => $variant?->id,
             'quantity' => $quantity,
-            'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity]],
+            'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity], 'units' => $units],
             'message' => match (true) {
                 $extra => __(':item is not on :document.', ['item' => $item, 'document' => $session->reference_label]),
+                $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label]),
+                $foreign => __('Batch :batch is not allocated to :document.', ['batch' => $batch->batch_number, 'document' => $session->reference_label]),
                 $over => __('Too many: :item scanned :scanned, expected :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
                 default => __(':item: :scanned of :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
             },
@@ -794,6 +869,14 @@ class StationService
             }
         }
 
+        // The serials and batches the scan recorded go with it.
+        $unitIds = array_map('intval', (array) ($plan['units'] ?? []));
+        if ($unitIds !== []) {
+            ScanSessionUnit::whereIn('id', $unitIds)
+                ->whereIn('scan_session_line_id', ScanSessionLine::where('scan_session_id', $session->id)->select('id'))
+                ->delete();
+        }
+
         $scan->forceFill([
             'outcome' => Scan::RECORDED,
             'message' => $this->undoneMessage((int) $scan->undo_of_id, false),
@@ -847,11 +930,15 @@ class StationService
 
     // ==================== HAND-OFF AND RESULTS ====================
 
-    private function handOffPicks(User $user, ScanSession $session): void
+    /**
+     * Hand a pick session's units to a new pending shipment. The caller holds
+     * the order row lock, then the session lock.
+     */
+    private function handOffPicks(User $user, ScanSession $session, Order $order): void
     {
-        $order = Order::withoutGlobalScopes()
-            ->where('organization_id', $user->organization_id)
-            ->findOrFail($session->reference_id);
+        // The order may have been cancelled, shipped or sent for approval
+        // since the units were picked.
+        $this->assertPickable($order);
 
         $items = ScanSessionLine::where('scan_session_id', $session->id)
             ->where('quantity', '>', 0)
@@ -882,12 +969,15 @@ class StationService
 
     /**
      * Runs inside the completion transaction of a pick session, after the
-     * session row is locked and before its shipment is created. Throwing here
-     * (a StationRefusal) rolls the whole completion back.
+     * order and session rows are locked and before its shipment is created.
+     * Throwing here (a StationRefusal) rolls the whole completion back.
+     *
+     * Writes the scanned serials and batches to the order lines: each is
+     * checked again under locks, then confirmed, swapped, moved or assigned.
      */
     protected function pickCompleting(User $user, ScanSession $session, Order $order): void
     {
-        // Nothing to check yet.
+        $this->trackedUnits->complete($user, $session, $order);
     }
 
     /**
@@ -911,11 +1001,14 @@ class StationService
             }
         }
 
+        $mismatched = $this->trackedUnits->mismatchedUnits($session);
+
         return [
-            'result' => $short === [] && $over === [] && $extra === [] ? 'match' : 'mismatch',
+            'result' => $short === [] && $over === [] && $extra === [] && $mismatched === [] ? 'match' : 'mismatch',
             'short' => $short,
             'over' => $over,
             'extra' => $extra,
+            'mismatched_units' => $mismatched,
         ];
     }
 

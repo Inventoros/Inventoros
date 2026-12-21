@@ -4508,7 +4508,9 @@
       "over": "Zu viel",
       "extra": "Nicht erwartet",
       "serial": "Seriennummer {serial} ({status})",
-      "batch": "Charge {batch}"
+      "batch": "Charge {batch}",
+      "notAllocated": "Diesem Auftrag nicht zugeordnet",
+      "rescan": "Diese Einheiten rückgängig machen und neu scannen"
     },
     "workflows": {
       "receive": "Wareneingang",
@@ -4548,7 +4550,9 @@
       "verifyItem": "Jeden Artikel scannen. CMD:DONE scannen, um das Ergebnis zu sehen.",
       "countDocument": "Inventurnummer scannen.",
       "countItem": "Jeden gezählten Artikel scannen. CMD:DONE scannen, wenn fertig.",
-      "finished": "Sitzung beendet. Weiteres Dokument scannen oder Workflow wählen."
+      "finished": "Sitzung beendet. Weiteres Dokument scannen oder Workflow wählen.",
+      "pickSerial": "Scannen Sie jetzt die Seriennummer von {item}.",
+      "pickBatch": "Scannen Sie jetzt die Chargennummer von {item}."
     },
     "outcomes": {
       "applied": "Erledigt",

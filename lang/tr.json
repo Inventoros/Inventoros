@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Bu sipariş satırı parti kaydetmez.",
     "Batch :batch has expired.": ":batch partisinin son kullanma tarihi geçti.",
     "Only :available units of batch :batch are available.": ":batch partisinde yalnızca :available birim mevcut.",
-    "This order line has no room for :qty more units.": "Bu sipariş satırında :qty birim daha için yer yok."
+    "This order line has no room for :qty more units.": "Bu sipariş satırında :qty birim daha için yer yok.",
+    "That serial or batch was not found.": "Bu seri numarası veya parti bulunamadı.",
+    "Serial :serial was already scanned in this session.": ":serial seri numarası bu oturumda zaten tarandı.",
+    "Serial :serial is already picked in another session for :order.": ":serial seri numarası :order için başka bir oturumda zaten toplanıyor.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": ":item toplamak için ürün düzenleme izni gerekir: henüz atanmış birimi yok.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": ":item için atanmış bir birimi tarayın (:units). Başka birini toplamak için ürün düzenleme izni gerekir.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": ":item stoğu erişiminiz olmayan depolarda, bu yüzden kısıtlaması olmayan bir kullanıcı toplamalı.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": ":item için atanmış bir birimi tarayın (:units). Stoğu erişiminiz olmayan depolarda da bulunuyor.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item ürününün bir kısmı tarama istasyonu dışında gönderildi, bu yüzden yalnızca atanmış birimleri toplanabilir: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Taranan bazı birimler artık toplanamaz. Geri alın ve yeniden tarayın: :units",
+    "Scan the serial number of :item.": ":item seri numarasını tarayın.",
+    "Scan serials one at a time.": "Seri numaralarını tek tek tarayın.",
+    "Scan the batch number of :item.": ":item parti numarasını tarayın.",
+    "Picked :item serial :serial from :location for :order.": ":item, :serial seri numarasıyla :location konumundan :order için toplandı.",
+    "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item, :batch partisinden :location konumunda :order için toplandı.",
+    "Serial :serial is not allocated to :document.": ":serial seri numarası :document belgesine atanmamış.",
+    "Batch :batch is not allocated to :document.": ":batch partisi :document belgesine atanmamış."
 }

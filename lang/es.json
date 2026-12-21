@@ -293,5 +293,21 @@
     "This order line does not record batches.": "Esta línea del pedido no registra lotes.",
     "Batch :batch has expired.": "El lote :batch ha caducado.",
     "Only :available units of batch :batch are available.": "Solo hay :available unidades disponibles del lote :batch.",
-    "This order line has no room for :qty more units.": "Esta línea del pedido no admite :qty unidades más."
+    "This order line has no room for :qty more units.": "Esta línea del pedido no admite :qty unidades más.",
+    "That serial or batch was not found.": "No se encontró ese número de serie o lote.",
+    "Serial :serial was already scanned in this session.": "El número de serie :serial ya se escaneó en esta sesión.",
+    "Serial :serial is already picked in another session for :order.": "El número de serie :serial ya se está preparando en otra sesión para :order.",
+    "Picking :item needs permission to edit products: none of its units are assigned yet.": "Preparar :item requiere permiso para editar productos: aún no tiene unidades asignadas.",
+    "Scan an assigned unit of :item (:units). Picking a different one needs permission to edit products.": "Escanea una unidad asignada de :item (:units). Preparar otra requiere permiso para editar productos.",
+    "The stock of :item is in warehouses you cannot access, so an unrestricted user must pick it.": "El stock de :item está en almacenes a los que no tienes acceso, así que debe prepararlo un usuario sin restricciones.",
+    "Scan an assigned unit of :item (:units). Its stock is also in warehouses you cannot access.": "Escanea una unidad asignada de :item (:units). Su stock también está en almacenes a los que no tienes acceso.",
+    "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Parte de :item se envió fuera de la estación de escaneo, así que solo se pueden preparar sus unidades asignadas: :units.",
+    "Some scanned units can no longer be picked. Undo and rescan: :units": "Algunas unidades escaneadas ya no se pueden preparar. Deshaz y vuelve a escanear: :units",
+    "Scan the serial number of :item.": "Escanea el número de serie de :item.",
+    "Scan serials one at a time.": "Escanea los números de serie de uno en uno.",
+    "Scan the batch number of :item.": "Escanea el número de lote de :item.",
+    "Picked :item serial :serial from :location for :order.": "Preparado :item con número de serie :serial desde :location para :order.",
+    "Picked :qty x :item from batch :batch at :location for :order.": "Preparadas :qty x :item del lote :batch en :location para :order.",
+    "Serial :serial is not allocated to :document.": "El número de serie :serial no está asignado a :document.",
+    "Batch :batch is not allocated to :document.": "El lote :batch no está asignado a :document."
 }
