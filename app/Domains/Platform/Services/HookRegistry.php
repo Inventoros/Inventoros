@@ -576,7 +576,7 @@ final class HookRegistry
     {
         return [
             'scan_lookup.parse' => [
-                'description' => 'Decode a scanned code that nothing else matched (for example a GS1 element string). Return an array with any of gtin, lot, serial, expiry (Y-m-d) and quantity, all optional; gtin is resolved as a barcode. Runs only when no product, location, batch, serial or document matched',
+                'description' => 'Decode a scanned code that nothing else matched (for example a GS1 element string). Return an array with gtin and, optionally, lot, serial, expiry (Y-m-d) and quantity. gtin is required for a match and is resolved as a product or variant code; lot and serial are read only together with it, within that product; expiry and quantity are passed through as parsed and not used by core. Runs only when no product, location, batch, serial or document matched',
                 'parameters' => ['$parsedOrNull', '$code', '$organizationId'],
                 'example' => "add_filter('scan_lookup.parse', function (\$parsed, \$code, \$organizationId) { return \$parsed; });",
             ],

@@ -48,23 +48,23 @@ When the pick is finished, every scanned unit is checked again and written to it
 
 - A serial or batch that core already assigned to the line is confirmed, and nothing changes.
 - A different free serial replaces one the line holds, and the replaced serial goes back to available.
-- Units of a different batch move onto the line, and the line's other batches get the same number back, latest expiry first.
+- Units of a different batch move onto the line, and the line's other batches get the same number back: batches with no expiry date first, then the latest expiry.
 - A line holding fewer units than it fulfilled is filled from the scanned unit.
 
 A plain confirm needs no extra permission. Swapping in, assigning or moving a serial or lot needs `edit_products`. A warehouse-restricted user also needs access to the product's home location and every location holding it. Otherwise the scan is refused. When core has assigned units to the line, the refusal names them so you can scan one of those. On a line partly shipped by a shipment made outside the station, serials cannot be swapped and batch units cannot be moved, because core cannot tell which units left in that shipment.
 
-A scanned serial must be available and not held by a reservation. A scanned batch must not be expired and must have enough free units. A line holds serials and batch units only for the quantity it fulfilled, less units that received returns restocked, so a restocked return does not reopen room on the line, and backordered units never get a serial or lot.
+A scanned serial must be available and not held by a reservation. A scanned batch must not be expired and must have enough free units, except that a batch the line already holds enough of is confirmed even if it has expired. A line holds serials and batch units only for the quantity it fulfilled, less units that received returns restocked, so a restocked return does not reopen room on the line, and backordered units never get a serial or lot.
 
 The same serial cannot be picked in two open sessions for the same order. If any unit fails the final check, nothing is written, no shipment is created, and the station lists the units to undo and scan again.
 
 ## Lookups outside the station
 
-The REST endpoint `GET /api/v1/barcode/{code}` and the MCP tool `lookup_barcode` resolve codes the same way as the in-app scanner. They now also find batch and serial numbers and return the product with `batch` or `serial` filled in. A code that matched a product before still matches the same product.
+The REST endpoint `GET /api/v1/barcode/{code}` and the MCP tool `lookup_barcode` resolve codes the same way as the in-app scanner. They now also find batch and serial numbers and return the product with `batch` or `serial` filled in. They never match document numbers. A code that matched a product before still matches the same product.
 
-Core does not parse GS1 itself. A plugin can parse labels such as GS1-128 with the `scan_lookup.parse` filter. It receives `$parsedOrNull`, `$code` and `$organizationId`, and runs only when nothing else matched, so it never changes what an existing code means. It returns an array with any of `gtin`, `lot`, `serial`, `expiry` (`Y-m-d`) and `quantity`. Core looks `gtin` up as a product or variant barcode, then `lot` and `serial` within that product. Filters are explained in [Plugin Development](plugins).
+Core does not parse GS1 itself. A plugin can parse labels such as GS1-128 with the `scan_lookup.parse` filter. It receives `$parsedOrNull`, `$code` and `$organizationId`, and runs only when nothing else matched, so it never changes what an existing code means. It returns an array with `gtin` and, optionally, `lot`, `serial`, `expiry` (`Y-m-d`) and `quantity`. `gtin` is required for a match: core looks it up as a product or variant code. `lot` and `serial` are read only together with it, within that product. Core does not use `expiry` or `quantity`; the station passes the whole array through as `parsed`. Filters are explained in [Plugin Development](plugins).
 
 ## History and cleanup
 
-**History** (`/scan/history`) shows the latest 200 scans: an admin sees everyone's, and other users see their own.
+**History** (`/scan/history`) shows the latest 200 scans: an admin sees everyone's, and other users see their own. An admin also sees open sessions and can cancel one that someone left open, which frees the units an open pick session holds. Cancelling only closes the session.
 
 The scheduler runs `scan:prune-history` daily at 04:20. It deletes scans and finished or cancelled sessions older than 180 days; pass `--days` to keep a different number. Open sessions are always kept, and the adjustments, transfers, shipments and counts the scans made are never deleted.

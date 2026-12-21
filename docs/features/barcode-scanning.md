@@ -6,18 +6,32 @@ Every lookup is scoped to the signed-in user's organization.
 
 ## What a code can match
 
-Every scan surface resolves a code in the same order:
+Scan surfaces try a code in this order:
 
 1. A product's own barcode or SKU.
 2. A variant's barcode or SKU. The result names the variant.
-3. A product link printed in a product QR code.
-4. A location QR code (`LOC:<code>` or `LOC:#<id>`) or a plain location code.
-5. A batch number. It matches only when the batch number belongs to exactly one product. At the station's pick and verify, it is matched among the order's products first, so two products can share a batch number.
-6. A serial number.
-7. At the scan station only: an order number, purchase order number, stock audit number, shipment tracking number or a shipment code (`SHP:<id>`).
-8. The `scan_lookup.parse` filter, described below.
+3. A product barcode or SKU that differs from the code only in letter case. Exact matches in steps 1 and 2 come first.
+4. A product link printed in a product QR code.
+5. A location QR code (`LOC:<code>` or `LOC:#<id>`) or a plain location code.
+6. A batch number. It matches only when the batch number belongs to exactly one product. At the station's pick and verify, it is matched among the order's products first, so two products can share a batch number.
+7. A serial number.
+8. At the scan station only: an order number, purchase order number, stock audit number, shipment tracking number or a shipment code (`SHP:<id>`). The REST, browser and MCP lookups never match documents.
+9. The `scan_lookup.parse` filter, described below.
 
-A code that matches at an earlier step keeps that match. Batch numbers, serial numbers and the parse filter are tried only when nothing before them matched, so a code that found a product before this change finds the same product now.
+Batch numbers, serial numbers, documents and the parse filter are tried only when nothing before them matched, so a code that found a product before the scan station existed finds the same product now.
+
+The station changes the order in one case. While it waits for a document (the first scan of a pick, verify or count, and every scan while receiving), it tries that document type first: an order for pick and verify, a stock audit for count, a purchase order for receive. A code that is both an order number and a SKU then opens the order. Every other code goes through the list above.
+
+Document matches at the station depend on the user's permissions:
+
+| Document | Matched for a user with |
+|---|---|
+| Purchase order | `receive_purchase_orders` or `view_purchase_orders` |
+| Order | `view_orders` |
+| Shipment | `view_shipments` |
+| Stock audit | `manage_stock_audits` or `view_stock_audits` |
+
+Orders, shipments and stock audits in a warehouse the user cannot access are skipped as well. A document the user may not see is never tried, so it cannot hide a product with the same code.
 
 ## Scanning on other screens
 
@@ -51,7 +65,11 @@ The station grants nothing of its own. Resolving a scan needs `view_products`, a
 | Verify | Checks a shipment by scan | `view_orders` and `view_shipments` |
 | Count | Records counts into a stock audit that is in progress | `manage_stock_audits` |
 
-The menu shows only the workflows the user may run, and the server checks the permissions again on every request. Warehouse restrictions apply as they do elsewhere: a restricted user cannot open an order, shipment or audit in a warehouse they cannot access, and the warehouse rules of the adjustment and transfer screens apply to adjusting and moving.
+The menu shows only the workflows the user may run, and the server checks the permissions again on every request. Warehouse restrictions apply as they do elsewhere:
+
+- A restricted user cannot find or open an order, shipment or audit in a warehouse they cannot access.
+- A location in such a warehouse answers like an unknown code, as it does in the REST and MCP lookups. The exception is the move workflow: core lets a user with `transfer_stock` send stock to any location, so there every location resolves. The location stock is taken from must still be in one of the user's warehouses.
+- The warehouse rules of the adjustment and transfer screens apply to adjusting and moving.
 
 Each change goes through the core service that owns it, so approvals, ledger rows, row locks and plugin hooks behave as they do on the other screens:
 
@@ -109,10 +127,10 @@ When the pick is finished, every scanned unit is checked again under row locks a
 
 - **Confirm:** core already assigned this serial, or this many units of this batch, to the line. Nothing changes.
 - **Swap** (serial): the scanned serial replaces one the line holds, and the replaced serial goes back to available.
-- **Move** (batch): units move to the scanned batch from the line's other batches, which get them back. Batches with the latest expiry give units back first.
+- **Move** (batch): units move to the scanned batch from the line's other batches, which get them back. Batches with no expiry date give units back first, then batches with the latest expiry.
 - **Assign:** the line holds fewer serials or batch units than it fulfilled, for example because the tracked records were short when the order was created, so the scanned unit fills the gap.
 
-A scanned serial must be available, of the line's product, and not held by a stock reservation. A scanned batch must not be expired and must have enough free units. A serial or batch that another pick already took for the same order cannot be swapped or moved out.
+A scanned serial must be available, of the line's product, and not held by a stock reservation. A scanned batch must not be expired and must have enough free units. A batch the line already holds enough units of is confirmed even if it has expired, because nothing changes. A serial or batch that another pick already took for the same order cannot be swapped or moved out.
 
 A plain confirm needs no extra permission. Swapping in, assigning or moving a serial or lot needs `edit_products` and warehouse access: a warehouse-restricted user may do it only when the product's home location and every location holding it are in their warehouses. Otherwise the station refuses the scan. When core has assigned units to the line, the refusal names them, so the picker can scan one of those instead. On a line partly shipped by a shipment made outside the station, serials cannot be swapped and batch units cannot be moved, because core cannot tell which units left in that shipment.
 
@@ -126,6 +144,8 @@ Each swap, move or assignment is recorded in the activity log on the order line 
 
 **History** (`/scan/history`) shows the latest 200 scans in the organization: an admin sees everyone's, and other users see their own. It can be filtered by workflow.
 
+An admin also sees the open sessions in the organization and can cancel any of them. An open pick session holds its order's units until it ends, so cancelling one that someone left open lets others pick the order. Cancelling only closes the session: changes its scans already applied stay as they are. Other users can cancel only their own sessions.
+
 The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
 
 ## Lookups over the API and MCP
@@ -134,7 +154,7 @@ The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and
 - **Browser session:** `GET /barcode/lookup?code=...`, for codes that contain `/`.
 - **MCP:** the `lookup_barcode` tool, with `view_products`.
 
-All three resolve codes as listed at the top of this page and also find batch and serial numbers. A batch or serial match returns its product with `batch` or `serial` filled in; both are `null` for other matches. Document numbers are only for the station, so these lookups answer them as unknown codes. A location in a warehouse the user cannot access also answers as an unknown code.
+All three resolve codes as listed at the top of this page, including batch and serial numbers. A batch or serial match returns its product with `batch` or `serial` filled in; both are `null` for other matches. They never look up document numbers, so a document number answers as an unknown code unless the `scan_lookup.parse` filter decodes it. A location in a warehouse the user cannot access also answers as an unknown code.
 
 ## Parsing labels in a plugin
 
@@ -151,7 +171,11 @@ add_filter('scan_lookup.parse', function ($parsed, $code, $organizationId) {
 });
 ```
 
-The filter runs only when nothing else matched, so it never changes what an existing code means. Return an array with any of `gtin`, `lot`, `serial`, `expiry` (`Y-m-d`) and `quantity`. Core looks `gtin` up as a product or variant barcode, then `lot` and `serial` within that product. The station's lookup result includes the parsed array as `parsed`. See [Plugin development](../PLUGIN_DEVELOPMENT.md).
+The filter runs only when nothing else matched, so it never changes what an existing code means. Return an array with `gtin` and, optionally, `lot`, `serial`, `expiry` (`Y-m-d`) and `quantity`:
+
+- `gtin` is required for a match. Core looks it up as a product or variant code; without it, or when it finds no product, the code is unknown.
+- `lot` and `serial` are read only together with `gtin`, and are looked up within that product.
+- `expiry` and `quantity` are not used by core. They are passed through in the station's lookup result, which includes the whole array as `parsed`. See [Plugin development](../PLUGIN_DEVELOPMENT.md).
 
 ## Troubleshooting
 
