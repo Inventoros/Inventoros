@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "Questa scansione non può essere annullata qui.",
     "This scan was already undone.": "Questa scansione è già stata annullata.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Solo la persona che ha scansionato, o un amministratore, può annullare questa scansione.",
+    "Only the person who started it, or an admin, can cancel this session.": "Solo la persona che ha avviato questa sessione, o un amministratore, può annullarla.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Questo era il primo conteggio della riga. Usa Riconteggio e scansiona la quantità corretta.",
     "The count changed since this scan. Recount the line instead.": "Il conteggio è cambiato da questa scansione. Riconta la riga invece.",
     "Serial :serial belongs to another product.": "Il numero di serie :serial appartiene a un altro prodotto.",

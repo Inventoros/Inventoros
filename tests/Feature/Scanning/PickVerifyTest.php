@@ -141,6 +141,40 @@ final class PickVerifyTest extends TestCase
         $this->scan($other, $next, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 3])->assertOk();
     }
 
+    public function test_an_admin_can_cancel_another_users_open_pick_session(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $picker = $this->workerFor('pick');
+        $session = $this->sessionId($picker, 'pick', 'order', $order->id);
+        $this->scan($picker, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 3])->assertOk();
+
+        // The abandoned session holds every unit: nobody else can pick.
+        $other = $this->workerFor('pick');
+        $next = $this->sessionId($other, 'pick', 'order', $order->id);
+        $this->scan($other, $next, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertStatus(422);
+
+        $this->cancel($this->admin, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+        $this->assertSame(ScanSession::CANCELLED, ScanSession::find($session)->status);
+        $this->assertSame(0, Shipment::count());
+
+        $this->scan($other, $next, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 3])->assertOk();
+        $this->complete($other, $next)->assertOk();
+        $this->assertSame(3, (int) ShipmentItem::sum('quantity'));
+    }
+
+    public function test_a_non_admin_cannot_cancel_another_users_open_pick_session(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $picker = $this->workerFor('pick');
+        $session = $this->sessionId($picker, 'pick', 'order', $order->id);
+        $this->scan($picker, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 3])->assertOk();
+
+        $this->cancel($this->workerFor('pick'), $session)->assertForbidden();
+        $this->cancel($this->member, $session)->assertForbidden();
+
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+    }
+
     public function test_picking_needs_shipment_rights_and_the_orders_warehouse(): void
     {
         $order = $this->order([[$this->bolt, 1]], ['warehouse_id' => $this->annex->id]);

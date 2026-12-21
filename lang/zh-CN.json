@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "此扫描在此处无法撤销。",
     "This scan was already undone.": "此扫描已被撤销。",
     "Only the person who scanned it, or an admin, can undo this scan.": "只有扫描人本人或管理员才能撤销此扫描。",
+    "Only the person who started it, or an admin, can cancel this session.": "只有开始此会话的人或管理员才能取消此会话。",
     "This was the first count of the line. Use Recount and scan the right quantity.": "这是该行的首次盘点。请使用重新盘点并扫描正确的数量。",
     "The count changed since this scan. Recount the line instead.": "自本次扫描后数量已发生变化，请改为重新盘点该行。",
     "Serial :serial belongs to another product.": "序列号 :serial 属于其他产品。",

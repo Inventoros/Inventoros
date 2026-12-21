@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Cronologia scansioni",
-      "description": "Le ultime scansioni e cosa ha fatto ciascuna. Le modifiche allo stock si trovano anche nei record centrali di rettifica, trasferimento, spedizione e inventario.",
+      "description": "Le ultime scansioni e cosa ha fatto ciascuna. Le modifiche allo stock si trovano anche nei record di rettifica, trasferimento, spedizione e inventario.",
       "mine": "Le tue scansioni",
       "everyone": "Le scansioni di tutti",
       "all": "Tutti i flussi di lavoro",
@@ -4607,7 +4607,16 @@
       "code": "Codice",
       "result": "Risultato",
       "message": "Dettagli",
-      "empty": "Ancora nessuna scansione."
+      "empty": "Ancora nessuna scansione.",
+      "scans": "Scansioni",
+      "openSessions": "Sessioni aperte",
+      "openSessionsHint": "Una sessione di prelievo aperta trattiene le unità del suo ordine finché non viene completata o annullata. Annullare una sessione non annulla le modifiche che ha già applicato.",
+      "noOpenSessions": "Nessuna sessione aperta.",
+      "started": "Iniziata",
+      "actions": "Azioni",
+      "cancelSession": "Annulla sessione",
+      "cancelConfirm": "Annullare la sessione {workflow} iniziata da {user}? Le modifiche già applicate restano invariate.",
+      "cancelFailed": "Impossibile annullare la sessione."
     }
   }
 }

@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "このスキャンはここでは取り消せません。",
     "This scan was already undone.": "このスキャンはすでに取り消されています。",
     "Only the person who scanned it, or an admin, can undo this scan.": "このスキャンを取り消せるのは、スキャンした本人または管理者のみです。",
+    "Only the person who started it, or an admin, can cancel this session.": "このセッションをキャンセルできるのは、開始した本人または管理者のみです。",
     "This was the first count of the line. Use Recount and scan the right quantity.": "この行の最初のカウントでした。再カウントを使用して正しい数量をスキャンしてください。",
     "The count changed since this scan. Recount the line instead.": "このスキャン以降にカウントが変更されました。代わりに行を再カウントしてください。",
     "Serial :serial belongs to another product.": "シリアル :serial は別の商品のものです。",

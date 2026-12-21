@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "Это сканирование здесь нельзя отменить.",
     "This scan was already undone.": "Это сканирование уже отменено.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Отменить это сканирование может только тот, кто его выполнил, или администратор.",
+    "Only the person who started it, or an admin, can cancel this session.": "Отменить эту сессию может только тот, кто её начал, или администратор.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Это был первый подсчёт по этой позиции. Используйте Пересчёт и отсканируйте правильное количество.",
     "The count changed since this scan. Recount the line instead.": "Количество изменилось после этого сканирования. Пересчитайте позицию вместо этого.",
     "Serial :serial belongs to another product.": "Серийный номер :serial относится к другому товару.",

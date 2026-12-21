@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "扫描历史",
-      "description": "最近的扫描记录及每次扫描的结果。库存变动同时也记录在核心的库存调整、移库、发货和盘点记录中。",
+      "description": "最近的扫描记录及每次扫描的结果。库存变动同时也记录在库存调整、移库、发货和盘点记录中。",
       "mine": "我的扫描",
       "everyone": "所有人的扫描",
       "all": "所有工作流",
@@ -4607,7 +4607,16 @@
       "code": "代码",
       "result": "结果",
       "message": "详情",
-      "empty": "暂无扫描记录。"
+      "empty": "暂无扫描记录。",
+      "scans": "扫描记录",
+      "openSessions": "未结束的会话",
+      "openSessionsHint": "未结束的拣货会话会占用其订单的单位，直到完成或取消。取消会话不会撤销其已应用的更改。",
+      "noOpenSessions": "没有未结束的会话。",
+      "started": "开始时间",
+      "actions": "操作",
+      "cancelSession": "取消会话",
+      "cancelConfirm": "取消 {user} 开始的{workflow}会话？已应用的更改保持不变。",
+      "cancelFailed": "无法取消该会话。"
     }
   }
 }

@@ -128,10 +128,15 @@ class StationService
     /**
      * Close a session without handing anything off. Nothing in core changes:
      * picked and verified units were only recorded in the session.
+     *
+     * An admin may cancel anyone's session in the organization, so a pick
+     * session someone left open stops holding its order's units.
      */
     public function cancel(User $user, ScanSession $session): ScanSession
     {
-        $this->assertOwnSession($user, $session);
+        if ($session->user_id !== $user->id || $session->organization_id !== (int) $user->organization_id) {
+            $this->assertAdminOfSession($user, $session);
+        }
 
         return DB::transaction(function () use ($session) {
             $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
@@ -1231,6 +1236,18 @@ class StationService
     {
         if ($session->organization_id !== (int) $user->organization_id || $session->user_id !== $user->id) {
             throw new AuthorizationException(__('This session belongs to another user.'));
+        }
+    }
+
+    /**
+     * The same admin rule as undoing another user's scan.
+     *
+     * @throws AuthorizationException
+     */
+    private function assertAdminOfSession(User $user, ScanSession $session): void
+    {
+        if ($session->organization_id !== (int) $user->organization_id || ! $user->isAdmin()) {
+            throw new AuthorizationException(__('Only the person who started it, or an admin, can cancel this session.'));
         }
     }
 

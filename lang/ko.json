@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "이 스캔은 여기서 취소할 수 없습니다.",
     "This scan was already undone.": "이 스캔은 이미 취소되었습니다.",
     "Only the person who scanned it, or an admin, can undo this scan.": "스캔한 사람 또는 관리자만 이 스캔을 취소할 수 있습니다.",
+    "Only the person who started it, or an admin, can cancel this session.": "세션을 시작한 사람 또는 관리자만 이 세션을 취소할 수 있습니다.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "이것은 해당 항목의 첫 번째 집계였습니다. 재계산을 사용하여 올바른 수량을 스캔하세요.",
     "The count changed since this scan. Recount the line instead.": "이 스캔 이후 집계 수량이 변경되었습니다. 대신 해당 항목을 다시 집계하세요.",
     "Serial :serial belongs to another product.": "일련번호 :serial은(는) 다른 제품의 것입니다.",

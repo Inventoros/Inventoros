@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Historial de escaneos",
-      "description": "Los últimos escaneos y lo que hizo cada uno. Los cambios de stock también están en los registros centrales de ajuste, transferencia, envío e inventario.",
+      "description": "Los últimos escaneos y lo que hizo cada uno. Los cambios de stock también están en los registros de ajuste, transferencia, envío e inventario.",
       "mine": "Tus escaneos",
       "everyone": "Los escaneos de todos",
       "all": "Todos los flujos de trabajo",
@@ -4607,7 +4607,16 @@
       "code": "Código",
       "result": "Resultado",
       "message": "Detalles",
-      "empty": "Todavía no hay escaneos."
+      "empty": "Todavía no hay escaneos.",
+      "scans": "Escaneos",
+      "openSessions": "Sesiones abiertas",
+      "openSessionsHint": "Una sesión de preparación abierta retiene las unidades de su pedido hasta que se completa o se cancela. Cancelar una sesión no deshace los cambios que ya aplicó.",
+      "noOpenSessions": "No hay sesiones abiertas.",
+      "started": "Iniciada",
+      "actions": "Acciones",
+      "cancelSession": "Cancelar sesión",
+      "cancelConfirm": "¿Cancelar la sesión de {workflow} iniciada por {user}? Los cambios que ya aplicó se mantienen.",
+      "cancelFailed": "No se pudo cancelar la sesión."
     }
   }
 }

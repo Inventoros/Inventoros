@@ -180,12 +180,17 @@ final class StationController extends Controller
         return response()->json($this->state($user, $model));
     }
 
+    /**
+     * Cancel a session: the user's own, or, for an admin, anyone's in the
+     * organization (StationService checks which).
+     */
     public function cancel(Request $request, int $session): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
+        $model = ScanSession::forOrganization((int) $user->organization_id)->findOrFail($session);
 
-        return response()->json($this->state($user, $this->station->cancel($user, $this->ownSession($user, $session))));
+        return response()->json($this->state($user, $this->station->cancel($user, $model)));
     }
 
     /**

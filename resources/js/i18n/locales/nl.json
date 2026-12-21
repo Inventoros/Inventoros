@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Scangeschiedenis",
-      "description": "De laatste scans en wat elke scan heeft gedaan. Voorraadwijzigingen staan ook in de centrale registraties voor voorraadcorrecties, overplaatsingen, zendingen en telling.",
+      "description": "De laatste scans en wat elke scan heeft gedaan. Voorraadwijzigingen staan ook in de registraties voor voorraadcorrecties, overplaatsingen, zendingen en telling.",
       "mine": "Jouw scans",
       "everyone": "Scans van iedereen",
       "all": "Alle workflows",
@@ -4607,7 +4607,16 @@
       "code": "Code",
       "result": "Resultaat",
       "message": "Details",
-      "empty": "Nog geen scans."
+      "empty": "Nog geen scans.",
+      "scans": "Scans",
+      "openSessions": "Open sessies",
+      "openSessionsHint": "Een open picksessie houdt de eenheden van de order vast tot ze is afgerond of geannuleerd. Een sessie annuleren maakt wijzigingen die al zijn toegepast niet ongedaan.",
+      "noOpenSessions": "Geen open sessies.",
+      "started": "Gestart",
+      "actions": "Acties",
+      "cancelSession": "Sessie annuleren",
+      "cancelConfirm": "De sessie {workflow} van {user} annuleren? Wijzigingen die al zijn toegepast blijven staan.",
+      "cancelFailed": "De sessie kon niet worden geannuleerd."
     }
   }
 }

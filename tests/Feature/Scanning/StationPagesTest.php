@@ -143,6 +143,35 @@ final class StationPagesTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('scans', 2));
     }
 
+    public function test_history_lists_open_sessions_with_a_cancel_link_only_for_an_admin(): void
+    {
+        $alice = $this->worker(['view_products']);
+        $open = ScanSession::create([
+            'organization_id' => $alice->organization_id, 'user_id' => $alice->id, 'workflow' => 'pick',
+            'status' => ScanSession::OPEN, 'reference_type' => 'order', 'reference_id' => 1, 'reference_label' => 'SO-1',
+        ]);
+        ScanSession::create([
+            'organization_id' => $alice->organization_id, 'user_id' => $alice->id, 'workflow' => 'move', 'status' => ScanSession::COMPLETED,
+        ]);
+        $other = $this->makeOrganization('Other');
+        ScanSession::create([
+            'organization_id' => $other->id, 'user_id' => $this->makeUser($other, 'admin')->id, 'workflow' => 'pick', 'status' => ScanSession::OPEN,
+        ]);
+
+        $this->actingAs($alice)
+            ->get(route('scan.history'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('openSessions', 0));
+
+        $this->actingAs($this->admin)
+            ->get(route('scan.history'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('openSessions', 1)
+                ->where('openSessions.0.id', $open->id)
+                ->where('openSessions.0.user', $alice->name)
+                ->where('openSessions.0.reference', 'SO-1')
+                ->where('openSessions.0.cancel_url', route('scan.sessions.cancel', $open->id)));
+    }
+
     private function historyScan(User $user, string $workflow, string $message): Scan
     {
         $session = ScanSession::create([

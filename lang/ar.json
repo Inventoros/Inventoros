@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "لا يمكن التراجع عن هذا المسح هنا.",
     "This scan was already undone.": "تم التراجع عن هذا المسح مسبقاً.",
     "Only the person who scanned it, or an admin, can undo this scan.": "يمكن فقط للشخص الذي قام بالمسح، أو مسؤول، التراجع عن هذا المسح.",
+    "Only the person who started it, or an admin, can cancel this session.": "يمكن فقط للشخص الذي بدأ هذه الجلسة، أو مسؤول، إلغاؤها.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "كان هذا أول عدّ لهذا البند. استخدم إعادة العدّ وامسح الكمية الصحيحة.",
     "The count changed since this scan. Recount the line instead.": "تغيّر العدد منذ هذا المسح. أعد عدّ البند بدلاً من ذلك.",
     "Serial :serial belongs to another product.": "الرقم التسلسلي :serial يخص منتجًا آخر.",

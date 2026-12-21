@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Historique des scans",
-      "description": "Les derniers scans et ce que chacun a fait. Les changements de stock figurent aussi dans les enregistrements centraux d'ajustement, de transfert, d'expédition et d'inventaire.",
+      "description": "Les derniers scans et ce que chacun a fait. Les changements de stock figurent aussi dans les enregistrements d'ajustement, de transfert, d'expédition et d'inventaire.",
       "mine": "Vos scans",
       "everyone": "Les scans de tous",
       "all": "Tous les workflows",
@@ -4607,7 +4607,16 @@
       "code": "Code",
       "result": "Résultat",
       "message": "Détails",
-      "empty": "Aucun scan pour l'instant."
+      "empty": "Aucun scan pour l'instant.",
+      "scans": "Scans",
+      "openSessions": "Sessions ouvertes",
+      "openSessionsHint": "Une session de préparation ouverte retient les unités de sa commande jusqu'à ce qu'elle soit terminée ou annulée. Annuler une session n'annule pas les changements qu'elle a déjà appliqués.",
+      "noOpenSessions": "Aucune session ouverte.",
+      "started": "Commencée",
+      "actions": "Actions",
+      "cancelSession": "Annuler la session",
+      "cancelConfirm": "Annuler la session {workflow} commencée par {user} ? Les changements déjà appliqués restent en place.",
+      "cancelFailed": "La session n'a pas pu être annulée."
     }
   }
 }

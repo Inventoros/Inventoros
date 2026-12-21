@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "Este escaneo no se puede deshacer aquí.",
     "This scan was already undone.": "Este escaneo ya se deshizo.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Solo la persona que escaneó, o un administrador, puede deshacer este escaneo.",
+    "Only the person who started it, or an admin, can cancel this session.": "Solo la persona que inició esta sesión, o un administrador, puede cancelarla.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Este fue el primer conteo de la línea. Usa Reconteo y escanea la cantidad correcta.",
     "The count changed since this scan. Recount the line instead.": "El conteo cambió desde este escaneo. Recuenta la línea en su lugar.",
     "Serial :serial belongs to another product.": "El número de serie :serial pertenece a otro producto.",

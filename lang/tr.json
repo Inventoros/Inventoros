@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "Bu tarama burada geri alınamaz.",
     "This scan was already undone.": "Bu tarama zaten geri alındı.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Bu taramayı yalnızca tarayan kişi veya bir yönetici geri alabilir.",
+    "Only the person who started it, or an admin, can cancel this session.": "Bu oturumu yalnızca başlatan kişi veya bir yönetici iptal edebilir.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Bu, satırın ilk sayımıydı. Yeniden sayım kullanın ve doğru miktarı tarayın.",
     "The count changed since this scan. Recount the line instead.": "Bu taramadan sonra sayım değişti. Bunun yerine satırı yeniden sayın.",
     "Serial :serial belongs to another product.": ":serial seri numarası başka bir ürüne ait.",

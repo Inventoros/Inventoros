@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Tarama geçmişi",
-      "description": "Son taramalar ve her birinin ne yaptığı. Stok değişiklikleri ayrıca ana stok düzeltme, transfer, sevkiyat ve sayım kayıtlarında da bulunur.",
+      "description": "Son taramalar ve her birinin ne yaptığı. Stok değişiklikleri ayrıca stok düzeltme, transfer, sevkiyat ve sayım kayıtlarında da bulunur.",
       "mine": "Taramalarınız",
       "everyone": "Herkesin taramaları",
       "all": "Tüm iş akışları",
@@ -4607,7 +4607,16 @@
       "code": "Kod",
       "result": "Sonuç",
       "message": "Ayrıntılar",
-      "empty": "Henüz tarama yok."
+      "empty": "Henüz tarama yok.",
+      "scans": "Taramalar",
+      "openSessions": "Açık oturumlar",
+      "openSessionsHint": "Açık bir toplama oturumu, tamamlanana veya iptal edilene kadar siparişin birimlerini tutar. Oturumu iptal etmek, zaten uygulanmış değişiklikleri geri almaz.",
+      "noOpenSessions": "Açık oturum yok.",
+      "started": "Başlangıç",
+      "actions": "İşlemler",
+      "cancelSession": "Oturumu iptal et",
+      "cancelConfirm": "{user} tarafından başlatılan {workflow} oturumu iptal edilsin mi? Zaten uygulanmış değişiklikler olduğu gibi kalır.",
+      "cancelFailed": "Oturum iptal edilemedi."
     }
   }
 }

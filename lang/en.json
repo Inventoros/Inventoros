@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "This scan cannot be undone here.",
     "This scan was already undone.": "This scan was already undone.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Only the person who scanned it, or an admin, can undo this scan.",
+    "Only the person who started it, or an admin, can cancel this session.": "Only the person who started it, or an admin, can cancel this session.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "This was the first count of the line. Use Recount and scan the right quantity.",
     "The count changed since this scan. Recount the line instead.": "The count changed since this scan. Recount the line instead.",
     "Serial :serial belongs to another product.": "Serial :serial belongs to another product.",

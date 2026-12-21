@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Histórico de leituras",
-      "description": "As últimas leituras e o que cada uma fez. As mudanças de estoque também estão nos registros centrais de ajuste, transferência, envio e inventário.",
+      "description": "As últimas leituras e o que cada uma fez. As mudanças de estoque também estão nos registros de ajuste, transferência, envio e inventário.",
       "mine": "Suas leituras",
       "everyone": "Leituras de todos",
       "all": "Todos os fluxos de trabalho",
@@ -4607,7 +4607,16 @@
       "code": "Código",
       "result": "Resultado",
       "message": "Detalhes",
-      "empty": "Ainda não há leituras."
+      "empty": "Ainda não há leituras.",
+      "scans": "Leituras",
+      "openSessions": "Sessões abertas",
+      "openSessionsHint": "Uma sessão de separação aberta retém as unidades do pedido até ser concluída ou cancelada. Cancelar uma sessão não desfaz as mudanças que ela já aplicou.",
+      "noOpenSessions": "Nenhuma sessão aberta.",
+      "started": "Iniciada",
+      "actions": "Ações",
+      "cancelSession": "Cancelar sessão",
+      "cancelConfirm": "Cancelar a sessão de {workflow} iniciada por {user}? As mudanças já aplicadas continuam como estão.",
+      "cancelFailed": "Não foi possível cancelar a sessão."
     }
   }
 }

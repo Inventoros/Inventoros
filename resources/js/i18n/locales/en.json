@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Scan history",
-      "description": "The latest scans and what each one did. Inventory changes are also in the core stock adjustment, transfer, shipment and audit records.",
+      "description": "The latest scans and what each one did. Inventory changes are also in the stock adjustment, transfer, shipment and audit records.",
       "mine": "Your scans",
       "everyone": "Everyone's scans",
       "all": "All workflows",
@@ -4607,7 +4607,16 @@
       "code": "Code",
       "result": "Result",
       "message": "Details",
-      "empty": "No scans yet."
+      "empty": "No scans yet.",
+      "scans": "Scans",
+      "openSessions": "Open sessions",
+      "openSessionsHint": "An open pick session holds its order's units until it is completed or cancelled. Cancelling a session does not undo changes it already applied.",
+      "noOpenSessions": "No open sessions.",
+      "started": "Started",
+      "actions": "Actions",
+      "cancelSession": "Cancel session",
+      "cancelConfirm": "Cancel the {workflow} session started by {user}? Changes it already applied stay as they are.",
+      "cancelFailed": "The session could not be cancelled."
     }
   }
 }

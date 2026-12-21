@@ -276,6 +276,7 @@
     "This scan cannot be undone here.": "Deze scan kan hier niet ongedaan worden gemaakt.",
     "This scan was already undone.": "Deze scan is al ongedaan gemaakt.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Alleen de persoon die heeft gescand, of een beheerder, kan deze scan ongedaan maken.",
+    "Only the person who started it, or an admin, can cancel this session.": "Alleen de persoon die deze sessie heeft gestart, of een beheerder, kan haar annuleren.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Dit was de eerste telling van de regel. Gebruik Hertelling en scan de juiste hoeveelheid.",
     "The count changed since this scan. Recount the line instead.": "De telling is gewijzigd sinds deze scan. Tel de regel in plaats daarvan opnieuw.",
     "Serial :serial belongs to another product.": "Serienummer :serial hoort bij een ander product.",

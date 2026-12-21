@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Scan-Verlauf",
-      "description": "Die letzten Scans und was jeder davon bewirkt hat. Bestandsänderungen stehen auch in den zentralen Datensätzen für Bestandskorrekturen, Umlagerungen, Sendungen und Inventuren.",
+      "description": "Die letzten Scans und was jeder davon bewirkt hat. Bestandsänderungen stehen auch in den Datensätzen für Bestandskorrekturen, Umlagerungen, Sendungen und Inventuren.",
       "mine": "Deine Scans",
       "everyone": "Scans aller",
       "all": "Alle Workflows",
@@ -4607,7 +4607,16 @@
       "code": "Code",
       "result": "Ergebnis",
       "message": "Details",
-      "empty": "Noch keine Scans."
+      "empty": "Noch keine Scans.",
+      "scans": "Scans",
+      "openSessions": "Offene Sitzungen",
+      "openSessionsHint": "Eine offene Kommissioniersitzung hält die Einheiten ihres Auftrags, bis sie abgeschlossen oder abgebrochen wird. Das Abbrechen macht bereits angewendete Änderungen nicht rückgängig.",
+      "noOpenSessions": "Keine offenen Sitzungen.",
+      "started": "Begonnen",
+      "actions": "Aktionen",
+      "cancelSession": "Sitzung abbrechen",
+      "cancelConfirm": "Die Sitzung {workflow} von {user} abbrechen? Bereits angewendete Änderungen bleiben bestehen.",
+      "cancelFailed": "Die Sitzung konnte nicht abgebrochen werden."
     }
   }
 }

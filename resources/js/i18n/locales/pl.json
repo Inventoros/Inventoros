@@ -4597,7 +4597,7 @@
     },
     "history": {
       "title": "Historia skanowania",
-      "description": "Ostatnie skany i to, co każdy z nich zrobił. Zmiany zapasu znajdują się też w centralnych rekordach korekt, przeniesień, wysyłek i inwentaryzacji.",
+      "description": "Ostatnie skany i to, co każdy z nich zrobił. Zmiany zapasu znajdują się też w rekordach korekt, przeniesień, wysyłek i inwentaryzacji.",
       "mine": "Twoje skany",
       "everyone": "Skany wszystkich",
       "all": "Wszystkie przepływy pracy",
@@ -4607,7 +4607,16 @@
       "code": "Kod",
       "result": "Wynik",
       "message": "Szczegóły",
-      "empty": "Jeszcze nie ma skanów."
+      "empty": "Jeszcze nie ma skanów.",
+      "scans": "Skany",
+      "openSessions": "Otwarte sesje",
+      "openSessionsHint": "Otwarta sesja kompletacji blokuje jednostki zamówienia, dopóki nie zostanie zakończona lub anulowana. Anulowanie sesji nie cofa zmian, które już zastosowała.",
+      "noOpenSessions": "Brak otwartych sesji.",
+      "started": "Rozpoczęta",
+      "actions": "Akcje",
+      "cancelSession": "Anuluj sesję",
+      "cancelConfirm": "Anulować sesję {workflow} rozpoczętą przez {user}? Zmiany już zastosowane pozostaną bez zmian.",
+      "cancelFailed": "Nie udało się anulować sesji."
     }
   }
 }

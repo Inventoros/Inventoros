@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Scanning;
 use App\Domains\Catalog\Services\BarcodeService;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Scanning\Models\Scan;
+use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Http\Controllers\Controller;
@@ -23,6 +24,9 @@ final class StationPageController extends Controller
 {
     /** History rows shown at most. */
     private const HISTORY_LIMIT = 200;
+
+    /** Open sessions listed for an admin at most. */
+    private const OPEN_SESSIONS_LIMIT = 100;
 
     public function station(Request $request): Response
     {
@@ -66,7 +70,8 @@ final class StationPageController extends Controller
 
     /**
      * The latest scans: everyone's in the organization for an admin, the
-     * viewer's own otherwise.
+     * viewer's own otherwise. An admin also sees every open session, with a
+     * way to cancel one someone left open.
      */
     public function history(Request $request): Response
     {
@@ -94,7 +99,31 @@ final class StationPageController extends Controller
             'workflow' => $known ? $workflow : '',
             'workflows' => array_keys(StationPermissions::WORKFLOWS),
             'allUsers' => $user->isAdmin(),
+            'openSessions' => $user->isAdmin() ? $this->openSessions($user) : [],
             'stationUrl' => route('scan.station'),
         ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function openSessions(User $user): array
+    {
+        return ScanSession::forOrganization((int) $user->organization_id)
+            ->with('user:id,name')
+            ->where('status', ScanSession::OPEN)
+            ->latest('id')
+            ->limit(self::OPEN_SESSIONS_LIMIT)
+            ->get()
+            ->map(fn (ScanSession $session) => [
+                'id' => $session->id,
+                'workflow' => $session->workflow,
+                'user' => $session->user?->name,
+                'reference' => $session->reference_label,
+                'created_at' => $session->created_at?->toIso8601String(),
+                'cancel_url' => route('scan.sessions.cancel', $session->id),
+            ])
+            ->values()
+            ->all();
     }
 }
