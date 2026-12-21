@@ -6,6 +6,8 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-20
+
 Four additive migrations create the scan station's tables (`scan_sessions`, `scan_session_lines`, `scans` and `scan_session_units`). There is one new scheduled command and no new permissions or settings.
 
 ### Added
@@ -21,6 +23,7 @@ Four additive migrations create the scan station's tables (`scan_sessions`, `sca
 ### Changed
 
 - `GET /api/v1/barcode/{code}`, the in-app scanner's `GET /barcode/lookup` and the MCP `lookup_barcode` tool also find batch and serial numbers, and return the product with the new `batch` or `serial` field filled in (`null` otherwise). A batch number shared by several products is not matched. Every code that matched before returns the same match.
+- PHP and JavaScript dependencies are updated within their allowed ranges, which fixes three `webonyx/graphql-php` advisories.
 
 ## [3.0.2] - 2026-12-07
 
@@ -612,7 +615,9 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Inventoros/Inventoros/compare/v3.0.2...v3.1.0
+[3.0.2]: https://github.com/Inventoros/Inventoros/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/Inventoros/Inventoros/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/Inventoros/Inventoros/compare/v2.9.1...v3.0.0
 [2.9.1]: https://github.com/Inventoros/Inventoros/compare/v2.9.0...v2.9.1
