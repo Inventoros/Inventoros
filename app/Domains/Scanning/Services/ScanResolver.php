@@ -8,11 +8,13 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Services\ScanLookupService;
 use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,6 +30,10 @@ use Illuminate\Database\Eloquent\Model;
  *
  * Every query is scoped to the given organization. Returns models; presenting
  * them is the caller's job.
+ *
+ * Callers choose which document types may match. The scan station passes the
+ * types the user may see, and the user, so orders, shipments and audits in
+ * warehouses the user can't access are skipped; REST and MCP pass none.
  */
 final class ScanResolver
 {
@@ -38,21 +44,30 @@ final class ScanResolver
 
     private const MAX_CODE_LENGTH = 2048;
 
-    public function __construct(private readonly ScanLookupService $scans) {}
+    public function __construct(
+        private readonly ScanLookupService $scans,
+        private readonly WarehouseAccessService $warehouseAccess,
+    ) {}
 
     /**
      * @param  array<int, int>|null  $productIds  restricts batch matches to these products
+     * @param  array<int, string>|null  $documentTypes  document types that may match; null tries every type, [] none
+     * @param  User|null  $user  when given, orders, shipments and audits in warehouses this user can't access are skipped
      * @return array<string, mixed>|null
      */
-    public function resolve(int $organizationId, string $code, ?string $expect = null, ?array $productIds = null): ?array
+    public function resolve(int $organizationId, string $code, ?string $expect = null, ?array $productIds = null, ?array $documentTypes = null, ?User $user = null): ?array
     {
         $code = trim($code);
         if ($code === '' || mb_strlen($code) > self::MAX_CODE_LENGTH) {
             return null;
         }
 
-        if ($expect !== null && in_array($expect, self::DOCUMENTS, true)) {
-            $document = $this->findDocument($organizationId, $code, $expect);
+        $documentTypes = array_values(array_intersect(self::DOCUMENTS, $documentTypes ?? self::DOCUMENTS));
+
+        // A forbidden expected type is never tried here, so it can't hide a
+        // product with the same code.
+        if ($expect !== null && in_array($expect, $documentTypes, true)) {
+            $document = $this->findDocument($organizationId, $code, $expect, $user);
             if ($document !== null) {
                 return $document;
             }
@@ -76,17 +91,17 @@ final class ScanResolver
             return $this->productResult($product, null, null, $serial);
         }
 
-        foreach (self::DOCUMENTS as $type) {
+        foreach ($documentTypes as $type) {
             if ($type === $expect) {
                 continue;
             }
-            $document = $this->findDocument($organizationId, $code, $type);
+            $document = $this->findDocument($organizationId, $code, $type, $user);
             if ($document !== null) {
                 return $document;
             }
         }
 
-        return $this->fromParsed($organizationId, $code, $productIds);
+        return $this->fromParsed($organizationId, $code);
     }
 
     /**
@@ -103,10 +118,9 @@ final class ScanResolver
     }
 
     /**
-     * @param  array<int, int>|null  $productIds
      * @return array<string, mixed>|null
      */
-    private function fromParsed(int $organizationId, string $code, ?array $productIds): ?array
+    private function fromParsed(int $organizationId, string $code): ?array
     {
         $parsed = apply_filters('scan_lookup.parse', null, $code, $organizationId);
         if (! is_array($parsed) || ! is_string($parsed['gtin'] ?? null) || $parsed['gtin'] === '') {
@@ -193,7 +207,7 @@ final class ScanResolver
     /**
      * @return array<string, mixed>|null
      */
-    private function findDocument(int $organizationId, string $code, string $type): ?array
+    private function findDocument(int $organizationId, string $code, string $type, ?User $user): ?array
     {
         $model = match ($type) {
             'purchase_order' => PurchaseOrder::withoutGlobalScopes()->where('organization_id', $organizationId)
@@ -206,9 +220,26 @@ final class ScanResolver
             default => null,
         };
 
-        return $model instanceof Model
-            ? ['type' => 'document', 'document_type' => $type, 'document' => $model]
-            : null;
+        if (! $model instanceof Model || ($user !== null && ! $this->canAccessDocument($user, $model))) {
+            return null;
+        }
+
+        return ['type' => 'document', 'document_type' => $type, 'document' => $model];
+    }
+
+    /**
+     * The warehouse rule the station applies when it opens a session on the
+     * document: an order or shipment with a warehouse must be in one the user
+     * can access, and an audit's location must be accessible.
+     */
+    private function canAccessDocument(User $user, Model $model): bool
+    {
+        return match (true) {
+            $model instanceof Order, $model instanceof Shipment => $model->warehouse_id === null
+                || $this->warehouseAccess->canAccessWarehouse($user, (int) $model->warehouse_id),
+            $model instanceof StockAudit => $this->warehouseAccess->canAccessLocation($user, $model->warehouse_location_id),
+            default => true,
+        };
     }
 
     private function findShipment(int $organizationId, string $code): ?Shipment

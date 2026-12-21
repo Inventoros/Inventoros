@@ -38,12 +38,8 @@ class LookupBarcodeTool extends McpTool
 
         $code = (string) $request->get('code');
         $scans = app(ScanLookupService::class);
-        $match = app(ScanResolver::class)->resolve((int) $this->organizationId(), $code);
-
-        // Document numbers belong to the scan station, not this lookup.
-        if ($match !== null && $match['type'] === 'document') {
-            $match = null;
-        }
+        // Document numbers belong to the scan station: none are looked up here.
+        $match = app(ScanResolver::class)->resolve((int) $this->organizationId(), $code, documentTypes: []);
 
         // A location in a warehouse the user may not access answers like an
         // unknown code, as list_locations and the REST location endpoints do.

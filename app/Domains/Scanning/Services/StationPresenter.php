@@ -12,6 +12,7 @@ use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\ScanSummaries;
+use App\Domains\Scanning\Support\StationPermissions;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductLocationStock;
@@ -27,6 +28,12 @@ use Illuminate\Database\Eloquent\Model;
  * every other scan surface. Command barcodes (CMD:*) are the station's own and
  * are parsed here, before any lookup. Every query is scoped to the scanning
  * user's organization.
+ *
+ * A lookup matches only the document types the user may see, and only
+ * documents in warehouses the user can access. A location in a warehouse the
+ * user can't access answers like an unknown code, as the REST and MCP lookups
+ * do, except as a move destination: core lets anyone who may transfer stock
+ * send it to any location.
  */
 final class StationPresenter
 {
@@ -38,9 +45,10 @@ final class StationPresenter
 
     /**
      * @param  array<int, int>|null  $productIds  products batch numbers are matched among first (an order's, when picking or verifying)
+     * @param  string|null  $workflow  the open session's workflow, if any
      * @return array<string, mixed>|null
      */
-    public function lookup(User $user, string $code, ?string $expect = null, ?array $productIds = null): ?array
+    public function lookup(User $user, string $code, ?string $expect = null, ?array $productIds = null, ?string $workflow = null): ?array
     {
         if (Commands::isCommand($code)) {
             $command = Commands::parse($code);
@@ -48,14 +56,35 @@ final class StationPresenter
             return $command === null ? null : ['type' => 'command', 'command' => $command];
         }
 
-        $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect, $productIds);
+        $documentTypes = StationPermissions::documentTypesFor($user);
+
+        $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect, $productIds, $documentTypes, $user);
         if ($match === null && $productIds !== null) {
             // Not among the order's products: look everywhere, so the
             // operator hears what the code is (and that it is not on the order).
-            $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect);
+            $match = $this->resolver->resolve((int) $user->organization_id, $code, $expect, null, $documentTypes, $user);
+        }
+
+        if ($match !== null && $match['type'] === 'location' && ! $this->locationVisible($user, $match['location'], $workflow)) {
+            return null;
         }
 
         return $match === null ? null : $this->result($match);
+    }
+
+    /**
+     * A location is visible when its warehouse is accessible. In the move
+     * workflow any location is, for a user who may transfer stock, because a
+     * transfer may send stock to any location (the source is still checked
+     * when the move is committed).
+     */
+    private function locationVisible(User $user, ProductLocation $location, ?string $workflow): bool
+    {
+        if ($workflow === 'move' && StationPermissions::allows($user, 'move')) {
+            return true;
+        }
+
+        return $this->warehouseAccess->canAccessLocation($user, $location);
     }
 
     /**

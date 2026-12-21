@@ -63,13 +63,10 @@ class BarcodeLookupController extends Controller
 
     private function find(Request $request, string $code): JsonResponse
     {
-        $match = $this->resolver->resolve((int) $request->user()->organization_id, $code);
-
         // Document numbers (orders, purchase orders, shipments, audits) are
-        // for the scan station; here they answer like an unknown code.
-        if ($match !== null && $match['type'] === 'document') {
-            $match = null;
-        }
+        // for the scan station: none are looked up here, so they answer like
+        // an unknown code.
+        $match = $this->resolver->resolve((int) $request->user()->organization_id, $code, documentTypes: []);
 
         // A storage location in a warehouse the user may not access answers
         // like an unknown code, as the location list and REST location

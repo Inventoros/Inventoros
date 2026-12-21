@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanning;
 
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocationStock;
@@ -45,7 +46,7 @@ final class LookupTest extends TestCase
         $po = $this->sentPurchaseOrder([[$this->bolt, 1]]);
         $order = $this->order([[$this->bolt, 1]]);
         $audit = $this->auditInProgress([$this->bolt->id]);
-        $user = $this->workerFor('identify');
+        $user = $this->workerFor('identify', ['view_purchase_orders', 'view_orders', 'view_stock_audits']);
 
         $this->resolveCode($user, 'VAR-777')->assertJsonPath('variant.id', $variant->id)->assertJsonPath('product.id', $this->bolt->id);
         $this->resolveCode($user, 'LOT-42')->assertJsonPath('product.id', $this->bolt->id)->assertJsonPath('batch.batch_number', 'LOT-42');
@@ -82,7 +83,98 @@ final class LookupTest extends TestCase
             ->assertJsonPath('contents.items.0.sku', 'BOLT-1')
             ->assertJsonPath('contents.total', 10);
 
-        $this->resolveCode($user, 'X-01', ['session_id' => $session])->assertForbidden();
+        // A bin in a warehouse the user can't access answers like an unknown code.
+        $this->resolveCode($user, 'X-01', ['session_id' => $session])->assertNotFound();
+    }
+
+    public function test_hidden_warehouse_locations_are_unknown_codes_when_identifying(): void
+    {
+        $user = $this->restrictTo($this->workerFor('identify', ['transfer_stock']), $this->main);
+        $session = $this->sessionId($user, 'identify');
+
+        $this->resolveCode($user, 'X-01', ['session_id' => $session])->assertNotFound()->assertJsonPath('found', false);
+        $this->resolveCode($user, 'LOC:X-01')->assertNotFound();
+        $this->resolveCode($user, 'A-01', ['session_id' => $session])->assertOk()->assertJsonPath('location.id', $this->binA->id);
+    }
+
+    public function test_hidden_warehouse_locations_resolve_as_move_destinations(): void
+    {
+        $user = $this->restrictTo($this->workerFor('move'), $this->main);
+        $session = $this->sessionId($user, 'move');
+
+        $this->resolveCode($user, 'X-01', ['session_id' => $session])
+            ->assertOk()
+            ->assertJsonPath('type', 'location')
+            ->assertJsonPath('location.id', $this->annexBin->id);
+    }
+
+    public function test_purchase_orders_need_a_purchase_order_permission(): void
+    {
+        $po = $this->sentPurchaseOrder([[$this->bolt, 1]]);
+
+        $this->resolveCode($this->workerFor('identify'), $po->po_number)->assertNotFound();
+        $this->resolveCode($this->workerFor('identify', ['view_purchase_orders']), $po->po_number)->assertJsonPath('type', 'purchase_order');
+        $this->resolveCode($this->workerFor('identify', ['receive_purchase_orders']), $po->po_number)->assertJsonPath('document.id', $po->id);
+    }
+
+    public function test_orders_need_view_orders(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+
+        $this->resolveCode($this->workerFor('identify', ['view_shipments']), $order->order_number)->assertNotFound();
+        $this->resolveCode($this->workerFor('identify', ['view_orders']), $order->order_number)->assertJsonPath('document.id', $order->id);
+    }
+
+    public function test_shipments_need_view_shipments(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual',
+            'status' => 'pending', 'tracking_number' => 'TRK-LOOKUP-1',
+        ]);
+
+        $this->resolveCode($this->workerFor('identify', ['view_orders']), 'TRK-LOOKUP-1')->assertNotFound();
+        $this->resolveCode($this->workerFor('identify', ['view_orders']), 'SHP:'.$shipment->id)->assertNotFound();
+        $this->resolveCode($this->workerFor('identify', ['view_shipments']), 'TRK-LOOKUP-1')->assertJsonPath('type', 'shipment')->assertJsonPath('document.id', $shipment->id);
+    }
+
+    public function test_stock_audits_need_a_stock_audit_permission(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id]);
+
+        $this->resolveCode($this->workerFor('identify', ['view_orders']), $audit->audit_number)->assertNotFound();
+        $this->resolveCode($this->workerFor('identify', ['view_stock_audits']), $audit->audit_number)->assertJsonPath('type', 'stock_audit');
+        $this->resolveCode($this->workerFor('identify', ['manage_stock_audits']), $audit->audit_number)->assertJsonPath('document.id', $audit->id);
+    }
+
+    public function test_documents_in_warehouses_the_user_cannot_access_are_unknown_codes(): void
+    {
+        $hidden = $this->order([[$this->bolt, 1]]);
+        $hidden->forceFill(['warehouse_id' => $this->annex->id])->save();
+        $visible = $this->order([[$this->bolt, 1]]);
+        $visible->forceFill(['warehouse_id' => $this->main->id])->save();
+        $hiddenAudit = $this->auditInProgress([$this->bolt->id], $this->annexBin);
+
+        $user = $this->restrictTo($this->workerFor('pick', ['manage_stock_audits']), $this->main);
+
+        $this->resolveCode($user, $hidden->order_number, ['expect' => 'order'])->assertNotFound();
+        $this->resolveCode($user, $hidden->order_number)->assertNotFound();
+        $this->resolveCode($user, $hiddenAudit->audit_number, ['expect' => 'stock_audit'])->assertNotFound();
+        $this->resolveCode($user, $visible->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $visible->id);
+    }
+
+    public function test_a_forbidden_expected_document_does_not_hide_a_product_with_the_same_code(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $same = $this->product($order->order_number, 'Same code', 3);
+
+        $this->resolveCode($this->workerFor('identify'), $order->order_number, ['expect' => 'order'])
+            ->assertOk()
+            ->assertJsonPath('type', 'product')
+            ->assertJsonPath('product.id', $same->id);
+
+        $this->resolveCode($this->workerFor('identify', ['view_orders']), $order->order_number, ['expect' => 'order'])
+            ->assertJsonPath('type', 'order');
     }
 
     public function test_another_organizations_codes_never_resolve(): void

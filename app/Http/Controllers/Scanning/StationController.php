@@ -51,7 +51,13 @@ final class StationController extends Controller
         // products first: a batch number may be shared by several products.
         $productIds = $session !== null && $session->isOpen() ? $this->trackedUnits->productIdsFor($session) : null;
 
-        $result = $this->presenter->lookup($user, $validated['code'], $validated['expect'] ?? null, $productIds);
+        $result = $this->presenter->lookup(
+            $user,
+            $validated['code'],
+            $validated['expect'] ?? null,
+            $productIds,
+            $session !== null && $session->isOpen() ? $session->workflow : null,
+        );
 
         if ($result !== null && $session !== null && $session->isOpen()) {
             if ($session->workflow === 'identify' && $result['type'] === 'product' && StationPermissions::allows($user, 'identify')) {

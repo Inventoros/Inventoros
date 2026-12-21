@@ -213,6 +213,31 @@ final class ScanResolverTest extends TestCase
         $this->assertEquals(['gtin' => $product->barcode, 'lot' => 'L1'], $result['parsed']);
     }
 
+    public function test_without_document_types_a_document_number_reaches_the_parse_hook(): void
+    {
+        $product = $this->product('P1', null, ['barcode' => '0123456789012']);
+        $order = $this->order('ORD-77');
+        $calls = [];
+        add_filter('scan_lookup.parse', function ($parsed, $code) use (&$calls, $product) {
+            $calls[] = $code;
+
+            return $code === 'ORD-77' ? ['gtin' => $product->barcode] : $parsed;
+        });
+
+        $all = $this->resolver->resolve($this->org->id, 'ORD-77');
+        $this->assertSame('document', $all['type']);
+        $this->assertTrue($all['document']->is($order));
+        $this->assertSame([], $calls);
+
+        $none = $this->resolver->resolve($this->org->id, 'ORD-77', 'order', null, []);
+        $this->assertSame(['ORD-77'], $calls);
+        $this->assertSame('product', $none['type']);
+        $this->assertTrue($none['product']->is($product));
+
+        $poOnly = $this->resolver->resolve($this->org->id, 'ORD-77', null, null, ['purchase_order']);
+        $this->assertSame('product', $poOnly['type']);
+    }
+
     public function test_parse_hook_serial_is_looked_up_within_the_product(): void
     {
         $product = $this->product('P1', null, ['barcode' => '0123456789012']);

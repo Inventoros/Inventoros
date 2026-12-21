@@ -65,6 +65,40 @@ final class StationPermissions
     }
 
     /**
+     * Document type => core permissions, any one of which lets a station
+     * lookup match a document of that type.
+     *
+     * @var array<string, list<string>>
+     */
+    public const DOCUMENT_TYPES = [
+        'purchase_order' => ['receive_purchase_orders', 'view_purchase_orders'],
+        'order' => ['view_orders'],
+        'shipment' => ['view_shipments'],
+        'stock_audit' => ['manage_stock_audits', 'view_stock_audits'],
+    ];
+
+    /**
+     * The document types a station lookup may match for this user.
+     *
+     * @return list<string>
+     */
+    public static function documentTypesFor(User $user): array
+    {
+        $allowed = [];
+
+        foreach (self::DOCUMENT_TYPES as $type => $permissions) {
+            foreach ($permissions as $permission) {
+                if ($user->hasPermission($permission)) {
+                    $allowed[] = $type;
+                    break;
+                }
+            }
+        }
+
+        return $allowed;
+    }
+
+    /**
      * Every workflow the user may run, for the station's mode menu.
      *
      * @return list<string>
