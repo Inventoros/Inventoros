@@ -6,6 +6,20 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+Four additive migrations create the scan station's tables (`scan_sessions`, `scan_session_lines`, `scans` and `scan_session_units`). There is one new scheduled command and no new permissions or settings.
+
+### Added
+
+- **Scan station.** **Stock > Scan station** (`/scan`) is one screen for a handheld or keyboard-wedge scanner. It receives against a purchase order or without one, identifies products, shows what a location holds, moves, adjusts, picks an order into a new pending shipment, verifies an order or shipment, and counts into a stock audit in progress. Each workflow needs the core permissions that guard the same change on the other screens, and every change goes through the same core service, so approvals, warehouse access and the stock ledger apply as usual. A scan sent twice is applied once. See [docs/features/barcode-scanning.md](docs/features/barcode-scanning.md).
+- **Command barcodes.** A printable sheet at `/scan/commands` drives the station by scan: confirm, cancel, undo, done, quantities, adjustment direction and reason, recount and workflow. Enter, Esc, F8 and F9 do the same from the keyboard.
+- **Serial and lot capture at pick.** Picking a serial- or batch-tracked line at the station records the scanned serial or batch. When the pick is finished, each unit is checked again and confirmed, or swapped, moved or assigned on the order line. Swapping, moving or assigning needs `edit_products` and warehouse access. Undoing a scan or cancelling the session changes nothing in core, a restocked return does not reopen room on a line, and backordered units never get a serial or lot.
+- **Scan history.** `/scan/history` lists the latest 200 scans, everyone's for an admin and their own for other users. `scan:prune-history` runs daily at 04:20 and deletes history older than 180 days (`--days` changes it). Open sessions are always kept.
+- **`scan_lookup.parse` filter.** A plugin can decode labels such as GS1-128 into a GTIN, lot, serial, expiry and quantity. It runs only for codes nothing else matched. Core does not parse GS1 itself.
+
+### Changed
+
+- `GET /api/v1/barcode/{code}`, the in-app scanner's `GET /barcode/lookup` and the MCP `lookup_barcode` tool also find batch and serial numbers, and return the product with the new `batch` or `serial` field filled in (`null` otherwise). A batch number shared by several products is not matched. Every code that matched before returns the same match.
+
 ## [3.0.2] - 2026-12-07
 
 No migrations and no new settings.
