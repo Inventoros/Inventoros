@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One operator working one workflow, optionally against one core document.
@@ -23,8 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $reference_label
  * @property int|null $shipment_id
  * @property array<string, mixed>|null $summary
- * @property \Illuminate\Support\Carbon|null $completed_at
- * @property \Illuminate\Support\Carbon $created_at
+ * @property Carbon|null $completed_at
+ * @property Carbon $created_at
  */
 final class ScanSession extends Model
 {

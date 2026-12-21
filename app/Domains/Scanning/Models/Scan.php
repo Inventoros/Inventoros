@@ -8,6 +8,7 @@ use App\Domains\Organizations\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One committed scan and what it did.
@@ -31,9 +32,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $effect_id
  * @property array<string, mixed>|null $undo_data
  * @property int|null $undo_of_id
- * @property \Illuminate\Support\Carbon|null $undone_at
+ * @property Carbon|null $undone_at
  * @property int|null $undone_by
- * @property \Illuminate\Support\Carbon $created_at
+ * @property Carbon $created_at
  */
 final class Scan extends Model
 {

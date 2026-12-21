@@ -470,8 +470,13 @@ async function onLocation(found) {
             }
             pending.toLocation = location;
             return confirm();
-        default:
+        case 'receive':
+        case 'adjust':
+        case 'pick':
             pending.location = location;
+            return say('info', `${t('scanStation.station.location')}: ${locationLabel(location)}`);
+        default:
+            // Verify and count take no location: say what it is, keep nothing.
             return say('info', `${t('scanStation.station.location')}: ${locationLabel(location)}`);
     }
 }
