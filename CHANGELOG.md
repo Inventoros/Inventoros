@@ -6,7 +6,7 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
-## [3.1.0] - 2026-12-20
+## [3.1.0] - 2026-12-21
 
 Four additive migrations create the scan station's tables (`scan_sessions`, `scan_session_lines`, `scans` and `scan_session_units`). There is one new scheduled command and no new permissions or settings.
 
