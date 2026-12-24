@@ -1,4 +1,6 @@
-var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, DeprecationTypes: r, EffectScope: i, ErrorCodes: a, ErrorTypeStrings: o, Fragment: s, KeepAlive: c, ReactiveEffect: l, Static: ee, Suspense: te, Teleport: ne, Text: re, TrackOpTypes: ie, Transition: ae, TransitionGroup: oe, TriggerOpTypes: se, VueElement: ce, __esModule: le, assertNumber: ue, callWithAsyncErrorHandling: de, callWithErrorHandling: et, camelize: tt, capitalize: nt, cloneVNode: rt, compatUtils: it, compile: at, computed: u, createApp: ot, createBlock: st, createCommentVNode: d, createElementBlock: f, createElementVNode: p, createHydrationRenderer: ct, createPropsRestProxy: lt, createRenderer: ut, createSSRApp: dt, createSlots: en, createStaticVNode: tn, createTextVNode: m, createVNode: h, customRef: nn, defineAsyncComponent: rn, defineComponent: an, defineCustomElement: on, defineEmits: sn, defineExpose: cn, defineModel: ln, defineOptions: un, defineProps: dn, defineSSRCustomElement: er, defineSlots: g, devtools: _, effect: v, effectScope: tr, getCurrentInstance: nr, getCurrentScope: rr, getCurrentWatcher: ir, getTransitionRawChildren: ar, guardReactiveProps: or, h: sr, handleError: cr, hasInjectionContext: lr, hydrate: ur, hydrateOnIdle: dr, hydrateOnInteraction: ei, hydrateOnMediaQuery: ti, hydrateOnVisible: ni, initCustomFormatter: ri, initDirectivesForSSR: ii, inject: ai, isMemoSame: oi, isProxy: si, isReactive: ci, isReadonly: li, isRef: ui, isRuntimeOnly: di, isShallow: ea, isVNode: ta, markRaw: na, mergeDefaults: ra, mergeModels: ia, mergeProps: aa, nextTick: oa, nodeOps: sa, normalizeClass: ca, normalizeProps: la, normalizeStyle: ua, onActivated: da, onBeforeMount: eo, onBeforeUnmount: to, onBeforeUpdate: no, onDeactivated: ro, onErrorCaptured: io, onMounted: ao, onRenderTracked: oo, onRenderTriggered: so, onScopeDispose: co, onServerPrefetch: lo, onUnmounted: uo, onUpdated: es, onWatcherCleanup: ts, openBlock: y, patchProp: ns, popScopeId: rs, provide: is, proxyRefs: as, pushScopeId: os, queuePostFlushCb: ss, reactive: cs, readonly: ls, ref: b, registerRuntimeCompiler: us, render: ds, renderList: ec, renderSlot: tc, resolveComponent: nc, resolveDirective: rc, resolveDynamicComponent: ic, resolveFilter: ac, resolveTransitionHooks: x, setBlockTracking: oc, setDevtoolsHook: sc, setTransitionHooks: cc, shallowReactive: lc, shallowReadonly: uc, shallowRef: dc, ssrContextKey: el, ssrUtils: tl, stop: nl, toDisplayString: S, toHandlerKey: rl, toHandlers: il, toRaw: al, toRef: ol, toRefs: sl, toValue: cl, transformVNodeArgs: ll, triggerRef: ul, unref: C, useAttrs: dl, useCssModule: eu, useCssVars: tu, useHost: nu, useId: ru, useModel: iu, useSSRContext: au, useShadowRoot: ou, useSlots: su, useTemplateRef: cu, useTransitionState: lu, vModelCheckbox: uu, vModelDynamic: du, vModelRadio: ed, vModelSelect: td, vModelText: nd, vShow: rd, version: id, warn: ad, watch: od, watchEffect: sd, watchPostEffect: cd, watchSyncEffect: ld, withAsyncContext: ud, withCtx: w, withDefaults: dd, withDirectives: ef, withKeys: tf, withMemo: nf, withModifiers: rf, withScopeId: af } = window.Inventoros.Vue, T = /* #__PURE__ */ Object.assign({
+var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, DeprecationTypes: r, EffectScope: i, ErrorCodes: a, ErrorTypeStrings: o, Fragment: s, KeepAlive: c, ReactiveEffect: l, Static: ee, Suspense: te, Teleport: ne, Text: re, TrackOpTypes: ie, Transition: ae, TransitionGroup: oe, TriggerOpTypes: se, VueElement: ce, __esModule: le, assertNumber: ue, callWithAsyncErrorHandling: de, callWithErrorHandling: et, camelize: tt, capitalize: nt, cloneVNode: rt, compatUtils: it, compile: at, computed: u, createApp: ot, createBlock: st, createCommentVNode: d, createElementBlock: f, createElementVNode: p, createHydrationRenderer: ct, createPropsRestProxy: lt, createRenderer: ut, createSSRApp: dt, createSlots: en, createStaticVNode: tn, createTextVNode: m, createVNode: h, customRef: nn, defineAsyncComponent: rn, defineComponent: an, defineCustomElement: on, defineEmits: sn, defineExpose: cn, defineModel: ln, defineOptions: un, defineProps: dn, defineSSRCustomElement: er, defineSlots: g, devtools: _, effect: v, effectScope: tr, getCurrentInstance: nr, getCurrentScope: rr, getCurrentWatcher: ir, getTransitionRawChildren: ar, guardReactiveProps: or, h: sr, handleError: cr, hasInjectionContext: lr, hydrate: ur, hydrateOnIdle: dr, hydrateOnInteraction: ei, hydrateOnMediaQuery: ti, hydrateOnVisible: ni, initCustomFormatter: ri, initDirectivesForSSR: ii, inject: ai, isMemoSame: oi, isProxy: si, isReactive: ci, isReadonly: li, isRef: ui, isRuntimeOnly: di, isShallow: ea, isVNode: ta, markRaw: na, mergeDefaults: ra, mergeModels: ia, mergeProps: aa, nextTick: oa, nodeOps: sa, normalizeClass: ca, normalizeProps: la, normalizeStyle: ua, onActivated: da, onBeforeMount: eo, onBeforeUnmount: to, onBeforeUpdate: no, onDeactivated: ro, onErrorCaptured: io, onMounted: ao, onRenderTracked: oo, onRenderTriggered: so, onScopeDispose: co, onServerPrefetch: lo, onUnmounted: uo, onUpdated: es, onWatcherCleanup: ts, openBlock: y, patchProp: ns, popScopeId: rs, provide: is, proxyRefs: as, pushScopeId: os, queuePostFlushCb: ss, reactive: cs, readonly: ls, ref: b, registerRuntimeCompiler: us, render: ds, renderList: ec, renderSlot: tc, resolveComponent: nc, resolveDirective: rc, resolveDynamicComponent: ic, resolveFilter: ac, resolveTransitionHooks: x, setBlockTracking: oc, setDevtoolsHook: sc, setTransitionHooks: cc, shallowReactive: lc, shallowReadonly: uc, shallowRef: dc, ssrContextKey: el, ssrUtils: tl, stop: nl, toDisplayString: S, toHandlerKey: rl, toHandlers: il, toRaw: al, toRef: ol, toRefs: sl, toValue: cl, transformVNodeArgs: ll, triggerRef: ul, unref: C, useAttrs: dl, useCssModule: eu, useCssVars: tu, useHost: nu, useId: ru, useModel: iu, useSSRContext: au, useShadowRoot: ou, useSlots: su, useTemplateRef: cu, useTransitionState: lu, vModelCheckbox: uu, vModelDynamic: du, vModelRadio: ed, vModelSelect: td, vModelText: nd, vShow: rd, version: id, warn: ad, watch: od, watchEffect: sd, watchPostEffect: cd, watchSyncEffect: ld, withAsyncContext: ud, withCtx: w, withDefaults: dd, withDirectives: ef, withKeys: tf, withMemo: nf, withModifiers: rf, withScopeId: af } = window.Inventoros.Vue, 
+// plugins/hello-world/ui/src/i18n.js
+T = /* #__PURE__ */ Object.assign({
 	"./locales/ar.json": {
 		title: "مرحبًا بالعالم",
 		tabLabel: "مرحبًا",
@@ -307,11 +309,15 @@ var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, Deprecati
 		organizationProducts: "你的组织有 {total} 件商品。 | 你的组织有 {total} 件商品。",
 		backToDashboard: "返回仪表盘"
 	}
-}), E, D = (e, t = {}) => E.t(e, t), O = (e) => new Intl.NumberFormat(E.locale.value).format(e), k = (e, t) => {
+}), E, D = (e, t = {}) => E.t(e, t), O = (e) => new Intl.NumberFormat(E.locale.value).format(e), 
+// \0plugin-vue:export-helper
+k = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, A = {
+}, 
+// plugins/hello-world/ui/src/HelloWorldBanner.vue
+A = {
 	key: 0,
 	class: "hw-banner",
 	role: "status"
@@ -349,7 +355,9 @@ var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, Deprecati
 			d: "M6 18L18 6M6 6l12 12"
 		})], -1)]], 8, L)]));
 	}
-}, [["__scopeId", "data-v-09944957"]]), z = { class: "hw-crumbs" }, B = { class: "hw-page-lead" }, V = { class: "hw-page-text" }, H = {
+}, [["__scopeId", "data-v-09944957"]]), 
+// plugins/hello-world/ui/src/HelloWorldPage.vue
+z = { class: "hw-crumbs" }, B = { class: "hw-page-lead" }, V = { class: "hw-page-text" }, H = {
 	key: 0,
 	class: "hw-page-text"
 }, U = { class: "hw-page-text" }, W = /*#__PURE__*/ k({
@@ -400,7 +408,9 @@ var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, Deprecati
 			_: 1
 		})], 64));
 	}
-}, [["__scopeId", "data-v-6b627745"]]), G = { class: "hw-tab" }, K = { class: "hw-tab__title" }, q = { class: "hw-tab__text" }, J = /*#__PURE__*/ k({
+}, [["__scopeId", "data-v-6b627745"]]), 
+// plugins/hello-world/ui/src/HelloWorldTab.vue
+G = { class: "hw-tab" }, K = { class: "hw-tab__title" }, q = { class: "hw-tab__text" }, J = /*#__PURE__*/ k({
 	__name: "HelloWorldTab",
 	props: { sku: {
 		type: String,
@@ -409,7 +419,9 @@ var { BaseTransition: e, BaseTransitionPropsValidators: t, Comment: n, Deprecati
 	setup(e) {
 		return (t, n) => (y(), f("div", G, [p("p", K, S(e.sku ? C(D)("greeting", { name: e.sku }) : C(D)("productGreeting")), 1), p("p", q, S(C(D)("tabDescription", { slot: "tabs" })), 1)]));
 	}
-}, [["__scopeId", "data-v-d2385bbf"]]), Y = { class: "hw-widget" }, X = { class: "hw-widget__value" }, Z = { class: "hw-widget__label" }, Q = /*#__PURE__*/ k({
+}, [["__scopeId", "data-v-d2385bbf"]]), 
+// plugins/hello-world/ui/src/HelloWorldWidget.vue
+Y = { class: "hw-widget" }, X = { class: "hw-widget__value" }, Z = { class: "hw-widget__label" }, Q = /*#__PURE__*/ k({
 	__name: "HelloWorldWidget",
 	props: { productCount: {
 		type: Number,
