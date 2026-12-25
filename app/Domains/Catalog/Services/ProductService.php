@@ -718,6 +718,12 @@ final class ProductService
                     // An existing variant's stock moves only through the
                     // ledger (adjust-stock), never from the edit form.
                     unset($variantPayload['stock']);
+                    // A row that does not say keeps the variant's state; it
+                    // is not reactivated by default.
+                    if (! array_key_exists('is_active', $variantData)) {
+                        unset($variantPayload['is_active']);
+                    }
+                    $this->assertDeactivationHidesNoStock($variant, $variantPayload);
                     $variant->update($variantPayload);
                     $unclaimed->forget($variant->id);
                     $incomingVariantIds[] = $variant->id;
@@ -731,6 +737,7 @@ final class ProductService
             if ($match !== null) {
                 $fields = array_intersect_key($variantPayload, $variantData);
                 unset($fields['stock']);
+                $this->assertDeactivationHidesNoStock($match, $fields);
                 $match->update($fields + [
                     'option_values' => $variantPayload['option_values'],
                     'title' => $variantPayload['title'],
@@ -871,6 +878,39 @@ final class ProductService
 
         if ($holdsStock) {
             throw new InvalidStateException(__(self::PRODUCT_HOLDS_STOCK_MESSAGE), self::PRODUCT_HOLDS_STOCK);
+        }
+    }
+
+    /**
+     * The form field a refused variant mode change belongs to: has_variants
+     * when the request switched it on, otherwise variants (the list that
+     * was sent, or the variants hiding stock).
+     *
+     * @param  bool  $wasFlagged  has_variants before the update
+     * @param  array<string, mixed>  $data  the update payload
+     */
+    public static function variantModeErrorField(InvalidStateException $e, bool $wasFlagged, array $data): string
+    {
+        $switchedOn = ! $wasFlagged
+            && array_key_exists('has_variants', $data)
+            && filter_var($data['has_variants'], FILTER_VALIDATE_BOOLEAN);
+
+        return $e->errorCode === self::PRODUCT_HOLDS_STOCK && $switchedOn ? 'has_variants' : 'variants';
+    }
+
+    /**
+     * Deactivating a variant in the edit takes its stock out of the product's
+     * count, the same as retiring it: refuse it while the variant holds
+     * stock.
+     *
+     * @param  array<string, mixed>  $changes  the fields about to be written
+     *
+     * @throws InvalidStateException
+     */
+    private function assertDeactivationHidesNoStock(ProductVariant $variant, array $changes): void
+    {
+        if ($variant->is_active && array_key_exists('is_active', $changes) && ! $changes['is_active']) {
+            $this->assertRetiredVariantsHoldNoStock([(int) $variant->id]);
         }
     }
 

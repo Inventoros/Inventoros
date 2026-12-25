@@ -129,9 +129,21 @@ final class VariantModeChangeGuardTest extends TestCase
         // stock still counts; the first variant would hide it.
         $this->productA->forceFill(['has_variants' => true])->save();
 
+        // has_variants is not what changed, so the error is on variants:
+        // with has_variants sent unchanged, and with only variants sent.
         $this->restUpdate($this->productA, $this->redAndBlue())
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('has_variants');
+            ->assertJsonValidationErrors(['variants' => 'holds stock of its own'])
+            ->assertJsonMissingValidationErrors('has_variants');
+
+        $this->restUpdate($this->productA, ['variants' => $this->redAndBlue()['variants']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('variants')
+            ->assertJsonMissingValidationErrors('has_variants');
+
+        $this->webUpdate($this->productA, $this->redAndBlue())
+            ->assertSessionHasErrors('variants')
+            ->assertSessionDoesntHaveErrors('has_variants');
 
         $this->assertSame(100, $this->productA->fresh()->total_stock);
         $this->assertSame(0, ProductVariant::withTrashed()->count());
@@ -283,6 +295,66 @@ final class VariantModeChangeGuardTest extends TestCase
 
         $this->assertTrue((bool) $blue->fresh()->is_active);
         $this->assertSame(30, $shirt->fresh()->total_stock);
+    }
+
+    // ---- deactivating a variant in the edit ---------------------------------
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function variantRow(ProductVariant $variant, array $extra = []): array
+    {
+        return ['id' => $variant->id, 'sku' => $variant->sku, 'option_values' => $variant->option_values] + $extra;
+    }
+
+    public function test_a_stocked_variant_cannot_be_deactivated_in_the_edit(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $red = $this->variant($shirt, 'SHIRT-RED', 20);
+        $blue = $this->variant($shirt, 'SHIRT-BLUE', 10);
+
+        $this->restUpdate($shirt, ['variants' => [$this->variantRow($red), $this->variantRow($blue, ['is_active' => false])]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['variants' => 'SHIRT-BLUE']);
+
+        $this->webUpdate($shirt, [
+            'has_variants' => true,
+            'options' => [['name' => 'Color', 'values' => ['SHIRT-RED', 'SHIRT-BLUE']]],
+            'variants' => [$this->variantRow($red, ['is_active' => false]), $this->variantRow($blue, ['is_active' => true])],
+        ])->assertSessionHasErrors(['variants' => __(ProductService::VARIANT_HOLDS_STOCK_MESSAGE, ['variant' => 'SHIRT-RED'])]);
+
+        $this->assertTrue((bool) $red->fresh()->is_active);
+        $this->assertTrue((bool) $blue->fresh()->is_active);
+        $this->assertSame(30, $shirt->fresh()->total_stock);
+    }
+
+    public function test_a_variant_with_no_stock_can_be_deactivated_in_the_edit(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $red = $this->variant($shirt, 'SHIRT-RED', 20);
+        $blue = $this->variant($shirt, 'SHIRT-BLUE', 0);
+
+        $this->restUpdate($shirt, ['variants' => [$this->variantRow($red), $this->variantRow($blue, ['is_active' => false])]])
+            ->assertOk();
+
+        $this->assertFalse((bool) $blue->fresh()->is_active);
+        $this->assertTrue((bool) $red->fresh()->is_active);
+    }
+
+    public function test_a_variant_sent_by_id_without_is_active_keeps_its_state(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $red = $this->variant($shirt, 'SHIRT-RED', 20);
+        $old = $this->variant($shirt, 'SHIRT-OLD', 7, active: false);
+
+        $this->restUpdate($shirt, ['variants' => [$this->variantRow($red), $this->variantRow($old, ['price' => 12])]])
+            ->assertOk();
+
+        // Not silently reactivated: its 7 units stay out of the count.
+        $this->assertFalse((bool) $old->fresh()->is_active);
+        $this->assertSame('12.00', number_format((float) $old->fresh()->price, 2, '.', ''));
+        $this->assertTrue((bool) $red->fresh()->is_active);
+        $this->assertSame(20, $shirt->fresh()->total_stock);
     }
 
     public function test_a_variant_with_no_stock_can_still_be_dropped(): void

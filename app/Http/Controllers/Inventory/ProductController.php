@@ -480,12 +480,15 @@ class ProductController extends Controller
         // Action: Before update
         do_action('product_before_update', $product, $validated, $request);
 
+        $wasFlagged = (bool) $product->has_variants;
+
         try {
             $this->productService->update($product, $validated);
         } catch (InvalidStateException $e) {
             // The change would hide stock (variants on or off, or a stocked
-            // variant removed). Keep the form and say why.
-            $field = $e->errorCode === ProductService::VARIANT_HOLDS_STOCK ? 'variants' : 'has_variants';
+            // variant removed). Keep the form and say why, on the field that
+            // changed.
+            $field = ProductService::variantModeErrorField($e, $wasFlagged, $validated);
 
             return redirect()->back()
                 ->withErrors([$field => $e->getMessage()])
