@@ -336,6 +336,12 @@ class StationService
         // manual adjustment, held for approval when the rules say so.
         $locationId = $variant === null ? $this->requiredLocationId($user, $input, 'location_id') : null;
 
+        // Variants have no location of their own here; the same warehouse rule
+        // as the adjust workflow applies (a restricted user is refused).
+        if ($variant !== null) {
+            $this->warehouseAccess->authorizeLocation($user, null);
+        }
+
         $result = $this->approvals->submitStockAdjustment(
             user: $user,
             product: $product,
@@ -1146,6 +1152,7 @@ class StationService
         if (! empty($input['variant_id'])) {
             $variant = ProductVariant::withoutGlobalScopes()
                 ->where('product_id', $product->id)
+                ->whereNull('deleted_at')
                 ->find((int) $input['variant_id']);
 
             if ($variant === null) {
