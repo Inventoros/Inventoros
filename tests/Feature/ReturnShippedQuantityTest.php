@@ -102,13 +102,45 @@ final class ReturnShippedQuantityTest extends TestCase
         $this->assertSame(0, ReturnOrder::count());
     }
 
-    public function test_unshipped_and_cancelled_shipments_do_not_count_even_if_order_is_marked_shipped(): void
+    public function test_unshipped_shipments_on_an_order_not_yet_shipped_do_not_allow_a_return(): void
     {
-        [$org, $customer, $order, $lines] = $this->fixtures(OrderStatus::SHIPPED);
+        [$org, $customer, $order, $lines] = $this->fixtures();
         foreach ([ShipmentStatus::PENDING, ShipmentStatus::LABEL_CREATED, ShipmentStatus::CANCELLED] as $status) {
             $this->shipment($order, [[$lines[1], 1]], $status);
         }
+        $this->expectException(ValidationException::class);
+        $this->requestReturn($order, [[$lines[1], 1]]);
+    }
+
+    public function test_a_pending_shipment_does_not_make_a_shipped_order_unreturnable(): void
+    {
+        $this->assertShippedOrderReturnableWith(ShipmentStatus::PENDING);
+    }
+
+    public function test_a_label_created_shipment_does_not_make_a_shipped_order_unreturnable(): void
+    {
+        $this->assertShippedOrderReturnableWith(ShipmentStatus::LABEL_CREATED);
+    }
+
+    private function assertShippedOrderReturnableWith(ShipmentStatus $status): void
+    {
+        [$org, $customer, $order, $lines] = $this->fixtures(OrderStatus::SHIPPED);
+        $this->shipment($order, [[$lines[1], 5]], $status);
+
+        $return = $this->requestReturn($order, [[$lines[1], 5]]);
+
+        $this->assertSame(5, $return->items()->first()->quantity);
         $this->assertQuantityRejected(fn () => $this->requestReturn($order, [[$lines[1], 1]]));
+    }
+
+    public function test_pending_shipment_next_to_one_that_left_still_caps_the_return(): void
+    {
+        [$org, $customer, $order, $lines] = $this->fixtures(OrderStatus::DELIVERED);
+        $this->shipment($order, [[$lines[1], 5]], ShipmentStatus::PENDING);
+        $this->shipment($order, [[$lines[1], 2]], ShipmentStatus::SHIPPED);
+
+        $this->assertQuantityRejected(fn () => $this->requestReturn($order, [[$lines[1], 3]]));
+        $this->assertSame(2, $this->requestReturn($order, [[$lines[1], 2]])->items()->first()->quantity);
     }
 
     public function test_a_cancelled_shipment_does_not_make_a_delivered_order_unreturnable(): void

@@ -6,7 +6,6 @@ namespace App\Domains\Sales\Services;
 
 use App\Domains\Catalog\Services\KitSaleService;
 use App\Domains\Currency\Support\Money;
-use App\Domains\Fulfillment\Enums\ShipmentStatus;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Organizations\Models\User;
@@ -258,8 +257,8 @@ final class ReturnOrderService
     /**
      * Units that physically left the warehouse, capped at the ordered amount.
      * Old shipped/delivered orders with no shipment history retain their
-     * original full-order return allowance. A cancelled shipment never left,
-     * so it is no history.
+     * original full-order return allowance. A shipment that never left the
+     * warehouse (pending, label created, cancelled) is no history.
      *
      * @return Collection<int, int>
      */
@@ -267,7 +266,7 @@ final class ReturnOrderService
     {
         $order->loadMissing('items');
         $hasShipmentHistory = Shipment::withoutGlobalScopes()->where('order_id', $order->id)
-            ->where('status', '!=', ShipmentStatus::CANCELLED->value)->exists();
+            ->leftWarehouse()->exists();
         if (! $hasShipmentHistory && in_array($order->status, [OrderStatus::SHIPPED, OrderStatus::DELIVERED], true)) {
             return $order->items->mapWithKeys(fn (OrderItem $item) => [$item->id => (int) $item->quantity]);
         }
