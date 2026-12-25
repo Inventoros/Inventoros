@@ -395,13 +395,15 @@ class StationService
         }
 
         $receipt = collect($booked)->firstWhere('item_id', $line->id);
-        $received = (int) ($receipt['quantity'] ?? 0);
-        if ($received <= 0) {
+        $received = $receipt === null ? 0 : (int) $receipt['quantity'];
+        if ($receipt === null || $received <= 0) {
             throw StationRefusal::because(':item on :po is already fully received.', ['item' => $this->label($product, $variant), 'po' => $po->po_number]);
         }
 
-        $location = $variant === null && $product->location_id
-            ? ProductLocation::withoutGlobalScopes()->find($product->location_id)
+        // Name the bin core booked into: the line's own receiving location
+        // when it has one, otherwise the product's.
+        $location = $variant === null && $receipt['location_id'] !== null
+            ? ProductLocation::withoutGlobalScopes()->withTrashed()->find($receipt['location_id'])
             : null;
 
         $replace = ['qty' => $received, 'item' => $this->label($product, $variant), 'po' => $po->po_number];
@@ -427,7 +429,7 @@ class StationService
             'location_id' => $location?->id,
             'quantity' => $received,
             'effect_type' => 'stock_adjustment',
-            'effect_id' => (int) $receipt['stock_adjustment_id'],
+            'effect_id' => $receipt['stock_adjustment_id'],
             // Core has no "un-receive": a mistaken receipt is corrected with
             // an adjustment, which keeps the PO's received quantities honest.
             'undo_data' => null,

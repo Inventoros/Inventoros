@@ -76,6 +76,23 @@ final class ReceiveTest extends TestCase
         $this->assertSame(0, (int) $po->fresh()->items->first()->quantity_received);
     }
 
+    public function test_a_line_with_its_own_receiving_location_names_the_bin_the_stock_went_into(): void
+    {
+        $po = $this->sentPurchaseOrder([[$this->bolt, 5]]);
+        $po->items->first()->forceFill(['receiving_location_id' => $this->binB->id])->save();
+        $user = $this->workerFor('receive');
+        $session = $this->sessionId($user, 'receive', 'purchase_order', $po->id);
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 3])
+            ->assertOk()
+            ->assertJsonPath('scan.outcome', 'applied')
+            ->assertJsonPath('scan.message', 'Received 3 x BOLT-1 on '.$po->po_number.' into '.$this->binB->code.'.');
+
+        $this->assertSame(3, $this->binQuantity($this->bolt, $this->binB), 'core booked into the line\'s receiving bin');
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame($this->binB->id, Scan::where('action', 'receive_po')->sole()->location_id);
+    }
+
     public function test_a_receipt_that_loses_part_of_the_line_to_another_receipt_records_only_what_was_booked(): void
     {
         $po = $this->sentPurchaseOrder([[$this->bolt, 10]]);
