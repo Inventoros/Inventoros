@@ -51,8 +51,9 @@ final class StoreStockAdjustmentRequest extends FormRequest
     }
 
     /**
-     * Same variant checks as the web form: the variant must belong to the
-     * product; an optional location targets that variant's bin.
+     * Same variant checks as the web form: a product sold by variant needs
+     * one, and it must belong to the product; an optional location targets
+     * that variant's bin.
      *
      * @return array<int, \Closure(Validator): void>
      */
@@ -60,10 +61,6 @@ final class StoreStockAdjustmentRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if (! $this->filled('product_variant_id')) {
-                    return;
-                }
-
                 $errors = VariantLineValidator::errors(
                     [$this->only(['product_id', 'product_variant_id'])],
                     (int) $this->user()->organization_id,

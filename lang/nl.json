@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": ":item met serienummer :serial gepickt uit :location voor :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item gepickt uit batch :batch op :location voor :order.",
     "Serial :serial is not allocated to :document.": "Serienummer :serial is niet toegewezen aan :document.",
-    "Batch :batch is not allocated to :document.": "Batch :batch is niet toegewezen aan :document."
+    "Batch :batch is not allocated to :document.": "Batch :batch is niet toegewezen aan :document.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Dit product wordt per variant verkocht. Kies een variant om de voorraad ervan aan te passen."
 }

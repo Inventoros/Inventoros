@@ -8,6 +8,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\StockReservationService;
@@ -174,6 +175,32 @@ class StockAdjustment extends Model
     public function scopeOfType($query, $type)
     {
         return $query->where('type', $type);
+    }
+
+    /**
+     * Why a manual adjustment must name a variant.
+     */
+    public const VARIANT_REQUIRED_MESSAGE = 'This product is sold by variant. Choose a variant to adjust its stock.';
+
+    /**
+     * Refuse a manual product-level adjustment on a product that keeps its
+     * stock on its variants: products.stock is ignored for it, so the units
+     * would be on the ledger but on hand nowhere.
+     *
+     * Manual adjustment entry points call this (ApprovalService for web,
+     * REST, MCP and the scan station; the GraphQL mutation). adjust() itself
+     * does not, because internal flows (order restock, returns, transfers,
+     * audits, work orders, kits, inter-company moves) route variants
+     * themselves and may still book a product line recorded before the
+     * product sold by variant.
+     *
+     * @throws InvalidStateException
+     */
+    public static function assertProductLevelAdjustable(Product $product): void
+    {
+        if ($product->stocksOnVariants()) {
+            throw new InvalidStateException(__(self::VARIANT_REQUIRED_MESSAGE), 'variant_required');
+        }
     }
 
     /**

@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": ":item mit Seriennummer :serial aus :location für :order kommissioniert.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item aus Charge :batch an :location für :order kommissioniert.",
     "Serial :serial is not allocated to :document.": "Seriennummer :serial ist :document nicht zugeordnet.",
-    "Batch :batch is not allocated to :document.": "Charge :batch ist :document nicht zugeordnet."
+    "Batch :batch is not allocated to :document.": "Charge :batch ist :document nicht zugeordnet.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Dieses Produkt wird nach Varianten verkauft. Wählen Sie eine Variante, um ihren Bestand anzupassen."
 }

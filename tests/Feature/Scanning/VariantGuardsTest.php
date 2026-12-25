@@ -74,6 +74,23 @@ final class VariantGuardsTest extends TestCase
         $this->assertSame(8, (int) $variant->fresh()->stock);
     }
 
+    public function test_a_product_sold_by_variant_cannot_be_adjusted_without_its_variant(): void
+    {
+        $product = $this->product('SHIRT-4', 'Shirt', 0, $this->binA);
+        $variant = $this->variantOf($product);
+
+        $user = $this->workerFor('adjust');
+        $session = $this->sessionId($user, 'adjust');
+
+        $this->scan($user, $session, [
+            'product_id' => $product->id, 'quantity' => 4, 'type' => 'manual', 'location_id' => $this->binA->id,
+        ])->assertStatus(422)->assertJsonPath('scan.outcome', 'refused');
+
+        $this->assertSame(0, (int) $product->fresh()->stock);
+        $this->assertSame(5, (int) $variant->fresh()->stock);
+        $this->assertSame(0, StockAdjustment::count());
+    }
+
     public function test_a_deleted_variant_cannot_be_adjusted_at_the_station(): void
     {
         $product = $this->product('SHIRT-3', 'Shirt', 0, $this->binA);

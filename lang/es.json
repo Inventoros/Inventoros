@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": "Preparado :item con número de serie :serial desde :location para :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "Preparadas :qty x :item del lote :batch en :location para :order.",
     "Serial :serial is not allocated to :document.": "El número de serie :serial no está asignado a :document.",
-    "Batch :batch is not allocated to :document.": "El lote :batch no está asignado a :document."
+    "Batch :batch is not allocated to :document.": "El lote :batch no está asignado a :document.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Este producto se vende por variantes. Elija una variante para ajustar su stock."
 }

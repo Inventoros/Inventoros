@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": "已从 :location 为 :order 拣选 :item，序列号 :serial。",
     "Picked :qty x :item from batch :batch at :location for :order.": "已在 :location 从批次 :batch 为 :order 拣选 :qty x :item。",
     "Serial :serial is not allocated to :document.": "序列号 :serial 未分配给 :document。",
-    "Batch :batch is not allocated to :document.": "批次 :batch 未分配给 :document。"
+    "Batch :batch is not allocated to :document.": "批次 :batch 未分配给 :document。",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "此产品按变体销售。请选择一个变体来调整其库存。"
 }

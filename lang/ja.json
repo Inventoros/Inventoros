@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": ":item (シリアル番号 :serial) を :location から :order 用にピッキングしました。",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item をロット :batch から :location で :order 用にピッキングしました。",
     "Serial :serial is not allocated to :document.": "シリアル番号 :serial は :document に割り当てられていません。",
-    "Batch :batch is not allocated to :document.": "ロット :batch は :document に割り当てられていません。"
+    "Batch :batch is not allocated to :document.": "ロット :batch は :document に割り当てられていません。",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "この商品はバリエーション単位で販売されています。在庫を調整するバリエーションを選択してください。"
 }

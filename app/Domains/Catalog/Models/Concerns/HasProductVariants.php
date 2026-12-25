@@ -46,6 +46,16 @@ trait HasProductVariants
     }
 
     /**
+     * Whether this product keeps its stock on its variants: it is sold by
+     * variant and has at least one variant that is not deleted. Its own
+     * products.stock is then ignored by every stock figure.
+     */
+    public function stocksOnVariants(): bool
+    {
+        return (bool) $this->has_variants && $this->variants()->exists();
+    }
+
+    /**
      * The stock on hand: the sum of the active variants' stock for a product
      * sold by variant, else the product's own stock. Uses `effective_stock`
      * when the query selected it (withEffectiveStock()), so lists do not

@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": "Picked :item serial :serial from :location for :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "Picked :qty x :item from batch :batch at :location for :order.",
     "Serial :serial is not allocated to :document.": "Serial :serial is not allocated to :document.",
-    "Batch :batch is not allocated to :document.": "Batch :batch is not allocated to :document."
+    "Batch :batch is not allocated to :document.": "Batch :batch is not allocated to :document.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "This product is sold by variant. Choose a variant to adjust its stock."
 }

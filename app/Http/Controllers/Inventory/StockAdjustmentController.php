@@ -9,6 +9,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
@@ -199,6 +200,11 @@ class StockAdjustmentController extends Controller
         } catch (InsufficientStockException $e) {
             return redirect()->back()
                 ->withErrors(['adjustment_quantity' => $e->getMessage()])
+                ->withInput();
+        } catch (InvalidStateException $e) {
+            // The product started selling by variant after validation ran.
+            return redirect()->back()
+                ->withErrors(['product_variant_id' => $e->getMessage()])
                 ->withInput();
         }
 

@@ -312,5 +312,6 @@
     "Picked :item serial :serial from :location for :order.": ":item, :serial seri numarasıyla :location konumundan :order için toplandı.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item, :batch partisinden :location konumunda :order için toplandı.",
     "Serial :serial is not allocated to :document.": ":serial seri numarası :document belgesine atanmamış.",
-    "Batch :batch is not allocated to :document.": ":batch partisi :document belgesine atanmamış."
+    "Batch :batch is not allocated to :document.": ":batch partisi :document belgesine atanmamış.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Bu ürün varyanta göre satılıyor. Stoğunu düzeltmek için bir varyant seçin."
 }
