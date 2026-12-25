@@ -53,7 +53,7 @@ class CreateStockAdjustmentMutation extends Mutation
             ],
             'product_variant_id' => [
                 'type' => Type::int(),
-                'description' => 'The variant of that product to adjust. Required when the product is sold by variant (has_variants).',
+                'description' => 'The active variant of that product to adjust. Required when the product is sold by variant (has_variants).',
                 'rules' => ['nullable', 'integer'],
             ],
             'quantity' => [
@@ -101,11 +101,13 @@ class CreateStockAdjustmentMutation extends Mutation
             throw new Error('Product not found');
         }
 
-        // A variant of this product, in this organization, not deleted.
+        // An active variant of this product, in this organization, not
+        // deleted: an inactive variant's stock does not count.
         $variant = null;
         if (! empty($args['product_variant_id'])) {
             $variant = ProductVariant::where('organization_id', $organizationId)
                 ->where('product_id', $product->id)
+                ->where('is_active', true)
                 ->find($args['product_variant_id'])
                 ?? throw new Error('Variant not found');
         }

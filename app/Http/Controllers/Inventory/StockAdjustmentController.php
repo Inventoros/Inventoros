@@ -111,28 +111,37 @@ class StockAdjustmentController extends Controller
         // Each product carries its active variants so the page can adjust a
         // variant, picked by hand or resolved from a scanned variant barcode.
         // Barcodes are included so the product picker can search them.
+        // has_variants here means "sold by variant": flagged and with at
+        // least one variant that is not deleted. A flagged product with no
+        // variant yet is adjusted on its own stock.
         $products = Product::forOrganization($organizationId)
             ->active()
             ->with('activeVariants')
+            ->select(['id', 'name', 'sku', 'barcode', 'stock', 'has_variants'])
+            ->withExists('variants')
             ->orderBy('name')
-            ->get(['id', 'name', 'sku', 'barcode', 'stock', 'has_variants'])
-            ->map(fn (Product $product) => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'sku' => $product->sku,
-                'barcode' => $product->barcode,
-                'stock' => (int) $product->stock,
-                'has_variants' => (bool) $product->has_variants,
-                'variants' => $product->has_variants
-                    ? $product->activeVariants->map(fn (ProductVariant $variant) => [
-                        'id' => $variant->id,
-                        'title' => $variant->title,
-                        'sku' => $variant->sku,
-                        'barcode' => $variant->barcode,
-                        'stock' => (int) $variant->stock,
-                    ])->values()->all()
-                    : [],
-            ])
+            ->get()
+            ->map(function (Product $product) {
+                $sellsByVariant = (bool) $product->has_variants && (bool) $product->variants_exists;
+
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'sku' => $product->sku,
+                    'barcode' => $product->barcode,
+                    'stock' => (int) $product->stock,
+                    'has_variants' => $sellsByVariant,
+                    'variants' => $sellsByVariant
+                        ? $product->activeVariants->map(fn (ProductVariant $variant) => [
+                            'id' => $variant->id,
+                            'title' => $variant->title,
+                            'sku' => $variant->sku,
+                            'barcode' => $variant->barcode,
+                            'stock' => (int) $variant->stock,
+                        ])->values()->all()
+                        : [],
+                ];
+            })
             ->values();
 
         $locations = ProductLocation::forOrganization($organizationId)

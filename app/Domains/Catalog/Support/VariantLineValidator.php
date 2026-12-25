@@ -16,10 +16,14 @@ use App\Domains\Catalog\Models\ProductVariant;
  * pairing:
  *
  *  - a chosen variant must belong to the line's product, and
- *  - when $requireVariant is true, a product sold by variant needs one.
+ *  - when $requireVariant is true, a product flagged has_variants needs one.
  *
- * Surfaces with existing external clients (REST, MCP) pass
- * $requireVariant = false so the variant stays optional for them.
+ * Order and purchase order lines on surfaces with existing external
+ * clients (MCP) pass $requireVariant = false so the variant stays optional
+ * for them. Manual stock adjustments (web and REST) pass false too and
+ * require a variant by the domain rule instead (has_variants and at least
+ * one variant that is not deleted, Product::stocksOnVariants()): see
+ * ValidatesAdjustmentVariant.
  */
 final class VariantLineValidator
 {

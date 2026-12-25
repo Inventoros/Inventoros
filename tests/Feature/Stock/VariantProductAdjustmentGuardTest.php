@@ -143,9 +143,46 @@ final class VariantProductAdjustmentGuardTest extends TestCase
             ->post(route('stock-adjustments.store'), [
                 'product_id' => $this->shirt->id, 'type' => 'manual', 'adjustment_quantity' => 25, 'reason' => 'Found',
             ])
-            ->assertSessionHasErrors('product_variant_id');
+            ->assertSessionHasErrors(['product_variant_id' => __(StockAdjustment::VARIANT_REQUIRED_MESSAGE)]);
 
         $this->assertShirtUntouched();
+    }
+
+    public function test_web_and_rest_adjust_a_has_variants_product_with_no_variants_at_product_level(): void
+    {
+        // has_variants is on but no variant exists yet: the product's own
+        // stock is its stock, as on every other surface.
+        $mug = $this->makeProduct('Mug', 'MUG', $this->locationA, 0);
+        $mug->forceFill(['has_variants' => true])->save();
+        // A deleted variant does not count either.
+        $this->variant($mug, 'MUG-OLD', 'Old', 0)->delete();
+
+        $this->actingAs($this->admin)
+            ->post(route('stock-adjustments.store'), [
+                'product_id' => $mug->id, 'type' => 'manual', 'adjustment_quantity' => 4, 'reason' => 'Found',
+            ])
+            ->assertSessionHasNoErrors();
+
+        Sanctum::actingAs($this->admin, ['*']);
+        $this->postJson('/api/v1/stock-adjustments', ['product_id' => $mug->id, 'quantity' => 3, 'type' => 'manual'])
+            ->assertCreated();
+
+        $this->assertSame(7, (int) $mug->fresh()->stock);
+    }
+
+    public function test_the_web_form_lets_a_has_variants_product_with_no_variants_be_adjusted_at_product_level(): void
+    {
+        $mug = $this->makeProduct('Mug', 'MUG', $this->locationA, 2);
+        $mug->forceFill(['has_variants' => true])->save();
+
+        $products = collect($this->actingAs($this->admin)->get(route('stock-adjustments.create'))
+            ->assertOk()
+            ->viewData('page')['props']['products'])->keyBy('id');
+
+        // The page only asks for a variant when the product is sold by one.
+        $this->assertFalse($products[$mug->id]['has_variants']);
+        $this->assertTrue($products[$this->shirt->id]['has_variants']);
+        $this->assertCount(2, $products[$this->shirt->id]['variants']);
     }
 
     // ---- REST ---------------------------------------------------------------
@@ -156,7 +193,7 @@ final class VariantProductAdjustmentGuardTest extends TestCase
 
         $this->postJson('/api/v1/stock-adjustments', [
             'product_id' => $this->shirt->id, 'quantity' => 25, 'type' => 'manual',
-        ])->assertUnprocessable()->assertJsonValidationErrors('product_variant_id');
+        ])->assertUnprocessable()->assertJsonPath('errors.product_variant_id.0', __(StockAdjustment::VARIANT_REQUIRED_MESSAGE));
 
         $this->postJson('/api/v1/stock-adjustments', [
             'product_id' => $this->shirt->id, 'product_variant_id' => '', 'quantity' => -5, 'type' => 'damage',
@@ -221,7 +258,7 @@ final class VariantProductAdjustmentGuardTest extends TestCase
         $this->assertShirtUntouched();
     }
 
-    public function test_mcp_refuses_a_variant_of_another_product_a_deleted_variant_or_another_organizations_variant(): void
+    public function test_mcp_refuses_a_variant_of_another_product_a_deleted_or_inactive_variant_or_another_organizations_variant(): void
     {
         $cap = $this->makeProduct('Cap', 'CAP', $this->locationA, 0);
         $cap->forceFill(['has_variants' => true])->save();
@@ -229,6 +266,9 @@ final class VariantProductAdjustmentGuardTest extends TestCase
 
         $deleted = $this->variant($this->shirt, 'SHIRT-OLD', 'Old', 0);
         $deleted->delete();
+        // An inactive variant's stock does not count either.
+        $inactive = $this->variant($this->shirt, 'SHIRT-RETIRED', 'Retired', 2);
+        $inactive->forceFill(['is_active' => false])->save();
 
         $other = Organization::create(['name' => 'Other', 'email' => 'other@org.test', 'currency' => 'USD', 'timezone' => 'UTC']);
         $foreignProduct = Product::create([
@@ -240,7 +280,7 @@ final class VariantProductAdjustmentGuardTest extends TestCase
             'option_values' => ['Color' => 'Red'], 'price' => 10, 'stock' => 9, 'is_active' => true,
         ]);
 
-        foreach ([$capRed->id, $deleted->id, $foreign->id] as $variantId) {
+        foreach ([$capRed->id, $deleted->id, $inactive->id, $foreign->id] as $variantId) {
             InventorosServer::actingAs($this->admin)
                 ->tool(AdjustStockTool::class, [
                     'product_id' => $this->shirt->id, 'product_variant_id' => $variantId, 'quantity' => 1, 'type' => 'manual',
@@ -315,7 +355,7 @@ final class VariantProductAdjustmentGuardTest extends TestCase
         $this->assertShirtUntouched();
     }
 
-    public function test_graphql_refuses_a_variant_of_another_product_or_a_deleted_variant(): void
+    public function test_graphql_refuses_a_variant_of_another_product_or_a_deleted_or_inactive_variant(): void
     {
         Sanctum::actingAs($this->admin, ['*']);
 
@@ -324,8 +364,11 @@ final class VariantProductAdjustmentGuardTest extends TestCase
         $capRed = $this->variant($cap, 'CAP-RED', 'Red', 3);
         $deleted = $this->variant($this->shirt, 'SHIRT-OLD', 'Old', 0);
         $deleted->delete();
+        // An inactive variant's stock does not count either.
+        $inactive = $this->variant($this->shirt, 'SHIRT-RETIRED', 'Retired', 2);
+        $inactive->forceFill(['is_active' => false])->save();
 
-        foreach ([$capRed->id, $deleted->id] as $variantId) {
+        foreach ([$capRed->id, $deleted->id, $inactive->id] as $variantId) {
             $response = $this->graphqlAdjust(sprintf('product_id: %d, product_variant_id: %d, quantity: 1, type: "manual"', $this->shirt->id, $variantId));
             $this->assertNotEmpty($response->json('errors'));
         }

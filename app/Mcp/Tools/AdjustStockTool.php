@@ -29,7 +29,7 @@ class AdjustStockTool extends McpTool
     {
         return [
             'product_id' => $schema->integer()->required()->description('Product id within the caller\'s organization.'),
-            'product_variant_id' => $schema->integer()->description('Variant of that product to adjust. Required when the product is sold by variant (has_variants).'),
+            'product_variant_id' => $schema->integer()->description('Active variant of that product to adjust. Required when the product is sold by variant (has_variants).'),
             'quantity' => $schema->integer()->required()->description('Signed delta. Positive adds stock, negative removes it.'),
             'type' => $schema->string()->required()->enum(['manual', 'count', 'damage', 'return', 'transfer'])->description('Reason category.'),
             'reason' => $schema->string()->description('Short human label (e.g. "Cycle count Q2", max 255 chars).'),
@@ -57,12 +57,14 @@ class AdjustStockTool extends McpTool
 
         $product = $this->findInOrganization(Product::class, $validated['product_id'], 'Product');
 
-        // A variant of this product, in this organization, not deleted.
+        // An active variant of this product, in this organization, not
+        // deleted: an inactive variant's stock does not count.
         $variant = null;
         if (! empty($validated['product_variant_id'])) {
             $variant = ProductVariant::query()
                 ->where('organization_id', $this->organizationId())
                 ->where('product_id', $product->id)
+                ->where('is_active', true)
                 ->find((int) $validated['product_variant_id']);
 
             if ($variant === null) {
