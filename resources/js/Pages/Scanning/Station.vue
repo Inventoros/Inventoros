@@ -4,7 +4,8 @@
 // The scan field keeps focus; a scanner types the code and presses Enter.
 // Commands (CMD:...) and typed shorthands (x12, +5, -3, Enter, Esc, F8, F9)
 // drive everything, so no mouse is ever needed. Each scan is posted with its
-// own client id, so a retry after a network error can never apply twice.
+// own client id (kept across retries and resends), so a retry after a network
+// error can never apply twice.
 //
 // The page reads scans from its own field only. It does not use
 // useBarcodeWedge (the window-level listener other pages use), so a scan is
@@ -17,7 +18,8 @@ import axios from 'axios';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Camera, History, Home, QrCode, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
-import { duplicateFilter, isCommand, newClientId, parseCommand, parseQuantity } from '@/lib/scanning/commands';
+import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
+import { createSender } from '@/lib/scanning/sender';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
 
 const BarcodeScannerModal = defineAsyncComponent(() => import('@/Components/BarcodeScannerModal.vue'));
@@ -542,7 +544,6 @@ async function onProduct(found) {
 
 async function commit() {
     const payload = {
-        client_id: newClientId(),
         code: pending.product ? pending.serial?.serial_number || pending.batch?.batch_number || pending.variant?.sku || pending.product.sku : null,
         product_id: pending.product?.id ?? null,
         variant_id: pending.variant?.id ?? null,
@@ -555,8 +556,8 @@ async function commit() {
         reset: pending.reset,
     };
 
-    const data = await postWithRetry(session.value.urls.scans, payload);
-    if (data === null) return;
+    const url = session.value.urls.scans;
+    const data = await sender.send(JSON.stringify([url, payload]), (clientId) => axios.post(url, { ...payload, client_id: clientId }).then((r) => r.data));
 
     rescan.value = [];
     applyState(data);
@@ -568,24 +569,16 @@ async function commit() {
     resetPending(keep);
 }
 
-async function postWithRetry(url, payload) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-            const { data } = await axios.post(url, payload);
-            return data;
-        } catch (error) {
-            const response = error?.response;
-            if (response && response.status === 422 && response.data?.scan) {
-                return response.data;
-            }
-            if (response || attempt === 1) {
-                throw error;
-            }
-            // No response: the same client id makes the retry safe.
-        }
-    }
-    return null;
-}
+// One sender for the page: a pending scan keeps its client id across retries
+// and resends, and the session is refetched after a network failure.
+const sender = createSender({
+    refresh: async () => {
+        const show = session.value?.urls?.show;
+        if (!show) return;
+        const { data } = await axios.get(show);
+        applyState(data);
+    },
+});
 
 function announce(data) {
     const scan = data.scan;
@@ -639,8 +632,9 @@ async function undoLast() {
         return say('error', t('scanStation.station.nothingToUndo'));
     }
 
-    const data = await postWithRetry(target.undo_url, { client_id: newClientId() });
-    if (data === null) return;
+    const data = await sender.send(JSON.stringify([target.undo_url]), (clientId) =>
+        axios.post(target.undo_url, { client_id: clientId }).then((r) => r.data),
+    );
     applyState(data);
     announce(data);
 }
