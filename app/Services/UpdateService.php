@@ -194,15 +194,26 @@ class UpdateService
     }
 
     /**
+     * A new secret for `php artisan down --secret`: visiting /{secret} while
+     * the site is in maintenance mode sets a cookie that lets that browser
+     * through, so the admin can still reach Settings > Updates.
+     */
+    public static function newBypassSecret(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
+    /**
      * Perform the update process.
      *
      * @param  string|null  $downloadUrl  Optional direct download URL, otherwise fetches from GitHub
      * @param  callable|null  $progressCallback  Optional callback for progress updates
+     * @param  string|null  $bypassSecret  The maintenance bypass secret (see newBypassSecret()); a new one when null. Never logged.
      * @return array{success: bool, message: string, backup_path?: string, new_version?: string, error?: string} Update result
      *
      * @throws Exception If critical update steps fail
      */
-    public function update(?string $downloadUrl = null, ?callable $progressCallback = null): array
+    public function update(?string $downloadUrl = null, ?callable $progressCallback = null, #[\SensitiveParameter] ?string $bypassSecret = null): array
     {
         // Serialize updates: a second admin (or a scheduled trigger) must never run a
         // concurrent update — parallel file replacement + migrations would corrupt the
@@ -282,9 +293,10 @@ class UpdateService
             $this->log($progressCallback, 'Checking free disk space...');
             $this->assertEnoughDiskSpace($zipPath, $extractPath);
 
-            // Step 5: Put application in maintenance mode
+            // Step 5: Put application in maintenance mode, with a bypass
+            // secret so the admin can still reach the Updates page.
             $this->log($progressCallback, 'Enabling maintenance mode...');
-            if (Artisan::call('down', ['--retry' => self::MAINTENANCE_RETRY_SECONDS]) !== 0) {
+            if (Artisan::call('down', ['--retry' => self::MAINTENANCE_RETRY_SECONDS, '--secret' => $bypassSecret ?? self::newBypassSecret()]) !== 0) {
                 throw new Exception('Could not enable maintenance mode; the update was not applied.');
             }
             $maintenanceStarted = true;
@@ -430,9 +442,10 @@ class UpdateService
      * holds the lock and restores under it.
      *
      * @param  string  $backupPath  Path to the backup file
+     * @param  string|null  $bypassSecret  The maintenance bypass secret (see newBypassSecret()). Never logged.
      * @return array{success: bool, message: string, error?: string} Restore result
      */
-    public function restoreFromBackup(string $backupPath): array
+    public function restoreFromBackup(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null): array
     {
         if ($this->heldLock !== null) {
             return $this->performRestore($backupPath);
@@ -451,7 +464,7 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
-            return $this->performRestore($backupPath);
+            return $this->performRestore($backupPath, $bypassSecret);
         } finally {
             $this->heldLock = null;
             $lock->release();
@@ -461,7 +474,7 @@ class UpdateService
     /**
      * @return array{success: bool, message: string, error?: string}
      */
-    protected function performRestore(string $backupPath): array
+    protected function performRestore(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null): array
     {
         $maintenanceStarted = false;
         $wasInMaintenance = app()->isDownForMaintenance();
@@ -485,11 +498,16 @@ class UpdateService
                 );
             }
 
-            // Put application in maintenance mode
-            if (Artisan::call('down') !== 0) {
-                throw new Exception('Could not enable maintenance mode; the backup was not restored.');
+            // Put application in maintenance mode. When it already is (the
+            // rollback of a failed update, a recovery), leave it as it is:
+            // running down again would drop the bypass secret the admin holds.
+            if (! $wasInMaintenance) {
+                $down = $bypassSecret === null ? Artisan::call('down') : Artisan::call('down', ['--secret' => $bypassSecret]);
+                if ($down !== 0) {
+                    throw new Exception('Could not enable maintenance mode; the backup was not restored.');
+                }
+                $maintenanceStarted = true;
             }
-            $maintenanceStarted = true;
 
             $extractPath = $this->fileService->getTempPath().'/restore_'.time().'_'.bin2hex(random_bytes(4));
             File::makeDirectory($extractPath, 0755, true, true);

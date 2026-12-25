@@ -200,7 +200,7 @@ class UpdateControllerTest extends TestCase
         foreach (['index', 'check', 'backups.list'] as $route) {
             $this->get(route('admin.update.'.$route))->assertForbidden();
         }
-        foreach (['perform', 'backup', 'restore'] as $route) {
+        foreach (['prepare', 'perform', 'backup', 'restore'] as $route) {
             $this->postJson(route('admin.update.'.$route), ['backup_file' => 'backup_known.zip'])->assertForbidden();
         }
         $this->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_known.zip'])->assertForbidden();
@@ -227,6 +227,105 @@ class UpdateControllerTest extends TestCase
         $this->postJson(route('admin.update.perform'))->assertOk()->assertJson(['success' => true]);
         $this->get(route('settings.index'))->assertInertia(fn ($page) => $page
             ->where('auth.canManageUpdates', true));
+    }
+
+    public function test_an_update_keeps_running_when_the_browser_disconnects(): void
+    {
+        $previous = ignore_user_abort(false);
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('update')->once()->andReturnUsing(function () {
+                $this->assertSame(1, ignore_user_abort());
+
+                return ['success' => true];
+            });
+        });
+
+        try {
+            $this->actingAs($this->admin)->postJson(route('admin.update.perform'))->assertOk();
+        } finally {
+            ignore_user_abort((bool) $previous);
+        }
+    }
+
+    public function test_a_restore_keeps_running_when_the_browser_disconnects(): void
+    {
+        $previous = ignore_user_abort(false);
+        $backup = storage_path('app/backups/backup_abort_test.zip');
+        $created = ! is_file($backup);
+        if ($created) {
+            @mkdir(dirname($backup), 0755, true);
+            file_put_contents($backup, 'zip');
+        }
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('listBackups')->andReturn([['filename' => 'backup_abort_test.zip']]);
+            $mock->shouldReceive('restoreFromBackup')->once()->andReturnUsing(function () {
+                $this->assertSame(1, ignore_user_abort());
+
+                return ['success' => true, 'message' => 'ok'];
+            });
+        });
+
+        try {
+            $this->actingAs($this->admin)
+                ->postJson(route('admin.update.restore'), ['backup_file' => 'backup_abort_test.zip'])
+                ->assertOk();
+        } finally {
+            ignore_user_abort((bool) $previous);
+            if ($created) {
+                @unlink($backup);
+            }
+        }
+    }
+
+    public function test_the_page_gets_the_maintenance_bypass_link_before_the_update_starts(): void
+    {
+        $secret = null;
+        $this->mock(UpdateService::class, function ($mock) use (&$secret) {
+            $mock->shouldReceive('update')->once()->andReturnUsing(function ($url, $progress, $bypassSecret) use (&$secret) {
+                $secret = $bypassSecret;
+
+                return ['success' => true];
+            });
+        });
+
+        $prepared = $this->actingAs($this->admin)->postJson(route('admin.update.prepare'))->assertOk();
+        $url = $prepared->json('bypass_url');
+        $this->assertMatchesRegularExpression('#^'.preg_quote(url('/'), '#').'/[a-f0-9]{32}$#', $url);
+
+        $this->postJson(route('admin.update.perform'))->assertOk();
+
+        // The update enters maintenance mode with the secret the admin was shown.
+        $this->assertSame($url, url('/'.$secret));
+    }
+
+    public function test_a_restore_enters_maintenance_with_the_secret_the_admin_was_shown(): void
+    {
+        $backup = storage_path('app/backups/backup_bypass_test.zip');
+        $created = ! is_file($backup);
+        if ($created) {
+            @mkdir(dirname($backup), 0755, true);
+            file_put_contents($backup, 'zip');
+        }
+        $secret = null;
+        $this->mock(UpdateService::class, function ($mock) use (&$secret) {
+            $mock->shouldReceive('listBackups')->andReturn([['filename' => 'backup_bypass_test.zip']]);
+            $mock->shouldReceive('restoreFromBackup')->once()->andReturnUsing(function ($path, $bypassSecret) use (&$secret) {
+                $secret = $bypassSecret;
+
+                return ['success' => true, 'message' => 'ok'];
+            });
+        });
+
+        try {
+            $url = $this->actingAs($this->admin)->postJson(route('admin.update.prepare'))->assertOk()->json('bypass_url');
+            $this->postJson(route('admin.update.restore'), ['backup_file' => 'backup_bypass_test.zip'])->assertOk();
+        } finally {
+            if ($created) {
+                @unlink($backup);
+            }
+        }
+
+        $this->assertSame($url, url('/'.$secret));
     }
 
     public function test_a_non_admin_with_manage_organization_cannot_list_installation_backups(): void

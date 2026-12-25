@@ -20,6 +20,9 @@ use Inertia\Response;
  */
 class UpdateController extends Controller
 {
+    /** Session key holding the maintenance bypass secret prepare() handed out. */
+    private const BYPASS_SECRET = 'update_bypass_secret';
+
     /**
      * @var UpdateService The update service instance
      */
@@ -92,6 +95,38 @@ class UpdateController extends Controller
     }
 
     /**
+     * Hand out the maintenance bypass link before an update, restore or
+     * recovery starts, so the page can show it even if that long request
+     * later dies. The secret is kept in the session for the next request.
+     */
+    public function prepare(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can perform updates.');
+        }
+
+        $secret = UpdateService::newBypassSecret();
+        $request->session()->put(self::BYPASS_SECRET, $secret);
+
+        return response()->json([
+            'success' => true,
+            'bypass_url' => url('/'.$secret),
+        ]);
+    }
+
+    /**
+     * The secret prepare() handed out (once), or a new one.
+     */
+    private function bypassSecret(Request $request): string
+    {
+        $secret = $request->session()->pull(self::BYPASS_SECRET);
+
+        return is_string($secret) && preg_match('/^[a-f0-9]{32}$/', $secret) === 1
+            ? $secret
+            : UpdateService::newBypassSecret();
+    }
+
+    /**
      * Perform the update.
      *
      * @param Request $request The incoming HTTP request
@@ -106,9 +141,11 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can perform updates.');
         }
 
+        // A browser or proxy that gives up must not stop the update halfway.
+        ignore_user_abort(true);
         set_time_limit(config('limits.timeouts.update_operation'));
 
-        $result = $this->updateService->update();
+        $result = $this->updateService->update(null, null, $this->bypassSecret($request));
 
         return response()->json($result);
     }
@@ -204,9 +241,10 @@ class UpdateController extends Controller
             ], 404);
         }
 
+        ignore_user_abort(true);
         set_time_limit(config('limits.timeouts.update_operation'));
 
-        $result = $this->updateService->restoreFromBackup($backupPath);
+        $result = $this->updateService->restoreFromBackup($backupPath, $this->bypassSecret($request));
 
         return response()->json($result);
     }

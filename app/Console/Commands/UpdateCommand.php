@@ -191,7 +191,7 @@ class UpdateCommand extends Command
 
         $this->warn('Starting restore process...');
 
-        $result = $this->updateService->restoreFromBackup($backupFile);
+        $result = $this->updateService->restoreFromBackup($backupFile, $this->announceBypassSecret());
 
         if ($result['success']) {
             $this->info('✓ ' . $result['message']);
@@ -226,11 +226,12 @@ class UpdateCommand extends Command
         }
 
         $this->newLine();
+        $bypassSecret = $this->announceBypassSecret();
 
         // Perform update with progress callback
         $result = $this->updateService->update(null, function ($message) {
             $this->line("  → {$message}");
-        });
+        }, $bypassSecret);
 
         $this->newLine();
 
@@ -249,6 +250,18 @@ class UpdateCommand extends Command
 
         $this->error('✗ ' . $result['message']);
         return self::FAILURE;
+    }
+
+    /**
+     * A new maintenance bypass secret, shown to the operator (never logged).
+     */
+    protected function announceBypassSecret(): string
+    {
+        $secret = UpdateService::newBypassSecret();
+        $this->line('While the site is in maintenance mode, open <fg=cyan>'.url('/'.$secret).'</> in a browser to get past the maintenance page.');
+        $this->newLine();
+
+        return $secret;
     }
 
     /**
