@@ -300,6 +300,27 @@ class UpdateControllerTest extends TestCase
         $this->assertSame($url, url('/'.$secret));
     }
 
+    public function test_while_the_site_is_down_the_page_gets_the_link_that_already_works(): void
+    {
+        // The admin came back through the bypass link of an update that was
+        // cut off; a recovery does not run down again, so a new secret would
+        // be a link that does not work.
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('recover')->once()->with('existing-secret-123')->andReturn(['success' => true, 'recovered' => true, 'message' => 'Recovered']);
+        });
+        app()->maintenanceMode()->activate(['secret' => 'existing-secret-123', 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+
+        try {
+            $this->actingAs($this->admin)->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::class);
+            $this->postJson(route('admin.update.prepare'))
+                ->assertOk()
+                ->assertJson(['bypass_url' => url('/existing-secret-123')]);
+            $this->postJson(route('admin.update.recover'))->assertOk();
+        } finally {
+            app()->maintenanceMode()->deactivate();
+        }
+    }
+
     public function test_a_restore_enters_maintenance_with_the_secret_the_admin_was_shown(): void
     {
         $backup = storage_path('app/backups/backup_bypass_test.zip');

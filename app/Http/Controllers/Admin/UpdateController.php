@@ -99,6 +99,10 @@ class UpdateController extends Controller
      * Hand out the maintenance bypass link before an update, restore or
      * recovery starts, so the page can show it even if that long request
      * later dies. The secret is kept in the session for the next request.
+     *
+     * While the site is already down (the admin came back through the link
+     * of an update that was cut off), that link keeps working and is the one
+     * handed out: a recovery leaves maintenance mode as it is.
      */
     public function prepare(Request $request): JsonResponse
     {
@@ -106,7 +110,8 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can perform updates.');
         }
 
-        $secret = UpdateService::newBypassSecret();
+        $active = app()->isDownForMaintenance() ? (app()->maintenanceMode()->data()['secret'] ?? null) : null;
+        $secret = is_string($active) && $this->isUsableSecret($active) ? $active : UpdateService::newBypassSecret();
         $request->session()->put(self::BYPASS_SECRET, $secret);
 
         return response()->json([
@@ -122,9 +127,17 @@ class UpdateController extends Controller
     {
         $secret = $request->session()->pull(self::BYPASS_SECRET);
 
-        return is_string($secret) && preg_match('/^[a-f0-9]{32}$/', $secret) === 1
+        return is_string($secret) && $this->isUsableSecret($secret)
             ? $secret
             : UpdateService::newBypassSecret();
+    }
+
+    /**
+     * Whether a secret works as the single URL segment of a bypass link.
+     */
+    private function isUsableSecret(string $secret): bool
+    {
+        return preg_match('/^[A-Za-z0-9._~-]+$/', $secret) === 1;
     }
 
     /**
