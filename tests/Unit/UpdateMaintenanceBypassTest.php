@@ -28,6 +28,7 @@ final class UpdateMaintenanceBypassTest extends TestCase
             app()->maintenanceMode()->deactivate();
         }
         File::deleteDirectory(storage_path('framework/testing/bypass'));
+        File::delete(config('update.state_file'));
         Mockery::close();
 
         parent::tearDown();

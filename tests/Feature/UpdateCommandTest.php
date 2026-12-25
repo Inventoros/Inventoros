@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Services\Update\BackupService;
+use App\Services\Update\FileUpdateService;
+use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
+use App\Support\ArtisanProcess;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 final class UpdateCommandTest extends TestCase
@@ -29,6 +34,100 @@ final class UpdateCommandTest extends TestCase
             ->assertSuccessful();
 
         $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', (string) $secret);
+    }
+
+    public function test_recover_with_nothing_to_recover_says_so_and_succeeds(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('recover')->once()->andReturn([
+            'success' => true, 'recovered' => false, 'message' => 'Nothing to recover: no interrupted update or restore was found.',
+        ]));
+
+        $this->artisan('app:update', ['--recover' => true])
+            ->expectsOutputToContain('Nothing to recover')
+            ->assertExitCode(0);
+    }
+
+    public function test_recover_reports_a_recovery(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('recover')->once()->andReturn([
+            'success' => true, 'recovered' => true, 'message' => 'Recovered: restored backup_1.zip and took the site out of maintenance mode.',
+        ]));
+
+        $this->artisan('app:update', ['--recover' => true])
+            ->expectsOutputToContain('Recovered: restored backup_1.zip')
+            ->assertExitCode(0);
+    }
+
+    public function test_a_failed_recovery_exits_non_zero(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('recover')->once()->andReturn([
+            'success' => false, 'recovered' => false, 'message' => 'Recovery failed: Backup file not found', 'error' => 'recovery_failed',
+        ]));
+
+        $this->artisan('app:update', ['--recover' => true])
+            ->expectsOutputToContain('Recovery failed: Backup file not found')
+            ->assertExitCode(1);
+    }
+
+    public function test_recover_end_to_end_restores_the_recorded_backup_and_brings_the_site_up(): void
+    {
+        $root = storage_path('framework/testing/recover_command_'.uniqid());
+        $state = new UpdateState($root.'/update-state.json', $root.'/update.lock');
+        $this->app->instance(UpdateState::class, $state);
+        File::ensureDirectoryExists($root);
+        $zip = new \ZipArchive;
+        $zip->open($root.'/backup_1.zip', \ZipArchive::CREATE);
+        $zip->addFromString('app/Foo.php', '<?php // foo');
+        $zip->close();
+        $state->begin('update', 'migrate', $root.'/backup_1.zip', '3.1.0', '3.1.1');
+        app()->maintenanceMode()->activate(['secret' => null, 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+
+        $files = \Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('getTempPath')->andReturn($root.'/temp');
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
+        $files->shouldReceive('basePath')->andReturn(base_path());
+        $files->shouldReceive('replaceFiles')->once();
+        $backups = \Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+        $this->app->instance(FileUpdateService::class, $files);
+        $this->app->instance(BackupService::class, $backups);
+        // The post-restore commands run as processes; `up` really ends
+        // maintenance mode.
+        $commands = new \ArrayObject;
+        $this->app->instance(ArtisanProcess::class, new class($commands) extends ArtisanProcess
+        {
+            public function __construct(private \ArrayObject $commands) {}
+
+            public function available(): bool
+            {
+                return true;
+            }
+
+            public function run(string $command, array $parameters = [], ?string $cwd = null): string
+            {
+                $this->commands[] = $command;
+                if ($command === 'up') {
+                    app()->maintenanceMode()->deactivate();
+                }
+
+                return '';
+            }
+        });
+
+        try {
+            $this->artisan('app:update', ['--recover' => true])
+                ->expectsOutputToContain('Recovered')
+                ->assertExitCode(0);
+
+            $this->assertFalse(app()->isDownForMaintenance());
+            $this->assertNull($state->read());
+            $this->assertSame(['optimize:clear', 'optimize', 'queue:restart', 'up'], $commands->getArrayCopy());
+        } finally {
+            if (app()->isDownForMaintenance()) {
+                app()->maintenanceMode()->deactivate();
+            }
+            File::deleteDirectory($root);
+        }
     }
 
     public function test_a_restore_from_the_console_prints_the_maintenance_bypass_link(): void

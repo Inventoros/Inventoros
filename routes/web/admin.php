@@ -183,5 +183,6 @@ Route::prefix('admin/update')->name('admin.update.')->middleware(['permission:ma
     Route::post('/backup', [UpdateController::class, 'backup'])->name('backup');
     Route::get('/backups', [UpdateController::class, 'listBackups'])->name('backups.list');
     Route::post('/restore', [UpdateController::class, 'restore'])->name('restore');
+    Route::post('/recover', [UpdateController::class, 'recover'])->name('recover');
     Route::delete('/backup', [UpdateController::class, 'deleteBackup'])->name('backup.delete');
 });

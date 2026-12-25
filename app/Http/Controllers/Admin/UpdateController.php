@@ -64,6 +64,7 @@ class UpdateController extends Controller
             'updateAvailable' => $updateAvailable,
             'backups' => $backups,
             'githubRepo' => config('app.github_repo'),
+            'interruptedUpdate' => $this->updateService->interruptedOperation(),
         ]);
     }
 
@@ -247,6 +248,22 @@ class UpdateController extends Controller
         $result = $this->updateService->restoreFromBackup($backupPath, $this->bypassSecret($request));
 
         return response()->json($result);
+    }
+
+    /**
+     * Recover from an update or restore whose process was killed (see
+     * UpdateService::recover()). Same access as a restore.
+     */
+    public function recover(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can restore backups.');
+        }
+
+        ignore_user_abort(true);
+        set_time_limit(config('limits.timeouts.update_operation'));
+
+        return response()->json($this->updateService->recover($this->bypassSecret($request)));
     }
 
     /**

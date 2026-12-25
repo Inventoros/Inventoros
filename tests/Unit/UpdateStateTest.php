@@ -1,0 +1,305 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Services\Update\BackupService;
+use App\Services\Update\FileUpdateService;
+use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\UpdateState;
+use App\Services\UpdateService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use Mockery;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * The durable record of a running update or restore
+ * (storage/app/update-state.json), which `app:update --recover` reads after
+ * the process was killed.
+ */
+final class UpdateStateTest extends TestCase
+{
+    private const URL = 'https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip';
+
+    private string $root;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->root = storage_path('framework/testing/update_state_'.uniqid());
+        File::ensureDirectoryExists($this->root);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->root);
+        Mockery::close();
+
+        parent::tearDown();
+    }
+
+    private function state(): UpdateState
+    {
+        return new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock');
+    }
+
+    /** @return array<string, mixed>|null */
+    private function recorded(): ?array
+    {
+        $path = $this->root.'/update-state.json';
+
+        return is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+    }
+
+    /**
+     * @return array{0: Mockery\MockInterface, 1: Mockery\MockInterface, 2: Mockery\MockInterface}
+     */
+    private function mocks(): array
+    {
+        $github = Mockery::mock(GitHubReleaseService::class);
+        $backups = Mockery::mock(BackupService::class);
+        $files = Mockery::mock(FileUpdateService::class);
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('php-dump');
+        $files->shouldReceive('downloadRelease')->andReturn('/tmp/update.zip');
+        $files->shouldReceive('verifyArchiveSignature');
+        $files->shouldReceive('extractZip')->andReturn('/tmp/extracted');
+        $files->shouldReceive('validateRelease')->andReturn(['version' => '9.9.9']);
+        $files->shouldReceive('cleanup');
+
+        return [$github, $backups, $files];
+    }
+
+    public function test_the_state_follows_an_update_through_its_phases_and_is_removed_on_success(): void
+    {
+        $seen = [];
+        Artisan::shouldReceive('call')->andReturnUsing(function (string $command) use (&$seen) {
+            $seen[$command] = $this->recorded();
+
+            return 0;
+        });
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->once()->andReturnUsing(function () use (&$seen) {
+            $seen['backup'] = $this->recorded();
+
+            return '/backups/backup_1.zip';
+        });
+        $files->shouldReceive('installRelease')->once()->andReturnUsing(function () use (&$seen) {
+            $seen['install'] = $this->recorded();
+        });
+        $files->shouldReceive('writeVersion')->once();
+
+        $service = new UpdateService($github, $backups, $files, $this->state());
+        $this->assertTrue($service->update(self::URL)['success']);
+
+        // Written before maintenance mode starts.
+        $this->assertSame('update', $seen['down']['operation']);
+        $this->assertSame('maintenance', $seen['down']['phase']);
+        $this->assertNull($seen['down']['backup_path']);
+        $this->assertSame($service->getCurrentVersion(), $seen['down']['from_version']);
+        $this->assertSame('9.9.9', $seen['down']['to_version']);
+        $this->assertNotEmpty($seen['down']['started_at']);
+        $this->assertSame('backup', $seen['backup']['phase']);
+        $this->assertNull($seen['backup']['backup_path']);
+        $this->assertSame('install', $seen['install']['phase']);
+        $this->assertSame('/backups/backup_1.zip', $seen['install']['backup_path']);
+        $this->assertSame('migrate', $seen['migrate']['phase']);
+        $this->assertSame('optimize', $seen['optimize']['phase']);
+        $this->assertSame($seen['down']['started_at'], $seen['optimize']['started_at']);
+        // Taken out of maintenance first, then forgotten.
+        $this->assertSame('complete', $seen['up']['phase']);
+
+        $this->assertNull($this->recorded());
+        $this->assertSame([], glob($this->root.'/update-state.json*'), 'No temporary state file may be left behind.');
+    }
+
+    public function test_the_state_is_removed_after_a_successful_rollback(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $files->shouldReceive('installRelease')->andThrow(new \RuntimeException('disk full'));
+
+        $seen = null;
+        $service = Mockery::mock(UpdateService::class, [$github, $backups, $files, $this->state()])->makePartial();
+        $service->shouldReceive('restoreFromBackup')->once()->andReturnUsing(function () use (&$seen) {
+            $seen = $this->recorded();
+
+            return ['success' => true, 'message' => 'Backup restored successfully'];
+        });
+
+        $this->assertFalse($service->update(self::URL)['success']);
+        $this->assertSame('rollback', $seen['phase']);
+        $this->assertNull($this->recorded());
+    }
+
+    public function test_the_state_is_kept_when_the_rollback_fails_too(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $files->shouldReceive('installRelease')->andThrow(new \RuntimeException('disk full'));
+
+        $service = Mockery::mock(UpdateService::class, [$github, $backups, $files, $this->state()])->makePartial();
+        $service->shouldReceive('restoreFromBackup')->once()->andReturn(['success' => false, 'message' => 'database restore failed']);
+
+        $this->assertFalse($service->update(self::URL)['success']);
+        $this->assertSame('rollback', $this->recorded()['phase']);
+        $this->assertSame('/backups/backup_1.zip', $this->recorded()['backup_path']);
+    }
+
+    public function test_an_update_refused_before_maintenance_records_nothing(): void
+    {
+        Artisan::shouldReceive('call')->never();
+        $github = Mockery::mock(GitHubReleaseService::class);
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('downloadRelease')->andReturn('/tmp/update.zip');
+        $files->shouldReceive('verifyArchiveSignature');
+        $files->shouldReceive('extractZip')->andReturn('/tmp/extracted');
+        $files->shouldReceive('validateRelease')->andThrow(new \RuntimeException('bad package'));
+        $files->shouldReceive('cleanup');
+
+        $service = new UpdateService($github, Mockery::mock(BackupService::class), $files, $this->state());
+
+        $this->assertFalse($service->update(self::URL)['success']);
+        $this->assertNull($this->recorded());
+    }
+
+    public function test_an_update_is_refused_while_an_interrupted_one_is_recorded(): void
+    {
+        Artisan::shouldReceive('call')->never();
+        $this->state()->begin('update', 'install', '/backups/backup_0.zip', '3.0.0', '3.1.0');
+        $before = $this->recorded();
+        [$github, $backups, $files] = $this->mocks();
+        $files->shouldReceive('downloadRelease')->never();
+
+        $result = (new UpdateService($github, $backups, $files, $this->state()))->update(self::URL);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('interrupted_update_pending', $result['error']);
+        $this->assertStringContainsString('--recover', $result['message']);
+        $this->assertSame($before, $this->recorded());
+    }
+
+    public function test_an_update_is_refused_while_another_process_runs_one(): void
+    {
+        // Even when the cache lock is gone (a file cache store cleared by
+        // optimize:clear), the run lock on disk still says one is running.
+        Artisan::shouldReceive('call')->never();
+        $running = $this->state();
+        $this->assertTrue($running->acquireRunLock());
+
+        try {
+            [$github, $backups, $files] = $this->mocks();
+            $files->shouldReceive('downloadRelease')->never();
+
+            $result = (new UpdateService($github, $backups, $files, $this->state()))->update(self::URL);
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertSame('update_in_progress', $result['error']);
+    }
+
+    public function test_the_run_lock_is_released_when_the_update_ends(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $files->shouldReceive('installRelease');
+        $files->shouldReceive('writeVersion');
+
+        $this->assertTrue((new UpdateService($github, $backups, $files, $this->state()))->update(self::URL)['success']);
+
+        $this->assertFalse($this->state()->isRunning());
+    }
+
+    public function test_a_restore_records_itself_and_forgets_itself_when_done(): void
+    {
+        $seen = null;
+        Artisan::shouldReceive('call')->andReturn(0);
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->once()->andReturnUsing(function () use (&$seen) {
+            $seen = $this->recorded();
+        });
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+        $backup = $this->backupZip();
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files, $this->state()))->restoreFromBackup($backup);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('restore', $seen['operation']);
+        $this->assertSame('restore', $seen['phase']);
+        $this->assertSame($backup, $seen['backup_path']);
+        $this->assertNull($this->recorded());
+    }
+
+    public function test_a_restore_that_fails_halfway_stays_recorded(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->once()->andThrow(new \RuntimeException('disk full'));
+        $backup = $this->backupZip();
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), Mockery::mock(BackupService::class), $files, $this->state()))->restoreFromBackup($backup);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('restore', $this->recorded()['operation']);
+        $this->assertSame($backup, $this->recorded()['backup_path']);
+    }
+
+    public function test_a_restore_that_fails_before_changing_anything_keeps_an_earlier_interrupted_record(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        $this->state()->begin('update', 'migrate', '/backups/backup_0.zip', '3.0.0', '3.1.0');
+        $before = $this->recorded();
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->never();
+        $broken = $this->root.'/broken.zip';
+        File::put($broken, 'not a zip');
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), Mockery::mock(BackupService::class), $files, $this->state()))->restoreFromBackup($broken);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame($before, $this->recorded());
+    }
+
+    public function test_the_state_file_is_replaced_whole_never_written_in_place(): void
+    {
+        $state = $this->state();
+        $state->begin('update', 'maintenance', null, '3.1.0', '3.1.1');
+        $inode = fileinode($this->root.'/update-state.json');
+        $state->advance('install', ['backup_path' => '/backups/b.zip']);
+
+        $this->assertSame('install', $this->recorded()['phase']);
+        $this->assertSame('/backups/b.zip', $this->recorded()['backup_path']);
+        $this->assertSame([$this->root.'/update-state.json'], glob($this->root.'/update-state.json*'));
+        if ($inode !== 0) {
+            $this->assertNotSame($inode, fileinode($this->root.'/update-state.json'), 'The state must be written to a new file and renamed over the old one.');
+        }
+    }
+
+    private function restoreFiles(): Mockery\MockInterface
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('getTempPath')->andReturn($this->root.'/temp');
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
+
+        return $files;
+    }
+
+    private function backupZip(): string
+    {
+        $path = $this->root.'/backup_'.uniqid().'.zip';
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::CREATE);
+        $zip->addFromString('app/Foo.php', '<?php // foo');
+        $zip->close();
+
+        return $path;
+    }
+}

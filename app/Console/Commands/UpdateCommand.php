@@ -24,7 +24,8 @@ class UpdateCommand extends Command
                             {--check : Only check if an update is available}
                             {--backup : Only create a backup}
                             {--list-backups : List all available backups}
-                            {--restore= : Restore from a specific backup file}';
+                            {--restore= : Restore from a specific backup file}
+                            {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}';
 
     /**
      * The console command description.
@@ -69,6 +70,10 @@ class UpdateCommand extends Command
         // Handle --list-backups option
         if ($this->option('list-backups')) {
             return $this->listBackups();
+        }
+
+        if ($this->option('recover')) {
+            return $this->recover();
         }
 
         // Handle --restore option
@@ -199,6 +204,24 @@ class UpdateCommand extends Command
         }
 
         $this->error('✗ ' . $result['message']);
+        return self::FAILURE;
+    }
+
+    /**
+     * Recover from an update or restore whose process was killed.
+     */
+    protected function recover(): int
+    {
+        $result = $this->updateService->recover();
+
+        if ($result['success']) {
+            $this->info($result['message']);
+
+            return self::SUCCESS;
+        }
+
+        $this->error($result['message']);
+
         return self::FAILURE;
     }
 

@@ -7,8 +7,10 @@ use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use App\Services\Update\DatabaseBackupFailedException;
+use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class UpdateControllerTest extends TestCase
@@ -191,7 +193,7 @@ class UpdateControllerTest extends TestCase
             'organization_id' => $tenant->id, 'role' => 'admin',
         ]);
         $this->mock(UpdateService::class, function ($mock) {
-            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup'] as $method) {
+            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup', 'recover', 'interruptedOperation'] as $method) {
                 $mock->shouldNotReceive($method);
             }
         });
@@ -200,7 +202,7 @@ class UpdateControllerTest extends TestCase
         foreach (['index', 'check', 'backups.list'] as $route) {
             $this->get(route('admin.update.'.$route))->assertForbidden();
         }
-        foreach (['prepare', 'perform', 'backup', 'restore'] as $route) {
+        foreach (['prepare', 'perform', 'backup', 'restore', 'recover'] as $route) {
             $this->postJson(route('admin.update.'.$route), ['backup_file' => 'backup_known.zip'])->assertForbidden();
         }
         $this->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_known.zip'])->assertForbidden();
@@ -326,6 +328,69 @@ class UpdateControllerTest extends TestCase
         }
 
         $this->assertSame($url, url('/'.$secret));
+    }
+
+    public function test_the_page_warns_about_an_interrupted_update(): void
+    {
+        $interrupted = [
+            'operation' => 'update', 'phase' => 'migrate', 'from_version' => '3.1.0', 'to_version' => '3.1.1',
+            'started_at' => '2026-12-25T10:00:00+00:00', 'backup_file' => 'backup_1.zip',
+        ];
+        $this->mock(UpdateService::class, function ($mock) use ($interrupted) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->andReturn(null);
+            $mock->shouldReceive('isUpdateAvailable')->andReturn(false);
+            $mock->shouldReceive('listBackups')->andReturn([]);
+            $mock->shouldReceive('interruptedOperation')->andReturn($interrupted);
+        });
+
+        $this->actingAs($this->admin)->get(route('admin.update.index'))
+            ->assertInertia(fn ($page) => $page->where('interruptedUpdate', $interrupted));
+    }
+
+    public function test_the_page_has_no_warning_without_an_interrupted_update(): void
+    {
+        $root = storage_path('framework/testing/update_page_'.uniqid());
+        $this->app->instance(UpdateState::class, new UpdateState($root.'/update-state.json', $root.'/update.lock'));
+
+        try {
+            $this->actingAs($this->admin)->get(route('admin.update.index'))
+                ->assertInertia(fn ($page) => $page->where('interruptedUpdate', null));
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
+
+    public function test_recover_runs_the_recovery_with_the_bypass_secret_the_admin_was_shown(): void
+    {
+        $previous = ignore_user_abort(false);
+        $secret = null;
+        $this->mock(UpdateService::class, function ($mock) use (&$secret) {
+            $mock->shouldReceive('recover')->once()->andReturnUsing(function ($bypassSecret) use (&$secret) {
+                $this->assertSame(1, ignore_user_abort());
+                $secret = $bypassSecret;
+
+                return ['success' => true, 'recovered' => true, 'message' => 'Recovered'];
+            });
+        });
+
+        try {
+            $url = $this->actingAs($this->admin)->postJson(route('admin.update.prepare'))->json('bypass_url');
+            $this->postJson(route('admin.update.recover'))
+                ->assertOk()
+                ->assertJson(['success' => true, 'recovered' => true]);
+        } finally {
+            ignore_user_abort((bool) $previous);
+        }
+
+        $this->assertSame($url, url('/'.$secret));
+    }
+
+    public function test_a_member_cannot_recover(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldNotReceive('recover'));
+
+        $this->actingAs($this->member)->postJson(route('admin.update.recover'))->assertForbidden();
     }
 
     public function test_a_non_admin_with_manage_organization_cannot_list_installation_backups(): void
