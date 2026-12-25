@@ -6,6 +6,36 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-25
+
+No migrations. One new optional setting, `INVENTOROS_UPDATE_FREE_SPACE_FACTOR`. Queued mail and the queue workers now retry failed jobs.
+
+### Security
+
+- The scan station applies warehouse access when receiving a variant without a purchase order, as the adjust workflow and every other surface already did. It also no longer accepts deleted variants.
+- Product pages and the GraphQL `Product.suppliers` field no longer send supplier contact details, address, payment terms, notes or rating to users without `view_suppliers`. Supplier name, code, currency and the product's own supplier fields (SKU, cost, lead time, primary) are unchanged. In GraphQL the fields stay in the schema and resolve to `null`.
+
+### Fixed
+
+- **Scan station receiving.** When two people receive the same purchase order line at once, the station now records what was actually booked: the smaller quantity with a note when part of the line had already arrived, or a refusal when nothing was left. The message names the bin the stock went into, and the scan links to its own stock movement.
+- **Scan station retries.** A scan keeps the same request id across every retry and resend until the server answers, so a lost response can no longer apply a scan twice. Retries back off, and after a network failure the station reloads its history before sending again.
+- **Stock on products sold by variant.** A product with variants keeps its stock on the variants, on every surface:
+  - Manual adjustments through REST, MCP and GraphQL must name a variant, as the web form already required. MCP `adjust_stock` and GraphQL `createStockAdjustment` gain an optional variant id. A product flagged as having variants but with none yet is adjusted on its own stock, on the web form too.
+  - Turning variants on or off, removing a variant from the product, or deactivating a variant is refused while it would hide stock (on-hand units, bin quantities or active holds). Deleting a variant that holds stock says to move or zero its stock first.
+  - A product edit that names a variant without `is_active` keeps the variant's current state instead of reactivating it.
+- **Returns.** Shipments that never left the warehouse (pending or label created) no longer count as shipment history, so an order with only such shipments that was then marked shipped can be returned again.
+- **In-app updater.**
+  - An update or restore keeps running if the browser disconnects.
+  - The Updates page shows a maintenance bypass link before the update starts, so the page stays reachable while the site is in maintenance mode.
+  - Progress is recorded on disk. If the host kills an update partway, the Updates page offers **Recover**, and `php artisan app:update --recover` does the same from a shell: it puts back the pre-update backup if files had already changed, then brings the site back up. A new update is refused while an interrupted one is still recorded. When the site is already running again (repaired by hand), Recover refuses and the page offers **Discard record** instead (`app:update --discard`; `--recover --force` restores anyway). Restoring a backup from the list also clears the record and brings the site up.
+  - Before taking the site offline, the updater checks for free disk space (about 2.5 times what the update needs) and refuses with the amounts if there isn't enough. `INVENTOROS_UPDATE_FREE_SPACE_FACTOR` changes the margin; `0` turns the check off.
+  - A restore stages each directory before swapping it in, so a failed copy leaves the original in place.
+- **Queued mail.** Mail is tried three times, waiting 1 and then 5 minutes, whatever flags the worker runs with. The scheduler worker, the Docker and Coolify compose files and the systemd unit pass `--tries=3 --backoff=60,300,900`.
+
+### Changed
+
+- PHP and JavaScript dependencies are updated within their allowed ranges (Laravel 13.49, vue-i18n 11.6, Vite 8.4.6). ([#507](https://github.com/Inventoros/Inventoros/pull/507))
+
 ## [3.1.0] - 2026-12-21
 
 Four additive migrations create the scan station's tables (`scan_sessions`, `scan_session_lines`, `scans` and `scan_session_units`). There is one new scheduled command and no new permissions or settings.
@@ -615,7 +645,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/Inventoros/Inventoros/compare/v3.0.2...v3.1.0
 [3.0.2]: https://github.com/Inventoros/Inventoros/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/Inventoros/Inventoros/compare/v3.0.0...v3.0.1

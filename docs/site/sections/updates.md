@@ -13,11 +13,21 @@ To update an existing installation, sign in as an administrator and open Setting
 An update runs in this order:
 
 1. Download the release package (`inventoros-cpanel-<version>.zip`) and its signature, verify the signature, extract it to a temporary folder and check the package (version, layout, supported PHP range). A bad package is refused while the site is still up.
-2. Put the site in maintenance mode and take a backup (see [Automatic backups](#automatic-backups)).
-3. Replace the application files, clear the caches, run the database migrations, rebuild the caches and signal queue workers to restart.
-4. Bring the site back up.
+2. Check there is enough free disk space for the backup and the new files (about 2.5 times what the update needs; `INVENTOROS_UPDATE_FREE_SPACE_FACTOR` changes the margin and `0` turns the check off). If there isn't, the update is refused with the amounts needed and free, and the site stays up.
+3. Put the site in maintenance mode and take a backup (see [Automatic backups](#automatic-backups)). Before this step the page shows a maintenance bypass link: open it to keep reaching the Updates page while the rest of the site shows the maintenance page.
+4. Replace the application files, clear the caches, run the database migrations, rebuild the caches and signal queue workers to restart.
+5. Bring the site back up.
 
-If any step after the backup fails (replacing files, migrating or caching), the updater restores the backup, files and database, and reports that the previous version was put back. If the restore fails too, the site stays in maintenance mode and the message names the backup to restore by hand. Only one update can run at a time.
+If any step after the backup fails (replacing files, migrating or caching), the updater restores the backup, files and database, and reports that the previous version was put back. If the restore fails too, the site stays in maintenance mode and the message names the backup to restore by hand. Only one update can run at a time. The update keeps running if you close the browser tab or lose the connection.
+
+### Interrupted updates
+
+The updater records its progress in `storage/app/update-state.json`. If the host stops the update partway (a request time limit or a memory limit, for example), the record stays behind, the site stays in maintenance mode, and new updates are refused until it is dealt with:
+
+- If the site is still in maintenance mode, open the Updates page through the bypass link and choose **Recover**, or run `php artisan app:update --recover`. Recover puts back the backup taken before the update (files and database) if the update had already started changing things, then brings the site back up.
+- If the site is already running again (someone repaired it by hand), Recover refuses, because restoring the pre-update backup would replace everything entered since. Choose **Discard record** on the Updates page, or run `php artisan app:update --discard`. To restore the pre-update backup anyway, run `php artisan app:update --recover --force`.
+
+Restoring a backup from the list also clears the record and brings the site back up.
 
 You can run the same update from the command line with `php artisan app:update` (`--check` only reports whether a newer release exists).
 
