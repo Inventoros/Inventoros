@@ -19,6 +19,16 @@ class SupplierType extends GraphQLType
         'model' => Supplier::class,
     ];
 
+    /**
+     * Contact details, terms, notes and rating are supplier data: without
+     * view_suppliers (a product reader reaching suppliers through
+     * Product.suppliers) they resolve to null. The field stays in the schema.
+     */
+    private static function canViewSupplierDetails(): \Closure
+    {
+        return fn (): bool => (bool) auth()->user()?->hasPermission('view_suppliers');
+    }
+
     public function fields(): array
     {
         return [
@@ -35,47 +45,58 @@ class SupplierType extends GraphQLType
                 'description' => 'Supplier code',
             ],
             'contact_name' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Contact person name',
             ],
             'email' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Email address',
             ],
             'phone' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Phone number',
             ],
             'address' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Street address',
             ],
             'city' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'City',
             ],
             'state' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'State/Province',
             ],
             'zip_code' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Zip/Postal code',
             ],
             'country' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Country',
             ],
             'full_address' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Full formatted address',
                 'resolve' => fn (Supplier $supplier) => $supplier->full_address,
             ],
             'website' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Website URL',
             ],
             'payment_terms' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Payment terms',
             ],
@@ -84,6 +105,7 @@ class SupplierType extends GraphQLType
                 'description' => 'Default currency',
             ],
             'notes' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::string(),
                 'description' => 'Additional notes',
             ],
@@ -92,6 +114,7 @@ class SupplierType extends GraphQLType
                 'description' => 'Whether the supplier is active',
             ],
             'rating' => [
+                'privacy' => self::canViewSupplierDetails(),
                 'type' => Type::int(),
                 'description' => 'Supplier rating from 1 to 5, if rated',
             ],

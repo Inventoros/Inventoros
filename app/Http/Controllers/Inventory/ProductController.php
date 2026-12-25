@@ -247,6 +247,7 @@ class ProductController extends Controller
         }
 
         $product->load($eagerLoad);
+        $this->narrowSuppliers($product);
 
         // Ensure user can only view products from their organization
         if ($product->organization_id !== auth()->user()->organization_id) {
@@ -428,6 +429,7 @@ class ProductController extends Controller
 
         // Load options, variants and supplier links
         $product->load(['options', 'variants', 'suppliers']);
+        $this->narrowSuppliers($product);
 
         [$currencies, $defaultCurrency] = $this->currencyOptions((int) $organizationId);
 
@@ -572,6 +574,22 @@ class ProductController extends Controller
         }
 
         return [$currencies, $defaultCurrency];
+    }
+
+    /**
+     * Without view_suppliers the page only needs each linked supplier's name,
+     * code, currency and the link's own fields (SKU, cost, lead time,
+     * primary). Contact details, terms, notes and rating stay server side.
+     */
+    private function narrowSuppliers(Product $product): void
+    {
+        if (auth()->user()?->hasPermission('view_suppliers')) {
+            return;
+        }
+
+        $product->suppliers->each(
+            fn (Supplier $supplier) => $supplier->setVisible(['id', 'name', 'code', 'currency', 'pivot'])
+        );
     }
 
     /**
