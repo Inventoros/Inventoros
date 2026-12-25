@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use BackedEnum;
 use Illuminate\Bus\Queueable;
@@ -18,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class OrderStatusEmail extends Mailable
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels, UsesOrganizationBranding;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * Create a new message instance.

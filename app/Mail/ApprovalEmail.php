@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -19,7 +20,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class ApprovalEmail extends Mailable
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels, UsesOrganizationBranding;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * @param  array{kind: string, item: array<string, mixed>, actor: string, notes?: string|null, notification_url?: string, organization_id?: int}  $data

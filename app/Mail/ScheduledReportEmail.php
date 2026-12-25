@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\Factory as Queue;
@@ -22,7 +23,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class ScheduledReportEmail extends Mailable
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels, UsesOrganizationBranding;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * Carries the organization id for the mail-config and branding concerns.

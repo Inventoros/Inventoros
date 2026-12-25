@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Domains\Organizations\Models\OrganizationInvitation;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -14,7 +15,7 @@ use Illuminate\Queue\SerializesModels;
 
 class OrganizationInvitationEmail extends Mailable implements ShouldBeEncrypted
 {
-    use Queueable, SerializesModels, UsesOrganizationBranding;
+    use Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     public array $data;
 

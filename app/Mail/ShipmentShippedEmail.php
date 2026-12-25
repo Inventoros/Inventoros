@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,7 +20,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class ShipmentShippedEmail extends Mailable implements ShouldQueue
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels, UsesOrganizationBranding;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * Carries the organization id for the mail-config and branding concerns.

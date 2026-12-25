@@ -65,7 +65,7 @@ services:
 
   worker:
     image: ghcr.io/inventoros/inventoros:${INVENTOROS_VERSION:-3.1.0}
-    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3"]
+    command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=60,300,900", "--max-time=3600", "--sleep=3"]
     stop_grace_period: 660s
     environment:
       - APP_URL=${SERVICE_URL_APP}

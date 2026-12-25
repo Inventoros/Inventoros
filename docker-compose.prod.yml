@@ -101,7 +101,7 @@ services:
     <<: *inventoros
     # Let a running import/export finish before Docker sends SIGKILL.
     stop_grace_period: 660s
-    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600", "--sleep=3"]
+    command: ["php", "artisan", "queue:work", "--tries=3", "--backoff=60,300,900", "--max-time=3600", "--sleep=3"]
     healthcheck:
       disable: true
     depends_on:

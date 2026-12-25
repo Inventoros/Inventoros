@@ -57,7 +57,7 @@ docker compose -f docker-compose.prod.yml up -d
 | Service | Command | Notes |
 |---|---|---|
 | `app` | FrankenPHP web server | Runs migrations on start (`RUN_MIGRATIONS=true`), exposes port 8080, health check on `/up` |
-| `worker` | `php artisan queue:work` | Sends queued mail, webhooks, imports and exports. No health check |
+| `worker` | `php artisan queue:work --tries=3 --backoff=60,300,900 --max-time=3600 --sleep=3` | Sends queued mail, webhooks, imports and exports. No health check |
 | `scheduler` | `php artisan schedule:work` | Reorder-point checks, retention pruning and other scheduled jobs. No health check |
 | `db` | PostgreSQL 17 | Data in the `db-data` volume, health check with `pg_isready` |
 

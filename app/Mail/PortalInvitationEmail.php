@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Domains\Sales\Models\CustomerContact;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -16,7 +17,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class PortalInvitationEmail extends Mailable
 {
-    use Queueable, SerializesModels, UsesOrganizationBranding;
+    use Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * Carries the organization id for the branding concern.
