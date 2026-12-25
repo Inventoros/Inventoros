@@ -193,7 +193,7 @@ class UpdateControllerTest extends TestCase
             'organization_id' => $tenant->id, 'role' => 'admin',
         ]);
         $this->mock(UpdateService::class, function ($mock) {
-            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup', 'recover', 'interruptedOperation'] as $method) {
+            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup', 'recover', 'interruptedOperation', 'discardInterrupted', 'isRecordedBackup'] as $method) {
                 $mock->shouldNotReceive($method);
             }
         });
@@ -202,7 +202,7 @@ class UpdateControllerTest extends TestCase
         foreach (['index', 'check', 'backups.list'] as $route) {
             $this->get(route('admin.update.'.$route))->assertForbidden();
         }
-        foreach (['prepare', 'perform', 'backup', 'restore', 'recover'] as $route) {
+        foreach (['prepare', 'perform', 'backup', 'restore', 'recover', 'discard'] as $route) {
             $this->postJson(route('admin.update.'.$route), ['backup_file' => 'backup_known.zip'])->assertForbidden();
         }
         $this->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_known.zip'])->assertForbidden();
@@ -405,6 +405,47 @@ class UpdateControllerTest extends TestCase
         }
 
         $this->assertSame($url, url('/'.$secret));
+    }
+
+    public function test_discard_clears_the_record_through_the_service(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('discardInterrupted')->once()->andReturn(['success' => true, 'message' => 'Discarded']));
+
+        $this->actingAs($this->admin)->postJson(route('admin.update.discard'))
+            ->assertOk()
+            ->assertJson(['success' => true]);
+    }
+
+    public function test_a_member_cannot_discard(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldNotReceive('discardInterrupted'));
+
+        $this->actingAs($this->member)->postJson(route('admin.update.discard'))->assertForbidden();
+    }
+
+    public function test_the_backup_a_recovery_needs_is_only_deleted_when_confirmed(): void
+    {
+        $backup = storage_path('app/backups/backup_recorded_test.zip');
+        @mkdir(dirname($backup), 0755, true);
+        file_put_contents($backup, 'zip');
+        $this->mock(UpdateService::class, function ($mock) use ($backup) {
+            $mock->shouldReceive('listBackups')->andReturn([['filename' => 'backup_recorded_test.zip']]);
+            $mock->shouldReceive('isRecordedBackup')->with($backup)->andReturn(true);
+        });
+
+        try {
+            $this->actingAs($this->admin)
+                ->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_recorded_test.zip'])
+                ->assertStatus(409)
+                ->assertJson(['success' => false, 'error' => 'backup_needed_for_recovery']);
+            $this->assertFileExists($backup);
+
+            $this->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_recorded_test.zip', 'force' => true])
+                ->assertOk();
+            $this->assertFileDoesNotExist($backup);
+        } finally {
+            @unlink($backup);
+        }
     }
 
     public function test_a_member_cannot_recover(): void

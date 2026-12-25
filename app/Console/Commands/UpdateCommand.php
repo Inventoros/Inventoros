@@ -25,7 +25,9 @@ class UpdateCommand extends Command
                             {--backup : Only create a backup}
                             {--list-backups : List all available backups}
                             {--restore= : Restore from a specific backup file}
-                            {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}';
+                            {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}
+                            {--force : With --recover, restore the backup even though the site is running}
+                            {--discard : Forget the record of an interrupted update or restore without restoring anything}';
 
     /**
      * The console command description.
@@ -74,6 +76,10 @@ class UpdateCommand extends Command
 
         if ($this->option('recover')) {
             return $this->recover();
+        }
+
+        if ($this->option('discard')) {
+            return $this->discard();
         }
 
         // Handle --restore option
@@ -212,7 +218,40 @@ class UpdateCommand extends Command
      */
     protected function recover(): int
     {
-        $result = $this->updateService->recover();
+        $force = (bool) $this->option('force');
+
+        $record = $force ? $this->updateService->interruptedOperation() : null;
+
+        if ($record !== null) {
+            $started = $record['started_at'] ?? null;
+            $this->warn('Forced recovery: the backup recorded for the interrupted update or restore replaces the current files and database. '
+                .'Anything entered since '.($started ?? 'it started').' is lost.');
+        }
+
+        $result = $this->updateService->recover(null, $force);
+
+        if ($result['success']) {
+            $this->info($result['message']);
+
+            return self::SUCCESS;
+        }
+
+        $this->error($result['message']);
+
+        if (($result['error'] ?? null) === 'site_running') {
+            $this->line('If the site works, run <fg=cyan>php artisan app:update --discard</> to forget the record.');
+            $this->line('To restore the backup anyway, run <fg=cyan>php artisan app:update --recover --force</>.');
+        }
+
+        return self::FAILURE;
+    }
+
+    /**
+     * Forget the record of an interrupted update or restore.
+     */
+    protected function discard(): int
+    {
+        $result = $this->updateService->discardInterrupted();
 
         if ($result['success']) {
             $this->info($result['message']);

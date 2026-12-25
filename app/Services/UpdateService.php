@@ -266,6 +266,7 @@ class UpdateService
 
             $this->log($progressCallback, 'Starting update process...');
             $this->sweepStaleTempFiles();
+            $this->sweepStagedCopies();
 
             // Step 1: Get latest release info
             if (! $downloadUrl) {
@@ -511,6 +512,8 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
+            $this->sweepStagedCopies();
+
             return $this->performRestore($backupPath, $bypassSecret, recordState: true);
         } finally {
             $this->heldLock = null;
@@ -528,10 +531,17 @@ class UpdateService
      * Refused while the run lock shows the update is still running. A cache
      * lock left by the killed process is stale and is released.
      *
+     * A killed process leaves the site in maintenance mode. When it is up
+     * although the record still needs a restore, someone repaired it by
+     * hand, and restoring the backup would throw away the data entered
+     * since: that is refused (error site_running) unless $force is set.
+     * discardInterrupted() forgets such a record instead.
+     *
      * @param  string|null  $bypassSecret  Used only if the restore has to put the site into maintenance mode. Never logged.
+     * @param  bool  $force  Restore even though the site is running.
      * @return array{success: bool, recovered: bool, message: string, error?: string}
      */
-    public function recover(#[\SensitiveParameter] ?string $bypassSecret = null): array
+    public function recover(#[\SensitiveParameter] ?string $bypassSecret = null, bool $force = false): array
     {
         $state = $this->state->read();
 
@@ -578,14 +588,35 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
-            if (isset($state['corrupt'])) {
-                throw new Exception('The update record '.$this->state->path().' cannot be read. Check the site, restore a backup if needed, then delete that file.');
+            // Looked at again under the locks: an update that was still
+            // finishing a moment ago may have removed its record since.
+            $state = $this->state->read();
+            if ($state === null) {
+                return [
+                    'success' => true,
+                    'recovered' => false,
+                    'message' => 'Nothing to recover: no interrupted update or restore was found.',
+                ];
             }
 
-            // Before the backup existed no file had been changed; after the
-            // version was written the update had finished.
-            $restore = ! in_array($state['phase'], ['maintenance', 'backup', 'complete'], true);
+            if (isset($state['corrupt'])) {
+                throw new Exception('The update record '.$this->state->path().' cannot be read. Check the site, restore a backup if needed, then discard the record.');
+            }
+
+            $restore = $this->phaseNeedsRestore($state);
             $backupPath = is_string($state['backup_path'] ?? null) ? $state['backup_path'] : null;
+
+            if ($restore && ! $force && ! app()->isDownForMaintenance()) {
+                return [
+                    'success' => false,
+                    'recovered' => false,
+                    'message' => 'The site is not in maintenance mode, so it was probably repaired by hand. Recovering would put back the backup taken before the interrupted '
+                        .$state['operation'].' (files and database) and lose everything entered since. If the site works, discard the record instead; to restore the backup anyway, force the recovery.',
+                    'error' => 'site_running',
+                ];
+            }
+
+            $this->sweepStagedCopies();
 
             Log::info('Recovering an interrupted '.$state['operation'], [
                 'component' => 'update_service',
@@ -608,7 +639,9 @@ class UpdateService
                 $this->artisan('up');
             }
 
-            $this->state->clear();
+            if (! $this->state->clear()) {
+                throw new Exception('The site was recovered, but the update record '.$this->state->path().' could not be removed. Delete it by hand.');
+            }
 
             return [
                 'success' => true,
@@ -656,7 +689,115 @@ class UpdateService
             'to_version' => $state['to_version'] ?? null,
             'started_at' => $state['started_at'] ?? null,
             'backup_file' => is_string($backupPath) ? basename($backupPath) : null,
+            // Up although the record is still there: repaired by hand.
+            'site_running' => ! app()->isDownForMaintenance(),
+            'needs_restore' => $this->phaseNeedsRestore($state),
+            'corrupt' => isset($state['corrupt']),
         ];
+    }
+
+    /**
+     * Forget the record of an unfinished update or restore without
+     * restoring anything: for a site that was repaired by hand, or a record
+     * that cannot be read. Refused while one is still running.
+     *
+     * @return array{success: bool, message: string, error?: string}
+     */
+    public function discardInterrupted(): array
+    {
+        if ($this->state->read() === null) {
+            return ['success' => true, 'message' => 'There is no record of an unfinished update or restore to discard.'];
+        }
+
+        if (! $this->state->acquireRunLock()) {
+            return [
+                'success' => false,
+                'message' => 'An update or restore is still running. Wait for it to finish.',
+                'error' => 'update_in_progress',
+            ];
+        }
+
+        // Without a working run lock, the cache lock is all that shows a live
+        // update. With one, a busy cache lock is a stale one.
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        $haveCacheLock = $lock->get();
+
+        if (! $haveCacheLock && ! $this->state->holdsRunLock()) {
+            $this->state->releaseRunLock();
+
+            return [
+                'success' => false,
+                'message' => 'An update or restore is still running. Wait for it to finish.',
+                'error' => 'update_in_progress',
+            ];
+        }
+
+        try {
+            if (! $this->state->clear()) {
+                return [
+                    'success' => false,
+                    'message' => 'Could not remove the update record '.$this->state->path().'. Delete it by hand.',
+                    'error' => 'discard_failed',
+                ];
+            }
+
+            Log::warning('Discarded the record of an unfinished update or restore', ['component' => 'update_service']);
+
+            return ['success' => true, 'message' => 'Discarded the record of the unfinished update or restore.'];
+        } finally {
+            if ($haveCacheLock) {
+                $lock->release();
+            }
+            $this->state->releaseRunLock();
+        }
+    }
+
+    /**
+     * Whether $backupPath is the backup an unfinished update or restore
+     * recorded, which a recovery needs.
+     */
+    public function isRecordedBackup(string $backupPath): bool
+    {
+        $recorded = $this->state->read()['backup_path'] ?? null;
+
+        if (! is_string($recorded)) {
+            return false;
+        }
+
+        $normalize = fn (string $path): string => str_replace('\\', '/', realpath($path) ?: $path);
+
+        return $normalize($recorded) === $normalize($backupPath);
+    }
+
+    /**
+     * Whether recovering from a record means restoring its backup: before
+     * the backup existed no file had been changed, and after the version was
+     * written the update had finished.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function phaseNeedsRestore(array $state): bool
+    {
+        return ! isset($state['corrupt'])
+            && ! in_array($state['phase'] ?? null, ['maintenance', 'backup', 'complete'], true);
+    }
+
+    /**
+     * Remove staged copies (<dir>.incoming-*, <dir>.outgoing-*) left beside
+     * the application by a swap whose process was killed; they can hold a
+     * copy of vendor/ each. Best effort, and only under the update locks.
+     */
+    protected function sweepStagedCopies(): void
+    {
+        try {
+            $removed = $this->fileService->removeStagedCopies();
+
+            if ($removed !== []) {
+                Log::info('Removed staged copies left by an interrupted update or restore', ['component' => 'update_service', 'removed' => $removed]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not remove staged copies left by an interrupted update or restore', ['component' => 'update_service', 'error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -683,6 +824,7 @@ class UpdateService
         $extractPath = null;
         $stateRecorded = false;
         $restored = false;
+        $keepState = false;
         // A record of an earlier interrupted run, put back if this restore
         // stops before changing anything.
         $earlierState = $recordState ? $this->state->read() : null;
@@ -761,10 +903,26 @@ class UpdateService
             $this->artisan('queue:restart');
             $safeToResume = true;
             $restored = true;
+            $message = 'Backup restored successfully';
+
+            // It took over from an interrupted run, and with it that run's
+            // maintenance mode: nothing else will end it, and the record that
+            // would let Recover do so is about to go.
+            if ($earlierState !== null && $wasInMaintenance) {
+                try {
+                    $this->artisan('up');
+                } catch (\Throwable $upError) {
+                    Log::error('Failed to bring the application up after the restore', ['error' => $upError->getMessage()]);
+                    $this->recordPhase('complete');
+                    $keepState = true;
+                    $message .= ', but the site could not be taken out of maintenance mode ('.$upError->getMessage()
+                        .'). Use Recover on the Updates page, or run php artisan app:update --recover.';
+                }
+            }
 
             return [
                 'success' => true,
-                'message' => 'Backup restored successfully',
+                'message' => $message,
             ];
 
         } catch (\Throwable $e) {
@@ -795,7 +953,7 @@ class UpdateService
             }
 
             // Kept while the site is half restored, for a recovery to retry.
-            if ($stateRecorded && $safeToResume) {
+            if ($stateRecorded && $safeToResume && ! $keepState) {
                 try {
                     $restored || $earlierState === null ? $this->state->clear() : $this->state->replace($earlierState);
                 } catch (\Throwable $stateError) {

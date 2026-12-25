@@ -39,6 +39,7 @@ final class UpdateRecoveryTest extends TestCase
         $this->files = Mockery::mock(FileUpdateService::class);
         $this->files->shouldReceive('getTempPath')->andReturn($this->root.'/temp');
         $this->files->shouldReceive('unrestorablePaths')->andReturn([]);
+        $this->files->shouldReceive('removeStagedCopies')->andReturn([])->byDefault();
         $this->backups = Mockery::mock(BackupService::class);
 
         // `up` really takes the site out of maintenance mode.
@@ -247,5 +248,152 @@ final class UpdateRecoveryTest extends TestCase
         } finally {
             $running->releaseRunLock();
         }
+    }
+
+    public function test_recovery_will_not_roll_back_a_site_that_is_running(): void
+    {
+        // Someone repaired the site by hand: putting back the pre-update
+        // backup now would throw away everything entered since.
+        $this->state()->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $this->files->shouldReceive('replaceFiles')->never();
+        $this->backups->shouldReceive('restoreDatabase')->never();
+
+        $result = $this->service()->recover();
+
+        $this->assertFalse($result['success']);
+        $this->assertFalse($result['recovered']);
+        $this->assertSame('site_running', $result['error']);
+        $this->assertStringContainsString('database', $result['message']);
+        $this->assertSame('migrate', $this->state()->read()['phase']);
+    }
+
+    public function test_forced_recovery_rolls_back_a_running_site(): void
+    {
+        $this->state()->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $this->files->shouldReceive('replaceFiles')->once();
+        $this->backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+
+        $result = $this->service()->recover(null, true);
+
+        $this->assertTrue($result['recovered'], $result['message']);
+        $this->assertNull($this->state()->read());
+    }
+
+    public function test_a_record_can_be_discarded_without_restoring_anything(): void
+    {
+        $this->state()->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $this->files->shouldReceive('replaceFiles')->never();
+
+        $result = $this->service()->discardInterrupted();
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertNull($this->state()->read());
+    }
+
+    public function test_an_unreadable_record_can_be_discarded(): void
+    {
+        File::put($this->root.'/update-state.json', '{not json');
+        $this->assertTrue($this->service()->interruptedOperation()['corrupt']);
+
+        $this->assertTrue($this->service()->discardInterrupted()['success']);
+        $this->assertNull($this->state()->read());
+    }
+
+    public function test_discarding_is_refused_while_the_update_is_still_running(): void
+    {
+        $this->state()->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $running = $this->state();
+        $running->acquireRunLock();
+
+        try {
+            $result = $this->service()->discardInterrupted();
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('update_in_progress', $result['error']);
+        $this->assertNotNull($this->state()->read());
+    }
+
+    public function test_a_record_that_cannot_be_removed_is_reported(): void
+    {
+        $state = new class($this->root.'/update-state.json', $this->root.'/temp/update.lock') extends UpdateState
+        {
+            public function clear(): bool
+            {
+                return false;
+            }
+        };
+        $state->begin('update', 'complete', null, '3.1.0', '3.1.1');
+        $this->down();
+        $service = new UpdateService(Mockery::mock(GitHubReleaseService::class), $this->backups, $this->files, $state);
+
+        $recovered = $service->recover();
+        $this->assertFalse($recovered['success']);
+        $this->assertStringContainsString('update-state.json', $recovered['message']);
+
+        $discarded = $service->discardInterrupted();
+        $this->assertFalse($discarded['success']);
+        $this->assertStringContainsString('update-state.json', $discarded['message']);
+    }
+
+    public function test_a_record_cleared_while_recovery_waited_for_the_locks_is_left_alone(): void
+    {
+        // The update finished (and removed its record) between recover()
+        // first looking and getting the locks.
+        $state = new class($this->root.'/update-state.json', $this->root.'/temp/update.lock') extends UpdateState
+        {
+            public function acquireRunLock(): bool
+            {
+                @unlink($this->path());
+
+                return parent::acquireRunLock();
+            }
+        };
+        $state->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $this->down();
+        $this->files->shouldReceive('replaceFiles')->never();
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $this->backups, $this->files, $state))->recover();
+
+        $this->assertTrue($result['success']);
+        $this->assertFalse($result['recovered']);
+    }
+
+    public function test_recovery_first_clears_staged_copies_left_by_a_killed_swap(): void
+    {
+        $this->state()->begin('update', 'migrate', $this->backupZip(), '3.1.0', '3.1.1');
+        $this->down();
+        $this->files->shouldReceive('removeStagedCopies')->once()->andReturn(['vendor.incoming-0a1b2c3d']);
+        $this->files->shouldReceive('replaceFiles')->once();
+        $this->backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+
+        $this->assertTrue($this->service()->recover()['recovered']);
+    }
+
+    public function test_the_page_learns_whether_the_site_is_running_and_whether_a_restore_is_needed(): void
+    {
+        $this->state()->begin('update', 'migrate', $this->root.'/backup_1.zip', '3.1.0', '3.1.1');
+        $running = $this->service()->interruptedOperation();
+        $this->assertTrue($running['site_running']);
+        $this->assertTrue($running['needs_restore']);
+        $this->assertFalse($running['corrupt']);
+
+        $this->down();
+        $this->assertFalse($this->service()->interruptedOperation()['site_running']);
+
+        $this->state()->advance('complete');
+        $this->assertFalse($this->service()->interruptedOperation()['needs_restore']);
+    }
+
+    public function test_the_backup_a_recovery_needs_is_recognised(): void
+    {
+        $this->assertFalse($this->service()->isRecordedBackup($this->root.'/backup_1.zip'));
+
+        $this->state()->begin('update', 'migrate', $this->root.'/backup_1.zip', '3.1.0', '3.1.1');
+
+        $this->assertTrue($this->service()->isRecordedBackup($this->root.'/backup_1.zip'));
+        $this->assertFalse($this->service()->isRecordedBackup($this->root.'/backup_2.zip'));
     }
 }

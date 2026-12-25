@@ -130,20 +130,25 @@ class UpdateState
     }
 
     /**
-     * Remove the record. Best effort: a leftover record only makes the
-     * Updates page offer a recovery, which then just clears it.
+     * Remove the record. False (and a warning in the log) when it is still
+     * there afterwards.
      */
-    public function clear(): void
+    public function clear(): bool
     {
         if (is_file($this->path) && ! @unlink($this->path) && is_file($this->path)) {
             Log::warning('Could not remove the update state file', ['file' => $this->path]);
+
+            return false;
         }
+
+        return true;
     }
 
     /**
-     * Take the run lock. False when another process holds it. When the lock
-     * file cannot be opened at all, this goes ahead unguarded (true) and
-     * holdsRunLock() says so.
+     * Take the run lock. False only when another process holds it. When the
+     * lock file cannot be opened or locked for any other reason (a
+     * filesystem without flock() support), this goes ahead unguarded (true)
+     * and holdsRunLock() says so.
      */
     public function acquireRunLock(): bool
     {
@@ -159,10 +164,17 @@ class UpdateState
             return true;
         }
 
-        if (! flock($handle, LOCK_EX | LOCK_NB)) {
+        $wouldBlock = 0;
+        if (! $this->lockFile($handle, LOCK_EX | LOCK_NB, $wouldBlock)) {
             fclose($handle);
 
-            return false;
+            if ($wouldBlock === 1) {
+                return false;
+            }
+
+            Log::warning('Could not lock the update run lock file (the filesystem may not support locking); relying on the cache lock alone', ['file' => $this->lockPath]);
+
+            return true;
         }
 
         $this->lock = $handle;
@@ -181,7 +193,7 @@ class UpdateState
             return;
         }
 
-        flock($this->lock, LOCK_UN);
+        $this->lockFile($this->lock, LOCK_UN);
         fclose($this->lock);
         $this->lock = null;
     }
@@ -200,13 +212,26 @@ class UpdateState
             return false;
         }
 
-        $free = flock($handle, LOCK_EX | LOCK_NB);
+        $wouldBlock = 0;
+        $free = $this->lockFile($handle, LOCK_EX | LOCK_NB, $wouldBlock);
         if ($free) {
-            flock($handle, LOCK_UN);
+            $this->lockFile($handle, LOCK_UN);
         }
         fclose($handle);
 
-        return ! $free;
+        // Only contention means a live holder; a filesystem that cannot
+        // lock at all says nothing about one.
+        return ! $free && $wouldBlock === 1;
+    }
+
+    /**
+     * flock(), overridable in tests.
+     *
+     * @param  resource  $handle
+     */
+    protected function lockFile($handle, int $operation, ?int &$wouldBlock = null): bool
+    {
+        return flock($handle, $operation, $wouldBlock);
     }
 
     /**

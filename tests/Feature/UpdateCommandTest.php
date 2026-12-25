@@ -69,6 +69,55 @@ final class UpdateCommandTest extends TestCase
             ->assertExitCode(1);
     }
 
+    public function test_recover_refuses_to_roll_back_a_running_site_without_force(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('recover')->once()->with(null, false)->andReturn([
+            'success' => false, 'recovered' => false, 'error' => 'site_running',
+            'message' => 'The site is not in maintenance mode, so it was probably repaired by hand.',
+        ]));
+
+        $this->artisan('app:update', ['--recover' => true])
+            ->expectsOutputToContain('probably repaired by hand')
+            ->expectsOutputToContain('--discard')
+            ->expectsOutputToContain('--force')
+            ->assertExitCode(1);
+    }
+
+    public function test_forced_recovery_warns_that_the_backup_replaces_current_data(): void
+    {
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('interruptedOperation')->andReturn(['operation' => 'update', 'started_at' => '2026-12-25T10:00:00+00:00', 'backup_file' => 'backup_1.zip']);
+            $mock->shouldReceive('recover')->once()->with(null, true)->andReturn([
+                'success' => true, 'recovered' => true, 'message' => 'Recovered: restored backup_1.zip and took the site out of maintenance mode.',
+            ]);
+        });
+
+        $this->artisan('app:update', ['--recover' => true, '--force' => true])
+            ->expectsOutputToContain('replaces the current files and database')
+            ->expectsOutputToContain('Recovered')
+            ->assertExitCode(0);
+    }
+
+    public function test_discard_clears_the_record(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('discardInterrupted')->once()->andReturn([
+            'success' => true, 'message' => 'Discarded the record of the unfinished update or restore.',
+        ]));
+
+        $this->artisan('app:update', ['--discard' => true])
+            ->expectsOutputToContain('Discarded')
+            ->assertExitCode(0);
+    }
+
+    public function test_a_failed_discard_exits_non_zero(): void
+    {
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('discardInterrupted')->once()->andReturn([
+            'success' => false, 'message' => 'Could not remove the update record.', 'error' => 'discard_failed',
+        ]));
+
+        $this->artisan('app:update', ['--discard' => true])->assertExitCode(1);
+    }
+
     public function test_recover_end_to_end_restores_the_recorded_backup_and_brings_the_site_up(): void
     {
         $root = storage_path('framework/testing/recover_command_'.uniqid());

@@ -280,6 +280,19 @@ class UpdateController extends Controller
     }
 
     /**
+     * Forget the record of an unfinished update or restore without restoring
+     * anything (the site was repaired by hand). Same access as a restore.
+     */
+    public function discard(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can restore backups.');
+        }
+
+        return response()->json($this->updateService->discardInterrupted());
+    }
+
+    /**
      * Delete a backup.
      *
      * @param Request $request The incoming HTTP request containing backup file name
@@ -296,6 +309,7 @@ class UpdateController extends Controller
 
         $validated = $request->validate([
             'backup_file' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]+\.zip\z/'],
+            'force' => ['sometimes', 'boolean'],
         ]);
 
         $knownBackups = array_column($this->updateService->listBackups(), 'filename');
@@ -314,6 +328,15 @@ class UpdateController extends Controller
                 'success' => false,
                 'message' => 'Backup file not found',
             ], 404);
+        }
+
+        // Recovering an unfinished update or restore needs this backup.
+        if (! $request->boolean('force') && $this->updateService->isRecordedBackup($backupPath)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An unfinished update or restore needs this backup for recovery. Confirm to delete it anyway.',
+                'error' => 'backup_needed_for_recovery',
+            ], 409);
         }
 
         if (unlink($backupPath)) {

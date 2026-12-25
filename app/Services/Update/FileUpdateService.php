@@ -1027,6 +1027,49 @@ class FileUpdateService
     }
 
     /**
+     * Clear what replaceDirectory() leaves when its process is killed
+     * mid-swap: <dir>.incoming-* (the staged copy) and <dir>.outgoing-* (the
+     * directory moved aside) in the application directory and the web root.
+     * When <dir> itself is missing, the process died between the two
+     * renames, and the outgoing copy is moved back instead of deleted. Call
+     * only while holding the update locks.
+     *
+     * @return list<string> The names removed or moved back.
+     */
+    public function removeStagedCopies(): array
+    {
+        $handled = [];
+
+        foreach (array_unique([$this->basePath(), $this->publicPath()]) as $root) {
+            foreach ($this->entries($root) as $name) {
+                if (preg_match('/^(.+)\.(incoming|outgoing)-[0-9a-f]{8}$/', $name, $match) !== 1) {
+                    continue;
+                }
+
+                $path = "{$root}/{$name}";
+                $original = "{$root}/{$match[1]}";
+
+                if (! is_dir($path) || is_link($path)) {
+                    continue;
+                }
+
+                if ($match[2] === 'outgoing' && ! file_exists($original) && @rename($path, $original)) {
+                    $handled[] = $name;
+
+                    continue;
+                }
+
+                File::deleteDirectory($path);
+                if (! file_exists($path)) {
+                    $handled[] = $name;
+                }
+            }
+        }
+
+        return $handled;
+    }
+
+    /**
      * @throws \RuntimeException
      */
     protected function copyFile(string $from, string $to): void

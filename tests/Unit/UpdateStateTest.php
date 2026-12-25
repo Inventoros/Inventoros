@@ -283,6 +283,158 @@ final class UpdateStateTest extends TestCase
         }
     }
 
+    /**
+     * An UpdateState whose flock() always fails, either because another
+     * process holds the lock (would block) or because the filesystem does
+     * not support locking at all.
+     */
+    private function stateWhoseFlockFails(bool $wouldBlock): UpdateState
+    {
+        return new class($this->root.'/update-state.json', $this->root.'/temp/update.lock', $wouldBlock) extends UpdateState
+        {
+            public function __construct(string $path, string $lockPath, private bool $held)
+            {
+                parent::__construct($path, $lockPath);
+            }
+
+            protected function lockFile($handle, int $operation, ?int &$wouldBlock = null): bool
+            {
+                if ($operation === LOCK_UN) {
+                    return true;
+                }
+                $wouldBlock = $this->held ? 1 : 0;
+
+                return false;
+            }
+        };
+    }
+
+    public function test_only_a_lock_that_would_block_counts_as_running(): void
+    {
+        $held = $this->stateWhoseFlockFails(wouldBlock: true);
+
+        $this->assertFalse($held->acquireRunLock());
+        $this->assertTrue($held->isRunning());
+    }
+
+    public function test_a_filesystem_without_flock_support_does_not_block_updates_or_restores(): void
+    {
+        $state = $this->stateWhoseFlockFails(wouldBlock: false);
+        $this->assertTrue($state->acquireRunLock());
+        $this->assertFalse($state->holdsRunLock());
+        $this->assertFalse($state->isRunning());
+        $state->releaseRunLock();
+
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+        $files->shouldReceive('installRelease')->once();
+        $files->shouldReceive('writeVersion')->once();
+        $files->shouldReceive('getTempPath')->andReturn($this->root.'/temp');
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
+        $files->shouldReceive('replaceFiles')->once();
+        $service = new UpdateService($github, $backups, $files, $this->stateWhoseFlockFails(wouldBlock: false));
+
+        $this->assertTrue($service->update(self::URL)['success']);
+        $this->assertTrue($service->restoreFromBackup($this->backupZip())['success']);
+    }
+
+    public function test_without_flock_support_a_held_cache_lock_still_blocks_discarding(): void
+    {
+        $this->state()->begin('update', 'migrate', '/backups/backup_0.zip', '3.0.0', '3.1.0');
+        $running = \Illuminate\Support\Facades\Cache::lock(UpdateService::LOCK, 900);
+        $running->get();
+        [$github, $backups, $files] = $this->mocks();
+
+        try {
+            $result = (new UpdateService($github, $backups, $files, $this->stateWhoseFlockFails(wouldBlock: false)))->discardInterrupted();
+        } finally {
+            $running->release();
+        }
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('update_in_progress', $result['error']);
+        $this->assertNotNull($this->recorded());
+    }
+
+    public function test_a_restore_that_replaced_an_interrupted_record_brings_the_site_up(): void
+    {
+        // A killed update left the site down; the admin restores a backup
+        // through the bypass link instead of using Recover.
+        $this->state()->begin('update', 'migrate', '/backups/backup_0.zip', '3.0.0', '3.1.0');
+        app()->maintenanceMode()->activate(['secret' => 'abc', 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+        Artisan::shouldReceive('call')->andReturnUsing(function (string $command) {
+            if ($command === 'up') {
+                app()->maintenanceMode()->deactivate();
+            }
+
+            return 0;
+        });
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->once();
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+
+        try {
+            $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files, $this->state()))->restoreFromBackup($this->backupZip());
+
+            $this->assertTrue($result['success'], $result['message']);
+            $this->assertFalse(app()->isDownForMaintenance());
+            $this->assertNull($this->recorded());
+        } finally {
+            if (app()->isDownForMaintenance()) {
+                app()->maintenanceMode()->deactivate();
+            }
+        }
+    }
+
+    public function test_when_that_restore_cannot_bring_the_site_up_a_recovery_can_finish_it(): void
+    {
+        $this->state()->begin('update', 'migrate', '/backups/backup_0.zip', '3.0.0', '3.1.0');
+        app()->maintenanceMode()->activate(['secret' => 'abc', 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+        Artisan::shouldReceive('call')->andReturnUsing(function (string $command) {
+            if ($command === 'up') {
+                throw new \RuntimeException('up boom');
+            }
+
+            return 0;
+        });
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->once();
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+
+        try {
+            $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files, $this->state()))->restoreFromBackup($this->backupZip());
+        } finally {
+            app()->maintenanceMode()->deactivate();
+        }
+
+        $this->assertTrue($result['success']);
+        $this->assertStringContainsString('maintenance mode', $result['message']);
+        // Phase complete: Recover only has to bring the site up.
+        $this->assertSame('complete', $this->recorded()['phase']);
+    }
+
+    public function test_an_update_and_a_restore_first_clear_staged_copies_left_by_a_killed_swap(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+        $files->shouldReceive('installRelease');
+        $files->shouldReceive('writeVersion');
+        $files->shouldReceive('getTempPath')->andReturn($this->root.'/temp');
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
+        $files->shouldReceive('replaceFiles');
+        $files->shouldReceive('removeStagedCopies')->twice()->andReturn([]);
+        $service = new UpdateService($github, $backups, $files, $this->state());
+
+        $this->assertTrue($service->update(self::URL)['success']);
+        $this->assertTrue($service->restoreFromBackup($this->backupZip())['success']);
+    }
+
     private function restoreFiles(): Mockery\MockInterface
     {
         $files = Mockery::mock(FileUpdateService::class);

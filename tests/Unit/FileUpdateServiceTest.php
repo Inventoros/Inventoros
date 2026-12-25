@@ -83,4 +83,29 @@ final class FileUpdateServiceTest extends TestCase
         $this->assertFileDoesNotExist($base.'/app/Added.php');
         $this->assertSame(['app'], array_values(array_diff(scandir($base), ['.', '..'])));
     }
+
+    public function test_staged_copies_left_by_a_killed_swap_are_cleared(): void
+    {
+        $base = $this->root.'/app';
+        $web = $this->root.'/web';
+        foreach (['vendor', 'vendor.incoming-0a1b2c3d', 'vendor.outgoing-0a1b2c3d', 'app.incoming-11112222', 'config.outgoing-33334444', 'config.incoming-33334444', 'notes.incoming-txt'] as $dir) {
+            File::ensureDirectoryExists("{$base}/{$dir}");
+            File::put("{$base}/{$dir}/marker", $dir);
+        }
+        File::ensureDirectoryExists($web.'/build.incoming-55556666');
+        File::ensureDirectoryExists($web.'/build');
+
+        $removed = (new FileUpdateService($base, $web, $this->root.'/temp'))->removeStagedCopies();
+
+        // Killed between moving config/ aside and moving the new one in:
+        // the original goes back, it is never deleted.
+        $this->assertSame('config.outgoing-33334444', File::get($base.'/config/marker'));
+        $this->assertSame('vendor', File::get($base.'/vendor/marker'));
+        $left = array_values(array_diff(scandir($base), ['.', '..']));
+        sort($left);
+        $this->assertSame(['config', 'notes.incoming-txt', 'vendor'], $left);
+        $this->assertSame(['build'], array_values(array_diff(scandir($web), ['.', '..'])));
+        $this->assertContains('vendor.incoming-0a1b2c3d', $removed);
+        $this->assertNotContains('notes.incoming-txt', $removed);
+    }
 }
