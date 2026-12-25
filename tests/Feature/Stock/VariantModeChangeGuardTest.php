@@ -341,6 +341,57 @@ final class VariantModeChangeGuardTest extends TestCase
         $this->assertTrue((bool) $red->fresh()->is_active);
     }
 
+    public function test_the_single_variant_endpoint_refuses_to_deactivate_a_stocked_variant(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $red = $this->variant($shirt, 'SHIRT-RED', 20);
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $this->putJson("/api/v1/products/{$shirt->id}/variants/{$red->id}", ['is_active' => false])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', __(ProductService::VARIANT_HOLDS_STOCK_MESSAGE, ['variant' => 'SHIRT-RED']))
+            ->assertJsonPath('error', ProductService::VARIANT_HOLDS_STOCK)
+            ->assertJsonValidationErrors('is_active');
+
+        $this->assertTrue((bool) $red->fresh()->is_active);
+        $this->assertSame(20, $shirt->fresh()->total_stock);
+    }
+
+    public function test_the_single_variant_endpoint_refuses_to_deactivate_a_variant_with_only_bin_stock(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $binned = $this->variant($shirt, 'SHIRT-BIN', 0);
+        VariantLocationStock::updateOrCreate(
+            ['product_variant_id' => $binned->id, 'location_id' => $this->locationA->id],
+            ['organization_id' => $this->organization->id, 'quantity' => 3],
+        );
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $this->putJson("/api/v1/products/{$shirt->id}/variants/{$binned->id}", ['is_active' => false])
+            ->assertUnprocessable()
+            ->assertJsonPath('error', ProductService::VARIANT_HOLDS_STOCK);
+
+        $this->assertTrue((bool) $binned->fresh()->is_active);
+    }
+
+    public function test_the_single_variant_endpoint_still_deactivates_an_empty_variant_and_edits_a_stocked_one(): void
+    {
+        $shirt = $this->emptyProduct('SHIRT');
+        $red = $this->variant($shirt, 'SHIRT-RED', 20);
+        $blue = $this->variant($shirt, 'SHIRT-BLUE', 0);
+        $old = $this->variant($shirt, 'SHIRT-OLD', 4, active: false);
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $this->putJson("/api/v1/products/{$shirt->id}/variants/{$blue->id}", ['is_active' => false])->assertOk();
+        $this->putJson("/api/v1/products/{$shirt->id}/variants/{$red->id}", ['title' => 'Crimson', 'is_active' => true])->assertOk();
+        // Already inactive: setting it inactive again hides nothing new.
+        $this->putJson("/api/v1/products/{$shirt->id}/variants/{$old->id}", ['is_active' => false])->assertOk();
+
+        $this->assertFalse((bool) $blue->fresh()->is_active);
+        $this->assertSame('Crimson', $red->fresh()->title);
+        $this->assertTrue((bool) $red->fresh()->is_active);
+    }
+
     public function test_a_variant_sent_by_id_without_is_active_keeps_its_state(): void
     {
         $shirt = $this->emptyProduct('SHIRT');

@@ -899,15 +899,15 @@ final class ProductService
     }
 
     /**
-     * Deactivating a variant in the edit takes its stock out of the product's
-     * count, the same as retiring it: refuse it while the variant holds
-     * stock.
+     * Deactivating a variant (in the product edit or through the single
+     * variant update) takes its stock out of the product's count, the same
+     * as retiring it: refuse it while the variant holds stock.
      *
      * @param  array<string, mixed>  $changes  the fields about to be written
      *
      * @throws InvalidStateException
      */
-    private function assertDeactivationHidesNoStock(ProductVariant $variant, array $changes): void
+    public function assertDeactivationHidesNoStock(ProductVariant $variant, array $changes): void
     {
         if ($variant->is_active && array_key_exists('is_active', $changes) && ! $changes['is_active']) {
             $this->assertRetiredVariantsHoldNoStock([(int) $variant->id]);

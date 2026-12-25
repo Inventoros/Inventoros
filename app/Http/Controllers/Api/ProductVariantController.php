@@ -143,7 +143,22 @@ class ProductVariantController extends Controller
 
         $validated = $request->validated();
 
-        $variant->update($validated);
+        try {
+            DB::transaction(function () use ($variant, $validated) {
+                // Deactivating a stocked variant would take its units out
+                // of the product's count with no ledger row.
+                $variant->newQuery()->whereKey($variant->id)->lockForUpdate()->first();
+                app(ProductService::class)->assertDeactivationHidesNoStock($variant->refresh(), $validated);
+
+                $variant->update($validated);
+            });
+        } catch (InvalidStateException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error' => $e->errorCode,
+                'errors' => ['is_active' => [$e->getMessage()]],
+            ], 422);
+        }
 
         return response()->json([
             'message' => 'Variant updated successfully',
