@@ -169,8 +169,35 @@ const restoreBackup = async (backupFile) => {
     }
 };
 
+// The site runs although the record still needs a restore: it was repaired
+// by hand, and restoring the old backup would lose newer data. Offer to
+// discard the record instead (or, for an unreadable record, only that).
+const offerDiscard = computed(() => {
+    const record = props.interruptedUpdate;
+
+    return !!record && (record.corrupt || (record.site_running && record.needs_restore));
+});
+
+const interruptedStarted = computed(() => (props.interruptedUpdate?.started_at
+    ? displayDateTime(new Date(props.interruptedUpdate.started_at))
+    : ''));
+
+const isDiscarding = ref(false);
+
+const recoverConfirmText = () => {
+    const record = props.interruptedUpdate;
+
+    if (!record.needs_restore) {
+        return t('admin.update.confirmRecoverUp');
+    }
+
+    return record.operation === 'restore'
+        ? t('admin.update.confirmRecoverRestore', { file: record.backup_file })
+        : t('admin.update.confirmRecoverUpdate', { started: interruptedStarted.value });
+};
+
 const recoverInterrupted = async () => {
-    if (!confirm(t('admin.update.confirmRecover'))) {
+    if (!confirm(recoverConfirmText())) {
         return;
     }
 
@@ -196,20 +223,64 @@ const recoverInterrupted = async () => {
     }
 };
 
-const deleteBackup = async (backupFile) => {
-    if (!confirm(t('admin.update.confirmDeleteBackup', { file: backupFile }))) {
+const discardInterrupted = async () => {
+    if (!confirm(t('admin.update.confirmDiscard'))) {
         return;
     }
 
+    isDiscarding.value = true;
+
     try {
-        const response = await axios.delete(route('admin.update.backup.delete'), {
-            data: { backup_file: backupFile },
-        });
+        const response = await axios.post(route('admin.update.discard'));
+
+        if (response.data.success) {
+            router.reload();
+        } else {
+            alert(response.data.message || t('admin.update.discardFailed'));
+        }
+    } catch (error) {
+        console.error('Discarding the record failed:', error);
+        alert(error.response?.data?.message || t('admin.update.discardFailed'));
+    } finally {
+        isDiscarding.value = false;
+    }
+};
+
+const deleteBackup = async (backupFile) => {
+    // The backup an unfinished update or restore needs for recovery gets a
+    // stronger warning; the server refuses it without that confirmation.
+    const recorded = props.interruptedUpdate?.backup_file === backupFile;
+    const confirmText = recorded
+        ? t('admin.update.confirmDeleteRecordedBackup', { file: backupFile })
+        : t('admin.update.confirmDeleteBackup', { file: backupFile });
+
+    if (!confirm(confirmText)) {
+        return;
+    }
+
+    const send = (force) => axios.delete(route('admin.update.backup.delete'), {
+        data: { backup_file: backupFile, force },
+    });
+
+    try {
+        let response;
+        try {
+            response = await send(recorded);
+        } catch (error) {
+            if (error.response?.status !== 409
+                || !confirm(t('admin.update.confirmDeleteRecordedBackup', { file: backupFile }))) {
+                throw error;
+            }
+            response = await send(true);
+        }
 
         if (response.data.success) {
             router.reload();
         }
     } catch (error) {
+        if (error.response?.status === 409) {
+            return;
+        }
         console.error('Failed to delete backup:', error);
         alert(t('admin.update.deleteBackupFailed'));
     }
@@ -263,17 +334,30 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                             {{ t('admin.update.interruptedUpdateBody', {
                                 from: interruptedUpdate.from_version,
                                 to: interruptedUpdate.to_version,
-                                started: interruptedUpdate.started_at ? displayDateTime(new Date(interruptedUpdate.started_at)) : '',
+                                started: interruptedStarted,
                             }) }}
                         </p>
                         <p v-else-if="interruptedUpdate.operation === 'restore'" class="text-text-secondary">
                             {{ t('admin.update.interruptedRestoreBody', {
                                 file: interruptedUpdate.backup_file,
-                                started: interruptedUpdate.started_at ? displayDateTime(new Date(interruptedUpdate.started_at)) : '',
+                                started: interruptedStarted,
                             }) }}
                         </p>
-                        <p class="text-text-secondary">{{ t('admin.update.interruptedHint') }}</p>
+                        <template v-if="offerDiscard">
+                            <p v-if="!interruptedUpdate.corrupt" class="text-text-secondary">{{ t('admin.update.interruptedRunningBody') }}</p>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                :loading="isDiscarding"
+                                :disabled="isDiscarding"
+                                @click="discardInterrupted"
+                            >
+                                {{ isDiscarding ? t('admin.update.discarding') : t('admin.update.discardRecord') }}
+                            </Button>
+                        </template>
+                        <p v-if="!offerDiscard" class="text-text-secondary">{{ t('admin.update.interruptedHint') }}</p>
                         <Button
+                            v-if="!offerDiscard"
                             variant="default"
                             size="sm"
                             :loading="isRecovering"
