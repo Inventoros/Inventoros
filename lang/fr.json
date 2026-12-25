@@ -313,5 +313,7 @@
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item prélevé(s) du lot :batch dans :location pour :order.",
     "Serial :serial is not allocated to :document.": "Le numéro de série :serial n'est pas attribué à :document.",
     "Batch :batch is not allocated to :document.": "Le lot :batch n'est pas attribué à :document.",
-    "This product is sold by variant. Choose a variant to adjust its stock.": "Ce produit est vendu par variante. Choisissez une variante pour ajuster son stock."
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Ce produit est vendu par variante. Choisissez une variante pour ajuster son stock.",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "Ce produit a son propre stock (en stock, dans un emplacement ou réservé). Ramenez-le à zéro par un ajustement de stock avant de le vendre par variante.",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "La variante :variant a encore du stock (en stock, dans un emplacement ou réservé). Ramenez-le à zéro par un ajustement de stock avant de la retirer ou de désactiver les variantes."
 }

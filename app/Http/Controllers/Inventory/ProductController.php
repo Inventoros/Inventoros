@@ -12,6 +12,7 @@ use App\Domains\Catalog\Services\ProductService;
 use App\Domains\Catalog\Support\ProductSearch;
 use App\Domains\Currency\Services\OrganizationCurrencyConverter;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Platform\Support\PluginQueryGuard;
 use App\Domains\Purchasing\Models\ProductSupplier;
@@ -479,7 +480,17 @@ class ProductController extends Controller
         // Action: Before update
         do_action('product_before_update', $product, $validated, $request);
 
-        $this->productService->update($product, $validated);
+        try {
+            $this->productService->update($product, $validated);
+        } catch (InvalidStateException $e) {
+            // The change would hide stock (variants on or off, or a stocked
+            // variant removed). Keep the form and say why.
+            $field = $e->errorCode === ProductService::VARIANT_HOLDS_STOCK ? 'variants' : 'has_variants';
+
+            return redirect()->back()
+                ->withErrors([$field => $e->getMessage()])
+                ->with('error', $e->getMessage());
+        }
 
         // Action: After update (product_updated is fired by ProductObserver
         // for every surface, once the edit commits).

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Approvals;
 
 use App\Models\Inventory\Product;
+use App\Models\Inventory\ProductLocationStock;
 use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\StockAdjustment;
 use App\Models\Inventory\VariantLocationStock;
@@ -42,6 +43,10 @@ final class VariantOpeningStockPermissionTest extends TestCase
 
         // productA (warehouse A) is the parent; the unassigned clerk is not
         // narrowed by warehouse and holds edit_products + manage_stock.
+        // Its own stock is cleared first: a product that still held stock of
+        // its own could not start selling by variant.
+        ProductLocationStock::where('product_id', $this->productA->id)->delete();
+        $this->productA->forceFill(['stock' => 0])->save();
         $this->productA->update(['has_variants' => true]);
         $this->clerk = $this->unassigned;
 

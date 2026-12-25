@@ -8,6 +8,7 @@ use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -70,18 +71,30 @@ class ProductVariantController extends Controller
         $validated['is_active'] = $validated['is_active'] ?? true;
         $validated['position'] = $validated['position'] ?? $product->variants()->count();
 
-        $variant = DB::transaction(function () use ($product, $validated, $request) {
-            $variant = ProductVariant::create($validated);
-            app(ProductService::class)->authorizeNewVariantStock($product, $variant, 'stock', $request->user());
-            app(ProductService::class)->recordOpeningVariantStock($variant);
+        try {
+            $variant = DB::transaction(function () use ($product, $validated, $request) {
+                $sellsByVariant = $product->stocksOnVariants();
 
-            // Mark product as having variants
-            if (! $product->has_variants) {
-                $product->update(['has_variants' => true]);
-            }
+                $variant = ProductVariant::create($validated);
+                app(ProductService::class)->authorizeNewVariantStock($product, $variant, 'stock', $request->user());
+                app(ProductService::class)->recordOpeningVariantStock($variant);
 
-            return $variant;
-        });
+                // The first variant moves the product's stock onto variants;
+                // its own stock would stop counting.
+                if (! $sellsByVariant) {
+                    app(ProductService::class)->assertProductHoldsNoStock($product);
+                }
+
+                // Mark product as having variants
+                if (! $product->has_variants) {
+                    $product->update(['has_variants' => true]);
+                }
+
+                return $variant;
+            });
+        } catch (InvalidStateException $e) {
+            return response()->json(['message' => $e->getMessage(), 'error' => $e->errorCode], 422);
+        }
 
         return response()->json([
             'message' => 'Variant created successfully',
@@ -273,29 +286,40 @@ class ProductVariantController extends Controller
             'variants.*.is_active' => ['nullable', 'boolean'],
         ]);
 
-        $variants = DB::transaction(function () use ($product, $validated, $request) {
-            $created = [];
-            $position = $product->variants()->count();
+        try {
+            $variants = DB::transaction(function () use ($product, $validated, $request) {
+                $sellsByVariant = $product->stocksOnVariants();
+                $created = [];
+                $position = $product->variants()->count();
 
-            foreach ($validated['variants'] as $index => $variantData) {
-                $variantData['product_id'] = $product->id;
-                $variantData['organization_id'] = $product->organization_id;
-                $variantData['stock'] = $variantData['stock'] ?? 0;
-                $variantData['is_active'] = $variantData['is_active'] ?? true;
-                $variantData['position'] = $position++;
+                foreach ($validated['variants'] as $index => $variantData) {
+                    $variantData['product_id'] = $product->id;
+                    $variantData['organization_id'] = $product->organization_id;
+                    $variantData['stock'] = $variantData['stock'] ?? 0;
+                    $variantData['is_active'] = $variantData['is_active'] ?? true;
+                    $variantData['position'] = $position++;
 
-                $variant = ProductVariant::create($variantData);
-                app(ProductService::class)->authorizeNewVariantStock($product, $variant, "variants.{$index}.stock", $request->user());
-                app(ProductService::class)->recordOpeningVariantStock($variant);
-                $created[] = $variant;
-            }
+                    $variant = ProductVariant::create($variantData);
+                    app(ProductService::class)->authorizeNewVariantStock($product, $variant, "variants.{$index}.stock", $request->user());
+                    app(ProductService::class)->recordOpeningVariantStock($variant);
+                    $created[] = $variant;
+                }
 
-            if (! $product->has_variants) {
-                $product->update(['has_variants' => true]);
-            }
+                // The first variants move the product's stock onto variants;
+                // its own stock would stop counting.
+                if (! $sellsByVariant) {
+                    app(ProductService::class)->assertProductHoldsNoStock($product);
+                }
 
-            return $created;
-        });
+                if (! $product->has_variants) {
+                    $product->update(['has_variants' => true]);
+                }
+
+                return $created;
+            });
+        } catch (InvalidStateException $e) {
+            return response()->json(['message' => $e->getMessage(), 'error' => $e->errorCode], 422);
+        }
 
         return response()->json([
             'message' => count($variants).' variants created successfully',

@@ -24,8 +24,9 @@ use Tests\TestCase;
  * variant's stock lives on its row, so the "same" variant came back with a
  * new id and zero history. The sync now matches id-less variants to existing
  * ones by SKU, then by option combination, updates them in place, and only
- * creates genuinely new ones. A variant dropped from the payload is
- * deactivated when it has stock or is referenced, and soft-deleted otherwise.
+ * creates genuinely new ones. A variant dropped from the payload is refused
+ * while it holds stock, deactivated when it is referenced, and soft-deleted
+ * otherwise.
  */
 final class ProductVariantSyncPreservesIdentityTest extends TestCase
 {
@@ -150,12 +151,12 @@ final class ProductVariantSyncPreservesIdentityTest extends TestCase
         $this->assertSame(0, StockAdjustment::count());
     }
 
-    public function test_a_dropped_variant_with_stock_or_references_is_deactivated_not_deleted(): void
+    public function test_a_dropped_variant_with_references_is_deactivated_not_deleted(): void
     {
-        $this->sellSmall(1);
+        $this->sellSmall(10); // S: 10 -> 0, but the order line points at it
         $empty = $this->variant('TEE-XL', ['Size' => 'XL'], 0, 2);
 
-        // Only M is sent: S has stock and an order line, XL has neither.
+        // Only M is sent: S has an order line, XL has nothing.
         $this->putJson("/api/v1/products/{$this->product->id}", [
             'variants' => [['option_values' => ['Size' => 'M'], 'sku' => 'TEE-M']],
         ])->assertOk();
@@ -163,14 +164,26 @@ final class ProductVariantSyncPreservesIdentityTest extends TestCase
         $small = ProductVariant::withTrashed()->find($this->small->id);
         $this->assertNull($small->deleted_at);
         $this->assertFalse((bool) $small->is_active);
-        $this->assertSame(9, (int) $small->stock);
+        $this->assertSame(0, (int) $small->stock);
 
         $this->assertNotNull(ProductVariant::withTrashed()->find($empty->id)->deleted_at);
     }
 
-    public function test_disabling_variants_keeps_stocked_or_referenced_variants(): void
+    public function test_a_dropped_variant_with_stock_is_refused(): void
     {
-        $this->sellSmall(1);
+        // Retiring it would take its 10 units out of the product's stock
+        // with no ledger row.
+        $this->putJson("/api/v1/products/{$this->product->id}", [
+            'variants' => [['option_values' => ['Size' => 'M'], 'sku' => 'TEE-M']],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['variants' => 'TEE-S']);
+
+        $this->assertTrue((bool) ProductVariant::find($this->small->id)->is_active);
+    }
+
+    public function test_disabling_variants_keeps_referenced_variants(): void
+    {
+        $this->sellSmall(10); // S: 10 -> 0, but the order line points at it
+        $this->medium->forceFill(['stock' => 0])->save();
 
         $this->putJson("/api/v1/products/{$this->product->id}", ['has_variants' => false])->assertOk();
 
