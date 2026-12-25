@@ -315,5 +315,6 @@
     "Batch :batch is not allocated to :document.": "Партия :batch не назначена :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "Этот товар продаётся по вариантам. Выберите вариант, чтобы скорректировать его запас.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "У этого товара есть собственный запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем продавать товар по вариантам.",
-    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "У варианта :variant ещё есть запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем удалять вариант или отключать варианты."
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "У варианта :variant ещё есть запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем удалять вариант или отключать варианты.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "У этого варианта есть остаток, поэтому его нельзя удалить или деактивировать. Сначала переместите остаток или обнулите его корректировкой."
 }

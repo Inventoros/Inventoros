@@ -315,5 +315,6 @@
     "Batch :batch is not allocated to :document.": "Partia :batch nie jest przypisana do :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "Ten produkt jest sprzedawany według wariantów. Wybierz wariant, aby skorygować jego zapas.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "Ten produkt ma własny zapas (na stanie, w lokalizacji lub zarezerwowany). Wyzeruj go korektą zapasu, zanim zaczniesz sprzedawać go według wariantów.",
-    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "Wariant :variant nadal ma zapas (na stanie, w lokalizacji lub zarezerwowany). Wyzeruj go korektą zapasu, zanim go usuniesz lub wyłączysz warianty."
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "Wariant :variant nadal ma zapas (na stanie, w lokalizacji lub zarezerwowany). Wyzeruj go korektą zapasu, zanim go usuniesz lub wyłączysz warianty.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "Ten wariant ma stan magazynowy, więc nie można go usunąć ani dezaktywować. Najpierw przenieś jego stan lub wyzeruj go korektą stanu."
 }

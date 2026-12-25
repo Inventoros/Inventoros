@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Catalog\Services\ProductService;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductVariant;
@@ -208,12 +209,26 @@ final class ProductVariantSyncPreservesIdentityTest extends TestCase
 
     public function test_destroying_a_variant_that_holds_stock_is_refused(): void
     {
-        $response = $this->deleteJson("/api/v1/products/{$this->product->id}/variants/{$this->medium->id}")
+        // Its stock has to go first: deactivating it is refused too, so the
+        // message must not suggest that.
+        $this->deleteJson("/api/v1/products/{$this->product->id}/variants/{$this->medium->id}")
             ->assertStatus(422)
-            ->assertJsonPath('error', 'variant_in_use');
-        $this->assertStringContainsString('is_active', $response->json('message'));
+            ->assertJsonPath('error', 'variant_in_use')
+            ->assertJsonPath('message', ProductService::VARIANT_HOLDS_STOCK_DELETE_MESSAGE);
 
         $this->assertNull(ProductVariant::withTrashed()->find($this->medium->id)->deleted_at);
+    }
+
+    public function test_the_stocked_variant_delete_refusal_is_translated(): void
+    {
+        $expected = __(ProductService::VARIANT_HOLDS_STOCK_DELETE_MESSAGE, [], 'de');
+        $this->assertNotSame(ProductService::VARIANT_HOLDS_STOCK_DELETE_MESSAGE, $expected);
+
+        $this->admin->forceFill(['notification_preferences' => ['preferences' => ['language' => 'de']]])->save();
+
+        $this->deleteJson("/api/v1/products/{$this->product->id}/variants/{$this->medium->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('message', $expected);
     }
 
     public function test_destroying_a_variant_referenced_by_an_order_line_is_refused(): void
@@ -223,7 +238,9 @@ final class ProductVariantSyncPreservesIdentityTest extends TestCase
 
         $this->deleteJson("/api/v1/products/{$this->product->id}/variants/{$this->small->id}")
             ->assertStatus(422)
-            ->assertJsonPath('error', 'variant_in_use');
+            ->assertJsonPath('error', 'variant_in_use')
+            // No stock, so deactivating it is still the way out.
+            ->assertJsonPath('message', ProductService::VARIANT_IN_USE_MESSAGE);
 
         $this->assertNull(ProductVariant::withTrashed()->find($this->small->id)->deleted_at);
         $this->assertSame($this->small->id, (int) $line->fresh()->product_variant_id);

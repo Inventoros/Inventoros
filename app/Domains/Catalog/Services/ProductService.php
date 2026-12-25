@@ -800,7 +800,14 @@ final class ProductService
     }
 
     /**
-     * Why a variant cannot be deleted.
+     * Why a variant that holds stock cannot be deleted. Deactivating it is
+     * refused as well (assertDeactivationHidesNoStock()), so this one does
+     * not suggest it.
+     */
+    public const VARIANT_HOLDS_STOCK_DELETE_MESSAGE = 'This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.';
+
+    /**
+     * Why a variant with no stock but with history cannot be deleted.
      */
     public const VARIANT_IN_USE_MESSAGE = 'This variant holds stock or is referenced by orders, purchase orders, returns or a pending stock adjustment, so it cannot be deleted. Deactivate it instead (set is_active to false).';
 

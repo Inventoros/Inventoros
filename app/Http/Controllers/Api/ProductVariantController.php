@@ -186,8 +186,12 @@ class ProductVariantController extends Controller
         // A variant with stock or history keeps its row: deleting it would
         // strand the stock and orphan the lines that point at it.
         if (app(ProductService::class)->variantIdsInUse([$variant->id]) !== []) {
+            // A stocked variant cannot be deactivated either, so only a
+            // variant kept for its history is pointed to is_active.
             return response()->json([
-                'message' => ProductService::VARIANT_IN_USE_MESSAGE,
+                'message' => (int) $variant->stock !== 0
+                    ? __(ProductService::VARIANT_HOLDS_STOCK_DELETE_MESSAGE)
+                    : ProductService::VARIANT_IN_USE_MESSAGE,
                 'error' => 'variant_in_use',
             ], 422);
         }

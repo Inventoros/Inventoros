@@ -315,5 +315,6 @@
     "Batch :batch is not allocated to :document.": "O lote :batch não está atribuído a :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "Este produto é vendido por variação. Escolha uma variação para ajustar o estoque dela.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "Este produto tem estoque próprio (disponível, em um local ou reservado). Zere-o com um ajuste de estoque antes de vendê-lo por variação.",
-    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "A variação :variant ainda tem estoque (disponível, em um local ou reservado). Zere-o com um ajuste de estoque antes de removê-la ou desativar as variações."
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "A variação :variant ainda tem estoque (disponível, em um local ou reservado). Zere-o com um ajuste de estoque antes de removê-la ou desativar as variações.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "Esta variação tem estoque, por isso não pode ser excluída nem desativada. Mova o estoque dela ou zere-o com um ajuste primeiro."
 }

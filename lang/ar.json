@@ -315,5 +315,6 @@
     "Batch :batch is not allocated to :document.": "الدفعة :batch غير مخصصة لـ :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "يُباع هذا المنتج حسب المتغير. اختر متغيرًا لتعديل مخزونه.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "لهذا المنتج مخزون خاص به (متوفر أو في موقع أو محجوز). اجعله صفرًا بتعديل مخزون قبل بيعه حسب المتغير.",
-    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "لا يزال المتغير :variant يحتوي على مخزون (متوفر أو في موقع أو محجوز). اجعله صفرًا بتعديل مخزون قبل إزالته أو إيقاف المتغيرات."
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "لا يزال المتغير :variant يحتوي على مخزون (متوفر أو في موقع أو محجوز). اجعله صفرًا بتعديل مخزون قبل إزالته أو إيقاف المتغيرات.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "يحتوي هذا المتغير على مخزون، لذا لا يمكن حذفه أو إيقاف تفعيله. انقل مخزونه أو اجعله صفرًا بتعديل مخزون أولاً."
 }
