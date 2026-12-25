@@ -664,7 +664,7 @@ class FileUpdateService
     /**
      * The existing paths replaceFiles() would have to write but this process
      * cannot. Checked before a restore, for the same reason as above: it
-     * deletes a directory before copying the new one.
+     * swaps whole directories in and out.
      *
      * @return array<int, string>
      */
@@ -780,6 +780,10 @@ class FileUpdateService
     /**
      * Restore application files from an extracted pre-update backup.
      *
+     * Each directory is staged and swapped in with renames (see
+     * replaceDirectory()), so a copy that fails, a full disk say, leaves the
+     * installed directory where it was instead of deleted.
+     *
      * @param  string  $sourcePath  Path to the extracted backup
      */
     public function replaceFiles(string $sourcePath): void
@@ -799,13 +803,7 @@ class FileUpdateService
                     continue;
                 }
 
-                if (File::exists($destDir)) {
-                    File::deleteDirectory($destDir);
-                }
-
-                if (! File::copyDirectory($sourceDir, $destDir)) {
-                    throw new \RuntimeException("Failed to copy '{$dir}' during file replacement");
-                }
+                $this->replaceDirectory($sourceDir, $destDir);
             }
         }
 
@@ -815,10 +813,7 @@ class FileUpdateService
             if ($this->backupHoldsWebRoot($sourcePath)) {
                 $this->installWebRoot("{$sourcePath}/public", $this->publicPath(), restoring: true);
             } else {
-                File::deleteDirectory("{$basePath}/public");
-                if (! File::copyDirectory("{$sourcePath}/public", "{$basePath}/public")) {
-                    throw new \RuntimeException("Failed to copy 'public' during file replacement");
-                }
+                $this->replaceDirectory("{$sourcePath}/public", "{$basePath}/public");
             }
         }
 
