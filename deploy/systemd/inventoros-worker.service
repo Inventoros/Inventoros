@@ -24,7 +24,7 @@ WorkingDirectory=/var/www/inventoros
 Restart=always
 RestartSec=5
 # --max-time recycles the worker hourly so long-lived leaks/stale code clear.
-ExecStart=/usr/bin/php artisan queue:work --tries=3 --max-time=3600 --sleep=3
+ExecStart=/usr/bin/php artisan queue:work --tries=3 --backoff=60,300,900 --max-time=3600 --sleep=3
 # Stop accepting new jobs and finish the current one on shutdown/redeploy.
 ExecStop=/usr/bin/php artisan queue:restart
 TimeoutStopSec=660

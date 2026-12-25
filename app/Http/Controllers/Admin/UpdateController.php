@@ -20,6 +20,9 @@ use Inertia\Response;
  */
 class UpdateController extends Controller
 {
+    /** Session key holding the maintenance bypass secret prepare() handed out. */
+    private const BYPASS_SECRET = 'update_bypass_secret';
+
     /**
      * @var UpdateService The update service instance
      */
@@ -61,6 +64,7 @@ class UpdateController extends Controller
             'updateAvailable' => $updateAvailable,
             'backups' => $backups,
             'githubRepo' => config('app.github_repo'),
+            'interruptedUpdate' => $this->updateService->interruptedOperation(),
         ]);
     }
 
@@ -92,6 +96,51 @@ class UpdateController extends Controller
     }
 
     /**
+     * Hand out the maintenance bypass link before an update, restore or
+     * recovery starts, so the page can show it even if that long request
+     * later dies. The secret is kept in the session for the next request.
+     *
+     * While the site is already down (the admin came back through the link
+     * of an update that was cut off), that link keeps working and is the one
+     * handed out: a recovery leaves maintenance mode as it is.
+     */
+    public function prepare(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can perform updates.');
+        }
+
+        $active = app()->isDownForMaintenance() ? (app()->maintenanceMode()->data()['secret'] ?? null) : null;
+        $secret = is_string($active) && $this->isUsableSecret($active) ? $active : UpdateService::newBypassSecret();
+        $request->session()->put(self::BYPASS_SECRET, $secret);
+
+        return response()->json([
+            'success' => true,
+            'bypass_url' => url('/'.$secret),
+        ]);
+    }
+
+    /**
+     * The secret prepare() handed out (once), or a new one.
+     */
+    private function bypassSecret(Request $request): string
+    {
+        $secret = $request->session()->pull(self::BYPASS_SECRET);
+
+        return is_string($secret) && $this->isUsableSecret($secret)
+            ? $secret
+            : UpdateService::newBypassSecret();
+    }
+
+    /**
+     * Whether a secret works as the single URL segment of a bypass link.
+     */
+    private function isUsableSecret(string $secret): bool
+    {
+        return preg_match('/^[A-Za-z0-9._~-]+$/', $secret) === 1;
+    }
+
+    /**
      * Perform the update.
      *
      * @param Request $request The incoming HTTP request
@@ -106,9 +155,11 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can perform updates.');
         }
 
+        // A browser or proxy that gives up must not stop the update halfway.
+        ignore_user_abort(true);
         set_time_limit(config('limits.timeouts.update_operation'));
 
-        $result = $this->updateService->update();
+        $result = $this->updateService->update(null, null, $this->bypassSecret($request));
 
         return response()->json($result);
     }
@@ -204,11 +255,41 @@ class UpdateController extends Controller
             ], 404);
         }
 
+        ignore_user_abort(true);
         set_time_limit(config('limits.timeouts.update_operation'));
 
-        $result = $this->updateService->restoreFromBackup($backupPath);
+        $result = $this->updateService->restoreFromBackup($backupPath, $this->bypassSecret($request));
 
         return response()->json($result);
+    }
+
+    /**
+     * Recover from an update or restore whose process was killed (see
+     * UpdateService::recover()). Same access as a restore.
+     */
+    public function recover(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can restore backups.');
+        }
+
+        ignore_user_abort(true);
+        set_time_limit(config('limits.timeouts.update_operation'));
+
+        return response()->json($this->updateService->recover($this->bypassSecret($request)));
+    }
+
+    /**
+     * Forget the record of an unfinished update or restore without restoring
+     * anything (the site was repaired by hand). Same access as a restore.
+     */
+    public function discard(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can restore backups.');
+        }
+
+        return response()->json($this->updateService->discardInterrupted());
     }
 
     /**
@@ -228,6 +309,7 @@ class UpdateController extends Controller
 
         $validated = $request->validate([
             'backup_file' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]+\.zip\z/'],
+            'force' => ['sometimes', 'boolean'],
         ]);
 
         $knownBackups = array_column($this->updateService->listBackups(), 'filename');
@@ -246,6 +328,15 @@ class UpdateController extends Controller
                 'success' => false,
                 'message' => 'Backup file not found',
             ], 404);
+        }
+
+        // Recovering an unfinished update or restore needs this backup.
+        if (! $request->boolean('force') && $this->updateService->isRecordedBackup($backupPath)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'An unfinished update or restore needs this backup for recovery. Confirm to delete it anyway.',
+                'error' => 'backup_needed_for_recovery',
+            ], 409);
         }
 
         if (unlink($backupPath)) {

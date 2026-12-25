@@ -664,7 +664,7 @@ class FileUpdateService
     /**
      * The existing paths replaceFiles() would have to write but this process
      * cannot. Checked before a restore, for the same reason as above: it
-     * deletes a directory before copying the new one.
+     * swaps whole directories in and out.
      *
      * @return array<int, string>
      */
@@ -680,6 +680,32 @@ class FileUpdateService
             [$base, ...$paths, $this->publicPath()],
             fn (string $path): bool => file_exists($path) && ! is_writable($path),
         )));
+    }
+
+    /**
+     * Bytes held by an extracted package, and by the largest directory an
+     * install of it replaces (each one is staged as a full copy next to the
+     * installed directory before the swap).
+     *
+     * @return array{bytes: int, largest: int}
+     */
+    public function packageSize(string $extractPath): array
+    {
+        $largest = 0;
+
+        foreach ($this->entries($extractPath.'/inventoros') as $name) {
+            $path = "{$extractPath}/inventoros/{$name}";
+            if (is_dir($path) && ! in_array($name, self::APP_SKIP, true)) {
+                $largest = max($largest, $this->entrySize($path));
+            }
+        }
+
+        $build = $extractPath.'/public_html/build';
+        if (is_dir($build)) {
+            $largest = max($largest, $this->entrySize($build));
+        }
+
+        return ['bytes' => $this->entrySize($extractPath), 'largest' => $largest];
     }
 
     /**
@@ -780,6 +806,10 @@ class FileUpdateService
     /**
      * Restore application files from an extracted pre-update backup.
      *
+     * Each directory is staged and swapped in with renames (see
+     * replaceDirectory()), so a copy that fails, a full disk say, leaves the
+     * installed directory where it was instead of deleted.
+     *
      * @param  string  $sourcePath  Path to the extracted backup
      */
     public function replaceFiles(string $sourcePath): void
@@ -799,13 +829,7 @@ class FileUpdateService
                     continue;
                 }
 
-                if (File::exists($destDir)) {
-                    File::deleteDirectory($destDir);
-                }
-
-                if (! File::copyDirectory($sourceDir, $destDir)) {
-                    throw new \RuntimeException("Failed to copy '{$dir}' during file replacement");
-                }
+                $this->replaceDirectory($sourceDir, $destDir);
             }
         }
 
@@ -815,10 +839,7 @@ class FileUpdateService
             if ($this->backupHoldsWebRoot($sourcePath)) {
                 $this->installWebRoot("{$sourcePath}/public", $this->publicPath(), restoring: true);
             } else {
-                File::deleteDirectory("{$basePath}/public");
-                if (! File::copyDirectory("{$sourcePath}/public", "{$basePath}/public")) {
-                    throw new \RuntimeException("Failed to copy 'public' during file replacement");
-                }
+                $this->replaceDirectory("{$sourcePath}/public", "{$basePath}/public");
             }
         }
 
@@ -1003,6 +1024,49 @@ class FileUpdateService
         if ($hadOld) {
             File::deleteDirectory($outgoing);
         }
+    }
+
+    /**
+     * Clear what replaceDirectory() leaves when its process is killed
+     * mid-swap: <dir>.incoming-* (the staged copy) and <dir>.outgoing-* (the
+     * directory moved aside) in the application directory and the web root.
+     * When <dir> itself is missing, the process died between the two
+     * renames, and the outgoing copy is moved back instead of deleted. Call
+     * only while holding the update locks.
+     *
+     * @return list<string> The names removed or moved back.
+     */
+    public function removeStagedCopies(): array
+    {
+        $handled = [];
+
+        foreach (array_unique([$this->basePath(), $this->publicPath()]) as $root) {
+            foreach ($this->entries($root) as $name) {
+                if (preg_match('/^(.+)\.(incoming|outgoing)-[0-9a-f]{8}$/', $name, $match) !== 1) {
+                    continue;
+                }
+
+                $path = "{$root}/{$name}";
+                $original = "{$root}/{$match[1]}";
+
+                if (! is_dir($path) || is_link($path)) {
+                    continue;
+                }
+
+                if ($match[2] === 'outgoing' && ! file_exists($original) && @rename($path, $original)) {
+                    $handled[] = $name;
+
+                    continue;
+                }
+
+                File::deleteDirectory($path);
+                if (! file_exists($path)) {
+                    $handled[] = $name;
+                }
+            }
+        }
+
+        return $handled;
     }
 
     /**

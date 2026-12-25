@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Services\Update\BackupService;
+use App\Services\Update\DiskSpace;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\InsufficientDiskSpaceException;
+use App\Services\Update\UpdateState;
 use App\Support\ArtisanProcess;
 use App\Support\SafeZipExtractor;
 use Exception;
@@ -49,17 +52,22 @@ class UpdateService
      */
     protected string $currentVersion;
 
+    protected UpdateState $state;
+
     /**
      * @param  GitHubReleaseService  $githubService  Service for interacting with GitHub API
      * @param  BackupService  $backupService  Service for creating and managing backups
      * @param  FileUpdateService  $fileService  Service for downloading and extracting update files
+     * @param  UpdateState|null  $state  The record of a running update and its run lock
      */
     public function __construct(
         protected GitHubReleaseService $githubService,
         protected BackupService $backupService,
         protected FileUpdateService $fileService,
+        ?UpdateState $state = null,
     ) {
         $this->currentVersion = $this->readVersionFile();
+        $this->state = $state ?? app(UpdateState::class);
     }
 
     /**
@@ -192,22 +200,38 @@ class UpdateService
     }
 
     /**
+     * A new secret for `php artisan down --secret`: visiting /{secret} while
+     * the site is in maintenance mode sets a cookie that lets that browser
+     * through, so the admin can still reach Settings > Updates.
+     */
+    public static function newBypassSecret(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
+    /**
      * Perform the update process.
      *
      * @param  string|null  $downloadUrl  Optional direct download URL, otherwise fetches from GitHub
      * @param  callable|null  $progressCallback  Optional callback for progress updates
+     * @param  string|null  $bypassSecret  The maintenance bypass secret (see newBypassSecret()); a new one when null. Never logged.
      * @return array{success: bool, message: string, backup_path?: string, new_version?: string, error?: string} Update result
      *
      * @throws Exception If critical update steps fail
      */
-    public function update(?string $downloadUrl = null, ?callable $progressCallback = null): array
+    public function update(?string $downloadUrl = null, ?callable $progressCallback = null, #[\SensitiveParameter] ?string $bypassSecret = null): array
     {
         // Serialize updates: a second admin (or a scheduled trigger) must never run a
         // concurrent update — parallel file replacement + migrations would corrupt the
         // install — so fail fast if another update already holds the lock.
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
 
-        if (! $lock->get()) {
+        // The run lock as well: it survives a cache:clear and is dropped
+        // when a killed process dies, which is how --recover tells the two
+        // apart.
+        if (! $lock->get() || ! $this->state->acquireRunLock()) {
+            $lock->release();
+
             return [
                 'success' => false,
                 'message' => 'An update is already in progress. Please wait for it to finish.',
@@ -220,6 +244,7 @@ class UpdateService
         $maintenanceStarted = false;
         $wasInMaintenance = app()->isDownForMaintenance();
         $safeToResume = true;
+        $stateRecorded = false;
 
         // This run's temp files. Whatever happens below, the finally block
         // removes them: neither the rollback (which restores from the backup
@@ -228,8 +253,20 @@ class UpdateService
         $extractPath = null;
 
         try {
+            // A record left by a killed update or restore means the install
+            // may be half-replaced: a new backup of it would be no way back,
+            // and the record names the backup that is.
+            if ($this->state->read() !== null) {
+                return [
+                    'success' => false,
+                    'message' => 'An earlier update or restore did not finish. Recover it first: use Recover on the Updates page, or run php artisan app:update --recover.',
+                    'error' => 'interrupted_update_pending',
+                ];
+            }
+
             $this->log($progressCallback, 'Starting update process...');
             $this->sweepStaleTempFiles();
+            $this->sweepStagedCopies();
 
             // Step 1: Get latest release info
             if (! $downloadUrl) {
@@ -274,9 +311,21 @@ class UpdateService
             $manifest = $this->fileService->validateRelease($extractPath, $expectedVersion);
             $newVersion = $manifest['version'];
 
-            // Step 5: Put application in maintenance mode
+            // Step 4c: Make sure the backup, the staged copies and a possible
+            // rollback fit on the disk; running out halfway through leaves
+            // the site broken in maintenance mode.
+            $this->log($progressCallback, 'Checking free disk space...');
+            $this->assertEnoughDiskSpace($zipPath, $extractPath);
+
+            // Record the run on disk before the site goes down, so a killed
+            // process leaves something --recover can act on.
+            $this->state->begin('update', 'maintenance', null, $this->currentVersion, $newVersion);
+            $stateRecorded = true;
+
+            // Step 5: Put application in maintenance mode, with a bypass
+            // secret so the admin can still reach the Updates page.
             $this->log($progressCallback, 'Enabling maintenance mode...');
-            if (Artisan::call('down', ['--retry' => self::MAINTENANCE_RETRY_SECONDS]) !== 0) {
+            if (Artisan::call('down', ['--retry' => self::MAINTENANCE_RETRY_SECONDS, '--secret' => $bypassSecret ?? self::newBypassSecret()]) !== 0) {
                 throw new Exception('Could not enable maintenance mode; the update was not applied.');
             }
             $maintenanceStarted = true;
@@ -285,9 +334,14 @@ class UpdateService
             // maintenance. Taking it before the download would lose intervening
             // orders/payments if a migration fails. Operators must still drain
             // in-flight requests/jobs; maintenance only prevents new normal jobs.
+            $this->recordPhase('backup');
             $this->log($progressCallback, 'Creating backup...');
             $backupPath = $this->backupService->createBackup();
             $this->log($progressCallback, 'Database backed up using '.$this->backupService->lastDatabaseBackupMethod());
+
+            // From here on a recovery must restore this backup, so the update
+            // does not go on unless that is on record.
+            $this->state->advance('install', ['backup_path' => $backupPath]);
 
             // Steps 6-9 mutate the live installation: first the files, then the
             // database schema, then caches + the version marker. If ANY of them
@@ -309,10 +363,12 @@ class UpdateService
                 $this->artisan('optimize:clear');
 
                 // Step 8: Run migrations
+                $this->recordPhase('migrate');
                 $this->log($progressCallback, 'Running database migrations...');
                 $this->artisan('migrate', ['--force' => true]);
 
                 // Step 9: Rebuild caches
+                $this->recordPhase('optimize');
                 $this->log($progressCallback, 'Rebuilding caches...');
                 $this->artisan('optimize');
                 // Long-lived workers must boot the new code before their
@@ -323,6 +379,7 @@ class UpdateService
                 // above succeeded.
                 $this->fileService->writeVersion($newVersion);
                 $safeToResume = true;
+                $this->recordPhase('complete');
             } catch (\Throwable $applyError) {
                 // The install is now half-updated (files and/or schema); restore
                 // the maintenance-mode backup before surfacing the failure.
@@ -331,6 +388,7 @@ class UpdateService
                     'backup' => $backupPath,
                 ]);
                 $this->log($progressCallback, 'Update failed; restoring previous version...');
+                $this->recordPhase('rollback');
                 $restore = $this->restoreFromBackup($backupPath);
 
                 if (! ($restore['success'] ?? false)) {
@@ -366,6 +424,20 @@ class UpdateService
                 'new_version' => $newVersion,
             ];
 
+        } catch (InsufficientDiskSpaceException $e) {
+            Log::warning('Update refused: not enough free disk space', [
+                'needed_bytes' => $e->neededBytes,
+                'free_bytes' => $e->freeBytes,
+            ]);
+            $this->log($progressCallback, $e->getMessage());
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'error' => 'insufficient_disk_space',
+                'needed_bytes' => $e->neededBytes,
+                'free_bytes' => $e->freeBytes,
+            ];
         } catch (\Throwable $e) {
             Log::error('Update failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -394,7 +466,15 @@ class UpdateService
                     $this->log($progressCallback, 'Could not disable maintenance mode: run php artisan up.');
                 }
             }
+
+            // The install is consistent again (updated, rolled back, or never
+            // touched): nothing left to recover. Kept when the rollback failed.
+            if ($stateRecorded && $safeToResume) {
+                $this->state->clear();
+            }
+
             $this->heldLock = null;
+            $this->state->releaseRunLock();
             $lock->release();
         }
     }
@@ -408,9 +488,10 @@ class UpdateService
      * holds the lock and restores under it.
      *
      * @param  string  $backupPath  Path to the backup file
+     * @param  string|null  $bypassSecret  The maintenance bypass secret (see newBypassSecret()). Never logged.
      * @return array{success: bool, message: string, error?: string} Restore result
      */
-    public function restoreFromBackup(string $backupPath): array
+    public function restoreFromBackup(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null): array
     {
         if ($this->heldLock !== null) {
             return $this->performRestore($backupPath);
@@ -418,7 +499,9 @@ class UpdateService
 
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
 
-        if (! $lock->get()) {
+        if (! $lock->get() || ! $this->state->acquireRunLock()) {
+            $lock->release();
+
             return [
                 'success' => false,
                 'message' => 'An update or restore is already in progress. Please wait for it to finish.',
@@ -429,22 +512,322 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
-            return $this->performRestore($backupPath);
+            $this->sweepStagedCopies();
+
+            return $this->performRestore($backupPath, $bypassSecret, recordState: true);
         } finally {
             $this->heldLock = null;
+            $this->state->releaseRunLock();
             $lock->release();
+        }
+    }
+
+    /**
+     * Finish off an update or restore whose process was killed: restore the
+     * backup it recorded (or, when it had not changed any files yet or had
+     * already finished, restore nothing), bring the site up and remove the
+     * record.
+     *
+     * Refused while the run lock shows the update is still running. A cache
+     * lock left by the killed process is stale and is released.
+     *
+     * A killed process leaves the site in maintenance mode. When it is up
+     * although the record still needs a restore, someone repaired it by
+     * hand, and restoring the backup would throw away the data entered
+     * since: that is refused (error site_running) unless $force is set.
+     * discardInterrupted() forgets such a record instead.
+     *
+     * @param  string|null  $bypassSecret  Used only if the restore has to put the site into maintenance mode. Never logged.
+     * @param  bool  $force  Restore even though the site is running.
+     * @return array{success: bool, recovered: bool, message: string, error?: string}
+     */
+    public function recover(#[\SensitiveParameter] ?string $bypassSecret = null, bool $force = false): array
+    {
+        $state = $this->state->read();
+
+        if ($state === null) {
+            return [
+                'success' => true,
+                'recovered' => false,
+                'message' => 'Nothing to recover: no interrupted update or restore was found.',
+            ];
+        }
+
+        $busy = [
+            'success' => false,
+            'recovered' => false,
+            'message' => 'An update or restore is still running. Wait for it to finish, then check the Updates page again.',
+            'error' => 'update_in_progress',
+        ];
+
+        if (! $this->state->acquireRunLock()) {
+            return $busy;
+        }
+
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+
+        if (! $lock->get()) {
+            // A live update would hold the run lock this process just took,
+            // so whoever took the cache lock is gone.
+            if (! $this->state->holdsRunLock()) {
+                $this->state->releaseRunLock();
+
+                return $busy;
+            }
+
+            Log::warning('Releasing the update lock of an update or restore that was interrupted', ['component' => 'update_service']);
+            $lock->forceRelease();
+
+            if (! $lock->get()) {
+                $this->state->releaseRunLock();
+
+                return $busy;
+            }
+        }
+
+        $this->heldLock = $lock;
+
+        try {
+            // Looked at again under the locks: an update that was still
+            // finishing a moment ago may have removed its record since.
+            $state = $this->state->read();
+            if ($state === null) {
+                return [
+                    'success' => true,
+                    'recovered' => false,
+                    'message' => 'Nothing to recover: no interrupted update or restore was found.',
+                ];
+            }
+
+            if (isset($state['corrupt'])) {
+                throw new Exception('The update record '.$this->state->path().' cannot be read. Check the site, restore a backup if needed, then discard the record.');
+            }
+
+            $restore = $this->phaseNeedsRestore($state);
+            $backupPath = is_string($state['backup_path'] ?? null) ? $state['backup_path'] : null;
+
+            if ($restore && ! $force && ! app()->isDownForMaintenance()) {
+                return [
+                    'success' => false,
+                    'recovered' => false,
+                    'message' => 'The site is not in maintenance mode, so it was probably repaired by hand. Recovering would put back the backup taken before the interrupted '
+                        .$state['operation'].' (files and database) and lose everything entered since. If the site works, discard the record instead; to restore the backup anyway, force the recovery.',
+                    'error' => 'site_running',
+                ];
+            }
+
+            $this->sweepStagedCopies();
+
+            Log::info('Recovering an interrupted '.$state['operation'], [
+                'component' => 'update_service',
+                'phase' => $state['phase'],
+                'backup' => $backupPath,
+            ]);
+
+            if ($restore) {
+                if ($backupPath === null) {
+                    throw new Exception('The interrupted '.$state['operation'].' recorded no backup to restore.');
+                }
+
+                $result = $this->performRestore($backupPath, $bypassSecret);
+                if (! ($result['success'] ?? false)) {
+                    throw new Exception($result['message'] ?? 'The backup could not be restored.');
+                }
+            }
+
+            if (app()->isDownForMaintenance()) {
+                $this->artisan('up');
+            }
+
+            if (! $this->state->clear()) {
+                throw new Exception('The site was recovered, but the update record '.$this->state->path().' could not be removed. Delete it by hand.');
+            }
+
+            return [
+                'success' => true,
+                'recovered' => true,
+                'message' => $restore
+                    ? 'Recovered: restored '.basename((string) $backupPath).' and took the site out of maintenance mode.'
+                    : 'Recovered: no files needed restoring; took the site out of maintenance mode.',
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Recovering an interrupted update failed', ['component' => 'update_service', 'error' => $e->getMessage()]);
+
+            return [
+                'success' => false,
+                'recovered' => false,
+                'message' => 'Recovery failed: '.$e->getMessage(),
+                'error' => 'recovery_failed',
+            ];
+        } finally {
+            $this->heldLock = null;
+            $this->state->releaseRunLock();
+            $lock->release();
+        }
+    }
+
+    /**
+     * The update or restore whose process was killed, for the Updates page;
+     * null when there is none or it is still running.
+     *
+     * @return array{operation: string|null, phase: string|null, from_version: string|null, to_version: string|null, started_at: string|null, backup_file: string|null}|null
+     */
+    public function interruptedOperation(): ?array
+    {
+        $state = $this->state->read();
+
+        if ($state === null || $this->state->isRunning()) {
+            return null;
+        }
+
+        $backupPath = $state['backup_path'] ?? null;
+
+        return [
+            'operation' => $state['operation'] ?? null,
+            'phase' => $state['phase'] ?? null,
+            'from_version' => $state['from_version'] ?? null,
+            'to_version' => $state['to_version'] ?? null,
+            'started_at' => $state['started_at'] ?? null,
+            'backup_file' => is_string($backupPath) ? basename($backupPath) : null,
+            // Up although the record is still there: repaired by hand.
+            'site_running' => ! app()->isDownForMaintenance(),
+            'needs_restore' => $this->phaseNeedsRestore($state),
+            'corrupt' => isset($state['corrupt']),
+        ];
+    }
+
+    /**
+     * Forget the record of an unfinished update or restore without
+     * restoring anything: for a site that was repaired by hand, or a record
+     * that cannot be read. Refused while one is still running.
+     *
+     * @return array{success: bool, message: string, error?: string}
+     */
+    public function discardInterrupted(): array
+    {
+        if ($this->state->read() === null) {
+            return ['success' => true, 'message' => 'There is no record of an unfinished update or restore to discard.'];
+        }
+
+        if (! $this->state->acquireRunLock()) {
+            return [
+                'success' => false,
+                'message' => 'An update or restore is still running. Wait for it to finish.',
+                'error' => 'update_in_progress',
+            ];
+        }
+
+        // Without a working run lock, the cache lock is all that shows a live
+        // update. With one, a busy cache lock is a stale one.
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        $haveCacheLock = $lock->get();
+
+        if (! $haveCacheLock && ! $this->state->holdsRunLock()) {
+            $this->state->releaseRunLock();
+
+            return [
+                'success' => false,
+                'message' => 'An update or restore is still running. Wait for it to finish.',
+                'error' => 'update_in_progress',
+            ];
+        }
+
+        try {
+            if (! $this->state->clear()) {
+                return [
+                    'success' => false,
+                    'message' => 'Could not remove the update record '.$this->state->path().'. Delete it by hand.',
+                    'error' => 'discard_failed',
+                ];
+            }
+
+            Log::warning('Discarded the record of an unfinished update or restore', ['component' => 'update_service']);
+
+            return ['success' => true, 'message' => 'Discarded the record of the unfinished update or restore.'];
+        } finally {
+            if ($haveCacheLock) {
+                $lock->release();
+            }
+            $this->state->releaseRunLock();
+        }
+    }
+
+    /**
+     * Whether $backupPath is the backup an unfinished update or restore
+     * recorded, which a recovery needs.
+     */
+    public function isRecordedBackup(string $backupPath): bool
+    {
+        $recorded = $this->state->read()['backup_path'] ?? null;
+
+        if (! is_string($recorded)) {
+            return false;
+        }
+
+        $normalize = fn (string $path): string => str_replace('\\', '/', realpath($path) ?: $path);
+
+        return $normalize($recorded) === $normalize($backupPath);
+    }
+
+    /**
+     * Whether recovering from a record means restoring its backup: before
+     * the backup existed no file had been changed, and after the version was
+     * written the update had finished.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function phaseNeedsRestore(array $state): bool
+    {
+        return ! isset($state['corrupt'])
+            && ! in_array($state['phase'] ?? null, ['maintenance', 'backup', 'complete'], true);
+    }
+
+    /**
+     * Remove staged copies (<dir>.incoming-*, <dir>.outgoing-*) left beside
+     * the application by a swap whose process was killed; they can hold a
+     * copy of vendor/ each. Best effort, and only under the update locks.
+     */
+    protected function sweepStagedCopies(): void
+    {
+        try {
+            $removed = $this->fileService->removeStagedCopies();
+
+            if ($removed !== []) {
+                Log::info('Removed staged copies left by an interrupted update or restore', ['component' => 'update_service', 'removed' => $removed]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not remove staged copies left by an interrupted update or restore', ['component' => 'update_service', 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Move the update record on. Best effort: a phase that is not recorded
+     * only makes a recovery more cautious, never wrong.
+     */
+    protected function recordPhase(string $phase): void
+    {
+        try {
+            $this->state->advance($phase);
+        } catch (\Throwable $e) {
+            Log::warning('Could not record the update phase', ['component' => 'update_service', 'phase' => $phase, 'error' => $e->getMessage()]);
         }
     }
 
     /**
      * @return array{success: bool, message: string, error?: string}
      */
-    protected function performRestore(string $backupPath): array
+    protected function performRestore(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null, bool $recordState = false): array
     {
         $maintenanceStarted = false;
         $wasInMaintenance = app()->isDownForMaintenance();
         $safeToResume = true;
         $extractPath = null;
+        $stateRecorded = false;
+        $restored = false;
+        $keepState = false;
+        // A record of an earlier interrupted run, put back if this restore
+        // stops before changing anything.
+        $earlierState = $recordState ? $this->state->read() : null;
 
         try {
             if (! File::exists($backupPath)) {
@@ -463,11 +846,21 @@ class UpdateService
                 );
             }
 
-            // Put application in maintenance mode
-            if (Artisan::call('down') !== 0) {
-                throw new Exception('Could not enable maintenance mode; the backup was not restored.');
+            if ($recordState) {
+                $this->state->begin('restore', 'maintenance', $backupPath, $this->currentVersion, null);
+                $stateRecorded = true;
             }
-            $maintenanceStarted = true;
+
+            // Put application in maintenance mode. When it already is (the
+            // rollback of a failed update, a recovery), leave it as it is:
+            // running down again would drop the bypass secret the admin holds.
+            if (! $wasInMaintenance) {
+                $down = $bypassSecret === null ? Artisan::call('down') : Artisan::call('down', ['--secret' => $bypassSecret]);
+                if ($down !== 0) {
+                    throw new Exception('Could not enable maintenance mode; the backup was not restored.');
+                }
+                $maintenanceStarted = true;
+            }
 
             $extractPath = $this->fileService->getTempPath().'/restore_'.time().'_'.bin2hex(random_bytes(4));
             File::makeDirectory($extractPath, 0755, true, true);
@@ -490,6 +883,9 @@ class UpdateService
             }
 
             // Restore files
+            if ($stateRecorded) {
+                $this->recordPhase('restore');
+            }
             $safeToResume = false;
             $this->fileService->replaceFiles($extractPath);
 
@@ -506,10 +902,27 @@ class UpdateService
             $this->artisan('optimize');
             $this->artisan('queue:restart');
             $safeToResume = true;
+            $restored = true;
+            $message = 'Backup restored successfully';
+
+            // It took over from an interrupted run, and with it that run's
+            // maintenance mode: nothing else will end it, and the record that
+            // would let Recover do so is about to go.
+            if ($earlierState !== null && $wasInMaintenance) {
+                try {
+                    $this->artisan('up');
+                } catch (\Throwable $upError) {
+                    Log::error('Failed to bring the application up after the restore', ['error' => $upError->getMessage()]);
+                    $this->recordPhase('complete');
+                    $keepState = true;
+                    $message .= ', but the site could not be taken out of maintenance mode ('.$upError->getMessage()
+                        .'). Use Recover on the Updates page, or run php artisan app:update --recover.';
+                }
+            }
 
             return [
                 'success' => true,
-                'message' => 'Backup restored successfully',
+                'message' => $message,
             ];
 
         } catch (\Throwable $e) {
@@ -538,6 +951,63 @@ class UpdateService
                     Log::error('Failed to bring application up after restore', ['error' => $upException->getMessage()]);
                 }
             }
+
+            // Kept while the site is half restored, for a recovery to retry.
+            if ($stateRecorded && $safeToResume && ! $keepState) {
+                try {
+                    $restored || $earlierState === null ? $this->state->clear() : $this->state->replace($earlierState);
+                } catch (\Throwable $stateError) {
+                    Log::warning('Could not put back the earlier update record', ['error' => $stateError->getMessage()]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Refuse the update while the site is still up when the disks it writes
+     * to (backups, temp, the application directory and the web root) lack
+     * update.free_space_factor times what it needs: the download, the
+     * extracted package, the files the backup archives, and the staged copy
+     * of the largest replaced directory. The factor leaves room for the
+     * database dump and for unpacking the backup again on a rollback.
+     *
+     * @throws InsufficientDiskSpaceException
+     */
+    protected function assertEnoughDiskSpace(?string $zipPath, string $extractPath): void
+    {
+        $factor = (float) config('update.free_space_factor', 2.5);
+        if ($factor <= 0) {
+            return;
+        }
+
+        $disks = app(DiskSpace::class);
+        $free = null;
+        $paths = [
+            $this->backupService->getBackupPath(),
+            $this->fileService->getTempPath(),
+            $this->fileService->basePath(),
+            $this->fileService->publicPath(),
+        ];
+
+        foreach (array_unique($paths) as $path) {
+            $bytes = $disks->free($path);
+            if ($bytes !== null) {
+                $free = $free === null ? $bytes : min($free, $bytes);
+            }
+        }
+
+        if ($free === null) {
+            Log::warning('Could not measure free disk space before the update', ['component' => 'update_service']);
+
+            return;
+        }
+
+        $package = $this->fileService->packageSize($extractPath);
+        $download = $zipPath !== null && is_file($zipPath) ? (int) filesize($zipPath) : 0;
+        $needed = (int) ceil($factor * ($download + $package['bytes'] + $package['largest'] + $this->backupService->estimatedSize()));
+
+        if ($free < $needed) {
+            throw new InsufficientDiskSpaceException($needed, $free);
         }
     }
 

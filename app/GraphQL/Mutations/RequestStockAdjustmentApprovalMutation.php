@@ -7,6 +7,7 @@ namespace App\GraphQL\Mutations;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -90,7 +91,7 @@ class RequestStockAdjustmentApprovalMutation extends Mutation
             $request = $approvals->requestStockAdjustment(
                 $user, $product, $variant, (int) $args['quantity'], $args['type'], $args['reason'] ?? null, $args['notes'] ?? null, $locationId,
             );
-        } catch (InsufficientStockException $e) {
+        } catch (InsufficientStockException|InvalidStateException $e) {
             throw new Error($e->getMessage());
         }
 

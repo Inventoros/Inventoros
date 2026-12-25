@@ -178,9 +178,12 @@ Route::get('/activity-log/export', [ActivityLogController::class, 'export'])
 Route::prefix('admin/update')->name('admin.update.')->middleware(['permission:manage_organization', EnsureUpdateAdministrator::class])->group(function () {
     Route::get('/', [UpdateController::class, 'index'])->name('index');
     Route::get('/check', [UpdateController::class, 'check'])->name('check');
+    Route::post('/prepare', [UpdateController::class, 'prepare'])->name('prepare');
     Route::post('/perform', [UpdateController::class, 'update'])->name('perform');
     Route::post('/backup', [UpdateController::class, 'backup'])->name('backup');
     Route::get('/backups', [UpdateController::class, 'listBackups'])->name('backups.list');
     Route::post('/restore', [UpdateController::class, 'restore'])->name('restore');
+    Route::post('/recover', [UpdateController::class, 'recover'])->name('recover');
+    Route::post('/discard', [UpdateController::class, 'discard'])->name('discard');
     Route::delete('/backup', [UpdateController::class, 'deleteBackup'])->name('backup.delete');
 });

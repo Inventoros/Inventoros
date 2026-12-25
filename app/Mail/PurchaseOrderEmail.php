@@ -7,6 +7,7 @@ namespace App\Mail;
 use App\Domains\Documents\Services\DocumentPdfService;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -20,7 +21,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class PurchaseOrderEmail extends Mailable
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels, UsesOrganizationBranding;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
      * Carries the organization id for the mail-config and branding concerns.

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Services\ProductService;
 use App\Domains\Catalog\Support\ProductSearch;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Services\StockReservationService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
@@ -19,6 +20,7 @@ use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @tags Products
@@ -155,8 +157,17 @@ class ProductController extends Controller
         }
 
         $validated = $request->validated();
+        $wasFlagged = (bool) $product->has_variants;
 
-        $product = $this->productService->update($product, $validated);
+        try {
+            $product = $this->productService->update($product, $validated);
+        } catch (InvalidStateException $e) {
+            // The change would hide stock (variants on or off, or a stocked
+            // variant removed), reported on the field that changed.
+            $field = ProductService::variantModeErrorField($e, $wasFlagged, $validated);
+
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
+        }
         $product->load(['category', 'location', 'suppliers']);
 
         return response()->json([

@@ -137,9 +137,12 @@ final class BackupArchiveHardeningTest extends TestCase
         File::makeDirectory(dirname($elsewhere), 0755, true, true);
         File::put($elsewhere, 'unrelated file');
 
-        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('listBackups')->andReturn([
-            ['filename' => 'backup_2026-01-01_000000.zip', 'path' => $backups.'/backup_2026-01-01_000000.zip', 'size' => 3, 'created_at' => time()],
-        ]));
+        $this->mock(UpdateService::class, function ($mock) use ($backups) {
+            $mock->shouldReceive('listBackups')->andReturn([
+                ['filename' => 'backup_2026-01-01_000000.zip', 'path' => $backups.'/backup_2026-01-01_000000.zip', 'size' => 3, 'created_at' => time()],
+            ]);
+            $mock->shouldReceive('isRecordedBackup')->andReturn(false);
+        });
 
         $this->actingAs($admin)
             ->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_2026-01-01_000000.zip'])

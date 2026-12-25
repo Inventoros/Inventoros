@@ -7,6 +7,7 @@ namespace App\GraphQL\Mutations;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductCategory;
 use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\OrganizationExists;
@@ -196,7 +197,11 @@ class UpdateProductMutation extends Mutation
         $updateData = collect($args)->except(['id'])->toArray();
         // Route through the shared ProductService for consistent handling
         // (currency normalisation, and variants left untouched when omitted).
-        $product = app(ProductService::class)->update($product, $updateData);
+        try {
+            $product = app(ProductService::class)->update($product, $updateData);
+        } catch (InvalidStateException $e) {
+            throw new Error($e->getMessage());
+        }
         $product->load(['category', 'location']);
 
         return $product;

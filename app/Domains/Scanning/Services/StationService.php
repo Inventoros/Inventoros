@@ -336,6 +336,12 @@ class StationService
         // manual adjustment, held for approval when the rules say so.
         $locationId = $variant === null ? $this->requiredLocationId($user, $input, 'location_id') : null;
 
+        // Variants have no location of their own here; the same warehouse rule
+        // as the adjust workflow applies (a restricted user is refused).
+        if ($variant !== null) {
+            $this->warehouseAccess->authorizeLocation($user, null);
+        }
+
         $result = $this->approvals->submitStockAdjustment(
             user: $user,
             product: $product,
@@ -376,23 +382,44 @@ class StationService
             throw StationRefusal::because('Only :remaining left to receive for :item.', ['remaining' => $line->remaining_quantity, 'item' => $this->label($product, $variant)]);
         }
 
+        // The check above read the line without a lock; another receipt (the
+        // core PO screen, a second station) can take part or all of it before
+        // core locks the PO. Record what core actually booked.
         try {
-            $this->purchaseOrders->receive($po, $user, [['id' => $line->id, 'quantity_to_receive' => $quantity]]);
+            $booked = $this->purchaseOrders->receiveLines($po, $user, [['id' => $line->id, 'quantity_to_receive' => $quantity]]);
         } catch (InvalidStateException) {
+            if ($line->fresh()?->remaining_quantity === 0) {
+                throw StationRefusal::because(':item on :po is already fully received.', ['item' => $this->label($product, $variant), 'po' => $po->po_number]);
+            }
             throw StationRefusal::because(':po cannot receive items (it must be sent or partly received).', ['po' => $po->po_number]);
         }
 
-        $adjustment = StockAdjustment::query()
-            ->where('organization_id', $po->organization_id)
-            ->where('reference_type', (new PurchaseOrder)->getMorphClass())
-            ->where('reference_id', $po->id)
-            ->where('product_id', $product->id)
-            ->latest('id')
-            ->first();
+        $receipt = collect($booked)->firstWhere('item_id', $line->id);
+        $received = $receipt === null ? 0 : (int) $receipt['quantity'];
+        if ($receipt === null || $received <= 0) {
+            throw StationRefusal::because(':item on :po is already fully received.', ['item' => $this->label($product, $variant), 'po' => $po->po_number]);
+        }
 
-        $location = $variant === null && $product->location_id
-            ? ProductLocation::withoutGlobalScopes()->find($product->location_id)
+        // Name the bin core booked into: the line's own receiving location
+        // when it has one, otherwise the product's.
+        $location = $variant === null && $receipt['location_id'] !== null
+            ? ProductLocation::withoutGlobalScopes()->withTrashed()->find($receipt['location_id'])
             : null;
+
+        $replace = ['qty' => $received, 'item' => $this->label($product, $variant), 'po' => $po->po_number];
+        if ($location) {
+            $replace['location'] = $location->code ?: $location->name;
+        }
+        if ($received < $quantity) {
+            $replace['scanned'] = $quantity;
+            $message = $location
+                ? __('Received :qty of :scanned x :item on :po into :location. The rest was already received.', $replace)
+                : __('Received :qty of :scanned x :item on :po. The rest was already received.', $replace);
+        } else {
+            $message = $location
+                ? __('Received :qty x :item on :po into :location.', $replace)
+                : __('Received :qty x :item on :po.', $replace);
+        }
 
         $scan->forceFill([
             'action' => 'receive_po',
@@ -400,15 +427,13 @@ class StationService
             'product_id' => $product->id,
             'product_variant_id' => $variant?->id,
             'location_id' => $location?->id,
-            'quantity' => $quantity,
-            'effect_type' => $adjustment ? 'stock_adjustment' : null,
-            'effect_id' => $adjustment?->id,
+            'quantity' => $received,
+            'effect_type' => 'stock_adjustment',
+            'effect_id' => $receipt['stock_adjustment_id'],
             // Core has no "un-receive": a mistaken receipt is corrected with
             // an adjustment, which keeps the PO's received quantities honest.
             'undo_data' => null,
-            'message' => $location
-                ? __('Received :qty x :item on :po into :location.', ['qty' => $quantity, 'item' => $this->label($product, $variant), 'po' => $po->po_number, 'location' => $location->code ?: $location->name])
-                : __('Received :qty x :item on :po.', ['qty' => $quantity, 'item' => $this->label($product, $variant), 'po' => $po->po_number]),
+            'message' => $message,
         ]);
     }
 
@@ -1146,6 +1171,7 @@ class StationService
         if (! empty($input['variant_id'])) {
             $variant = ProductVariant::withoutGlobalScopes()
                 ->where('product_id', $product->id)
+                ->whereNull('deleted_at')
                 ->find((int) $input['variant_id']);
 
             if ($variant === null) {

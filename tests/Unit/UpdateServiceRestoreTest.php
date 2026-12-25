@@ -20,6 +20,8 @@ final class UpdateServiceRestoreTest extends TestCase
     protected function tearDown(): void
     {
         File::deleteDirectory(storage_path('app/testing'));
+        // A restore that fails halfway leaves its record for a recovery.
+        File::delete(config('update.state_file'));
         Mockery::close();
 
         parent::tearDown();

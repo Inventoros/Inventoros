@@ -188,7 +188,6 @@
         "App\\Domains\\Sales\\Models\\Order uses App\\Domains\\Fulfillment\\Models\\Shipment",
         "App\\Domains\\Sales\\Services\\OrderService uses App\\Domains\\Fulfillment\\Enums\\ShipmentStatus",
         "App\\Domains\\Sales\\Services\\OrderService uses App\\Domains\\Fulfillment\\Models\\Shipment",
-        "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Enums\\ShipmentStatus",
         "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\Shipment",
         "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\ShipmentItem"
     ],

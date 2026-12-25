@@ -13,6 +13,7 @@ use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Services\FileStorageService;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
@@ -58,6 +59,22 @@ final class ProductService
     public const VARIANT_OPENING_STOCK_PERMISSION_MESSAGE = 'Opening stock on a new variant needs the manage_stock permission. Create the variant with 0 stock and ask someone who manages stock to adjust it.';
 
     public const VARIANT_OPENING_STOCK_APPROVAL_MESSAGE = 'Opening stock on a new variant needs approval under this organization\'s stock adjustment rules. Create the variant with 0 stock, then submit a stock adjustment for approval.';
+
+    /**
+     * Why a product cannot start selling by variant: its own stock would be
+     * ignored from then on, with no ledger row to say where it went.
+     */
+    public const PRODUCT_HOLDS_STOCK_MESSAGE = 'This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.';
+
+    public const PRODUCT_HOLDS_STOCK = 'product_holds_stock';
+
+    /**
+     * Why a variant cannot be removed from the product or variants turned
+     * off: its stock would stop counting, with no ledger row.
+     */
+    public const VARIANT_HOLDS_STOCK_MESSAGE = 'Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.';
+
+    public const VARIANT_HOLDS_STOCK = 'variant_holds_stock';
 
     /**
      * Create a product (plus its options/variants) from validated data.
@@ -123,9 +140,16 @@ final class ProductService
      * booked) needs a warehouse-restricted user to have access to both the
      * current and the new location.
      *
+     * Where the stock lives must not change while units are on the side that
+     * would stop counting: a product cannot start selling by variant while
+     * it holds stock of its own, and an active variant cannot be retired
+     * (left out of the variants sent, or variants turned off) while it holds
+     * stock. Zero-stock changes go through.
+     *
      * @param  array<string, mixed>  $data
      *
      * @throws AuthorizationException
+     * @throws InvalidStateException when the change would hide stock (PRODUCT_HOLDS_STOCK, VARIANT_HOLDS_STOCK)
      */
     public function update(Product $product, array $data): Product
     {
@@ -170,8 +194,20 @@ final class ProductService
         // surface, including plugin filters that add it back.
         unset($data['options'], $data['variants'], $data['suppliers'], $data['stock']);
 
+        // An edit that can change where the product's stock lives (variants
+        // on or off, variants added or removed).
+        $touchesVariantMode = $syncVariants || array_key_exists('has_variants', $data);
+
         try {
-            DB::transaction(function () use ($product, $data, $options, $variants, $syncOptions, $syncVariants, $disablingVariants, $syncSuppliers, $suppliers) {
+            DB::transaction(function () use ($product, $data, $options, $variants, $syncOptions, $syncVariants, $disablingVariants, $syncSuppliers, $suppliers, $touchesVariantMode) {
+                $wasOnVariants = false;
+                if ($touchesVariantMode) {
+                    // Hold the product row, as stock adjustments do, so no
+                    // product or variant stock moves while this is checked.
+                    Product::withoutGlobalScopes()->whereKey($product->id)->lockForUpdate()->first();
+                    $wasOnVariants = $product->stocksOnVariants();
+                }
+
                 $product->update($data);
 
                 // An edit that only touched options, variants or suppliers leaves
@@ -200,6 +236,12 @@ final class ProductService
                     if ($syncVariants) {
                         $this->syncVariants($product, $variants);
                     }
+                }
+
+                // The product now keeps its stock on variants: its own stock
+                // would be ignored from here on, so it must hold none.
+                if ($touchesVariantMode && ! $wasOnVariants && $product->stocksOnVariants()) {
+                    $this->assertProductHoldsNoStock($product);
                 }
             });
         } catch (\Throwable $exception) {
@@ -676,6 +718,12 @@ final class ProductService
                     // An existing variant's stock moves only through the
                     // ledger (adjust-stock), never from the edit form.
                     unset($variantPayload['stock']);
+                    // A row that does not say keeps the variant's state; it
+                    // is not reactivated by default.
+                    if (! array_key_exists('is_active', $variantData)) {
+                        unset($variantPayload['is_active']);
+                    }
+                    $this->assertDeactivationHidesNoStock($variant, $variantPayload);
                     $variant->update($variantPayload);
                     $unclaimed->forget($variant->id);
                     $incomingVariantIds[] = $variant->id;
@@ -689,6 +737,7 @@ final class ProductService
             if ($match !== null) {
                 $fields = array_intersect_key($variantPayload, $variantData);
                 unset($fields['stock']);
+                $this->assertDeactivationHidesNoStock($match, $fields);
                 $match->update($fields + [
                     'option_values' => $variantPayload['option_values'],
                     'title' => $variantPayload['title'],
@@ -751,7 +800,14 @@ final class ProductService
     }
 
     /**
-     * Why a variant cannot be deleted.
+     * Why a variant that holds stock cannot be deleted. Deactivating it is
+     * refused as well (assertDeactivationHidesNoStock()), so this one does
+     * not suggest it.
+     */
+    public const VARIANT_HOLDS_STOCK_DELETE_MESSAGE = 'This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.';
+
+    /**
+     * Why a variant with no stock but with history cannot be deleted.
      */
     public const VARIANT_IN_USE_MESSAGE = 'This variant holds stock or is referenced by orders, purchase orders, returns or a pending stock adjustment, so it cannot be deleted. Deactivate it instead (set is_active to false).';
 
@@ -794,6 +850,8 @@ final class ProductService
             return;
         }
 
+        $this->assertRetiredVariantsHoldNoStock($variantIds);
+
         $keep = $this->variantIdsInUse($variantIds);
         $delete = array_values(array_diff($variantIds, $keep));
 
@@ -804,6 +862,90 @@ final class ProductService
         }
         if ($delete !== []) {
             ProductVariant::query()->whereIn('id', $delete)->get()->each->delete();
+        }
+    }
+
+    /**
+     * The product holds no stock of its own: nothing on hand, no non-zero
+     * location bin and no active stock reservation on its plain stock.
+     *
+     * Call inside the transaction that moves the product onto variants (its
+     * first variant), so a product whose own stock would stop counting is
+     * refused and the change rolls back. Takes the product row lock.
+     *
+     * @throws InvalidStateException
+     */
+    public function assertProductHoldsNoStock(Product $product): void
+    {
+        $current = Product::withoutGlobalScopes()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+
+        $holdsStock = (int) $current->stock !== 0
+            || $current->locationStocks()->withoutGlobalScopes()->where('quantity', '!=', 0)->exists()
+            || $current->stockReservations()->withoutGlobalScopes()->active()->whereNull('product_variant_id')->exists();
+
+        if ($holdsStock) {
+            throw new InvalidStateException(__(self::PRODUCT_HOLDS_STOCK_MESSAGE), self::PRODUCT_HOLDS_STOCK);
+        }
+    }
+
+    /**
+     * The form field a refused variant mode change belongs to: has_variants
+     * when the request switched it on, otherwise variants (the list that
+     * was sent, or the variants hiding stock).
+     *
+     * @param  bool  $wasFlagged  has_variants before the update
+     * @param  array<string, mixed>  $data  the update payload
+     */
+    public static function variantModeErrorField(InvalidStateException $e, bool $wasFlagged, array $data): string
+    {
+        $switchedOn = ! $wasFlagged
+            && array_key_exists('has_variants', $data)
+            && filter_var($data['has_variants'], FILTER_VALIDATE_BOOLEAN);
+
+        return $e->errorCode === self::PRODUCT_HOLDS_STOCK && $switchedOn ? 'has_variants' : 'variants';
+    }
+
+    /**
+     * Deactivating a variant (in the product edit or through the single
+     * variant update) takes its stock out of the product's count, the same
+     * as retiring it: refuse it while the variant holds stock.
+     *
+     * @param  array<string, mixed>  $changes  the fields about to be written
+     *
+     * @throws InvalidStateException
+     */
+    public function assertDeactivationHidesNoStock(ProductVariant $variant, array $changes): void
+    {
+        if ($variant->is_active && array_key_exists('is_active', $changes) && ! $changes['is_active']) {
+            $this->assertRetiredVariantsHoldNoStock([(int) $variant->id]);
+        }
+    }
+
+    /**
+     * Of the variants about to be retired, the active ones count towards the
+     * product's stock; refuse when one of them holds stock, a non-zero
+     * location bin or an active reservation. An already inactive variant
+     * counts for nothing, so retiring it again changes nothing.
+     *
+     * @param  array<int, int>  $variantIds
+     *
+     * @throws InvalidStateException
+     */
+    private function assertRetiredVariantsHoldNoStock(array $variantIds): void
+    {
+        $variants = ProductVariant::query()->whereIn('id', $variantIds)->where('is_active', true)->orderBy('id')->get();
+
+        foreach ($variants as $variant) {
+            $holdsStock = (int) $variant->stock !== 0
+                || $variant->locationStocks()->withoutGlobalScopes()->where('quantity', '!=', 0)->exists()
+                || $variant->stockReservations()->withoutGlobalScopes()->active()->exists();
+
+            if ($holdsStock) {
+                throw new InvalidStateException(
+                    __(self::VARIANT_HOLDS_STOCK_MESSAGE, ['variant' => $variant->sku ?: $variant->title]),
+                    self::VARIANT_HOLDS_STOCK,
+                );
+            }
         }
     }
 

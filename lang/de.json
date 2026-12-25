@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Nichts entspricht :code.",
     "Received :qty x :item on :po.": "Erhalten: :qty x :item auf :po.",
     "Received :qty x :item on :po into :location.": "Erhalten: :qty x :item auf :po, eingelagert in :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Erhalten: :qty von :scanned x :item auf :po. Der Rest war bereits erhalten.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Erhalten: :qty von :scanned x :item auf :po, eingelagert in :location. Der Rest war bereits erhalten.",
     "Received :qty x :item.": "Erhalten: :qty x :item.",
     "Received :qty x :item into :location.": "Erhalten: :qty x :item, eingelagert in :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Angepasst: :item um :qty. Bestand: :stock.",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": ":item mit Seriennummer :serial aus :location für :order kommissioniert.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item aus Charge :batch an :location für :order kommissioniert.",
     "Serial :serial is not allocated to :document.": "Seriennummer :serial ist :document nicht zugeordnet.",
-    "Batch :batch is not allocated to :document.": "Charge :batch ist :document nicht zugeordnet."
+    "Batch :batch is not allocated to :document.": "Charge :batch ist :document nicht zugeordnet.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Dieses Produkt wird nach Varianten verkauft. Wählen Sie eine Variante, um ihren Bestand anzupassen.",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "Dieses Produkt hat eigenen Bestand (vorrätig, an einem Lagerplatz oder reserviert). Setzen Sie ihn mit einer Bestandsanpassung auf null, bevor Sie es nach Varianten verkaufen.",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "Die Variante :variant hat noch Bestand (vorrätig, an einem Lagerplatz oder reserviert). Setzen Sie ihn mit einer Bestandsanpassung auf null, bevor Sie sie entfernen oder Varianten ausschalten.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "Diese Variante hat Bestand und kann daher weder gelöscht noch deaktiviert werden. Lagern Sie ihren Bestand zuerst um oder setzen Sie ihn mit einer Bestandsanpassung auf null.",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "Nicht genug freier Speicherplatz für ein sicheres Update: Benötigt werden etwa :needed, frei sind :free. Es wurde nichts geändert. Geben Sie Speicherplatz frei (zum Beispiel alte Sicherungen in storage/app/backups) und versuchen Sie es erneut."
 }

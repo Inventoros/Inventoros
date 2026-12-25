@@ -11,6 +11,7 @@ use App\Services\Update\GitHubReleaseService;
 use App\Services\UpdateService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Mockery;
 use Tests\TestCase;
 
@@ -18,6 +19,9 @@ final class UpdateServiceRollbackTest extends TestCase
 {
     protected function tearDown(): void
     {
+        // A failed rollback leaves its record for a recovery; the next test
+        // must not find it.
+        File::delete(config('update.state_file'));
         Mockery::close();
         parent::tearDown();
     }

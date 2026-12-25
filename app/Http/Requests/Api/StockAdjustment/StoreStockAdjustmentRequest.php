@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\StockAdjustment;
 
-use App\Domains\Catalog\Support\VariantLineValidator;
+use App\Http\Requests\Concerns\ValidatesAdjustmentVariant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -15,6 +15,8 @@ use Illuminate\Validation\Validator;
  */
 final class StoreStockAdjustmentRequest extends FormRequest
 {
+    use ValidatesAdjustmentVariant;
+
     /**
      * @return array<string, mixed>
      */
@@ -51,30 +53,16 @@ final class StoreStockAdjustmentRequest extends FormRequest
     }
 
     /**
-     * Same variant checks as the web form: the variant must belong to the
-     * product; an optional location targets that variant's bin.
+     * Same variant checks as the web form: a product sold by variant needs
+     * one, and it must belong to the product; an optional location targets
+     * that variant's bin.
      *
      * @return array<int, \Closure(Validator): void>
      */
     public function after(): array
     {
         return [
-            function (Validator $validator): void {
-                if (! $this->filled('product_variant_id')) {
-                    return;
-                }
-
-                $errors = VariantLineValidator::errors(
-                    [$this->only(['product_id', 'product_variant_id'])],
-                    (int) $this->user()->organization_id,
-                );
-
-                if (isset($errors[0])) {
-                    $validator->errors()->add('product_variant_id', $errors[0]);
-                }
-
-
-            },
+            fn (Validator $validator) => $this->validateAdjustmentVariant($validator),
         ];
     }
 }

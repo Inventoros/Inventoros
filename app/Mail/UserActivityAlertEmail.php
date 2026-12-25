@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Domains\Organizations\Services\UserActivityAlertService;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
+use App\Mail\Concerns\RetriesQueuedDelivery;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
@@ -17,7 +18,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class UserActivityAlertEmail extends Mailable
 {
-    use AppliesOrganizationMailConfig, Queueable, SerializesModels;
+    use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels;
 
     /**
      * @param  array<string, mixed>  $data

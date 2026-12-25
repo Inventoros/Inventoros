@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Ничего не найдено по :code.",
     "Received :qty x :item on :po.": "Принято: :qty x :item по :po.",
     "Received :qty x :item on :po into :location.": "Принято: :qty x :item по :po, размещено в :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Принято: :qty из :scanned x :item по :po. Остальное уже было принято.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Принято: :qty из :scanned x :item по :po, размещено в :location. Остальное уже было принято.",
     "Received :qty x :item.": "Принято: :qty x :item.",
     "Received :qty x :item into :location.": "Принято: :qty x :item, размещено в :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Скорректировано: :item на :qty. В наличии: :stock.",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": "Собран :item с серийным номером :serial из :location для :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "Собрано :qty x :item из партии :batch в :location для :order.",
     "Serial :serial is not allocated to :document.": "Серийный номер :serial не назначен :document.",
-    "Batch :batch is not allocated to :document.": "Партия :batch не назначена :document."
+    "Batch :batch is not allocated to :document.": "Партия :batch не назначена :document.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "Этот товар продаётся по вариантам. Выберите вариант, чтобы скорректировать его запас.",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "У этого товара есть собственный запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем продавать товар по вариантам.",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "У варианта :variant ещё есть запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем удалять вариант или отключать варианты.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "У этого варианта есть остаток, поэтому его нельзя удалить или деактивировать. Сначала переместите остаток или обнулите его корректировкой.",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "Недостаточно свободного места на диске для безопасного обновления: нужно около :needed, свободно :free. Ничего не изменено. Освободите место (например, удалите старые резервные копии в storage/app/backups) и повторите попытку."
 }

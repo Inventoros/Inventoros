@@ -12,6 +12,7 @@ use App\Domains\Catalog\Services\ProductService;
 use App\Domains\Catalog\Support\ProductSearch;
 use App\Domains\Currency\Services\OrganizationCurrencyConverter;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Platform\Support\PluginQueryGuard;
 use App\Domains\Purchasing\Models\ProductSupplier;
@@ -247,6 +248,7 @@ class ProductController extends Controller
         }
 
         $product->load($eagerLoad);
+        $this->narrowSuppliers($product);
 
         // Ensure user can only view products from their organization
         if ($product->organization_id !== auth()->user()->organization_id) {
@@ -428,6 +430,7 @@ class ProductController extends Controller
 
         // Load options, variants and supplier links
         $product->load(['options', 'variants', 'suppliers']);
+        $this->narrowSuppliers($product);
 
         [$currencies, $defaultCurrency] = $this->currencyOptions((int) $organizationId);
 
@@ -477,7 +480,20 @@ class ProductController extends Controller
         // Action: Before update
         do_action('product_before_update', $product, $validated, $request);
 
-        $this->productService->update($product, $validated);
+        $wasFlagged = (bool) $product->has_variants;
+
+        try {
+            $this->productService->update($product, $validated);
+        } catch (InvalidStateException $e) {
+            // The change would hide stock (variants on or off, or a stocked
+            // variant removed). Keep the form and say why, on the field that
+            // changed.
+            $field = ProductService::variantModeErrorField($e, $wasFlagged, $validated);
+
+            return redirect()->back()
+                ->withErrors([$field => $e->getMessage()])
+                ->with('error', $e->getMessage());
+        }
 
         // Action: After update (product_updated is fired by ProductObserver
         // for every surface, once the edit commits).
@@ -572,6 +588,22 @@ class ProductController extends Controller
         }
 
         return [$currencies, $defaultCurrency];
+    }
+
+    /**
+     * Without view_suppliers the page only needs each linked supplier's name,
+     * code, currency and the link's own fields (SKU, cost, lead time,
+     * primary). Contact details, terms, notes and rating stay server side.
+     */
+    private function narrowSuppliers(Product $product): void
+    {
+        if (auth()->user()?->hasPermission('view_suppliers')) {
+            return;
+        }
+
+        $product->suppliers->each(
+            fn (Supplier $supplier) => $supplier->setVisible(['id', 'name', 'code', 'currency', 'pivot'])
+        );
     }
 
     /**

@@ -26,6 +26,7 @@ const props = defineProps({
     updateAvailable: Boolean,
     backups: Array,
     githubRepo: String,
+    interruptedUpdate: { type: Object, default: null },
 });
 
 
@@ -38,6 +39,20 @@ const updateResult = ref(null);
 const showBackups = ref(false);
 const selectedBackup = ref(null);
 const isRestoring = ref(false);
+const isRecovering = ref(false);
+// The maintenance bypass link for the update, restore or recovery being run.
+// Shown before the long request starts, so it stays on screen if that
+// request is cut off.
+const bypassUrl = ref(null);
+
+const prepareMaintenanceAccess = async () => {
+    const response = await axios.post(route('admin.update.prepare'));
+    bypassUrl.value = response.data.bypass_url;
+};
+
+// No response at all: a proxy or the browser gave up, but the server may
+// still be working.
+const connectionLost = (error) => !error.response;
 
 const formatBytes = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -76,6 +91,7 @@ const performUpdate = async () => {
     updateResult.value = null;
 
     try {
+        await prepareMaintenanceAccess();
         const response = await axios.post(route('admin.update.perform'), {}, {
             timeout: 600000, // 10 minutes
         });
@@ -91,7 +107,9 @@ const performUpdate = async () => {
         console.error('Update failed:', error);
         updateResult.value = {
             success: false,
-            message: error.response?.data?.message || t('admin.update.updateFailed'),
+            message: connectionLost(error)
+                ? t('admin.update.connectionLost')
+                : (error.response?.data?.message || t('admin.update.updateFailed')),
         };
     } finally {
         isUpdating.value = false;
@@ -128,6 +146,7 @@ const restoreBackup = async (backupFile) => {
     isRestoring.value = true;
 
     try {
+        await prepareMaintenanceAccess();
         const response = await axios.post(route('admin.update.restore'), {
             backup_file: backupFile,
         }, {
@@ -144,26 +163,124 @@ const restoreBackup = async (backupFile) => {
         }
     } catch (error) {
         console.error('Restore failed:', error);
-        alert(t('admin.update.restoreError'));
+        alert(connectionLost(error) ? t('admin.update.connectionLost') : t('admin.update.restoreError'));
     } finally {
         isRestoring.value = false;
     }
 };
 
-const deleteBackup = async (backupFile) => {
-    if (!confirm(t('admin.update.confirmDeleteBackup', { file: backupFile }))) {
+// The site runs although the record still needs a restore: it was repaired
+// by hand, and restoring the old backup would lose newer data. Offer to
+// discard the record instead (or, for an unreadable record, only that).
+const offerDiscard = computed(() => {
+    const record = props.interruptedUpdate;
+
+    return !!record && (record.corrupt || (record.site_running && record.needs_restore));
+});
+
+const interruptedStarted = computed(() => (props.interruptedUpdate?.started_at
+    ? displayDateTime(new Date(props.interruptedUpdate.started_at))
+    : ''));
+
+const isDiscarding = ref(false);
+
+const recoverConfirmText = () => {
+    const record = props.interruptedUpdate;
+
+    if (!record.needs_restore) {
+        return t('admin.update.confirmRecoverUp');
+    }
+
+    return record.operation === 'restore'
+        ? t('admin.update.confirmRecoverRestore', { file: record.backup_file })
+        : t('admin.update.confirmRecoverUpdate', { started: interruptedStarted.value });
+};
+
+const recoverInterrupted = async () => {
+    if (!confirm(recoverConfirmText())) {
         return;
     }
 
+    isRecovering.value = true;
+
     try {
-        const response = await axios.delete(route('admin.update.backup.delete'), {
-            data: { backup_file: backupFile },
+        await prepareMaintenanceAccess();
+        const response = await axios.post(route('admin.update.recover'), {}, {
+            timeout: 600000, // 10 minutes
         });
+
+        if (response.data.success) {
+            alert(t('admin.update.recoverCompleted'));
+            window.location.reload();
+        } else {
+            alert(response.data.message || t('admin.update.recoverFailed'));
+        }
+    } catch (error) {
+        console.error('Recovery failed:', error);
+        alert(connectionLost(error) ? t('admin.update.connectionLost') : (error.response?.data?.message || t('admin.update.recoverFailed')));
+    } finally {
+        isRecovering.value = false;
+    }
+};
+
+const discardInterrupted = async () => {
+    if (!confirm(t('admin.update.confirmDiscard'))) {
+        return;
+    }
+
+    isDiscarding.value = true;
+
+    try {
+        const response = await axios.post(route('admin.update.discard'));
+
+        if (response.data.success) {
+            router.reload();
+        } else {
+            alert(response.data.message || t('admin.update.discardFailed'));
+        }
+    } catch (error) {
+        console.error('Discarding the record failed:', error);
+        alert(error.response?.data?.message || t('admin.update.discardFailed'));
+    } finally {
+        isDiscarding.value = false;
+    }
+};
+
+const deleteBackup = async (backupFile) => {
+    // The backup an unfinished update or restore needs for recovery gets a
+    // stronger warning; the server refuses it without that confirmation.
+    const recorded = props.interruptedUpdate?.backup_file === backupFile;
+    const confirmText = recorded
+        ? t('admin.update.confirmDeleteRecordedBackup', { file: backupFile })
+        : t('admin.update.confirmDeleteBackup', { file: backupFile });
+
+    if (!confirm(confirmText)) {
+        return;
+    }
+
+    const send = (force) => axios.delete(route('admin.update.backup.delete'), {
+        data: { backup_file: backupFile, force },
+    });
+
+    try {
+        let response;
+        try {
+            response = await send(recorded);
+        } catch (error) {
+            if (error.response?.status !== 409
+                || !confirm(t('admin.update.confirmDeleteRecordedBackup', { file: backupFile }))) {
+                throw error;
+            }
+            response = await send(true);
+        }
 
         if (response.data.success) {
             router.reload();
         }
     } catch (error) {
+        if (error.response?.status === 409) {
+            return;
+        }
         console.error('Failed to delete backup:', error);
         alert(t('admin.update.deleteBackupFailed'));
     }
@@ -204,6 +321,71 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
         </PageHeader>
 
         <div class="mt-6 space-y-4">
+            <!-- Interrupted update or restore -->
+            <div
+                v-if="interruptedUpdate"
+                class="rounded-lg border border-status-warning/30 bg-status-warning-soft p-4"
+            >
+                <div class="flex items-start gap-3">
+                    <TriangleAlert :size="18" class="mt-0.5 shrink-0 text-status-warning" />
+                    <div class="min-w-0 flex-1 space-y-2 text-sm">
+                        <p class="font-semibold text-text-primary">{{ t('admin.update.interruptedTitle') }}</p>
+                        <p v-if="interruptedUpdate.operation === 'update'" class="text-text-secondary">
+                            {{ t('admin.update.interruptedUpdateBody', {
+                                from: interruptedUpdate.from_version,
+                                to: interruptedUpdate.to_version,
+                                started: interruptedStarted,
+                            }) }}
+                        </p>
+                        <p v-else-if="interruptedUpdate.operation === 'restore'" class="text-text-secondary">
+                            {{ t('admin.update.interruptedRestoreBody', {
+                                file: interruptedUpdate.backup_file,
+                                started: interruptedStarted,
+                            }) }}
+                        </p>
+                        <template v-if="offerDiscard">
+                            <p v-if="!interruptedUpdate.corrupt" class="text-text-secondary">{{ t('admin.update.interruptedRunningBody') }}</p>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                :loading="isDiscarding"
+                                :disabled="isDiscarding"
+                                @click="discardInterrupted"
+                            >
+                                {{ isDiscarding ? t('admin.update.discarding') : t('admin.update.discardRecord') }}
+                            </Button>
+                        </template>
+                        <p v-if="!offerDiscard" class="text-text-secondary">{{ t('admin.update.interruptedHint') }}</p>
+                        <Button
+                            v-if="!offerDiscard"
+                            variant="default"
+                            size="sm"
+                            :loading="isRecovering"
+                            :disabled="isRecovering"
+                            @click="recoverInterrupted"
+                        >
+                            <RotateCcw :size="14" />
+                            {{ isRecovering ? t('admin.update.recovering') : t('admin.update.recover') }}
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Maintenance bypass link -->
+            <div
+                v-if="bypassUrl"
+                class="rounded-lg border border-border-subtle bg-surface-raised p-4"
+            >
+                <div class="flex items-start gap-3">
+                    <Info :size="18" class="mt-0.5 shrink-0 text-brand" />
+                    <div class="min-w-0 flex-1 space-y-1 text-sm">
+                        <p class="font-semibold text-text-primary">{{ t('admin.update.bypassTitle') }}</p>
+                        <p class="text-text-secondary">{{ t('admin.update.bypassHint') }}</p>
+                        <a :href="bypassUrl" class="block break-all font-mono text-xs text-brand hover:underline">{{ bypassUrl }}</a>
+                    </div>
+                </div>
+            </div>
+
             <!-- Current Version Card -->
             <Card :padded="false">
                 <div class="px-5 pt-5">

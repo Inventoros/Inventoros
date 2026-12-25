@@ -123,7 +123,7 @@ Catalog (read):
 Stock:
 
 - `list_low_stock` (`view_products`). Products at or below `min_stock`, sorted by shortage.
-- `adjust_stock` (`manage_stock`). Apply a signed delta with a reason. When the organization requires approval for the adjustment, nothing changes yet: the result is `pending_approval` until an approver decides. Destructive; confirm first.
+- `adjust_stock` (`manage_stock`). Apply a signed delta with a reason. For a product sold by variant, pass `product_variant_id`: its stock lives on the variants. When the organization requires approval for the adjustment, nothing changes yet: the result is `pending_approval` until an approver decides. Destructive; confirm first.
 
 Sales:
 

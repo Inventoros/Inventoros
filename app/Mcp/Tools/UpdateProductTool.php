@@ -8,6 +8,7 @@ use App\Domains\Catalog\Enums\BarcodeType;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Rules\BarcodeMatchesType;
 use App\Domains\Catalog\Services\ProductService;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Rules\AccessibleProductLocation;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -128,7 +129,11 @@ class UpdateProductTool extends McpTool
 
         // Through the shared ProductService, like the web and REST edits: it
         // checks location access and announces the edit to plugins/webhooks.
-        $product = app(ProductService::class)->update($product, $validated);
+        try {
+            $product = app(ProductService::class)->update($product, $validated);
+        } catch (InvalidStateException $e) {
+            return Response::error($e->getMessage());
+        }
 
         $changed = array_values(array_diff(array_keys($product->getChanges()), ['updated_at']));
 

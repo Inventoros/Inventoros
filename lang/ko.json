@@ -226,6 +226,8 @@
     "Nothing matches :code.": ":code와 일치하는 항목이 없습니다.",
     "Received :qty x :item on :po.": ":po에서 :qty x :item을 입고했습니다.",
     "Received :qty x :item on :po into :location.": ":po에서 :qty x :item을 입고하여 :location에 보관했습니다.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": ":po에서 :scanned개 중 :qty x :item을 입고했습니다. 나머지는 이미 입고되었습니다.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": ":po에서 :scanned개 중 :qty x :item을 입고하여 :location에 보관했습니다. 나머지는 이미 입고되었습니다.",
     "Received :qty x :item.": ":qty x :item을 입고했습니다.",
     "Received :qty x :item into :location.": ":qty x :item을 입고하여 :location에 보관했습니다.",
     "Adjusted :item by :qty. On hand: :stock.": ":item을 :qty만큼 조정했습니다. 보유 재고: :stock.",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": ":item 일련번호 :serial을(를) :location에서 :order용으로 피킹했습니다.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item을(를) 배치 :batch에서 :location의 :order용으로 피킹했습니다.",
     "Serial :serial is not allocated to :document.": "일련번호 :serial은(는) :document에 할당되지 않았습니다.",
-    "Batch :batch is not allocated to :document.": "배치 :batch은(는) :document에 할당되지 않았습니다."
+    "Batch :batch is not allocated to :document.": "배치 :batch은(는) :document에 할당되지 않았습니다.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "이 제품은 옵션별로 판매됩니다. 재고를 조정할 옵션을 선택하세요.",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "이 제품에는 자체 재고(보유, 위치 내 또는 예약됨)가 있습니다. 옵션별로 판매하기 전에 재고 조정으로 0으로 만드세요.",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "옵션 :variant에 아직 재고(보유, 위치 내 또는 예약됨)가 있습니다. 제거하거나 옵션을 끄기 전에 재고 조정으로 0으로 만드세요.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "이 옵션에는 재고가 있어 삭제하거나 비활성화할 수 없습니다. 먼저 재고를 옮기거나 재고 조정으로 0으로 만드세요.",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "안전하게 업데이트할 디스크 여유 공간이 부족합니다: 약 :needed 이(가) 필요하지만 여유 공간은 :free 입니다. 아무것도 변경되지 않았습니다. 공간을 확보한 후 (예: storage/app/backups 의 오래된 백업) 다시 시도하세요."
 }

@@ -240,6 +240,7 @@ final class ApprovalService
      * @return StockAdjustment|StockAdjustmentRequest the ledger row when applied, the request when held
      *
      * @throws InsufficientStockException when the change would take stock below zero
+     * @throws InvalidStateException when no variant is named for a product sold by variant
      */
     public function submitStockAdjustment(
         User $user,
@@ -262,6 +263,7 @@ final class ApprovalService
      * Hold a manual stock adjustment for approval. Stock is not touched.
      *
      * @throws InsufficientStockException when the change would already take stock below zero
+     * @throws InvalidStateException when no variant is named for a product sold by variant
      */
     public function requestStockAdjustment(
         User $user,
@@ -273,6 +275,11 @@ final class ApprovalService
         ?string $notes = null,
         ?int $locationId = null,
     ): StockAdjustmentRequest {
+        // A product sold by variant keeps its stock on the variants.
+        if ($variant === null) {
+            StockAdjustment::assertProductLevelAdjustable($product);
+        }
+
         // Refuse up front what could never be approved, so the requester
         // hears it now rather than from the approver later. Approval checks
         // again under the row lock.
@@ -473,6 +480,9 @@ final class ApprovalService
             );
         } catch (InsufficientStockException $e) {
             throw ApprovalException::insufficientStock('Cannot approve this adjustment now: '.lcfirst($e->getMessage()));
+        } catch (InvalidStateException $e) {
+            // The product started selling by variant while the request waited.
+            throw ApprovalException::invalidState($e->getMessage());
         }
     }
 
@@ -500,6 +510,9 @@ final class ApprovalService
                 locationId: $locationId,
             );
         }
+
+        // A product sold by variant keeps its stock on the variants.
+        StockAdjustment::assertProductLevelAdjustable($product);
 
         return StockAdjustment::adjust(
             product: $product,

@@ -138,7 +138,7 @@ Call `who_am_i` first to confirm the token works.
 | Tool | Permissions | Purpose |
 |---|---|---|
 | `list_low_stock` | `view_products` | Products at or below `min_stock`, sorted by shortage. |
-| `adjust_stock` | `manage_stock` | Apply a signed delta with reason (`manual`, `count`, `damage`, `return`, `transfer`), optionally at a `location_id` bin (required for users restricted to assigned warehouses). **Destructive**. |
+| `adjust_stock` | `manage_stock` | Apply a signed delta with reason (`manual`, `count`, `damage`, `return`, `transfer`), optionally at a `location_id` bin (required for users restricted to assigned warehouses). A product sold by variant keeps its stock on the variants: pass `product_variant_id` for it. **Destructive**. |
 
 ### Sales
 

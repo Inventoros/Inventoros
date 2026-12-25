@@ -6,6 +6,8 @@ namespace App\GraphQL\Mutations;
 
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
@@ -33,7 +35,7 @@ class CreateStockAdjustmentMutation extends Mutation
 
     protected $attributes = [
         'name' => 'createStockAdjustment',
-        'description' => 'Create a stock adjustment for a product',
+        'description' => 'Create a stock adjustment for a product, or for one of its variants',
     ];
 
     public function type(): Type
@@ -48,6 +50,11 @@ class CreateStockAdjustmentMutation extends Mutation
                 'type' => Type::nonNull(Type::int()),
                 'description' => 'The product ID to adjust',
                 'rules' => ['required', 'integer', OrganizationExists::rule('products')],
+            ],
+            'product_variant_id' => [
+                'type' => Type::int(),
+                'description' => 'The active variant of that product to adjust. Required when the product is sold by variant (has_variants).',
+                'rules' => ['nullable', 'integer'],
             ],
             'quantity' => [
                 'type' => Type::nonNull(Type::int()),
@@ -94,35 +101,62 @@ class CreateStockAdjustmentMutation extends Mutation
             throw new Error('Product not found');
         }
 
+        // An active variant of this product, in this organization, not
+        // deleted: an inactive variant's stock does not count.
+        $variant = null;
+        if (! empty($args['product_variant_id'])) {
+            $variant = ProductVariant::where('organization_id', $organizationId)
+                ->where('product_id', $product->id)
+                ->where('is_active', true)
+                ->find($args['product_variant_id'])
+                ?? throw new Error('Variant not found');
+        }
+
         $locationId = $args['location_id'] ?? null;
 
         if ($locationId !== null && ! ProductLocation::where('id', $locationId)->where('organization_id', $organizationId)->exists()) {
             throw new Error('Location not found');
         }
 
-        // A restricted user may only adjust a bin in one of their warehouses.
+        // A restricted user may only adjust a bin in one of their warehouses,
+        // for a variant as for the product.
         app(WarehouseAccessService::class)->authorizeLocation($user, $locationId);
 
         // An adjustment the organization's approval rules cover cannot be
         // applied directly; it has to go through an approver.
-        if (app(ApprovalService::class)->stockAdjustmentNeedsApproval($product, null, (int) $args['quantity'])) {
+        if (app(ApprovalService::class)->stockAdjustmentNeedsApproval($product, $variant, (int) $args['quantity'])) {
             throw new Error('This adjustment needs approval. Submit it with requestStockAdjustmentApproval.');
         }
 
         // Like the web, REST and MCP adjustments: never below zero, and never
         // into units stock reservations promise unless the type records a
-        // physical correction (recount, damage, loss).
+        // physical correction (recount, damage, loss). A product sold by
+        // variant keeps its stock on the variants.
         try {
-            $adjustment = StockAdjustment::adjust(
-                $product,
-                $args['quantity'],
-                $args['type'],
-                $args['reason'] ?? null,
-                $args['notes'] ?? null,
-                allowNegative: false,
-                locationId: $locationId,
-            );
-        } catch (InsufficientStockException $e) {
+            if ($variant !== null) {
+                $adjustment = StockAdjustment::adjustVariant(
+                    $variant,
+                    $args['quantity'],
+                    $args['type'],
+                    $args['reason'] ?? null,
+                    $args['notes'] ?? null,
+                    allowNegative: false,
+                    locationId: $locationId,
+                );
+            } else {
+                StockAdjustment::assertProductLevelAdjustable($product);
+
+                $adjustment = StockAdjustment::adjust(
+                    $product,
+                    $args['quantity'],
+                    $args['type'],
+                    $args['reason'] ?? null,
+                    $args['notes'] ?? null,
+                    allowNegative: false,
+                    locationId: $locationId,
+                );
+            }
+        } catch (InsufficientStockException|InvalidStateException $e) {
             throw new Error($e->getMessage());
         }
 

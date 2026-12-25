@@ -152,7 +152,7 @@ containing `artisan`, not the `public` document root).
 #### Queue worker
 
 **Default: the scheduler runs it.** Keep `QUEUE_CONNECTION=database`. Each
-minute `schedule:run` starts `queue:work --stop-when-empty --max-time=50`,
+minute `schedule:run` starts `queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60,300,900`,
 which exits when the queue is empty, so no second cron entry is needed. This is
 controlled by `QUEUE_RUN_VIA_SCHEDULER` (on by default for the database queue).
 
@@ -161,7 +161,7 @@ controlled by `QUEUE_RUN_VIA_SCHEDULER` (on by default for the database queue).
 `cpsupervisor`), run a worker there and set `QUEUE_RUN_VIA_SCHEDULER=false`:
 
 ```
-php artisan queue:work --tries=3 --max-time=3600
+php artisan queue:work --tries=3 --backoff=60,300,900 --max-time=3600
 ```
 
 **Option B: `sync` queue (simplest, no worker).**

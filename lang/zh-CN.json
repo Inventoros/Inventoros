@@ -226,6 +226,8 @@
     "Nothing matches :code.": "没有与 :code 匹配的内容。",
     "Received :qty x :item on :po.": "已收货：:po 上的 :qty x :item。",
     "Received :qty x :item on :po into :location.": "已收货：:po 上的 :qty x :item，存放于 :location。",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "已收货：:po 上的 :qty x :item（扫描 :scanned）。其余已被收货。",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "已收货：:po 上的 :qty x :item（扫描 :scanned），存放于 :location。其余已被收货。",
     "Received :qty x :item.": "已收货：:qty x :item。",
     "Received :qty x :item into :location.": "已收货：:qty x :item，存放于 :location。",
     "Adjusted :item by :qty. On hand: :stock.": "已调整：:item 调整 :qty。现有库存：:stock。",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": "已从 :location 为 :order 拣选 :item，序列号 :serial。",
     "Picked :qty x :item from batch :batch at :location for :order.": "已在 :location 从批次 :batch 为 :order 拣选 :qty x :item。",
     "Serial :serial is not allocated to :document.": "序列号 :serial 未分配给 :document。",
-    "Batch :batch is not allocated to :document.": "批次 :batch 未分配给 :document。"
+    "Batch :batch is not allocated to :document.": "批次 :batch 未分配给 :document。",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "此产品按变体销售。请选择一个变体来调整其库存。",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "此产品自身仍有库存（在手、在库位中或已预留）。按变体销售之前，请先通过库存调整将其清零。",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "变体 :variant 仍有库存（在手、在库位中或已预留）。删除该变体或关闭变体之前，请先通过库存调整将其清零。",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "此变体仍有库存，因此无法删除或停用。请先移走其库存，或通过库存调整将其清零。",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "可用磁盘空间不足，无法安全更新：大约需要 :needed，当前可用 :free。未做任何更改。请释放空间（例如删除 storage/app/backups 中的旧备份）后重试。"
 }

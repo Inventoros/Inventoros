@@ -88,6 +88,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Free disk space
+    |--------------------------------------------------------------------------
+    |
+    | Before taking the site offline the updater estimates the space an update
+    | needs (download, extracted package, the files the backup archives, a
+    | staged copy of the largest replaced directory) and refuses to start when
+    | less than this many times that is free. 0 turns the check off. Note that
+    | free space is what the disk reports; a hosting account's quota can be
+    | smaller.
+    |
+    */
+
+    'free_space_factor' => (float) env(
+        'INVENTOROS_UPDATE_FREE_SPACE_FACTOR',
+        env('APP_ENV') === 'testing' ? 0 : 2.5
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Interrupted updates
+    |--------------------------------------------------------------------------
+    |
+    | An update or restore records its progress in `state_file` and holds a
+    | lock on `lock_file` while it runs. If its process is killed, the record
+    | stays behind and `php artisan app:update --recover` (or Recover on the
+    | Updates page) restores the backup it names and brings the site up. The
+    | lock file sits in storage/app/temp, which backups leave out. Tests keep
+    | both away from storage/app.
+    |
+    */
+
+    'state_file' => env('APP_ENV') === 'testing'
+        ? storage_path('framework/testing/update-state.json')
+        : storage_path('app/update-state.json'),
+
+    'lock_file' => env('APP_ENV') === 'testing'
+        ? storage_path('framework/testing/update.lock')
+        : storage_path('app/temp/update.lock'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Extraction limits
     |--------------------------------------------------------------------------
     |

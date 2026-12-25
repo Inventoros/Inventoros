@@ -226,6 +226,8 @@
     "Nothing matches :code.": ":code に一致するものがありません。",
     "Received :qty x :item on :po.": ":po で :qty x :item を入荷しました。",
     "Received :qty x :item on :po into :location.": ":po で :qty x :item を入荷し、:location に格納しました。",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": ":po で :scanned 個中 :qty x :item を入荷しました。残りはすでに入荷済みです。",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": ":po で :scanned 個中 :qty x :item を入荷し、:location に格納しました。残りはすでに入荷済みです。",
     "Received :qty x :item.": ":qty x :item を入荷しました。",
     "Received :qty x :item into :location.": ":qty x :item を入荷し、:location に格納しました。",
     "Adjusted :item by :qty. On hand: :stock.": ":item を :qty 調整しました。在庫数: :stock。",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": ":item (シリアル番号 :serial) を :location から :order 用にピッキングしました。",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item をロット :batch から :location で :order 用にピッキングしました。",
     "Serial :serial is not allocated to :document.": "シリアル番号 :serial は :document に割り当てられていません。",
-    "Batch :batch is not allocated to :document.": "ロット :batch は :document に割り当てられていません。"
+    "Batch :batch is not allocated to :document.": "ロット :batch は :document に割り当てられていません。",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "この商品はバリエーション単位で販売されています。在庫を調整するバリエーションを選択してください。",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "この商品には商品自体の在庫（手持ち、ロケーション内、または引当済み）があります。バリエーション単位で販売する前に、在庫調整でゼロにしてください。",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "バリエーション :variant にはまだ在庫（手持ち、ロケーション内、または引当済み）があります。削除する前、またはバリエーションをオフにする前に、在庫調整でゼロにしてください。",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "このバリエーションには在庫があるため、削除も無効化もできません。先に在庫を移動するか、在庫調整でゼロにしてください。",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "安全に更新するための空きディスク容量が足りません: 約 :needed が必要ですが、空きは :free です。何も変更されていません。容量を空けてから (storage/app/backups の古いバックアップなど) もう一度お試しください。"
 }

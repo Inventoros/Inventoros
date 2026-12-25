@@ -8,6 +8,7 @@ use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
@@ -122,6 +123,12 @@ class StockAdjustmentController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
                 'errors' => ['quantity' => [$e->getMessage()]],
+            ], 422);
+        } catch (InvalidStateException $e) {
+            // The product started selling by variant after validation ran.
+            return response()->json([
+                'message' => $e->getMessage(),
+                'errors' => ['product_variant_id' => [$e->getMessage()]],
             ], 422);
         }
 

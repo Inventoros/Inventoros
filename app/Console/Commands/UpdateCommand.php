@@ -24,7 +24,10 @@ class UpdateCommand extends Command
                             {--check : Only check if an update is available}
                             {--backup : Only create a backup}
                             {--list-backups : List all available backups}
-                            {--restore= : Restore from a specific backup file}';
+                            {--restore= : Restore from a specific backup file}
+                            {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}
+                            {--force : With --recover, restore the backup even though the site is running}
+                            {--discard : Forget the record of an interrupted update or restore without restoring anything}';
 
     /**
      * The console command description.
@@ -69,6 +72,14 @@ class UpdateCommand extends Command
         // Handle --list-backups option
         if ($this->option('list-backups')) {
             return $this->listBackups();
+        }
+
+        if ($this->option('recover')) {
+            return $this->recover();
+        }
+
+        if ($this->option('discard')) {
+            return $this->discard();
         }
 
         // Handle --restore option
@@ -191,7 +202,7 @@ class UpdateCommand extends Command
 
         $this->warn('Starting restore process...');
 
-        $result = $this->updateService->restoreFromBackup($backupFile);
+        $result = $this->updateService->restoreFromBackup($backupFile, $this->announceBypassSecret());
 
         if ($result['success']) {
             $this->info('✓ ' . $result['message']);
@@ -199,6 +210,57 @@ class UpdateCommand extends Command
         }
 
         $this->error('✗ ' . $result['message']);
+        return self::FAILURE;
+    }
+
+    /**
+     * Recover from an update or restore whose process was killed.
+     */
+    protected function recover(): int
+    {
+        $force = (bool) $this->option('force');
+
+        $record = $force ? $this->updateService->interruptedOperation() : null;
+
+        if ($record !== null) {
+            $started = $record['started_at'] ?? null;
+            $this->warn('Forced recovery: the backup recorded for the interrupted update or restore replaces the current files and database. '
+                .'Anything entered since '.($started ?? 'it started').' is lost.');
+        }
+
+        $result = $this->updateService->recover(null, $force);
+
+        if ($result['success']) {
+            $this->info($result['message']);
+
+            return self::SUCCESS;
+        }
+
+        $this->error($result['message']);
+
+        if (($result['error'] ?? null) === 'site_running') {
+            $this->line('If the site works, run <fg=cyan>php artisan app:update --discard</> to forget the record.');
+            $this->line('To restore the backup anyway, run <fg=cyan>php artisan app:update --recover --force</>.');
+        }
+
+        return self::FAILURE;
+    }
+
+    /**
+     * Forget the record of an interrupted update or restore.
+     */
+    protected function discard(): int
+    {
+        $result = $this->updateService->discardInterrupted();
+
+        if ($result['success']) {
+            $this->info($result['message']);
+
+            return self::SUCCESS;
+        }
+
+        $this->error($result['message']);
+
         return self::FAILURE;
     }
 
@@ -226,11 +288,12 @@ class UpdateCommand extends Command
         }
 
         $this->newLine();
+        $bypassSecret = $this->announceBypassSecret();
 
         // Perform update with progress callback
         $result = $this->updateService->update(null, function ($message) {
             $this->line("  → {$message}");
-        });
+        }, $bypassSecret);
 
         $this->newLine();
 
@@ -249,6 +312,18 @@ class UpdateCommand extends Command
 
         $this->error('✗ ' . $result['message']);
         return self::FAILURE;
+    }
+
+    /**
+     * A new maintenance bypass secret, shown to the operator (never logged).
+     */
+    protected function announceBypassSecret(): string
+    {
+        $secret = UpdateService::newBypassSecret();
+        $this->line('While the site is in maintenance mode, open <fg=cyan>'.url('/'.$secret).'</> in a browser to get past the maintenance page.');
+        $this->newLine();
+
+        return $secret;
     }
 
     /**

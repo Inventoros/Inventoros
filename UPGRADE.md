@@ -403,7 +403,7 @@ It runs `inventory:run-cycle-counts` (hourly), `reports:send-scheduled` (every 1
 
 The admin dashboard warns when the scheduler has not run for 10 minutes, when queued jobs have waited more than 15 minutes, or when jobs failed in the last 24 hours.
 
-- **cPanel and other shared hosting:** with `QUEUE_CONNECTION=database` the scheduler also works through the queue every minute (`queue:work --stop-when-empty --max-time=50`), so the `schedule:run` entry above is all you need. No separate worker is required. `QUEUE_RUN_VIA_SCHEDULER` turns this off or on.
+- **cPanel and other shared hosting:** with `QUEUE_CONNECTION=database` the scheduler also works through the queue every minute (`queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60,300,900`), so the `schedule:run` entry above is all you need. No separate worker is required. `QUEUE_RUN_VIA_SCHEDULER` turns this off or on.
 - **VPS:** run a dedicated worker so jobs are processed as soon as they are queued. Install the systemd units in `deploy/systemd/` (`inventoros-worker.service`, plus `inventoros-scheduler.timer` if you prefer it to cron). See [installation-vps.md](docs/site/sections/installation-vps.md#scheduler-and-queue-worker). Run `php artisan queue:restart` after each deploy.
 - **Docker:** `docker-compose.prod.yml` already runs `worker` and `scheduler` containers (and sets `QUEUE_RUN_VIA_SCHEDULER=false`).
 

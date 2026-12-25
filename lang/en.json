@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Nothing matches :code.",
     "Received :qty x :item on :po.": "Received :qty x :item on :po.",
     "Received :qty x :item on :po into :location.": "Received :qty x :item on :po into :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Received :qty of :scanned x :item on :po. The rest was already received.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Received :qty of :scanned x :item on :po into :location. The rest was already received.",
     "Received :qty x :item.": "Received :qty x :item.",
     "Received :qty x :item into :location.": "Received :qty x :item into :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Adjusted :item by :qty. On hand: :stock.",
@@ -310,5 +312,10 @@
     "Picked :item serial :serial from :location for :order.": "Picked :item serial :serial from :location for :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "Picked :qty x :item from batch :batch at :location for :order.",
     "Serial :serial is not allocated to :document.": "Serial :serial is not allocated to :document.",
-    "Batch :batch is not allocated to :document.": "Batch :batch is not allocated to :document."
+    "Batch :batch is not allocated to :document.": "Batch :batch is not allocated to :document.",
+    "This product is sold by variant. Choose a variant to adjust its stock.": "This product is sold by variant. Choose a variant to adjust its stock.",
+    "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.",
+    "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.",
+    "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.",
+    "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again."
 }
