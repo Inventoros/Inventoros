@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Ничего не найдено по :code.",
     "Received :qty x :item on :po.": "Принято: :qty x :item по :po.",
     "Received :qty x :item on :po into :location.": "Принято: :qty x :item по :po, размещено в :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Принято: :qty из :scanned x :item по :po. Остальное уже было принято.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Принято: :qty из :scanned x :item по :po, размещено в :location. Остальное уже было принято.",
     "Received :qty x :item.": "Принято: :qty x :item.",
     "Received :qty x :item into :location.": "Принято: :qty x :item, размещено в :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Скорректировано: :item на :qty. В наличии: :stock.",

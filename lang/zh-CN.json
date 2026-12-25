@@ -226,6 +226,8 @@
     "Nothing matches :code.": "没有与 :code 匹配的内容。",
     "Received :qty x :item on :po.": "已收货：:po 上的 :qty x :item。",
     "Received :qty x :item on :po into :location.": "已收货：:po 上的 :qty x :item，存放于 :location。",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "已收货：:po 上的 :qty x :item（扫描 :scanned）。其余已被收货。",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "已收货：:po 上的 :qty x :item（扫描 :scanned），存放于 :location。其余已被收货。",
     "Received :qty x :item.": "已收货：:qty x :item。",
     "Received :qty x :item into :location.": "已收货：:qty x :item，存放于 :location。",
     "Adjusted :item by :qty. On hand: :stock.": "已调整：:item 调整 :qty。现有库存：:stock。",

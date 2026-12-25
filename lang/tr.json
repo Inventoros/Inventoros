@@ -226,6 +226,8 @@
     "Nothing matches :code.": ":code ile eşleşen bir şey yok.",
     "Received :qty x :item on :po.": "Alındı: :po üzerinde :qty x :item.",
     "Received :qty x :item on :po into :location.": "Alındı: :po üzerinde :qty x :item, :location konumuna yerleştirildi.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Alındı: :po üzerinde :scanned içinden :qty x :item. Kalanı zaten alınmıştı.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Alındı: :po üzerinde :scanned içinden :qty x :item, :location konumuna yerleştirildi. Kalanı zaten alınmıştı.",
     "Received :qty x :item.": "Alındı: :qty x :item.",
     "Received :qty x :item into :location.": "Alındı: :qty x :item, :location konumuna yerleştirildi.",
     "Adjusted :item by :qty. On hand: :stock.": "Düzeltildi: :item, :qty kadar. Eldeki stok: :stock.",

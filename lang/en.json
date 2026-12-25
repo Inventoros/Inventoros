@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Nothing matches :code.",
     "Received :qty x :item on :po.": "Received :qty x :item on :po.",
     "Received :qty x :item on :po into :location.": "Received :qty x :item on :po into :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Received :qty of :scanned x :item on :po. The rest was already received.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Received :qty of :scanned x :item on :po into :location. The rest was already received.",
     "Received :qty x :item.": "Received :qty x :item.",
     "Received :qty x :item into :location.": "Received :qty x :item into :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Adjusted :item by :qty. On hand: :stock.",

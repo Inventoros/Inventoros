@@ -226,6 +226,8 @@
     "Nothing matches :code.": ":code に一致するものがありません。",
     "Received :qty x :item on :po.": ":po で :qty x :item を入荷しました。",
     "Received :qty x :item on :po into :location.": ":po で :qty x :item を入荷し、:location に格納しました。",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": ":po で :scanned 個中 :qty x :item を入荷しました。残りはすでに入荷済みです。",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": ":po で :scanned 個中 :qty x :item を入荷し、:location に格納しました。残りはすでに入荷済みです。",
     "Received :qty x :item.": ":qty x :item を入荷しました。",
     "Received :qty x :item into :location.": ":qty x :item を入荷し、:location に格納しました。",
     "Adjusted :item by :qty. On hand: :stock.": ":item を :qty 調整しました。在庫数: :stock。",

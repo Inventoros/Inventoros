@@ -226,6 +226,8 @@
     "Nothing matches :code.": "لا يوجد ما يطابق :code.",
     "Received :qty x :item on :po.": "تم الاستلام: :qty x :item على :po.",
     "Received :qty x :item on :po into :location.": "تم الاستلام: :qty x :item على :po، ووُضع في :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "تم الاستلام: :qty من :scanned x :item على :po. الباقي مُستلَم مسبقاً.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "تم الاستلام: :qty من :scanned x :item على :po، ووُضع في :location. الباقي مُستلَم مسبقاً.",
     "Received :qty x :item.": "تم الاستلام: :qty x :item.",
     "Received :qty x :item into :location.": "تم الاستلام: :qty x :item، ووُضع في :location.",
     "Adjusted :item by :qty. On hand: :stock.": "تمت التسوية: :item بمقدار :qty. المتوفر: :stock.",

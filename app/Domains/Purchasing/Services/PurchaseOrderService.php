@@ -249,6 +249,22 @@ final class PurchaseOrderService
      */
     public function receive(PurchaseOrder $purchaseOrder, User $actor, array $items): int
     {
+        return count($this->receiveLines($purchaseOrder, $actor, $items));
+    }
+
+    /**
+     * Same as receive(), but returns what was booked for each line. A line
+     * can book less than requested, or be left out, when another receipt
+     * took part or all of its remaining quantity first.
+     *
+     * @param  array<int, array{id: int, quantity_to_receive: int, receiving_location_id?: int|null}>  $items
+     * @return list<array{item_id: int, quantity: int, location_id: int|null, stock_adjustment_id: int}>
+     *
+     * @throws InvalidStateException when the PO cannot receive items
+     * @throws ValidationException when a requested line's product or variant is unavailable
+     */
+    public function receiveLines(PurchaseOrder $purchaseOrder, User $actor, array $items): array
+    {
         if ((int) $actor->organization_id !== (int) $purchaseOrder->organization_id) {
             throw new AuthorizationException('You do not have access to this purchase order.');
         }
@@ -325,7 +341,7 @@ final class PurchaseOrderService
                 DB::afterCommit(fn () => do_action('purchase_order_receipt_recorded', $po, $lines, $actor));
             }
 
-            return count($lines);
+            return $lines;
         });
     }
 

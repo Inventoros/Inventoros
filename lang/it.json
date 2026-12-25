@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Nessuna corrispondenza per :code.",
     "Received :qty x :item on :po.": "Ricevuto: :qty x :item su :po.",
     "Received :qty x :item on :po into :location.": "Ricevuto: :qty x :item su :po, immagazzinato in :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Ricevuto: :qty di :scanned x :item su :po. Il resto era già ricevuto.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Ricevuto: :qty di :scanned x :item su :po, immagazzinato in :location. Il resto era già ricevuto.",
     "Received :qty x :item.": "Ricevuto: :qty x :item.",
     "Received :qty x :item into :location.": "Ricevuto: :qty x :item, immagazzinato in :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Rettificato: :item di :qty. Disponibile: :stock.",

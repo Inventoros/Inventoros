@@ -226,6 +226,8 @@
     "Nothing matches :code.": "Niets komt overeen met :code.",
     "Received :qty x :item on :po.": "Ontvangen: :qty x :item op :po.",
     "Received :qty x :item on :po into :location.": "Ontvangen: :qty x :item op :po, opgeslagen in :location.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": "Ontvangen: :qty van :scanned x :item op :po. De rest was al ontvangen.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": "Ontvangen: :qty van :scanned x :item op :po, opgeslagen in :location. De rest was al ontvangen.",
     "Received :qty x :item.": "Ontvangen: :qty x :item.",
     "Received :qty x :item into :location.": "Ontvangen: :qty x :item, opgeslagen in :location.",
     "Adjusted :item by :qty. On hand: :stock.": "Aangepast: :item met :qty. Op voorraad: :stock.",

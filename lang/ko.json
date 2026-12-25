@@ -226,6 +226,8 @@
     "Nothing matches :code.": ":code와 일치하는 항목이 없습니다.",
     "Received :qty x :item on :po.": ":po에서 :qty x :item을 입고했습니다.",
     "Received :qty x :item on :po into :location.": ":po에서 :qty x :item을 입고하여 :location에 보관했습니다.",
+    "Received :qty of :scanned x :item on :po. The rest was already received.": ":po에서 :scanned개 중 :qty x :item을 입고했습니다. 나머지는 이미 입고되었습니다.",
+    "Received :qty of :scanned x :item on :po into :location. The rest was already received.": ":po에서 :scanned개 중 :qty x :item을 입고하여 :location에 보관했습니다. 나머지는 이미 입고되었습니다.",
     "Received :qty x :item.": ":qty x :item을 입고했습니다.",
     "Received :qty x :item into :location.": ":qty x :item을 입고하여 :location에 보관했습니다.",
     "Adjusted :item by :qty. On hand: :stock.": ":item을 :qty만큼 조정했습니다. 보유 재고: :stock.",
