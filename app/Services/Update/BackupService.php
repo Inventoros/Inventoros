@@ -215,6 +215,57 @@ class BackupService
     }
 
     /**
+     * Bytes of the files createBackup() would archive, before compression
+     * and without the database dump: an upper bound for the archive, and
+     * about what a rollback unpacks again.
+     */
+    public function estimatedSize(): int
+    {
+        $basePath = $this->basePath();
+        $excludePaths = $this->excludedPaths($basePath);
+        $bytes = 0;
+
+        foreach ($this->itemsToBackup() as $item) {
+            $path = "{$basePath}/{$item}";
+
+            if (File::isFile($path)) {
+                $bytes += (int) @filesize($path);
+            } elseif (File::isDirectory($path)) {
+                $bytes += $this->directorySize($path, $excludePaths);
+            }
+        }
+
+        $webRoot = $this->publicPath();
+        if (File::isDirectory($webRoot) && realpath($webRoot) !== realpath($basePath)) {
+            $bytes += $this->directorySize($webRoot, $excludePaths);
+        }
+
+        return $bytes;
+    }
+
+    /**
+     * Bytes of the files addDirectoryToZip() would add for a directory.
+     *
+     * @param  array<int, string>  $excludePaths
+     */
+    protected function directorySize(string $path, array $excludePaths): int
+    {
+        $bytes = 0;
+
+        foreach (File::allFiles($path) as $file) {
+            $filePath = $file->getRealPath();
+
+            if ($filePath === false || $this->isExcluded($filePath, $excludePaths)) {
+                continue;
+            }
+
+            $bytes += (int) @filesize($filePath);
+        }
+
+        return $bytes;
+    }
+
+    /**
      * storage/ folders that are never archived, relative to the application
      * directory. Each holds only data the application rebuilds by itself:
      *

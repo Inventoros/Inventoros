@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Services\Update\BackupService;
+use App\Services\Update\DiskSpace;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\InsufficientDiskSpaceException;
 use App\Support\ArtisanProcess;
 use App\Support\SafeZipExtractor;
 use Exception;
@@ -274,6 +276,12 @@ class UpdateService
             $manifest = $this->fileService->validateRelease($extractPath, $expectedVersion);
             $newVersion = $manifest['version'];
 
+            // Step 4c: Make sure the backup, the staged copies and a possible
+            // rollback fit on the disk; running out halfway through leaves
+            // the site broken in maintenance mode.
+            $this->log($progressCallback, 'Checking free disk space...');
+            $this->assertEnoughDiskSpace($zipPath, $extractPath);
+
             // Step 5: Put application in maintenance mode
             $this->log($progressCallback, 'Enabling maintenance mode...');
             if (Artisan::call('down', ['--retry' => self::MAINTENANCE_RETRY_SECONDS]) !== 0) {
@@ -366,6 +374,20 @@ class UpdateService
                 'new_version' => $newVersion,
             ];
 
+        } catch (InsufficientDiskSpaceException $e) {
+            Log::warning('Update refused: not enough free disk space', [
+                'needed_bytes' => $e->neededBytes,
+                'free_bytes' => $e->freeBytes,
+            ]);
+            $this->log($progressCallback, $e->getMessage());
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'error' => 'insufficient_disk_space',
+                'needed_bytes' => $e->neededBytes,
+                'free_bytes' => $e->freeBytes,
+            ];
         } catch (\Throwable $e) {
             Log::error('Update failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
@@ -538,6 +560,54 @@ class UpdateService
                     Log::error('Failed to bring application up after restore', ['error' => $upException->getMessage()]);
                 }
             }
+        }
+    }
+
+    /**
+     * Refuse the update while the site is still up when the disks it writes
+     * to (backups, temp, the application directory and the web root) lack
+     * update.free_space_factor times what it needs: the download, the
+     * extracted package, the files the backup archives, and the staged copy
+     * of the largest replaced directory. The factor leaves room for the
+     * database dump and for unpacking the backup again on a rollback.
+     *
+     * @throws InsufficientDiskSpaceException
+     */
+    protected function assertEnoughDiskSpace(?string $zipPath, string $extractPath): void
+    {
+        $factor = (float) config('update.free_space_factor', 2.5);
+        if ($factor <= 0) {
+            return;
+        }
+
+        $disks = app(DiskSpace::class);
+        $free = null;
+        $paths = [
+            $this->backupService->getBackupPath(),
+            $this->fileService->getTempPath(),
+            $this->fileService->basePath(),
+            $this->fileService->publicPath(),
+        ];
+
+        foreach (array_unique($paths) as $path) {
+            $bytes = $disks->free($path);
+            if ($bytes !== null) {
+                $free = $free === null ? $bytes : min($free, $bytes);
+            }
+        }
+
+        if ($free === null) {
+            Log::warning('Could not measure free disk space before the update', ['component' => 'update_service']);
+
+            return;
+        }
+
+        $package = $this->fileService->packageSize($extractPath);
+        $download = $zipPath !== null && is_file($zipPath) ? (int) filesize($zipPath) : 0;
+        $needed = (int) ceil($factor * ($download + $package['bytes'] + $package['largest'] + $this->backupService->estimatedSize()));
+
+        if ($free < $needed) {
+            throw new InsufficientDiskSpaceException($needed, $free);
         }
     }
 

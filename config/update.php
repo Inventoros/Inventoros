@@ -88,6 +88,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Free disk space
+    |--------------------------------------------------------------------------
+    |
+    | Before taking the site offline the updater estimates the space an update
+    | needs (download, extracted package, the files the backup archives, a
+    | staged copy of the largest replaced directory) and refuses to start when
+    | less than this many times that is free. 0 turns the check off. Note that
+    | free space is what the disk reports; a hosting account's quota can be
+    | smaller.
+    |
+    */
+
+    'free_space_factor' => (float) env(
+        'INVENTOROS_UPDATE_FREE_SPACE_FACTOR',
+        env('APP_ENV') === 'testing' ? 0 : 2.5
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
     | Extraction limits
     |--------------------------------------------------------------------------
     |

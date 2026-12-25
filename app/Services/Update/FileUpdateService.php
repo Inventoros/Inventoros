@@ -683,6 +683,32 @@ class FileUpdateService
     }
 
     /**
+     * Bytes held by an extracted package, and by the largest directory an
+     * install of it replaces (each one is staged as a full copy next to the
+     * installed directory before the swap).
+     *
+     * @return array{bytes: int, largest: int}
+     */
+    public function packageSize(string $extractPath): array
+    {
+        $largest = 0;
+
+        foreach ($this->entries($extractPath.'/inventoros') as $name) {
+            $path = "{$extractPath}/inventoros/{$name}";
+            if (is_dir($path) && ! in_array($name, self::APP_SKIP, true)) {
+                $largest = max($largest, $this->entrySize($path));
+            }
+        }
+
+        $build = $extractPath.'/public_html/build';
+        if (is_dir($build)) {
+            $largest = max($largest, $this->entrySize($build));
+        }
+
+        return ['bytes' => $this->entrySize($extractPath), 'largest' => $largest];
+    }
+
+    /**
      * The version recorded in the install's VERSION file ('1.0.0' when it
      * has none, as UpdateService reports).
      */
