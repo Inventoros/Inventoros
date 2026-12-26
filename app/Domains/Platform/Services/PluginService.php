@@ -729,9 +729,20 @@ final class PluginService
     {
         // glob(), not File::directories(): the Finder skips dot-directories.
         foreach (glob($this->pluginsPath.'/.staging-*', GLOB_ONLYDIR) ?: [] as $directory) {
-            if (File::lastModified($directory) < time() - 3600) {
-                File::deleteDirectory($directory);
+            if (File::lastModified($directory) >= time() - 3600) {
+                continue;
             }
+
+            // An interrupted update may hold the only copy of the old version.
+            if (File::isDirectory($directory.'/__previous')) {
+                Log::warning('Interrupted plugin update left the previous version in a staging directory; restore it by hand', [
+                    'path' => $directory.'/__previous',
+                ]);
+
+                continue;
+            }
+
+            File::deleteDirectory($directory);
         }
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Platform\Services\Plugins;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Moves a plugin directory. A plain rename is tried first; when it fails
@@ -29,10 +30,13 @@ class PluginDirectoryMover
             return false;
         }
 
-        if (! File::deleteDirectory($from)) {
-            // The copy is complete; a source that cannot be removed would
-            // leave two live copies, so undo the copy.
-            File::deleteDirectory($to);
+        if (! $this->deleteSource($from)) {
+            // The source may already be partly deleted, so the complete copy
+            // can be the only whole version left: keep it.
+            Log::warning('Plugin directory copied but the original could not be removed; keeping the copy', [
+                'from' => $from,
+                'to' => $to,
+            ]);
 
             return false;
         }
@@ -46,5 +50,13 @@ class PluginDirectoryMover
     protected function rename(string $from, string $to): bool
     {
         return @rename($from, $to);
+    }
+
+    /**
+     * Separate so a failing delete can be forced.
+     */
+    protected function deleteSource(string $path): bool
+    {
+        return File::deleteDirectory($path);
     }
 }

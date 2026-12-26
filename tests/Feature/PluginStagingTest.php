@@ -176,4 +176,52 @@ final class PluginStagingTest extends TestCase
     {
         return glob(base_path('plugins/.staging-*'), GLOB_ONLYDIR) ?: [];
     }
+
+    public function test_a_copy_is_kept_when_the_source_cannot_be_deleted(): void
+    {
+        $from = base_path('plugins/.staging-move-from');
+        $to = base_path('plugins/.staging-move-to');
+        File::ensureDirectoryExists($from.'/sub');
+        File::put($from.'/a.txt', 'a');
+        File::put($from.'/sub/b.txt', 'b');
+
+        $mover = new class extends PluginDirectoryMover
+        {
+            protected function rename(string $from, string $to): bool
+            {
+                return false;
+            }
+
+            protected function deleteSource(string $path): bool
+            {
+                return false;
+            }
+        };
+
+        try {
+            $this->assertFalse($mover->move($from, $to));
+            $this->assertFileExists($to.'/a.txt');
+            $this->assertFileExists($to.'/sub/b.txt');
+        } finally {
+            File::deleteDirectory($from);
+            File::deleteDirectory($to);
+        }
+    }
+
+    public function test_stale_staging_with_a_previous_version_is_kept(): void
+    {
+        $slug = $this->makeFixturePlugin(['version' => '1.0.0']);
+        $keep = base_path('plugins/.staging-interrupted');
+        File::ensureDirectoryExists($keep.'/__previous');
+        File::put($keep.'/__previous/plugin.json', '{}');
+        touch($keep, time() - 7200);
+        $drop = base_path('plugins/.staging-empty');
+        File::ensureDirectoryExists($drop.'/leftover');
+        touch($drop, time() - 7200);
+
+        app(PluginService::class)->replaceFromZip($this->zipFile($slug, '2.0.0'), $slug);
+
+        $this->assertFileExists($keep.'/__previous/plugin.json');
+        $this->assertDirectoryDoesNotExist($drop);
+    }
 }
