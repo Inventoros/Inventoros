@@ -4531,6 +4531,7 @@
       "batch": "Parti {batch}",
       "notAllocated": "Bu siparişe atanmamış",
       "batchSurplus": "Kayıtlı miktardan fazla ({scanned} tarandı, {recorded} kayıtlı)",
+      "documentChanged": "Bu belge kontrol başladıktan sonra değişti. Sonuç, belgenin güncel hâliyle karşılaştırılır.",
       "rescan": "Bu birimleri geri alın ve yeniden tarayın"
     },
     "workflows": {

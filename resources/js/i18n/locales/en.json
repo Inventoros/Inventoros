@@ -4531,6 +4531,7 @@
       "batch": "Batch {batch}",
       "notAllocated": "Not allocated to this order",
       "batchSurplus": "More than recorded (scanned {scanned}, recorded {recorded})",
+      "documentChanged": "This document changed after the check started. The result compares with it as it is now.",
       "rescan": "Undo and rescan these units"
     },
     "workflows": {

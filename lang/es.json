@@ -267,6 +267,8 @@
     ":order is :status and cannot be picked.": ":order está :status y no se puede preparar.",
     ":document is :status and cannot be verified.": ":document está :status y no se puede verificar.",
     ":document was :status while it was being verified.": ":document pasó a :status mientras se verificaba.",
+    "This order is being picked at the scan station. Finish or cancel the pick first.": "Este pedido se está preparando en la estación de escaneo. Termina o cancela la preparación primero.",
+    "This order changed while it was being picked. Cancel this pick and start again.": "Este pedido cambió mientras se preparaba. Cancela esta preparación y empieza de nuevo.",
     ":order is waiting for approval.": ":order está esperando aprobación.",
     ":item is not part of :audit.": ":item no forma parte de :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit no se ha iniciado. Inícialo primero en la página de inventario.",

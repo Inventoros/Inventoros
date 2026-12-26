@@ -267,6 +267,8 @@
     ":order is :status and cannot be picked.": ":order 当前状态为 :status，无法拣货。",
     ":document is :status and cannot be verified.": ":document 当前状态为 :status，无法核对。",
     ":document was :status while it was being verified.": ":document 在核对期间变为 :status。",
+    "This order is being picked at the scan station. Finish or cancel the pick first.": "此订单正在扫描站拣货。请先完成或取消拣货。",
+    "This order changed while it was being picked. Cancel this pick and start again.": "此订单在拣货期间已更改。请取消本次拣货并重新开始。",
     ":order is waiting for approval.": ":order 正在等待审批。",
     ":item is not part of :audit.": ":item 不属于 :audit。",
     ":audit has not been started. Start it on the stock audit page first.": ":audit 尚未开始，请先在库存盘点页面开始。",

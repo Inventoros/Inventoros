@@ -4531,6 +4531,7 @@
       "batch": "Partia {batch}",
       "notAllocated": "Nieprzypisane do tego zamówienia",
       "batchSurplus": "Więcej niż zapisano (zeskanowano {scanned}, zapisano {recorded})",
+      "documentChanged": "Ten dokument zmienił się po rozpoczęciu weryfikacji. Wynik porównuje z jego obecną wersją.",
       "rescan": "Cofnij i zeskanuj ponownie te jednostki"
     },
     "workflows": {

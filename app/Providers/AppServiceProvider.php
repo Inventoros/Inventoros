@@ -113,6 +113,8 @@ class AppServiceProvider extends ServiceProvider
         // plugins (register_exchange_rate_provider()).
         $this->app->singleton(\App\Domains\Currency\Services\ExchangeRateProviderRegistry::class);
         $this->app->singleton(\App\Domains\Platform\Services\DomainHooks::class);
+        // Allows every order line edit. ScanningServiceProvider replaces it.
+        $this->app->singleton(\App\Domains\Sales\Contracts\OrderLineEditGuard::class, \App\Domains\Sales\Support\NoOrderLineEditGuard::class);
         // Scoped: its per-request document cache must not outlive a queued job.
         $this->app->scoped(\App\Domains\Platform\Services\Marketplace\PluginLicenceService::class);
         // Scoped: an organization override (ActiveOrganization::runAs) must

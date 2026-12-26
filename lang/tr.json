@@ -267,6 +267,8 @@
     ":order is :status and cannot be picked.": ":order, :status durumunda ve toplanamaz.",
     ":document is :status and cannot be verified.": ":document, :status durumunda ve doğrulanamaz.",
     ":document was :status while it was being verified.": ":document doğrulama sırasında :status durumuna geçti.",
+    "This order is being picked at the scan station. Finish or cancel the pick first.": "Bu sipariş tarama istasyonunda toplanıyor. Önce toplamayı bitirin veya iptal edin.",
+    "This order changed while it was being picked. Cancel this pick and start again.": "Bu sipariş toplanırken değişti. Bu toplamayı iptal edip yeniden başlayın.",
     ":order is waiting for approval.": ":order onay bekliyor.",
     ":item is not part of :audit.": ":item, :audit kapsamında değil.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit henüz başlatılmadı. Önce stok sayımı sayfasında başlatın.",

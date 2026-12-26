@@ -267,6 +267,8 @@
     ":order is :status and cannot be picked.": ":order는 :status 상태이므로 피킹할 수 없습니다.",
     ":document is :status and cannot be verified.": ":document는 :status 상태이므로 검증할 수 없습니다.",
     ":document was :status while it was being verified.": ":document가 검증하는 동안 :status 상태가 되었습니다.",
+    "This order is being picked at the scan station. Finish or cancel the pick first.": "이 주문은 스캔 스테이션에서 피킹 중입니다. 먼저 피킹을 완료하거나 취소하세요.",
+    "This order changed while it was being picked. Cancel this pick and start again.": "피킹 중에 이 주문이 변경되었습니다. 이 피킹을 취소하고 다시 시작하세요.",
     ":order is waiting for approval.": ":order는 승인 대기 중입니다.",
     ":item is not part of :audit.": ":item은 :audit에 포함되어 있지 않습니다.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit가 아직 시작되지 않았습니다. 먼저 재고 실사 페이지에서 시작하세요.",

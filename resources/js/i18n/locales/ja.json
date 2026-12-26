@@ -4531,6 +4531,7 @@
       "batch": "バッチ {batch}",
       "notAllocated": "この注文に割り当てられていません",
       "batchSurplus": "記録より多い(スキャン {scanned}、記録 {recorded})",
+      "documentChanged": "確認の開始後にこの書類が変更されました。結果は現在の内容と比較しています。",
       "rescan": "これらのユニットを取り消して再スキャンしてください"
     },
     "workflows": {

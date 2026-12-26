@@ -267,6 +267,8 @@
     ":order is :status and cannot be picked.": ":order は :status の状態のため、ピッキングできません。",
     ":document is :status and cannot be verified.": ":document は :status の状態のため、検証できません。",
     ":document was :status while it was being verified.": ":document は検証中に :status になりました。",
+    "This order is being picked at the scan station. Finish or cancel the pick first.": "この注文はスキャンステーションでピッキング中です。先にピッキングを完了するか取り消してください。",
+    "This order changed while it was being picked. Cancel this pick and start again.": "ピッキング中にこの注文が変更されました。このピッキングを取り消して、最初からやり直してください。",
     ":order is waiting for approval.": ":order は承認待ちです。",
     ":item is not part of :audit.": ":item は :audit の対象ではありません。",
     ":audit has not been started. Start it on the stock audit page first.": ":audit はまだ開始されていません。先に棚卸しページで開始してください。",

@@ -811,6 +811,7 @@ const tool = 'min-h-11';
                         {{ finished.summary.result === 'match' ? t('scanStation.station.verifyMatch') : t('scanStation.station.verifyMismatch') }}
                     </p>
                     <p v-if="finished.summary.reason" class="text-status-danger" data-testid="verify-reason">{{ finished.summary.reason }}</p>
+                    <p v-if="finished.summary.document_changed" class="text-status-danger" data-testid="verify-document-changed">{{ t('scanStation.station.documentChanged') }}</p>
                     <ul class="flex flex-col gap-1 text-text-primary">
                         <li v-for="row in finished.summary.short" :key="`s-${row.label}`">{{ t('scanStation.station.short') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>
                         <li v-for="row in finished.summary.over" :key="`o-${row.label}`">{{ t('scanStation.station.over') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>

@@ -104,6 +104,14 @@ class StationService
         }
 
         return DB::transaction(function () use ($user, $workflow, $reference) {
+            // A pick holds the order's line rows until it is handed off, so
+            // order edits refuse while it is open (OpenPickSessionGuard).
+            // Taking the order lock an edit holds keeps an edit from slipping
+            // in between that check and this session's pick list.
+            if ($workflow === 'pick') {
+                Order::withoutGlobalScopes()->whereKey($reference['id'])->lockForUpdate()->first();
+            }
+
             $session = ScanSession::create([
                 'organization_id' => (int) $user->organization_id,
                 'user_id' => $user->id,
@@ -186,7 +194,10 @@ class StationService
                 }
 
                 if ($locked->workflow === 'verify') {
-                    $locked->summary = $this->verificationSummary($locked);
+                    // Compare with the document as it is now, and say when it
+                    // changed after the session opened.
+                    $changed = $this->refreshVerifyLines($locked);
+                    $locked->summary = $this->verificationSummary($locked) + ['document_changed' => $changed];
 
                     // The document may have been cancelled or delivered since
                     // the session opened: the scans cannot "match" it then.
@@ -990,11 +1001,21 @@ class StationService
         // since the units were picked.
         $this->assertPickable($order);
 
-        $items = ScanSessionLine::where('scan_session_id', $session->id)
+        $picked = ScanSessionLine::where('scan_session_id', $session->id)
             ->where('quantity', '>', 0)
             ->whereNotNull('source_id')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        // Units picked against an order line that is gone (the order's lines
+        // were replaced since) have nowhere to go. Say so, rather than let
+        // the hand-off refuse each one by its internal line id.
+        $current = OrderItem::where('order_id', $order->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($picked->contains(fn (ScanSessionLine $line) => ! in_array((int) $line->source_id, $current, true))) {
+            throw StationRefusal::because('This order changed while it was being picked. Cancel this pick and start again.');
+        }
+
+        $items = $picked
             ->map(fn (ScanSessionLine $line) => ['order_item_id' => $line->source_id, 'quantity' => $line->quantity])
             ->values()
             ->all();
@@ -1506,6 +1527,61 @@ class StationService
 
     private function seedVerifyLines(ScanSession $session, mixed $document): void
     {
+        foreach ($this->verifyRows($document) as $row) {
+            $this->createVerifyLine($session, $row);
+        }
+    }
+
+    /**
+     * Bring a verify session's expected quantities up to date with its
+     * document before the result is computed: the order's lines (or the
+     * shipment's items) may have been edited since the session opened, and
+     * an order edit replaces its lines with new ones. A line no longer on the
+     * document expects 0; a line new to it is added with nothing scanned.
+     * Lines for items scanned but never on the document are left alone.
+     *
+     * The caller holds the session lock.
+     *
+     * @return bool whether anything changed since the session opened
+     */
+    private function refreshVerifyLines(ScanSession $session): bool
+    {
+        $document = $this->verifiedDocument($session);
+        $rows = collect($this->verifyRows($document))->keyBy('key');
+        $changed = false;
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get()->keyBy('line_key');
+
+        foreach ($lines as $key => $line) {
+            if ($line->source_id === null) {
+                continue;
+            }
+
+            $expected = (int) ($rows->get($key)['expected'] ?? 0);
+            if ($line->expected !== $expected) {
+                $line->forceFill(['expected' => $expected])->save();
+                $changed = true;
+            }
+        }
+
+        foreach ($rows as $key => $row) {
+            if (! $lines->has($key)) {
+                $this->createVerifyLine($session, $row);
+                $changed = true;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * What a verify session expects: one row per order line, or per
+     * shipment item.
+     *
+     * @return list<array{key: string, source: int, product: int, variant: int|null, label: string, expected: int}>
+     */
+    private function verifyRows(mixed $document): array
+    {
         $rows = [];
 
         if ($document instanceof Order) {
@@ -1527,18 +1603,24 @@ class StationService
             }
         }
 
-        foreach ($rows as $row) {
-            ScanSessionLine::create([
-                'organization_id' => $session->organization_id,
-                'scan_session_id' => $session->id,
-                'line_key' => $row['key'],
-                'source_id' => $row['source'],
-                'product_id' => $row['product'],
-                'product_variant_id' => $row['variant'],
-                'label' => mb_substr($row['label'], 0, 255),
-                'expected' => $row['expected'],
-                'quantity' => 0,
-            ]);
-        }
+        return $rows;
+    }
+
+    /**
+     * @param  array{key: string, source: int, product: int, variant: int|null, label: string, expected: int}  $row
+     */
+    private function createVerifyLine(ScanSession $session, array $row): void
+    {
+        ScanSessionLine::create([
+            'organization_id' => $session->organization_id,
+            'scan_session_id' => $session->id,
+            'line_key' => $row['key'],
+            'source_id' => $row['source'],
+            'product_id' => $row['product'],
+            'product_variant_id' => $row['variant'],
+            'label' => mb_substr($row['label'], 0, 255),
+            'expected' => $row['expected'],
+            'quantity' => 0,
+        ]);
     }
 }
