@@ -10,6 +10,8 @@ use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Scanning\Models\ScanSession;
+use App\Domains\Scanning\Models\ScanSessionLine;
+use App\Domains\Scanning\Services\StationService;
 use App\Domains\Stock\Models\StockAdjustment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Scanning\Concerns\StationWorld;
@@ -225,5 +227,67 @@ final class PickVerifyTest extends TestCase
         $this->complete($user, $session)->assertOk()->assertJsonPath('session.summary.result', 'match');
 
         $this->openSession($this->workerFor('verify'), 'verify', 'shipment', $shipment->id)->assertForbidden();
+    }
+
+    public function test_verify_refuses_cancelled_or_delivered_orders_and_shipments(): void
+    {
+        $user = $this->workerFor('verify', ['view_shipments']);
+
+        $cancelled = $this->order([[$this->bolt, 1]]);
+        $cancelled->forceFill(['status' => OrderStatus::CANCELLED])->save();
+        $this->openSession($user, 'verify', 'order', $cancelled->id)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => $cancelled->order_number.' is cancelled and cannot be verified.']);
+
+        $delivered = $this->order([[$this->bolt, 1]]);
+        $delivered->forceFill(['status' => OrderStatus::DELIVERED])->save();
+        $this->openSession($user, 'verify', 'order', $delivered->id)->assertStatus(422);
+
+        $order = $this->order([[$this->bolt, 3]]);
+        $this->actingAs($this->admin);
+        $make = fn () => app(ShipmentService::class)->create($order, ['carrier' => 'manual', 'items' => [['order_item_id' => $order->items[0]->id, 'quantity' => 1]]], $this->admin);
+        $shipments = [$make(), $make(), $make()];
+        $this->app['auth']->forgetGuards();
+
+        $shipments[0]->forceFill(['status' => ShipmentStatus::CANCELLED])->save();
+        $this->openSession($user, 'verify', 'shipment', $shipments[0]->id)->assertStatus(422);
+
+        $shipments[1]->forceFill(['status' => ShipmentStatus::DELIVERED])->save();
+        $this->openSession($user, 'verify', 'shipment', $shipments[1]->id)->assertStatus(422);
+
+        // A live shipment of a cancelled order is refused too.
+        $order->forceFill(['status' => OrderStatus::CANCELLED])->save();
+        $this->openSession($user, 'verify', 'shipment', $shipments[2]->id)->assertStatus(422);
+    }
+
+    public function test_a_verify_whose_order_is_cancelled_meanwhile_completes_as_a_mismatch_with_the_reason(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 2])->assertOk();
+
+        $order->forceFill(['status' => OrderStatus::CANCELLED])->save();
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.status', 'completed')
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonPath('session.summary.reason', $order->order_number.' was cancelled while it was being verified.');
+    }
+
+    public function test_a_verify_scan_on_a_session_completed_meanwhile_is_refused_and_changes_nothing(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $stale = ScanSession::findOrFail($session);
+
+        $this->complete($user, $session)->assertOk();
+
+        $result = app(StationService::class)->commit($user, $stale, ['client_id' => 'late-scan', 'product_id' => $this->bolt->id, 'quantity' => 1]);
+
+        $this->assertSame('refused', $result['scan']->outcome);
+        $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
     }
 }

@@ -4530,6 +4530,8 @@
       "serial": "序列号 {serial}（{status}）",
       "batch": "批次 {batch}",
       "notAllocated": "未分配给此订单",
+      "batchSurplus": "超过记录数量(已扫描 {scanned},已记录 {recorded})",
+      "documentChanged": "核对开始后此单据已更改。结果按其当前内容比较。",
       "rescan": "撤销并重新扫描这些单元"
     },
     "workflows": {

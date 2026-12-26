@@ -345,9 +345,16 @@ final class PickTrackedUnits
     // ==================== RESULTS AND DISPLAY ====================
 
     /**
-     * Units a verification scanned that are not allocated to the order.
+     * Units a verification scanned that the document does not account for:
      *
-     * @return list<array{type: string, code: string, label: string|null, quantity: int}>
+     * - kind "not_allocated": a serial or batch allocated to no line of the
+     *   order (one entry per scan, as before);
+     * - kind "surplus": a batch of the order scanned more times than the
+     *   document records for it (one entry per batch, with the scanned and
+     *   recorded totals; quantity is the surplus). Scanning fewer is left to
+     *   the line counts.
+     *
+     * @return list<array{type: string, code: string, label: string|null, quantity: int, kind: string, scanned?: int, recorded?: int, surplus?: int}>
      */
     public function mismatchedUnits(ScanSession $session): array
     {
@@ -357,6 +364,7 @@ final class PickTrackedUnits
         }
 
         $mismatched = [];
+        $scannedBatches = [];
         foreach ($this->sessionUnits($session) as $unit) {
             $serial = $unit->product_serial_id ? ProductSerial::withoutGlobalScopes()->find($unit->product_serial_id) : null;
             $batch = $unit->product_batch_id ? ProductBatch::withoutGlobalScopes()->find($unit->product_batch_id) : null;
@@ -371,11 +379,110 @@ final class PickTrackedUnits
                     'code' => (string) ($serial?->serial_number ?? $batch?->batch_number),
                     'label' => $unit->line_label,
                     'quantity' => (int) $unit->quantity,
+                    'kind' => 'not_allocated',
+                ];
+
+                continue;
+            }
+
+            if ($serial === null && $batch !== null) {
+                $scannedBatches[(int) $batch->id] ??= ['code' => (string) $batch->batch_number, 'label' => $unit->line_label, 'scanned' => 0];
+                $scannedBatches[(int) $batch->id]['scanned'] += (int) $unit->quantity;
+            }
+        }
+
+        if ($scannedBatches !== []) {
+            $recorded = $this->recordedBatches($session, $orderId);
+
+            foreach ($scannedBatches as $batchId => $row) {
+                $held = $recorded[$batchId] ?? 0;
+                if ($row['scanned'] <= $held) {
+                    continue;
+                }
+
+                $mismatched[] = [
+                    'type' => 'batch',
+                    'code' => $row['code'],
+                    'label' => $row['label'],
+                    'quantity' => $row['scanned'] - $held,
+                    'kind' => 'surplus',
+                    'scanned' => $row['scanned'],
+                    'recorded' => $held,
+                    'surplus' => $row['scanned'] - $held,
                 ];
             }
         }
 
         return $mismatched;
+    }
+
+    /**
+     * Units per batch the verified document records.
+     *
+     * An order: its lines' batch allocations. A shipment: core does not
+     * record which batches went into a shipment, so the station's pick that
+     * created it is the shipment's record for every product it scanned
+     * batches of (never more than the order still holds); for other
+     * products, and shipments created outside the station, the order's
+     * allocation is the upper bound.
+     *
+     * @return array<int, int> batch id => units
+     */
+    private function recordedBatches(ScanSession $session, int $orderId): array
+    {
+        $itemIds = OrderItem::where('order_id', $orderId)->pluck('id')->all();
+
+        $allocated = [];
+        foreach (OrderItemBatchAllocation::withoutGlobalScopes()->whereIn('order_item_id', $itemIds)->get(['product_batch_id', 'quantity']) as $row) {
+            $allocated[(int) $row->product_batch_id] = ($allocated[(int) $row->product_batch_id] ?? 0) + (int) $row->quantity;
+        }
+
+        if ($session->reference_type !== 'shipment') {
+            return $allocated;
+        }
+
+        $picked = $this->pickedIntoShipment($session);
+        if ($picked === []) {
+            return $allocated;
+        }
+
+        $products = ProductBatch::withoutGlobalScopes()
+            ->whereIn('id', array_keys($allocated + $picked))
+            ->pluck('product_id', 'id')
+            ->map(fn ($id) => (int) $id);
+        $pickedProducts = array_unique(array_map(fn (int $batchId) => $products[$batchId] ?? 0, array_keys($picked)));
+
+        $recorded = [];
+        foreach ($allocated as $batchId => $quantity) {
+            $recorded[$batchId] = in_array($products[$batchId] ?? 0, $pickedProducts, true)
+                ? min($picked[$batchId] ?? 0, $quantity)
+                : $quantity;
+        }
+
+        return $recorded;
+    }
+
+    /**
+     * Units per batch the completed station pick that created a shipment
+     * put into it (empty when the shipment was created outside the station).
+     *
+     * @return array<int, int> batch id => units
+     */
+    private function pickedIntoShipment(ScanSession $session): array
+    {
+        return DB::table('scan_session_units')
+            ->join('scan_session_lines', 'scan_session_lines.id', '=', 'scan_session_units.scan_session_line_id')
+            ->join('scan_sessions', 'scan_sessions.id', '=', 'scan_session_lines.scan_session_id')
+            ->where('scan_sessions.organization_id', $session->organization_id)
+            ->where('scan_sessions.workflow', 'pick')
+            ->where('scan_sessions.status', ScanSession::COMPLETED)
+            ->where('scan_sessions.shipment_id', $session->reference_id)
+            ->whereNotNull('scan_session_units.product_batch_id')
+            ->groupBy('scan_session_units.product_batch_id')
+            ->selectRaw('scan_session_units.product_batch_id as batch_id, SUM(scan_session_units.quantity) as units')
+            ->pluck('units', 'batch_id')
+            ->mapWithKeys(fn ($units, $batchId) => [(int) $batchId => (int) $units])
+            ->all();
     }
 
     /**

@@ -4530,6 +4530,8 @@
       "serial": "Numero di serie {serial} ({status})",
       "batch": "Lotto {batch}",
       "notAllocated": "Non assegnato a questo ordine",
+      "batchSurplus": "Più di quanto registrato ({scanned} scansionati, {recorded} registrati)",
+      "documentChanged": "Questo documento è cambiato dopo l'inizio della verifica. Il risultato lo confronta con la versione attuale.",
       "rescan": "Annulla e scansiona di nuovo queste unità"
     },
     "workflows": {

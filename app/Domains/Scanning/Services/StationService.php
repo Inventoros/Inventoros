@@ -8,6 +8,7 @@ use App\Domains\Approvals\Exceptions\ApprovalException;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
 use App\Domains\Fulfillment\Exceptions\ShippingException;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Services\ShipmentService;
@@ -103,6 +104,14 @@ class StationService
         }
 
         return DB::transaction(function () use ($user, $workflow, $reference) {
+            // A pick holds the order's line rows until it is handed off, so
+            // order line edits and deletes refuse while it is open
+            // (OpenPickSessionGuard). Taking the order lock they hold keeps
+            // one from slipping in between that check and this pick list.
+            if ($workflow === 'pick') {
+                Order::withoutGlobalScopes()->whereKey($reference['id'])->lockForUpdate()->first();
+            }
+
             $session = ScanSession::create([
                 'organization_id' => (int) $user->organization_id,
                 'user_id' => $user->id,
@@ -185,7 +194,24 @@ class StationService
                 }
 
                 if ($locked->workflow === 'verify') {
-                    $locked->summary = $this->verificationSummary($locked);
+                    // Compare with the document as it is now, and say when it
+                    // changed after the session opened.
+                    $changed = $this->refreshVerifyLines($locked);
+                    $locked->summary = $this->verificationSummary($locked) + ['document_changed' => $changed];
+
+                    // The document may have been cancelled or delivered since
+                    // the session opened: the scans cannot "match" it then.
+                    $document = $this->verifiedDocument($locked);
+                    $gone = $document !== null ? $this->unverifiableStatus($document) : null;
+                    if ($gone !== null) {
+                        $summary = $locked->summary;
+                        $summary['result'] = 'mismatch';
+                        $summary['reason'] = __(':document was :status while it was being verified.', [
+                            'document' => $gone['label'],
+                            'status' => $gone['status'],
+                        ]);
+                        $locked->summary = $summary;
+                    }
                 }
 
                 $locked->status = ScanSession::COMPLETED;
@@ -678,7 +704,11 @@ class StationService
             throw StationRefusal::because('Scan serials one at a time.');
         }
 
-        ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+        $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+        if (! $locked->isOpen()) {
+            throw StationRefusal::because('This session is closed. Start a new one.');
+        }
 
         if ($serial !== null && $this->trackedUnits->scannedInSession($session, $serial)) {
             throw StationRefusal::because('Serial :serial was already scanned in this session.', ['serial' => $serial->serial_number]);
@@ -708,8 +738,9 @@ class StationService
 
         $line->forceFill(['quantity' => $line->quantity + $quantity])->save();
 
-        // A scanned serial or batch is a mismatch only when it is allocated
-        // to no line of the order, so units shipped separately never are.
+        // A scanned serial or batch is flagged here only when it is allocated
+        // to no line of the order, so units shipped separately never are. The
+        // summary also compares each batch's total with what is recorded.
         $units = [];
         $foreign = false;
         if ($serial !== null || $batch !== null) {
@@ -970,11 +1001,21 @@ class StationService
         // since the units were picked.
         $this->assertPickable($order);
 
-        $items = ScanSessionLine::where('scan_session_id', $session->id)
+        $picked = ScanSessionLine::where('scan_session_id', $session->id)
             ->where('quantity', '>', 0)
             ->whereNotNull('source_id')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        // Units picked against an order line that is gone (the order's lines
+        // were replaced since) have nowhere to go. Say so, rather than let
+        // the hand-off refuse each one by its internal line id.
+        $current = OrderItem::where('order_id', $order->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($picked->contains(fn (ScanSessionLine $line) => ! in_array((int) $line->source_id, $current, true))) {
+            throw StationRefusal::because('This order changed while it was being picked. Cancel this pick and start again.');
+        }
+
+        $items = $picked
             ->map(fn (ScanSessionLine $line) => ['order_item_id' => $line->source_id, 'quantity' => $line->quantity])
             ->values()
             ->all();
@@ -1338,6 +1379,9 @@ class StationService
                 if ($workflow === 'pick') {
                     $this->assertPickable($order);
                 }
+                if ($workflow === 'verify') {
+                    $this->assertVerifiable($order);
+                }
 
                 return ['type' => $type, 'id' => $order->id, 'label' => $order->order_number, 'model' => $order];
 
@@ -1346,6 +1390,9 @@ class StationService
                     ?? throw StationRefusal::because('That document was not found.');
                 if ($shipment->warehouse_id !== null) {
                     $this->warehouseAccess->authorizeWarehouse($user, (int) $shipment->warehouse_id);
+                }
+                if ($workflow === 'verify') {
+                    $this->assertVerifiable($shipment);
                 }
 
                 return ['type' => $type, 'id' => $shipment->id, 'label' => ScanResolver::SHIPMENT_PREFIX.$shipment->id, 'model' => $shipment];
@@ -1364,6 +1411,58 @@ class StationService
         }
 
         return $none;
+    }
+
+    /**
+     * A cancelled or delivered order or shipment (or a shipment of a
+     * cancelled order) has nothing left to verify.
+     */
+    private function assertVerifiable(Order|Shipment $document): void
+    {
+        $reason = $this->unverifiableStatus($document);
+
+        if ($reason !== null) {
+            throw StationRefusal::because(':document is :status and cannot be verified.', [
+                'document' => $reason['label'],
+                'status' => $reason['status'],
+            ]);
+        }
+    }
+
+    /**
+     * @return array{label: string, status: string}|null
+     */
+    private function unverifiableStatus(Order|Shipment $document): ?array
+    {
+        if ($document instanceof Order) {
+            return in_array($document->status, [OrderStatus::CANCELLED, OrderStatus::DELIVERED], true)
+                ? ['label' => (string) $document->order_number, 'status' => $document->status->value]
+                : null;
+        }
+
+        $label = ScanResolver::SHIPMENT_PREFIX.$document->id;
+
+        if (in_array($document->status, [ShipmentStatus::CANCELLED, ShipmentStatus::DELIVERED], true)) {
+            return ['label' => $label, 'status' => $document->status->value];
+        }
+
+        $order = Order::withoutGlobalScopes()->find($document->order_id);
+
+        return $order !== null && $order->status === OrderStatus::CANCELLED
+            ? ['label' => $label, 'status' => OrderStatus::CANCELLED->value]
+            : null;
+    }
+
+    /**
+     * The document a verify session was opened on, read fresh.
+     */
+    private function verifiedDocument(ScanSession $session): Order|Shipment|null
+    {
+        return match ($session->reference_type) {
+            'order' => Order::withoutGlobalScopes()->whereKey($session->reference_id)->first(),
+            'shipment' => Shipment::withoutGlobalScopes()->whereKey($session->reference_id)->first(),
+            default => null,
+        };
     }
 
     private function assertPickable(Order $order): void
@@ -1428,6 +1527,103 @@ class StationService
 
     private function seedVerifyLines(ScanSession $session, mixed $document): void
     {
+        foreach ($this->verifyRows($document) as $row) {
+            $this->createVerifyLine($session, $row);
+        }
+    }
+
+    /**
+     * Bring a verify session's expected quantities up to date with its
+     * document before the result is computed: the order's lines (or the
+     * shipment's items) may have been edited since the session opened, and
+     * an order edit replaces its lines with new ones.
+     *
+     * Lines are matched by line first, then by product and variant: what was
+     * scanned on a line that is gone (or scanned as not expected) counts
+     * toward the current lines of the same product and variant, so an edit
+     * that only changed a quantity still reads as one row per product. A
+     * product no longer on the document keeps its scans as not expected; a
+     * product new to it is added with nothing scanned. The scanned serials
+     * and batches move with the count, so they are still checked.
+     *
+     * The caller holds the session lock.
+     *
+     * @return bool whether the document changed since the session opened
+     */
+    private function refreshVerifyLines(ScanSession $session): bool
+    {
+        $document = $this->verifiedDocument($session);
+        $rows = collect($this->verifyRows($document))->keyBy('key');
+        $changed = false;
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get()->keyBy('line_key');
+
+        foreach ($lines as $key => $line) {
+            if ($line->source_id === null) {
+                continue;
+            }
+
+            $expected = (int) ($rows->get($key)['expected'] ?? 0);
+            if ($line->expected !== $expected) {
+                $line->forceFill(['expected' => $expected])->save();
+                $changed = true;
+            }
+        }
+
+        foreach ($rows as $key => $row) {
+            if (! $lines->has($key)) {
+                $this->createVerifyLine($session, $row);
+                $changed = true;
+            }
+        }
+
+        if (! $changed) {
+            return false;
+        }
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get();
+        $productKey = fn (ScanSessionLine $line) => $line->product_id.':'.($line->product_variant_id ?? 0);
+        $current = $lines->filter(fn (ScanSessionLine $line) => $rows->has($line->line_key))->groupBy($productKey);
+
+        foreach ($lines->reject(fn (ScanSessionLine $line) => $rows->has($line->line_key)) as $stale) {
+            $targets = $current->get($productKey($stale));
+
+            if ($targets === null) {
+                // Not on the document any more: its scans stay as not
+                // expected, and an empty line of the old document goes.
+                if ($stale->quantity === 0 && $stale->source_id !== null) {
+                    $stale->delete();
+                }
+
+                continue;
+            }
+
+            // Fill the current lines up to what they expect, in order; any
+            // surplus lands on the last one.
+            $left = $stale->quantity;
+            foreach ($targets->values() as $index => $target) {
+                $take = $index === $targets->count() - 1 ? $left : min($left, max(0, $target->expected - $target->quantity));
+                if ($take > 0) {
+                    $target->forceFill(['quantity' => $target->quantity + $take])->save();
+                    $left -= $take;
+                }
+            }
+
+            ScanSessionUnit::where('scan_session_line_id', $stale->id)->update(['scan_session_line_id' => $targets->first()->id]);
+            $stale->delete();
+        }
+
+        return true;
+    }
+
+    /**
+     * What a verify session expects: one row per order line, or per
+     * shipment item.
+     *
+     * @return list<array{key: string, source: int, product: int, variant: int|null, label: string, expected: int}>
+     */
+    private function verifyRows(mixed $document): array
+    {
         $rows = [];
 
         if ($document instanceof Order) {
@@ -1449,18 +1645,24 @@ class StationService
             }
         }
 
-        foreach ($rows as $row) {
-            ScanSessionLine::create([
-                'organization_id' => $session->organization_id,
-                'scan_session_id' => $session->id,
-                'line_key' => $row['key'],
-                'source_id' => $row['source'],
-                'product_id' => $row['product'],
-                'product_variant_id' => $row['variant'],
-                'label' => mb_substr($row['label'], 0, 255),
-                'expected' => $row['expected'],
-                'quantity' => 0,
-            ]);
-        }
+        return $rows;
+    }
+
+    /**
+     * @param  array{key: string, source: int, product: int, variant: int|null, label: string, expected: int}  $row
+     */
+    private function createVerifyLine(ScanSession $session, array $row): void
+    {
+        ScanSessionLine::create([
+            'organization_id' => $session->organization_id,
+            'scan_session_id' => $session->id,
+            'line_key' => $row['key'],
+            'source_id' => $row['source'],
+            'product_id' => $row['product'],
+            'product_variant_id' => $row['variant'],
+            'label' => mb_substr($row['label'], 0, 255),
+            'expected' => $row['expected'],
+            'quantity' => 0,
+        ]);
     }
 }

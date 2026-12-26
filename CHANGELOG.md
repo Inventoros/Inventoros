@@ -6,6 +6,21 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-26
+
+No migrations, no new permissions and no new settings.
+
+### Fixed
+
+- **Scan station verify.**
+  - A cancelled or delivered order or shipment, or a shipment of a cancelled order, can no longer be verified. If the document is cancelled or delivered while it is being verified, the result is a mismatch and says why.
+  - Batches are compared by quantity, not only by membership: a batch scanned more often than the order (or the station pick behind a shipment) records is reported with the scanned and recorded counts.
+  - The result is checked against the order as it is when the session is finished. An edit made during the session is reported, and units scanned for a product still on the order count toward its current line.
+  - A verify scan that reaches a session finished in the meantime is refused.
+- **Order edits during a pick.** While a scan station pick session is open on an order, editing its lines or deleting it is refused on the web and through the REST API, with a message to finish or cancel the pick first. Header-only edits still go through. A pick whose order lines were replaced anyway gets a plain message instead of one naming internal line ids.
+- **Plugin updates on Docker and Coolify.** Updating a plugin from the marketplace no longer fails with "Could not move the installed plugin aside". The update is now staged inside the plugins directory, so it no longer crosses from the storage volume to the plugins volume, and a directory move that still fails falls back to copy and delete. An interrupted update's previous version is kept, with a log warning, until an admin restores or removes it.
+- **Plugin changes without a restart.** After a plugin is installed, updated or removed, and after the route cache is rebuilt, the web process clears its opcode cache, so the new code and routes take effect at once on the Docker image (which never rechecks PHP files).
+
 ## [3.1.1] - 2026-12-25
 
 No migrations. One new optional setting, `INVENTOROS_UPDATE_FREE_SPACE_FACTOR`. Queued mail and the queue workers now retry failed jobs.
@@ -645,7 +660,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.2...HEAD
+[3.1.2]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/Inventoros/Inventoros/compare/v3.0.2...v3.1.0
 [3.0.2]: https://github.com/Inventoros/Inventoros/compare/v3.0.1...v3.0.2

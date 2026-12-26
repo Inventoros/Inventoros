@@ -4530,6 +4530,8 @@
       "serial": "일련번호 {serial} ({status})",
       "batch": "배치 {batch}",
       "notAllocated": "이 주문에 할당되지 않음",
+      "batchSurplus": "기록보다 많음 (스캔 {scanned}, 기록 {recorded})",
+      "documentChanged": "확인을 시작한 후 이 문서가 변경되었습니다. 결과는 현재 내용과 비교한 것입니다.",
       "rescan": "이 단위를 취소하고 다시 스캔하세요"
     },
     "workflows": {
