@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Resta apenas :available para separar de :item em :order.",
     "Nothing has been picked yet.": "Nada foi separado ainda.",
     ":order is :status and cannot be picked.": ":order está :status e não pode ser separado.",
+    ":document is :status and cannot be verified.": ":document está :status e não pode ser verificado.",
+    ":document was :status while it was being verified.": ":document passou para :status durante a verificação.",
     ":order is waiting for approval.": ":order está aguardando aprovação.",
     ":item is not part of :audit.": ":item não faz parte de :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit ainda não foi iniciado. Inicie-o primeiro na página de inventário.",

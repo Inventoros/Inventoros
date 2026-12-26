@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Il ne reste que :available à prélever pour :item sur :order.",
     "Nothing has been picked yet.": "Rien n'a encore été prélevé.",
     ":order is :status and cannot be picked.": ":order est :status et ne peut pas être prélevé.",
+    ":document is :status and cannot be verified.": ":document est :status et ne peut pas être vérifié.",
+    ":document was :status while it was being verified.": ":document est passé à :status pendant la vérification.",
     ":order is waiting for approval.": ":order est en attente d'approbation.",
     ":item is not part of :audit.": ":item ne fait pas partie de :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit n'a pas été démarré. Démarrez-le d'abord sur la page d'inventaire.",

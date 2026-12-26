@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Nur noch :available übrig zum Kommissionieren für :item auf :order.",
     "Nothing has been picked yet.": "Es wurde noch nichts kommissioniert.",
     ":order is :status and cannot be picked.": ":order hat den Status :status und kann nicht kommissioniert werden.",
+    ":document is :status and cannot be verified.": ":document hat den Status :status und kann nicht geprüft werden.",
+    ":document was :status while it was being verified.": ":document wurde während der Prüfung auf :status gesetzt.",
     ":order is waiting for approval.": ":order wartet auf Freigabe.",
     ":item is not part of :audit.": ":item ist nicht Teil von :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit wurde noch nicht gestartet. Zuerst auf der Inventurseite starten.",

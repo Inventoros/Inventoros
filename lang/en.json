@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Only :available left to pick for :item on :order.",
     "Nothing has been picked yet.": "Nothing has been picked yet.",
     ":order is :status and cannot be picked.": ":order is :status and cannot be picked.",
+    ":document is :status and cannot be verified.": ":document is :status and cannot be verified.",
+    ":document was :status while it was being verified.": ":document was :status while it was being verified.",
     ":order is waiting for approval.": ":order is waiting for approval.",
     ":item is not part of :audit.": ":item is not part of :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit has not been started. Start it on the stock audit page first.",

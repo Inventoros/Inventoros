@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": ":order 上的 :item 仅剩 :available 可拣货。",
     "Nothing has been picked yet.": "尚未拣选任何商品。",
     ":order is :status and cannot be picked.": ":order 当前状态为 :status，无法拣货。",
+    ":document is :status and cannot be verified.": ":document 当前状态为 :status，无法核对。",
+    ":document was :status while it was being verified.": ":document 在核对期间变为 :status。",
     ":order is waiting for approval.": ":order 正在等待审批。",
     ":item is not part of :audit.": ":item 不属于 :audit。",
     ":audit has not been started. Start it on the stock audit page first.": ":audit 尚未开始，请先在库存盘点页面开始。",

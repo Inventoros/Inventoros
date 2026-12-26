@@ -8,6 +8,7 @@ use App\Domains\Approvals\Exceptions\ApprovalException;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
 use App\Domains\Fulfillment\Exceptions\ShippingException;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Services\ShipmentService;
@@ -186,6 +187,20 @@ class StationService
 
                 if ($locked->workflow === 'verify') {
                     $locked->summary = $this->verificationSummary($locked);
+
+                    // The document may have been cancelled or delivered since
+                    // the session opened: the scans cannot "match" it then.
+                    $document = $this->verifiedDocument($locked);
+                    $gone = $document !== null ? $this->unverifiableStatus($document) : null;
+                    if ($gone !== null) {
+                        $summary = $locked->summary;
+                        $summary['result'] = 'mismatch';
+                        $summary['reason'] = __(':document was :status while it was being verified.', [
+                            'document' => $gone['label'],
+                            'status' => $gone['status'],
+                        ]);
+                        $locked->summary = $summary;
+                    }
                 }
 
                 $locked->status = ScanSession::COMPLETED;
@@ -678,7 +693,11 @@ class StationService
             throw StationRefusal::because('Scan serials one at a time.');
         }
 
-        ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+        $locked = ScanSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+
+        if (! $locked->isOpen()) {
+            throw StationRefusal::because('This session is closed. Start a new one.');
+        }
 
         if ($serial !== null && $this->trackedUnits->scannedInSession($session, $serial)) {
             throw StationRefusal::because('Serial :serial was already scanned in this session.', ['serial' => $serial->serial_number]);
@@ -1338,6 +1357,9 @@ class StationService
                 if ($workflow === 'pick') {
                     $this->assertPickable($order);
                 }
+                if ($workflow === 'verify') {
+                    $this->assertVerifiable($order);
+                }
 
                 return ['type' => $type, 'id' => $order->id, 'label' => $order->order_number, 'model' => $order];
 
@@ -1346,6 +1368,9 @@ class StationService
                     ?? throw StationRefusal::because('That document was not found.');
                 if ($shipment->warehouse_id !== null) {
                     $this->warehouseAccess->authorizeWarehouse($user, (int) $shipment->warehouse_id);
+                }
+                if ($workflow === 'verify') {
+                    $this->assertVerifiable($shipment);
                 }
 
                 return ['type' => $type, 'id' => $shipment->id, 'label' => ScanResolver::SHIPMENT_PREFIX.$shipment->id, 'model' => $shipment];
@@ -1364,6 +1389,58 @@ class StationService
         }
 
         return $none;
+    }
+
+    /**
+     * A cancelled or delivered order or shipment (or a shipment of a
+     * cancelled order) has nothing left to verify.
+     */
+    private function assertVerifiable(Order|Shipment $document): void
+    {
+        $reason = $this->unverifiableStatus($document);
+
+        if ($reason !== null) {
+            throw StationRefusal::because(':document is :status and cannot be verified.', [
+                'document' => $reason['label'],
+                'status' => $reason['status'],
+            ]);
+        }
+    }
+
+    /**
+     * @return array{label: string, status: string}|null
+     */
+    private function unverifiableStatus(Order|Shipment $document): ?array
+    {
+        if ($document instanceof Order) {
+            return in_array($document->status, [OrderStatus::CANCELLED, OrderStatus::DELIVERED], true)
+                ? ['label' => (string) $document->order_number, 'status' => $document->status->value]
+                : null;
+        }
+
+        $label = ScanResolver::SHIPMENT_PREFIX.$document->id;
+
+        if (in_array($document->status, [ShipmentStatus::CANCELLED, ShipmentStatus::DELIVERED], true)) {
+            return ['label' => $label, 'status' => $document->status->value];
+        }
+
+        $order = Order::withoutGlobalScopes()->find($document->order_id);
+
+        return $order !== null && $order->status === OrderStatus::CANCELLED
+            ? ['label' => $label, 'status' => OrderStatus::CANCELLED->value]
+            : null;
+    }
+
+    /**
+     * The document a verify session was opened on, read fresh.
+     */
+    private function verifiedDocument(ScanSession $session): Order|Shipment|null
+    {
+        return match ($session->reference_type) {
+            'order' => Order::withoutGlobalScopes()->whereKey($session->reference_id)->first(),
+            'shipment' => Shipment::withoutGlobalScopes()->whereKey($session->reference_id)->first(),
+            default => null,
+        };
     }
 
     private function assertPickable(Order $order): void

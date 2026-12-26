@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Nog maar :available over om te verzamelen voor :item op :order.",
     "Nothing has been picked yet.": "Er is nog niets verzameld.",
     ":order is :status and cannot be picked.": ":order is :status en kan niet verzameld worden.",
+    ":document is :status and cannot be verified.": ":document is :status en kan niet gecontroleerd worden.",
+    ":document was :status while it was being verified.": ":document is :status geworden tijdens de controle.",
     ":order is waiting for approval.": ":order wacht op goedkeuring.",
     ":item is not part of :audit.": ":item is geen onderdeel van :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit is nog niet gestart. Start deze eerst op de voorraadtellingspagina.",

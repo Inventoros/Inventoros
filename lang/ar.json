@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "تبقّى :available فقط لتجهيزه من :item في :order.",
     "Nothing has been picked yet.": "لم يتم تجهيز أي شيء بعد.",
     ":order is :status and cannot be picked.": ":order في حالة :status ولا يمكن تجهيزه.",
+    ":document is :status and cannot be verified.": ":document في حالة :status ولا يمكن التحقق منه.",
+    ":document was :status while it was being verified.": ":document أصبح :status أثناء التحقق منه.",
     ":order is waiting for approval.": ":order في انتظار الموافقة.",
     ":item is not part of :audit.": ":item ليس جزءاً من :audit.",
     ":audit has not been started. Start it on the stock audit page first.": "لم يبدأ :audit بعد. ابدأه أولاً في صفحة جرد المخزون.",

@@ -265,6 +265,8 @@
     "Only :available left to pick for :item on :order.": "Для :item в :order осталось отобрать только :available.",
     "Nothing has been picked yet.": "Пока ничего не отобрано.",
     ":order is :status and cannot be picked.": ":order имеет статус :status и не может быть отобран.",
+    ":document is :status and cannot be verified.": ":document имеет статус :status и не может быть проверен.",
+    ":document was :status while it was being verified.": ":document получил статус :status во время проверки.",
     ":order is waiting for approval.": ":order ожидает согласования.",
     ":item is not part of :audit.": ":item не входит в :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit ещё не начата. Сначала начните её на странице инвентаризации.",
