@@ -4530,6 +4530,7 @@
       "serial": "الرقم التسلسلي {serial} ({status})",
       "batch": "الدُفعة {batch}",
       "notAllocated": "غير مخصص لهذا الطلب",
+      "batchSurplus": "أكثر من المسجَّل (الممسوح {scanned}، المسجَّل {recorded})",
       "rescan": "تراجع وأعد مسح هذه الوحدات"
     },
     "workflows": {

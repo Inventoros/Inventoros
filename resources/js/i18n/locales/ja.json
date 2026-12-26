@@ -4530,6 +4530,7 @@
       "serial": "シリアル番号 {serial} ({status})",
       "batch": "バッチ {batch}",
       "notAllocated": "この注文に割り当てられていません",
+      "batchSurplus": "記録より多い(スキャン {scanned}、記録 {recorded})",
       "rescan": "これらのユニットを取り消して再スキャンしてください"
     },
     "workflows": {

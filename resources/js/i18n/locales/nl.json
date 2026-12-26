@@ -4530,6 +4530,7 @@
       "serial": "Serienummer {serial} ({status})",
       "batch": "Batch {batch}",
       "notAllocated": "Niet toegewezen aan deze order",
+      "batchSurplus": "Meer dan geregistreerd ({scanned} gescand, {recorded} geregistreerd)",
       "rescan": "Maak deze eenheden ongedaan en scan ze opnieuw"
     },
     "workflows": {

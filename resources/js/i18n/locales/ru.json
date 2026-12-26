@@ -4530,6 +4530,7 @@
       "serial": "Серийный номер {serial} ({status})",
       "batch": "Партия {batch}",
       "notAllocated": "Не назначено этому заказу",
+      "batchSurplus": "Больше, чем записано (отсканировано {scanned}, записано {recorded})",
       "rescan": "Отмените и отсканируйте заново эти единицы"
     },
     "workflows": {

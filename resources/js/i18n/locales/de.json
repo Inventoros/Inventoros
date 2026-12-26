@@ -4530,6 +4530,7 @@
       "serial": "Seriennummer {serial} ({status})",
       "batch": "Charge {batch}",
       "notAllocated": "Diesem Auftrag nicht zugeordnet",
+      "batchSurplus": "Mehr als erfasst ({scanned} gescannt, {recorded} erfasst)",
       "rescan": "Diese Einheiten rückgängig machen und neu scannen"
     },
     "workflows": {

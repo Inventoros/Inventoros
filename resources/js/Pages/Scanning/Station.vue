@@ -815,8 +815,9 @@ const tool = 'min-h-11';
                         <li v-for="row in finished.summary.short" :key="`s-${row.label}`">{{ t('scanStation.station.short') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>
                         <li v-for="row in finished.summary.over" :key="`o-${row.label}`">{{ t('scanStation.station.over') }}: {{ row.label }} ({{ row.scanned }} / {{ row.expected }})</li>
                         <li v-for="row in finished.summary.extra" :key="`e-${row.label}`">{{ t('scanStation.station.extra') }}: {{ row.label }} ({{ row.scanned }})</li>
-                        <li v-for="unit in finished.summary.mismatched_units ?? []" :key="`m-${unit.type}-${unit.code}`" data-testid="mismatched-unit">
-                            {{ t('scanStation.station.notAllocated') }}: {{ unit.code }} <span v-if="unit.label" class="text-text-tertiary">({{ unit.label }})</span>
+                        <li v-for="(unit, index) in finished.summary.mismatched_units ?? []" :key="`m-${unit.kind ?? ''}-${unit.type}-${unit.code}-${index}`" data-testid="mismatched-unit">
+                            <template v-if="unit.kind === 'surplus'">{{ t('scanStation.station.batchSurplus', { scanned: unit.scanned, recorded: unit.recorded }) }}</template>
+                            <template v-else>{{ t('scanStation.station.notAllocated') }}</template>: {{ unit.code }} <span v-if="unit.label" class="text-text-tertiary">({{ unit.label }})</span>
                         </li>
                     </ul>
                 </template>

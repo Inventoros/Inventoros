@@ -727,8 +727,9 @@ class StationService
 
         $line->forceFill(['quantity' => $line->quantity + $quantity])->save();
 
-        // A scanned serial or batch is a mismatch only when it is allocated
-        // to no line of the order, so units shipped separately never are.
+        // A scanned serial or batch is flagged here only when it is allocated
+        // to no line of the order, so units shipped separately never are. The
+        // summary also compares each batch's total with what is recorded.
         $units = [];
         $foreign = false;
         if ($serial !== null || $batch !== null) {

@@ -4530,6 +4530,7 @@
       "serial": "Serial {serial} ({status})",
       "batch": "Batch {batch}",
       "notAllocated": "Not allocated to this order",
+      "batchSurplus": "More than recorded (scanned {scanned}, recorded {recorded})",
       "rescan": "Undo and rescan these units"
     },
     "workflows": {

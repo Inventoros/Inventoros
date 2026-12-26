@@ -539,7 +539,136 @@ final class PickTrackedUnitsTest extends TestCase
             ->assertJsonCount(1, 'session.summary.mismatched_units')
             ->assertJsonPath('session.summary.mismatched_units.0.type', 'batch')
             ->assertJsonPath('session.summary.mismatched_units.0.code', 'L-LATE')
-            ->assertJsonPath('session.summary.mismatched_units.0.quantity', 1);
+            ->assertJsonPath('session.summary.mismatched_units.0.quantity', 1)
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'not_allocated');
+    }
+
+    public function test_verify_reports_batch_scanned_beyond_its_allocation(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $lotB = $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+        $this->assertSame([$lotA->id => 1, $lotB->id => 9], $this->allocations($order->items[0]));
+
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'quantity' => 10])->assertOk();
+
+        // The line count matches; the lot does not.
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonPath('session.summary.short', [])
+            ->assertJsonPath('session.summary.over', [])
+            ->assertJsonCount(1, 'session.summary.mismatched_units')
+            ->assertJsonPath('session.summary.mismatched_units.0.type', 'batch')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'LOT-A')
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'surplus')
+            ->assertJsonPath('session.summary.mismatched_units.0.scanned', 10)
+            ->assertJsonPath('session.summary.mismatched_units.0.recorded', 1)
+            ->assertJsonPath('session.summary.mismatched_units.0.surplus', 9)
+            ->assertJsonPath('session.summary.mismatched_units.0.quantity', 9);
+    }
+
+    public function test_verify_matches_batches_scanned_as_allocated(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $lotB = $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'quantity' => 1])->assertOk();
+        // Scanned in two goes: the batch is compared as a total.
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'quantity' => 4])->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'quantity' => 5])->assertOk();
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'match')
+            ->assertJsonPath('session.summary.mismatched_units', []);
+    }
+
+    public function test_verify_of_a_picked_shipment_compares_with_the_batches_picked_into_it(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $lotB = $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+
+        $picker = $this->workerFor('pick');
+        $pick = $this->sessionId($picker, 'pick', 'order', $order->id);
+        $this->scan($picker, $pick, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+        $this->scan($picker, $pick, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'location_id' => $this->binA->id, 'quantity' => 4])->assertOk();
+        $shipmentId = $this->complete($picker, $pick)->assertOk()->json('session.summary.shipment_id');
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipmentId);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'quantity' => 5])->assertOk();
+
+        // The order holds 9 of LOT-B, but this box was picked with 4.
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonCount(1, 'session.summary.mismatched_units')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'LOT-B')
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'surplus')
+            ->assertJsonPath('session.summary.mismatched_units.0.scanned', 5)
+            ->assertJsonPath('session.summary.mismatched_units.0.recorded', 4)
+            ->assertJsonPath('session.summary.mismatched_units.0.surplus', 1);
+    }
+
+    public function test_verify_of_a_picked_shipment_matches_the_batches_picked_into_it(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $lotB = $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+
+        $picker = $this->workerFor('pick');
+        $pick = $this->sessionId($picker, 'pick', 'order', $order->id);
+        $this->scan($picker, $pick, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+        $this->scan($picker, $pick, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'location_id' => $this->binA->id, 'quantity' => 4])->assertOk();
+        $shipmentId = $this->complete($picker, $pick)->assertOk()->json('session.summary.shipment_id');
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipmentId);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'quantity' => 4])->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'quantity' => 1])->assertOk();
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'match')
+            ->assertJsonPath('session.summary.mismatched_units', []);
+    }
+
+    public function test_verify_of_a_core_shipment_compares_with_the_order_allocation(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $lotB = $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+        $this->actingAs($this->admin);
+        $shipment = app(ShipmentService::class)->create($order, ['carrier' => 'manual', 'items' => [['order_item_id' => $order->items[0]->id, 'quantity' => 5]]], $this->admin);
+        $this->app['auth']->forgetGuards();
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'quantity' => 2])->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotB->id, 'quantity' => 3])->assertOk();
+
+        // Core does not record which lots went in the box: the order's
+        // allocation is the most any lot can account for.
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonCount(1, 'session.summary.mismatched_units')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'LOT-A')
+            ->assertJsonPath('session.summary.mismatched_units.0.scanned', 2)
+            ->assertJsonPath('session.summary.mismatched_units.0.recorded', 1)
+            ->assertJsonPath('session.summary.mismatched_units.0.surplus', 1);
     }
 
     // ---------- helpers ----------

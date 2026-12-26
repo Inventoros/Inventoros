@@ -4530,6 +4530,7 @@
       "serial": "Numer seryjny {serial} ({status})",
       "batch": "Partia {batch}",
       "notAllocated": "Nieprzypisane do tego zamówienia",
+      "batchSurplus": "Więcej niż zapisano (zeskanowano {scanned}, zapisano {recorded})",
       "rescan": "Cofnij i zeskanuj ponownie te jednostki"
     },
     "workflows": {

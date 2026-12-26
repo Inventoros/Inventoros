@@ -4530,6 +4530,7 @@
       "serial": "Seri numarası {serial} ({status})",
       "batch": "Parti {batch}",
       "notAllocated": "Bu siparişe atanmamış",
+      "batchSurplus": "Kayıtlı miktardan fazla ({scanned} tarandı, {recorded} kayıtlı)",
       "rescan": "Bu birimleri geri alın ve yeniden tarayın"
     },
     "workflows": {
