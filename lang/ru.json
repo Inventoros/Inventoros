@@ -268,6 +268,7 @@
     ":document is :status and cannot be verified.": ":document имеет статус :status и не может быть проверен.",
     ":document was :status while it was being verified.": ":document получил статус :status во время проверки.",
     "This order is being picked at the scan station. Finish or cancel the pick first.": "Этот заказ сейчас собирается на станции сканирования. Сначала завершите или отмените сборку.",
+    "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Этот заказ сейчас собирается на станции сканирования. Завершите или отмените сборку, прежде чем удалять его.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Этот заказ изменился во время сборки. Отмените эту сборку и начните заново.",
     ":order is waiting for approval.": ":order ожидает согласования.",
     ":item is not part of :audit.": ":item не входит в :audit.",

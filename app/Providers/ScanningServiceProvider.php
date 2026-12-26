@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Domains\Sales\Contracts\OrderLineEditGuard;
+use App\Domains\Sales\Contracts\OrderChangeGuard;
 use App\Domains\Scanning\Support\OpenPickSessionGuard;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,7 +15,8 @@ class ScanningServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // An order's lines stay put while a pick session is open on it.
-        $this->app->singleton(OrderLineEditGuard::class, OpenPickSessionGuard::class);
+        // An order's lines stay put, and the order stays, while a pick
+        // session is open on it.
+        $this->app->singleton(OrderChangeGuard::class, OpenPickSessionGuard::class);
     }
 }

@@ -21,7 +21,7 @@ use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Platform\Support\SequenceNumberRetry;
-use App\Domains\Sales\Contracts\OrderLineEditGuard;
+use App\Domains\Sales\Contracts\OrderChangeGuard;
 use App\Domains\Sales\Enums\DiscountType;
 use App\Domains\Sales\Enums\OrderApprovalStatus;
 use App\Domains\Sales\Enums\OrderStatus;
@@ -704,6 +704,13 @@ final class OrderService
                 );
             }
 
+            // Work in progress elsewhere (an open scan station pick) may hold
+            // the order and its line rows.
+            $refusal = app(OrderChangeGuard::class)->deletionRefusal($locked);
+            if ($refusal !== null) {
+                throw new InvalidStateException($refusal, 'invalid_state_transition');
+            }
+
             // Goods already gone (shipped/delivered) or already returned
             // (cancelled) → deletion must not re-inject phantom stock. A row
             // stamped shipped_at but moved back to pending/processing before
@@ -1077,7 +1084,7 @@ final class OrderService
 
         // Work in progress elsewhere (an open scan station pick) may hold the
         // line rows this edit is about to replace.
-        $refusal = app(OrderLineEditGuard::class)->refusal($order);
+        $refusal = app(OrderChangeGuard::class)->lineEditRefusal($order);
         if ($refusal !== null) {
             throw new InvalidOrderItemException($refusal);
         }

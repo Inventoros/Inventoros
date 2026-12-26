@@ -268,6 +268,7 @@
     ":document is :status and cannot be verified.": ":document ma status :status i nie może być zweryfikowany.",
     ":document was :status while it was being verified.": ":document otrzymał status :status podczas weryfikacji.",
     "This order is being picked at the scan station. Finish or cancel the pick first.": "To zamówienie jest kompletowane na stanowisku skanowania. Najpierw zakończ lub anuluj kompletację.",
+    "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "To zamówienie jest kompletowane na stanowisku skanowania. Zakończ lub anuluj kompletację przed jego usunięciem.",
     "This order changed while it was being picked. Cancel this pick and start again.": "To zamówienie zmieniło się w trakcie kompletacji. Anuluj tę kompletację i zacznij od nowa.",
     ":order is waiting for approval.": ":order czeka na zatwierdzenie.",
     ":item is not part of :audit.": ":item nie jest częścią :audit.",

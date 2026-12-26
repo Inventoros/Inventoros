@@ -268,6 +268,7 @@
     ":document is :status and cannot be verified.": ":document في حالة :status ولا يمكن التحقق منه.",
     ":document was :status while it was being verified.": ":document أصبح :status أثناء التحقق منه.",
     "This order is being picked at the scan station. Finish or cancel the pick first.": "يجري تجهيز هذا الطلب في محطة المسح. أكمل التجهيز أو ألغِه أولاً.",
+    "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "يجري تجهيز هذا الطلب في محطة المسح. أكمل التجهيز أو ألغِه قبل حذفه.",
     "This order changed while it was being picked. Cancel this pick and start again.": "تغيّر هذا الطلب أثناء تجهيزه. ألغِ هذا التجهيز وابدأ من جديد.",
     ":order is waiting for approval.": ":order في انتظار الموافقة.",
     ":item is not part of :audit.": ":item ليس جزءاً من :audit.",

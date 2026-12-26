@@ -268,6 +268,7 @@
     ":document is :status and cannot be verified.": ":document è :status e non può essere verificato.",
     ":document was :status while it was being verified.": ":document è passato a :status durante la verifica.",
     "This order is being picked at the scan station. Finish or cancel the pick first.": "Questo ordine è in fase di prelievo alla postazione di scansione. Completa o annulla prima il prelievo.",
+    "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Questo ordine è in fase di prelievo alla postazione di scansione. Completa o annulla il prelievo prima di eliminarlo.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Questo ordine è cambiato durante il prelievo. Annulla questo prelievo e ricomincia.",
     ":order is waiting for approval.": ":order è in attesa di approvazione.",
     ":item is not part of :audit.": ":item non fa parte di :audit.",

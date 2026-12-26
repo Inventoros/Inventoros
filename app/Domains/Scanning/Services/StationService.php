@@ -105,9 +105,9 @@ class StationService
 
         return DB::transaction(function () use ($user, $workflow, $reference) {
             // A pick holds the order's line rows until it is handed off, so
-            // order edits refuse while it is open (OpenPickSessionGuard).
-            // Taking the order lock an edit holds keeps an edit from slipping
-            // in between that check and this session's pick list.
+            // order line edits and deletes refuse while it is open
+            // (OpenPickSessionGuard). Taking the order lock they hold keeps
+            // one from slipping in between that check and this pick list.
             if ($workflow === 'pick') {
                 Order::withoutGlobalScopes()->whereKey($reference['id'])->lockForUpdate()->first();
             }
@@ -1536,13 +1536,19 @@ class StationService
      * Bring a verify session's expected quantities up to date with its
      * document before the result is computed: the order's lines (or the
      * shipment's items) may have been edited since the session opened, and
-     * an order edit replaces its lines with new ones. A line no longer on the
-     * document expects 0; a line new to it is added with nothing scanned.
-     * Lines for items scanned but never on the document are left alone.
+     * an order edit replaces its lines with new ones.
+     *
+     * Lines are matched by line first, then by product and variant: what was
+     * scanned on a line that is gone (or scanned as not expected) counts
+     * toward the current lines of the same product and variant, so an edit
+     * that only changed a quantity still reads as one row per product. A
+     * product no longer on the document keeps its scans as not expected; a
+     * product new to it is added with nothing scanned. The scanned serials
+     * and batches move with the count, so they are still checked.
      *
      * The caller holds the session lock.
      *
-     * @return bool whether anything changed since the session opened
+     * @return bool whether the document changed since the session opened
      */
     private function refreshVerifyLines(ScanSession $session): bool
     {
@@ -1571,7 +1577,43 @@ class StationService
             }
         }
 
-        return $changed;
+        if (! $changed) {
+            return false;
+        }
+
+        $lines = ScanSessionLine::where('scan_session_id', $session->id)->orderBy('id')->get();
+        $productKey = fn (ScanSessionLine $line) => $line->product_id.':'.($line->product_variant_id ?? 0);
+        $current = $lines->filter(fn (ScanSessionLine $line) => $rows->has($line->line_key))->groupBy($productKey);
+
+        foreach ($lines->reject(fn (ScanSessionLine $line) => $rows->has($line->line_key)) as $stale) {
+            $targets = $current->get($productKey($stale));
+
+            if ($targets === null) {
+                // Not on the document any more: its scans stay as not
+                // expected, and an empty line of the old document goes.
+                if ($stale->quantity === 0 && $stale->source_id !== null) {
+                    $stale->delete();
+                }
+
+                continue;
+            }
+
+            // Fill the current lines up to what they expect, in order; any
+            // surplus lands on the last one.
+            $left = $stale->quantity;
+            foreach ($targets->values() as $index => $target) {
+                $take = $index === $targets->count() - 1 ? $left : min($left, max(0, $target->expected - $target->quantity));
+                if ($take > 0) {
+                    $target->forceFill(['quantity' => $target->quantity + $take])->save();
+                    $left -= $take;
+                }
+            }
+
+            ScanSessionUnit::where('scan_session_line_id', $stale->id)->update(['scan_session_line_id' => $targets->first()->id]);
+            $stale->delete();
+        }
+
+        return true;
     }
 
     /**

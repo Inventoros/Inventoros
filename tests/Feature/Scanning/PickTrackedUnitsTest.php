@@ -571,6 +571,42 @@ final class PickTrackedUnitsTest extends TestCase
             ->assertJsonPath('session.summary.mismatched_units.0.quantity', 9);
     }
 
+    public function test_verify_still_checks_batches_scanned_before_the_order_was_edited(): void
+    {
+        $product = $this->batchProduct('MILK');
+        $lotA = $this->batch($product, 'LOT-A', 1, now()->addMonth());
+        $this->batch($product, 'LOT-B', 20, now()->addMonths(6));
+        $order = $this->order([[$product, 10]]);
+
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'batch_id' => $lotA->id, 'quantity' => 10])->assertOk();
+
+        // The edit replaces the line (new id, allocated LOT-A 1 + LOT-B 8).
+        \DB::transaction(fn () => app(OrderService::class)->replaceItems(
+            \App\Domains\Sales\Models\Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail(),
+            [['product_id' => $product->id, 'quantity' => 9, 'unit_price' => 10]],
+        ));
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonPath('session.summary.document_changed', true)
+            ->assertJsonPath('session.summary.extra', [])
+            ->assertJsonCount(1, 'session.summary.over')
+            ->assertJsonPath('session.summary.over.0.expected', 9)
+            ->assertJsonPath('session.summary.over.0.scanned', 10)
+            ->assertJsonCount(1, 'session.summary.mismatched_units')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'LOT-A')
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'surplus')
+            ->assertJsonPath('session.summary.mismatched_units.0.scanned', 10)
+            ->assertJsonPath('session.summary.mismatched_units.0.recorded', 1);
+
+        // The units moved with the count to the current line.
+        $current = ScanSessionLine::where('scan_session_id', $session)->where('quantity', '>', 0)->sole();
+        $this->assertSame(10, (int) ScanSessionUnit::where('scan_session_line_id', $current->id)->sum('quantity'));
+    }
+
     public function test_verify_matches_batches_scanned_as_allocated(): void
     {
         $product = $this->batchProduct('MILK');

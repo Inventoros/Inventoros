@@ -268,6 +268,7 @@
     ":document is :status and cannot be verified.": ":document is :status en kan niet gecontroleerd worden.",
     ":document was :status while it was being verified.": ":document is :status geworden tijdens de controle.",
     "This order is being picked at the scan station. Finish or cancel the pick first.": "Deze order wordt op het scanstation verzameld. Rond het verzamelen eerst af of annuleer het.",
+    "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Deze order wordt op het scanstation verzameld. Rond het verzamelen af of annuleer het voordat je de order verwijdert.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Deze order is gewijzigd tijdens het verzamelen. Annuleer dit verzamelen en begin opnieuw.",
     ":order is waiting for approval.": ":order wacht op goedkeuring.",
     ":item is not part of :audit.": ":item is geen onderdeel van :audit.",
