@@ -113,9 +113,15 @@ F8 undoes the last scan of the session. Only the person who scanned it, or an ad
 
 Scan the order, then the location you are picking from, then each item. The order must be pending or processing and not waiting for approval. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
 
+While a pick session is open, the order's lines cannot be edited and the order cannot be deleted. Finish or cancel the pick first. Edits that change only the order's details still go through.
+
 ### Verifying
 
-Scan an order or a shipment, then each item. When the session is finished, the result lists lines that are short, lines with too many, items that are not on the document, and scanned serials or batches that are not allocated to the order. Verifying changes nothing.
+Scan an order or a shipment, then each item. A cancelled or delivered order or shipment, or a shipment of a cancelled order, cannot be verified. When the session is finished, the result lists lines that are short, lines with too many, items that are not on the document, scanned serials or batches that are not allocated to the order, and batches scanned more often than the document records them. Verifying changes nothing.
+
+The result is checked against the document as it is when the session is finished. If the order was edited in the meantime, the result says so, and units scanned for a product still on the order count toward its current line. If the order or shipment was cancelled or delivered in the meantime, the result is a mismatch and says why.
+
+For a shipment created by a station pick, the batches that pick recorded are the shipment's batches. A shipment created elsewhere does not record its batches, so its batches are checked against the whole order.
 
 ## Serial and lot capture at pick
 
