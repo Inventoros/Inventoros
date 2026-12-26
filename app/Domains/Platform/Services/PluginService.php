@@ -10,6 +10,7 @@ use App\Domains\Platform\Exceptions\PluginHookFailed;
 use App\Domains\Platform\Models\Plugin;
 use App\Domains\Platform\Services\Plugins\PluginAssetPublisher;
 use App\Domains\Platform\Services\Plugins\PluginDirectoryMover;
+use App\Domains\Platform\Services\Plugins\OpcacheResetter;
 use App\Domains\Platform\Services\Plugins\PluginMainFile;
 use App\Domains\Platform\Services\Plugins\PluginPermissionRegistry;
 use App\Domains\Platform\Services\Plugins\PluginRequirements;
@@ -638,7 +639,11 @@ final class PluginService
      */
     public function installFromZip(string $zipPath, ?string $expectedSlug = null, ?string $expectedVersion = null): array
     {
-        return $this->extractPluginArchive($zipPath, $this->pluginsPath, $expectedSlug, $expectedVersion);
+        $installed = $this->extractPluginArchive($zipPath, $this->pluginsPath, $expectedSlug, $expectedVersion);
+
+        $this->resetOpcache();
+
+        return $installed;
     }
 
     /**
@@ -671,6 +676,7 @@ final class PluginService
         $staging = $this->pluginsPath.'/.staging-'.bin2hex(random_bytes(8));
         File::ensureDirectoryExists($staging);
         $mover = app(PluginDirectoryMover::class);
+        $filesTouched = false;
 
         try {
             $staged = $this->extractPluginArchive($zipPath, $staging, $slug, $expectedVersion);
@@ -691,6 +697,7 @@ final class PluginService
                 $this->reactivateQuietly($slug, $wasActive);
                 throw new \RuntimeException('Could not move the installed plugin aside to update it.');
             }
+            $filesTouched = true;
 
             if (! $mover->move($staged['path'], $live)) {
                 $mover->move($backup, $live);
@@ -718,6 +725,12 @@ final class PluginService
             ];
         } finally {
             File::deleteDirectory($staging);
+
+            // New files went live, or the old ones were restored after a
+            // failure: either way the web process must drop its cached code.
+            if ($filesTouched) {
+                $this->resetOpcache();
+            }
         }
     }
 
@@ -1005,6 +1018,24 @@ final class PluginService
      * stay uncached.
      */
     protected function refreshRouteCache(): void
+    {
+        try {
+            $this->rebuildRouteCache();
+        } finally {
+            $this->resetOpcache();
+        }
+    }
+
+    /**
+     * The production image never revalidates cached PHP files; drop them so
+     * this process sees the plugin code and route cache that were just written.
+     */
+    private function resetOpcache(): void
+    {
+        app(OpcacheResetter::class)->reset();
+    }
+
+    private function rebuildRouteCache(): void
     {
         if (! app()->routesAreCached()) {
             return;
