@@ -68,7 +68,7 @@ The station grants nothing of its own. Resolving a scan needs `view_products`, a
 The menu shows only the workflows the user may run, and the server checks the permissions again on every request. Warehouse restrictions apply as they do elsewhere:
 
 - A restricted user cannot find or open an order, shipment or audit in a warehouse they cannot access, or an order or shipment with no warehouse (as core's pick lists and shipment API refuse them).
-- The check runs again on every use of an open session: if a user loses access to the session's warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished. It can still be cancelled.
+- The check runs again on every use of an open session: if a user loses access to the session's warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished. It can still be cancelled from the tab that has it open, or by an admin from History.
 - A location in such a warehouse answers like an unknown code, as it does in the REST and MCP lookups. The exception is the move workflow: core lets a user with `transfer_stock` send stock to any location, so there every location resolves. The location stock is taken from must still be in one of the user's warehouses.
 - The warehouse rules of the adjustment and transfer screens apply to adjusting and moving.
 - Identify lists only the bins the user can see. Stock in other warehouses' bins is shown as one "In other warehouses" total, and "Unassigned" is only stock that is in no bin. For a variant, both use the variant's own bins and stock.
