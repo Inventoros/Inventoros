@@ -10,6 +10,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 No migrations, no new permissions and no new settings. One new command barcode, `CMD:ABANDON`.
 
+### Security
+
+- Updated `nesbot/carbon` to 3.17.0 for two advisories about quadratic CPU time when parsing long localized dates, durations and interval formats (GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8).
+
 ### Fixed
 
 - **Scan station undo held for approval.** When the reversal of an undo is held for approval, the original scan is no longer marked undone. The history shows it as "undo pending" until the request is decided: approved (or, for a move, the reverse transfer completed) shows it undone, and rejected makes it undoable again. Undoing it again while it waits is refused with a message saying so.
