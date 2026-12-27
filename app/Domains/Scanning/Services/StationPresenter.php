@@ -137,6 +137,12 @@ final class StationPresenter
             ->with(['location.warehouse', 'activeVariants'])
             ->findOrFail($productId);
 
+        // Every bin, so stock in warehouses the user cannot see is not taken
+        // for stock that is in no bin at all.
+        $bins = $this->locationStock->breakdown($product)
+            ->filter(fn (ProductLocationStock $row) => $row->location !== null);
+        $binned = (int) $bins->sum('quantity');
+
         $locations = $this->locationStock->breakdown($product, $user)
             ->filter(fn (ProductLocationStock $row) => $row->location !== null)
             ->map(fn (ProductLocationStock $row) => [
@@ -165,7 +171,8 @@ final class StationPresenter
             'variant_id' => $variantId,
             'variants' => $product->activeVariants->map(fn (ProductVariant $v) => $this->variantSummary($v))->values()->all(),
             'locations' => $locations,
-            'unassigned' => max(0, (int) $product->stock - array_sum(array_column($locations, 'quantity'))),
+            'unassigned' => max(0, (int) $product->stock - $binned),
+            'other_warehouses' => max(0, $binned - array_sum(array_column($locations, 'quantity'))),
             'batches' => $batches,
         ];
     }

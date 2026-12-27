@@ -73,6 +73,30 @@ final class LookupTest extends TestCase
         $this->assertSame(1, Scan::where('scan_session_id', $session)->where('action', 'lookup')->count());
     }
 
+    public function test_identify_does_not_call_stock_in_hidden_warehouses_unassigned(): void
+    {
+        ProductLocationStock::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->bolt->id, 'location_id' => $this->annexBin->id, 'quantity' => 0,
+        ]);
+        $this->bolt->update(['stock' => 17]);
+        ProductLocationStock::where('location_id', $this->annexBin->id)->update(['quantity' => 2]);
+
+        $unrestricted = $this->workerFor('identify');
+        $details = $this->resolveCode($unrestricted, 'BOLT-1', ['session_id' => $this->sessionId($unrestricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame(12, array_sum(array_column($details['locations'], 'quantity')));
+        $this->assertSame(0, $details['other_warehouses']);
+        $this->assertSame(5, $details['unassigned']);
+
+        // Restricting comes second: it applies to the whole organization.
+        $restricted = $this->restrictTo($this->workerFor('identify'), $this->main);
+        $details = $this->resolveCode($restricted, 'BOLT-1', ['session_id' => $this->sessionId($restricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame(10, array_sum(array_column($details['locations'], 'quantity')));
+        $this->assertSame(2, $details['other_warehouses']);
+        $this->assertSame(5, $details['unassigned']);
+    }
+
     public function test_locate_lists_bin_contents_only_in_the_users_warehouses(): void
     {
         $user = $this->restrictTo($this->workerFor('locate'), $this->main);

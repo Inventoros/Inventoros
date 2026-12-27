@@ -4522,6 +4522,7 @@
       "counted": "Counted",
       "onHand": "On hand",
       "unassigned": "Not in a location",
+      "otherWarehouses": "In other warehouses",
       "batches": "Batches",
       "variants": "Variants",
       "expires": "Expires {date}",

@@ -4522,6 +4522,7 @@
       "counted": "المعدود",
       "onHand": "المتوفر",
       "unassigned": "دون موقع",
+      "otherWarehouses": "في مستودعات أخرى",
       "batches": "الدُفعات",
       "variants": "المتغيرات",
       "expires": "تنتهي الصلاحية في {date}",

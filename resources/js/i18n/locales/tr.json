@@ -4522,6 +4522,7 @@
       "counted": "Sayılan",
       "onHand": "Eldeki stok",
       "unassigned": "Konumu yok",
+      "otherWarehouses": "Diğer depolarda",
       "batches": "Partiler",
       "variants": "Varyantlar",
       "expires": "Son kullanma {date}",

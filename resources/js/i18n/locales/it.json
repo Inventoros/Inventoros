@@ -4522,6 +4522,7 @@
       "counted": "Contato",
       "onHand": "Disponibile",
       "unassigned": "Senza ubicazione",
+      "otherWarehouses": "In altri magazzini",
       "batches": "Lotti",
       "variants": "Varianti",
       "expires": "Scade il {date}",

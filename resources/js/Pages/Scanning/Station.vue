@@ -952,7 +952,7 @@ const tool = 'min-h-11';
                 <p v-if="result.batch">{{ t('scanStation.station.batch', { batch: result.batch.batch_number }) }} ({{ result.batch.quantity }})</p>
                 <p v-if="result.serial">{{ t('scanStation.station.serial', { serial: result.serial.serial_number, status: result.serial.status }) }}</p>
                 <template v-if="result.details">
-                    <TableViewport v-if="result.details.locations.length" :label="t('scanStation.station.location')" class="w-full overflow-x-auto">
+                    <TableViewport v-if="result.details.locations.length || result.details.other_warehouses > 0" :label="t('scanStation.station.location')" class="w-full overflow-x-auto">
                         <table class="w-full text-base">
                             <thead>
                                 <tr class="text-xs uppercase tracking-wide text-text-tertiary">
@@ -964,6 +964,10 @@ const tool = 'min-h-11';
                                 <tr v-for="row in result.details.locations" :key="row.location_id" class="border-t border-border-subtle">
                                     <td class="px-2 py-2">{{ row.code || row.name }} <span v-if="row.warehouse" class="text-sm text-text-tertiary">{{ row.warehouse }}</span></td>
                                     <td class="px-2 py-2 text-end font-bold tabular-nums">{{ row.quantity }}</td>
+                                </tr>
+                                <tr v-if="result.details.other_warehouses > 0" class="border-t border-border-subtle">
+                                    <td class="px-2 py-2 text-text-tertiary">{{ t('scanStation.station.otherWarehouses') }}</td>
+                                    <td class="px-2 py-2 text-end font-bold tabular-nums">{{ result.details.other_warehouses }}</td>
                                 </tr>
                                 <tr v-if="result.details.unassigned > 0" class="border-t border-border-subtle">
                                     <td class="px-2 py-2 text-text-tertiary">{{ t('scanStation.station.unassigned') }}</td>

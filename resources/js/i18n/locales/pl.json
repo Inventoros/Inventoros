@@ -4522,6 +4522,7 @@
       "counted": "Zliczone",
       "onHand": "Na stanie",
       "unassigned": "Brak lokalizacji",
+      "otherWarehouses": "W innych magazynach",
       "batches": "Partie",
       "variants": "Warianty",
       "expires": "Traci ważność {date}",

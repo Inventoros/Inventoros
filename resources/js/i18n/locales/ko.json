@@ -4522,6 +4522,7 @@
       "counted": "집계됨",
       "onHand": "보유 재고",
       "unassigned": "위치 미지정",
+      "otherWarehouses": "다른 창고",
       "batches": "배치",
       "variants": "옵션",
       "expires": "{date}에 만료",
