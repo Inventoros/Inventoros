@@ -10,6 +10,7 @@ use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\OrderItem;
 use App\Domains\Sales\Models\OrderItemBatchAllocation;
 use App\Domains\Sales\Services\OrderService;
@@ -608,7 +609,7 @@ final class PickTrackedUnitsTest extends TestCase
 
         // The edit replaces the line (new id, allocated LOT-A 1 + LOT-B 8).
         \DB::transaction(fn () => app(OrderService::class)->replaceItems(
-            \App\Domains\Sales\Models\Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail(),
+            Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail(),
             [['product_id' => $product->id, 'quantity' => 9, 'unit_price' => 10]],
         ));
 
