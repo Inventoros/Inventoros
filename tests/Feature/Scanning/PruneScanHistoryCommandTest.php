@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanning;
 
+use App\Domains\Fulfillment\Enums\ShipmentStatus;
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Models\Scan;
@@ -98,6 +100,21 @@ final class PruneScanHistoryCommandTest extends TestCase
         }
     }
 
+    public function test_a_pick_whose_shipment_was_cancelled_is_pruned_while_its_order_is_open(): void
+    {
+        [$cancelled, , $cancelledUnit] = $this->pick(OrderStatus::PROCESSING, ShipmentStatus::CANCELLED);
+        [$pending, , $pendingUnit] = $this->pick(OrderStatus::PROCESSING, ShipmentStatus::PENDING);
+
+        $this->artisan('scan:prune-history')->assertSuccessful();
+
+        $this->assertDatabaseMissing('scan_sessions', ['id' => $cancelled->id]);
+        $this->assertDatabaseMissing('scan_session_lines', ['scan_session_id' => $cancelled->id]);
+        $this->assertDatabaseMissing('scan_session_units', ['id' => $cancelledUnit->id]);
+
+        $this->assertDatabaseHas('scan_sessions', ['id' => $pending->id]);
+        $this->assertDatabaseHas('scan_session_units', ['id' => $pendingUnit->id]);
+    }
+
     public function test_only_pick_sessions_handed_off_to_a_shipment_are_kept(): void
     {
         $order = $this->order([[$this->bolt, 1]]);
@@ -134,17 +151,20 @@ final class PruneScanHistoryCommandTest extends TestCase
 
     /**
      * An old completed pick of an order now in $status, handed off to a
-     * shipment, with one unit on its line.
+     * shipment now in $shipmentStatus, with one unit on its line.
      *
      * @return array{0: ScanSession, 1: Scan, 2: ScanSessionUnit, 3: Order}
      */
-    private function pick(OrderStatus $status): array
+    private function pick(OrderStatus $status, ShipmentStatus $shipmentStatus = ShipmentStatus::PENDING): array
     {
         $order = $this->order([[$this->bolt, 1]]);
         $order->forceFill(['status' => $status->value])->saveQuietly();
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual', 'status' => $shipmentStatus->value,
+        ]);
 
         [$session, $scan, $line] = $this->history(181, ScanSession::COMPLETED, [
-            'workflow' => 'pick', 'reference_type' => 'order', 'reference_id' => $order->id, 'shipment_id' => $order->id,
+            'workflow' => 'pick', 'reference_type' => 'order', 'reference_id' => $order->id, 'shipment_id' => $shipment->id,
         ]);
 
         $unit = ScanSessionUnit::create([
