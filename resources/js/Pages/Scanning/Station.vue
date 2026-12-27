@@ -17,8 +17,9 @@ import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Camera, History, Home, QrCode, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
+import { Camera, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
+import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { createSender } from '@/lib/scanning/sender';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
@@ -53,6 +54,8 @@ const input = ref(null);
 const busy = ref(false);
 const sound = ref(soundEnabled());
 const camera = ref(false);
+// The session id Abandon is armed for: a second Abandon discards it, anything else disarms.
+const abandonArmed = ref(null);
 const status = reactive({ kind: 'info', text: '' });
 
 const blank = () => ({
@@ -289,6 +292,12 @@ function failure(error) {
 // ---------- dispatch ----------
 
 async function handle(text) {
+    // Anything but a second Abandon (or Esc, handled in cancel()) disarms it.
+    const parsed = isCommand(text) ? parseCommand(text) : null;
+    if (parsed?.name !== 'abandon' && parsed?.name !== 'cancel') {
+        abandonArmed.value = null;
+    }
+
     if (text === '') {
         return confirm();
     }
@@ -330,6 +339,8 @@ async function runCommand(command) {
             return undoLast();
         case 'done':
             return done();
+        case 'abandon':
+            return abandon();
         case 'home':
             return goHome();
         case 'mode':
@@ -365,6 +376,7 @@ function resetPending(keep = []) {
 function goHome(announce = true) {
     workflow.value = null;
     session.value = null;
+    abandonArmed.value = null;
     history.value = [];
     poLines.value = [];
     audit.value = null;
@@ -610,21 +622,44 @@ async function confirm() {
     return say('error', t('scanStation.station.nothingPending'));
 }
 
+// Esc and CMD:CANCEL only drop the pending scan. They never discard a session.
 async function cancel() {
+    const step = abandonStep(abandonArmed.value, session.value?.id ?? null, 'cancel');
+    abandonArmed.value = step.armed;
+    if (step.action === 'kept') {
+        return say('info', t('scanStation.station.abandonKept'));
+    }
+
     const hadPending = pending.product || pending.location || pending.toLocation || pending.quantitySet || pending.reset;
-    if (hadPending) {
-        resetPending();
-        return say('info', t('scanStation.station.cancelled'));
+    switch (cancelAction({ hadPending: Boolean(hadPending), abandonable: isAbandonable(session.value, workflow.value) })) {
+        case 'drop':
+            resetPending();
+            return say('info', t('scanStation.station.cancelled'));
+        case 'nothing':
+            return say('info', t('scanStation.station.nothingToCancel'));
+        default:
+            return goHome();
+    }
+}
+
+// Discarding a session takes two Abandon commands in a row; there is no
+// dialog, so it works from a scanner.
+async function abandon() {
+    if (!isAbandonable(session.value, workflow.value)) {
+        abandonArmed.value = null;
+        return say('error', t('scanStation.station.nothingToAbandon'));
     }
 
-    if (session.value && session.value.status === 'open' && session.value.reference && ['pick', 'verify', 'count'].includes(workflow.value)) {
-        const { data } = await axios.post(session.value.urls.cancel);
-        applyState(data);
-        session.value = null;
-        return say('info', t('scanStation.station.sessionCancelled'));
+    const step = abandonStep(abandonArmed.value, session.value.id, 'abandon');
+    abandonArmed.value = step.armed;
+    if (step.action === 'arm') {
+        return say('held', t('scanStation.station.abandonArmed', { units: unitsOnLines(session.value.lines) }));
     }
 
-    return goHome();
+    const { data } = await axios.post(session.value.urls.cancel);
+    applyState(data);
+    session.value = null;
+    return say('info', t('scanStation.station.sessionCancelled'));
 }
 
 async function undoLast() {
@@ -991,6 +1026,10 @@ const tool = 'min-h-11';
                         <Button v-if="session && session.reference" variant="secondary" size="sm" :class="tool" tabindex="-1" @click="enqueue('CMD:DONE', false)">
                             <CheckCircle2 :size="16" aria-hidden="true" />
                             {{ t('scanStation.station.done') }}
+                        </Button>
+                        <Button v-if="isAbandonable(session, workflow)" variant="secondary" size="sm" :class="tool" tabindex="-1" data-testid="abandon" @click="enqueue('CMD:ABANDON', false)">
+                            <Trash2 :size="16" aria-hidden="true" />
+                            {{ t('scanStation.station.abandon') }}
                         </Button>
                     </div>
                 </div>

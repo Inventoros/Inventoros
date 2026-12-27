@@ -34,6 +34,7 @@ test('commands are recognised whatever their case and spacing', () => {
     assert.deepEqual(parseCommand('CMD:CONFIRM'), { name: 'confirm', value: null });
     assert.deepEqual(parseCommand(' cmd:undo'), { name: 'undo', value: null });
     assert.deepEqual(parseCommand('CMD:HOME'), { name: 'home', value: null });
+    assert.deepEqual(parseCommand('cmd:abandon'), { name: 'abandon', value: null });
 });
 
 test('quantity, reason and mode commands carry their value', () => {

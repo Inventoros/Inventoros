@@ -8,9 +8,10 @@ namespace App\Domains\Scanning\Support;
  * Command barcodes: printed codes that drive the station without a keyboard.
  *
  *   CMD:CONFIRM          commit the pending scan (same as Enter)
- *   CMD:CANCEL           drop the pending scan
+ *   CMD:CANCEL           drop the pending scan (never the session)
  *   CMD:UNDO             undo the last scan of the session, where safe
  *   CMD:DONE             finish the session (hand picks to a shipment, close a verification)
+ *   CMD:ABANDON          discard an open pick, verify or count session; scan it twice
  *   CMD:QTY:<n>          set the quantity of the pending scan (1 to 9999)
  *   CMD:ADD / CMD:REMOVE set the direction of an adjustment
  *   CMD:RECOUNT          start the current audit line again from zero
@@ -26,7 +27,7 @@ final class Commands
 {
     public const PREFIX = 'CMD:';
 
-    public const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ADD', 'REMOVE', 'RECOUNT', 'HOME'];
+    public const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'ADD', 'REMOVE', 'RECOUNT', 'HOME'];
 
     /** Core manual adjustment types (StoreStockAdjustmentRequest). */
     public const REASONS = ['manual', 'recount', 'damage', 'loss', 'return', 'correction'];
@@ -80,7 +81,7 @@ final class Commands
     public static function sheet(): array
     {
         return [
-            'actions' => array_map(fn (string $c) => self::PREFIX.$c, ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'HOME']),
+            'actions' => array_map(fn (string $c) => self::PREFIX.$c, ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'HOME']),
             'quantities' => array_map(fn (int $q) => self::PREFIX.'QTY:'.$q, self::SHEET_QUANTITIES),
             'adjust' => [
                 self::PREFIX.'ADD',

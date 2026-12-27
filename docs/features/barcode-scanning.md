@@ -84,9 +84,10 @@ Each change goes through the core service that owns it, so approvals, ledger row
 | Key | Command barcode | Effect |
 |---|---|---|
 | Enter | `CMD:CONFIRM` | Confirm the pending scan |
-| Esc | `CMD:CANCEL` | Drop the pending scan |
+| Esc | `CMD:CANCEL` | Drop the pending scan. It never discards a session: with nothing pending in an open pick, verify or count session it only says so |
 | F8 | `CMD:UNDO` | Undo the last scan of the session, where that is safe |
 | F9 | `CMD:DONE` | Finish the session |
+| | `CMD:ABANDON` | Discard an open pick, verify or count session. Scan it twice: the first scan says how many scanned units would be lost, the second discards the session. Any other scan or key keeps it (Esc says "Kept."). The Abandon button works the same way |
 | | `CMD:HOME` | Back to the workflow menu |
 | `x12` or `*12` | `CMD:QTY:12` | Set the quantity of the pending scan |
 | `+5`, `-3` | | Set the quantity and direction of an adjustment |

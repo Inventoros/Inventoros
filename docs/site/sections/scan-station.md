@@ -23,7 +23,7 @@ Every change goes through the same core service as the other screens, so approva
 
 ## Keys and command barcodes
 
-- **Enter** or `CMD:CONFIRM` confirms the pending scan. **Esc** or `CMD:CANCEL` drops it.
+- **Enter** or `CMD:CONFIRM` confirms the pending scan. **Esc** or `CMD:CANCEL` drops it, never the session. To discard an open pick, verify or count session, scan `CMD:ABANDON` twice.
 - **F8** or `CMD:UNDO` undoes the last scan of the session, where that is safe.
 - **F9** or `CMD:DONE` finishes the session. `CMD:HOME` goes back to the workflow menu.
 - Type `x12` or `*12`, or scan `CMD:QTY:12`, to set the quantity. When adjusting, `+5` and `-3` set the quantity and direction, and `CMD:ADD` and `CMD:REMOVE` set the direction.
