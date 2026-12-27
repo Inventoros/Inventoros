@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanning;
 
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
+use App\Domains\Scanning\Models\ScanSessionUnit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Scanning\Concerns\StationWorld;
@@ -63,6 +66,54 @@ final class PruneScanHistoryCommandTest extends TestCase
         $this->assertDatabaseHas('scan_session_lines', ['scan_session_id' => $session->id]);
     }
 
+    public function test_the_pick_session_of_an_unshipped_order_is_kept(): void
+    {
+        foreach ([OrderStatus::PENDING, OrderStatus::PROCESSING] as $status) {
+            [$session, $scan, $unit] = $this->pick($status);
+
+            $this->artisan('scan:prune-history')->assertSuccessful();
+
+            $this->assertDatabaseHas('scan_sessions', ['id' => $session->id]);
+            $this->assertDatabaseHas('scan_session_lines', ['scan_session_id' => $session->id]);
+            $this->assertDatabaseHas('scan_session_units', ['id' => $unit->id]);
+            $this->assertDatabaseMissing('scans', ['id' => $scan->id]);
+        }
+    }
+
+    public function test_the_pick_session_of_a_finished_or_deleted_order_is_pruned(): void
+    {
+        $sessions = [];
+        foreach ([OrderStatus::SHIPPED, OrderStatus::DELIVERED, OrderStatus::CANCELLED] as $status) {
+            $sessions[] = $this->pick($status);
+        }
+        $sessions[] = $deleted = $this->pick(OrderStatus::PROCESSING);
+        $deleted[3]->delete();
+
+        $this->artisan('scan:prune-history')->assertSuccessful();
+
+        foreach ($sessions as [$session, , $unit]) {
+            $this->assertDatabaseMissing('scan_sessions', ['id' => $session->id]);
+            $this->assertDatabaseMissing('scan_session_lines', ['scan_session_id' => $session->id]);
+            $this->assertDatabaseMissing('scan_session_units', ['id' => $unit->id]);
+        }
+    }
+
+    public function test_only_pick_sessions_handed_off_to_a_shipment_are_kept(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $reference = ['reference_type' => 'order', 'reference_id' => $order->id];
+
+        [$cancelledPick] = $this->history(181, ScanSession::CANCELLED, ['workflow' => 'pick', ...$reference]);
+        [$verify] = $this->history(181, ScanSession::COMPLETED, ['workflow' => 'verify', 'shipment_id' => 1, ...$reference]);
+        [$unreferenced] = $this->history(181, ScanSession::COMPLETED, ['workflow' => 'pick', 'shipment_id' => 2]);
+
+        $this->artisan('scan:prune-history')->assertSuccessful();
+
+        foreach ([$cancelledPick, $verify, $unreferenced] as $session) {
+            $this->assertDatabaseMissing('scan_sessions', ['id' => $session->id]);
+        }
+    }
+
     public function test_a_window_below_one_day_is_refused(): void
     {
         [, $scan] = $this->history(5, ScanSession::COMPLETED);
@@ -82,17 +133,43 @@ final class PruneScanHistoryCommandTest extends TestCase
     }
 
     /**
+     * An old completed pick of an order now in $status, handed off to a
+     * shipment, with one unit on its line.
+     *
+     * @return array{0: ScanSession, 1: Scan, 2: ScanSessionUnit, 3: Order}
+     */
+    private function pick(OrderStatus $status): array
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['status' => $status->value])->saveQuietly();
+
+        [$session, $scan, $line] = $this->history(181, ScanSession::COMPLETED, [
+            'workflow' => 'pick', 'reference_type' => 'order', 'reference_id' => $order->id, 'shipment_id' => $order->id,
+        ]);
+
+        $unit = ScanSessionUnit::create([
+            'organization_id' => $this->organization->id,
+            'scan_session_line_id' => $line->id,
+            'quantity' => 1,
+        ]);
+
+        return [$session, $scan, $unit, $order];
+    }
+
+    /**
      * A session with one line and one scan, all last touched $days ago.
      *
-     * @return array{0: ScanSession, 1: Scan}
+     * @param  array<string, mixed>  $attributes  of the session
+     * @return array{0: ScanSession, 1: Scan, 2: ScanSessionLine}
      */
-    private function history(int $days, string $status): array
+    private function history(int $days, string $status, array $attributes = []): array
     {
         $session = ScanSession::create([
             'organization_id' => $this->organization->id,
             'user_id' => $this->admin->id,
             'workflow' => 'move',
             'status' => $status,
+            ...$attributes,
         ]);
 
         $line = ScanSessionLine::create([
@@ -121,6 +198,6 @@ final class PruneScanHistoryCommandTest extends TestCase
             $model->newQuery()->whereKey($model->getKey())->update(['created_at' => $at, 'updated_at' => $at]);
         }
 
-        return [$session, $scan];
+        return [$session, $scan, $line];
     }
 }
