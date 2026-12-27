@@ -163,6 +163,28 @@ final class LookupTest extends TestCase
         $this->resolveCode($user, $visible->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $visible->id);
     }
 
+    public function test_documents_with_no_warehouse_are_unknown_codes_to_restricted_users(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual',
+            'status' => 'pending', 'tracking_number' => 'TRK-NOWH-1',
+        ]);
+
+        $unrestricted = $this->workerFor('verify', ['view_shipments']);
+        $this->resolveCode($unrestricted, $order->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $order->id);
+        $this->resolveCode($unrestricted, 'SHP:'.$shipment->id, ['expect' => 'shipment'])->assertJsonPath('document.id', $shipment->id);
+
+        // A restricted user gets the same answer as for a document in another warehouse.
+        $restricted = $this->restrictTo($this->workerFor('verify', ['view_shipments']), $this->main);
+
+        $this->resolveCode($restricted, $order->order_number, ['expect' => 'order'])->assertNotFound();
+        $this->resolveCode($restricted, $order->order_number)->assertNotFound();
+        $this->resolveCode($restricted, 'SHP:'.$shipment->id, ['expect' => 'shipment'])->assertNotFound();
+        $this->resolveCode($restricted, 'TRK-NOWH-1')->assertNotFound();
+    }
+
     public function test_a_forbidden_expected_document_does_not_hide_a_product_with_the_same_code(): void
     {
         $order = $this->order([[$this->bolt, 1]]);

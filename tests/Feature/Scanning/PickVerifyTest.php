@@ -233,6 +233,40 @@ final class PickVerifyTest extends TestCase
         $this->openSession($restricted, 'pick', 'order', $order->id)->assertForbidden();
     }
 
+    public function test_a_restricted_user_cannot_pick_or_verify_an_order_with_no_warehouse(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+
+        // Users with no warehouse restriction open it.
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertOk();
+        $this->openSession($this->workerFor('verify'), 'verify', 'order', $order->id)->assertOk();
+
+        $this->openSession($this->restrictTo($this->workerFor('pick'), $this->main), 'pick', 'order', $order->id)->assertForbidden();
+        $this->openSession($this->restrictTo($this->workerFor('verify'), $this->main), 'verify', 'order', $order->id)->assertForbidden();
+        $this->assertSame(2, ScanSession::count());
+
+        // So do users who may access every warehouse, once the organization restricts.
+        $this->openSession($this->workerFor('pick', ['access_all_warehouses']), 'pick', 'order', $order->id)->assertOk();
+    }
+
+    public function test_a_restricted_user_cannot_verify_a_shipment_with_no_warehouse(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual', 'status' => 'pending',
+        ]);
+        $this->assertNull($shipment->fresh()->warehouse_id);
+
+        $this->openSession($this->workerFor('verify', ['view_shipments']), 'verify', 'shipment', $shipment->id)->assertOk();
+
+        $this->openSession($this->restrictTo($this->workerFor('verify', ['view_shipments']), $this->main), 'verify', 'shipment', $shipment->id)
+            ->assertForbidden();
+        $this->assertSame(1, ScanSession::count());
+
+        $this->openSession($this->workerFor('verify', ['view_shipments', 'access_all_warehouses']), 'verify', 'shipment', $shipment->id)->assertOk();
+    }
+
     // ---------- verify ----------
 
     public function test_verifying_an_order_compares_scans_with_the_lines_and_changes_nothing(): void

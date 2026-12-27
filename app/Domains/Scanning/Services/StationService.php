@@ -1423,9 +1423,8 @@ class StationService
             case 'order':
                 $order = Order::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                if ($order->warehouse_id !== null) {
-                    $this->warehouseAccess->authorizeWarehouse($user, (int) $order->warehouse_id);
-                }
+                // No warehouse is refused for warehouse-restricted users, as in core.
+                $this->warehouseAccess->authorizeWarehouse($user, $order->warehouse_id === null ? null : (int) $order->warehouse_id);
                 if ($workflow === 'pick') {
                     $this->assertPickable($order);
                 }
@@ -1438,9 +1437,7 @@ class StationService
             case 'shipment':
                 $shipment = Shipment::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                if ($shipment->warehouse_id !== null) {
-                    $this->warehouseAccess->authorizeWarehouse($user, (int) $shipment->warehouse_id);
-                }
+                $this->warehouseAccess->authorizeWarehouse($user, $shipment->warehouse_id === null ? null : (int) $shipment->warehouse_id);
                 if ($workflow === 'verify') {
                     $this->assertVerifiable($shipment);
                 }

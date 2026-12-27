@@ -229,14 +229,17 @@ final class ScanResolver
 
     /**
      * The warehouse rule the station applies when it opens a session on the
-     * document: an order or shipment with a warehouse must be in one the user
-     * can access, and an audit's location must be accessible.
+     * document: an order or shipment must be in a warehouse the user can
+     * access (one with no warehouse only for users not restricted to
+     * warehouses), and an audit's location must be accessible.
      */
     private function canAccessDocument(User $user, Model $model): bool
     {
         return match (true) {
-            $model instanceof Order, $model instanceof Shipment => $model->warehouse_id === null
-                || $this->warehouseAccess->canAccessWarehouse($user, (int) $model->warehouse_id),
+            $model instanceof Order, $model instanceof Shipment => $this->warehouseAccess->canAccessWarehouse(
+                $user,
+                $model->warehouse_id === null ? null : (int) $model->warehouse_id,
+            ),
             $model instanceof StockAudit => $this->warehouseAccess->canAccessLocation($user, $model->warehouse_location_id),
             default => true,
         };
