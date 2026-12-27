@@ -351,7 +351,7 @@ final class PickVerifyTest extends TestCase
 
         $user = $this->workerFor('pick');
         $session = $this->sessionId($user, 'pick', 'order', $order->id);
-        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1], 'before-restriction')
             ->assertOk()->json('scan.id');
 
         // Someone who may access every warehouse keeps working alongside.
@@ -359,6 +359,10 @@ final class PickVerifyTest extends TestCase
         $otherSession = $this->sessionId($other, 'pick', 'order', $order->id);
 
         $user = $this->restrictTo($user, $this->main);
+
+        // Resending a scan applied before gets no answer (or session state) either.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1], 'before-restriction')
+            ->assertForbidden();
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
@@ -377,6 +381,29 @@ final class PickVerifyTest extends TestCase
         $this->scan($other, $otherSession, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
         $this->complete($other, $otherSession)->assertOk()->assertJsonPath('session.status', 'completed');
         $this->assertSame(1, Shipment::count());
+    }
+
+    public function test_an_open_pick_session_stops_serving_a_user_who_lost_the_workflow_permission(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertOk();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertOk();
+
+        // The role no longer allows picking (view_products stays, so lookups are allowed).
+        $user->roles()->sole()->update(['permissions' => ['view_products', 'view_orders']]);
+        $user = $user->fresh();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1')->assertOk();
+
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
     }
 
     public function test_an_open_verify_session_stops_serving_a_user_who_lost_access_to_the_shipment(): void

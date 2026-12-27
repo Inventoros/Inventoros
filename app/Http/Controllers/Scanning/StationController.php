@@ -48,7 +48,7 @@ final class StationController extends Controller
 
         $session = isset($validated['session_id']) ? $this->ownSession($user, (int) $validated['session_id']) : null;
         if ($session !== null) {
-            $this->station->authorizeSessionDocument($user, $session);
+            $this->station->authorizeSession($user, $session);
         }
 
         // Picking and verifying look batch numbers up among the order's
@@ -117,7 +117,7 @@ final class StationController extends Controller
         /** @var User $user */
         $user = $request->user();
         $model = $this->ownSession($user, $session);
-        $this->station->authorizeSessionDocument($user, $model);
+        $this->station->authorizeSession($user, $model);
 
         return response()->json($this->state($user, $model));
     }

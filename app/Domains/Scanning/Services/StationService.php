@@ -1503,13 +1503,26 @@ class StationService
     }
 
     /**
+     * The rules open() applies, checked again for an existing session that is
+     * shown or used for lookups: the workflow's permissions and the warehouse
+     * rule for its document. The user may have lost either since it opened.
+     *
+     * @throws AuthorizationException
+     */
+    public function authorizeSession(User $user, ScanSession $session): void
+    {
+        $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
+    }
+
+    /**
      * Check the warehouse rule again for an existing session's document: the
      * user may have lost access since it was opened. A document that no
      * longer exists counts as one with no warehouse or location.
      *
      * @throws AuthorizationException
      */
-    public function authorizeSessionDocument(User $user, ScanSession $session): void
+    private function authorizeSessionDocument(User $user, ScanSession $session): void
     {
         $model = match ($session->reference_type) {
             'order' => Order::class,
