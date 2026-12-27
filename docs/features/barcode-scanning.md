@@ -115,7 +115,7 @@ F8 undoes the newest scan of the session that changed or recorded something. If 
 
 ### Picking
 
-Scan the order, then the location you are picking from, then each item. The order must be pending or processing, not waiting for approval, not on backorder and not holding preorder items before their release date, the same holds that stop core from shipping it. The holds are checked when the pick opens and on every scan, so a picker never pulls an order that cannot ship. Scanning an order that is now held while you have a pick open on it returns that session, so you can abandon it. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
+Scan the order, then the location you are picking from, then each item. The order must be pending or processing, not waiting for approval, not on backorder and not holding preorder items before their release date, the same holds that stop core from shipping it. The holds are checked when the pick opens and on every scan, so a picker never pulls an order that cannot ship. Scanning an order that is now held while you have a pick open on it returns that session and says why it is held, so you can abandon it. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
 
 While a pick session is open, the order's lines cannot be edited and the order cannot be deleted. Finish or cancel the pick first. Edits that change only the order's details still go through.
 
@@ -156,7 +156,7 @@ Each swap, move or assignment is recorded in the activity log on the order line 
 
 An admin also sees the open sessions in the organization and can cancel any of them. An open pick session holds its order's units until it ends, so cancelling one that someone left open lets others pick the order. Cancelling only closes the session: changes its scans already applied stay as they are. Other users can cancel only their own sessions.
 
-The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept, and so is a finished pick whose order is still pending or processing, because it records which units the station handed to that order's shipment. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
+The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept, and so is a finished pick whose order is still pending or processing and whose shipment has not been cancelled, because it records which units the station handed to that order's shipment. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
 
 ## Lookups over the API and MCP
 
