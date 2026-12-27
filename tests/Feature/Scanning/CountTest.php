@@ -123,6 +123,27 @@ final class CountTest extends TestCase
         $this->assertSame(9, StockAuditItem::sole()->counted_quantity);
     }
 
+    public function test_a_restricted_user_counts_a_whole_warehouse_audit_of_their_own_warehouse_only(): void
+    {
+        $own = $this->auditInProgress([$this->bolt->id], null, $this->main);
+        $nut = $this->product('NUT-1', 'Nut', 4, $this->annexBin);
+        $other = $this->auditInProgress([$nut->id], null, $this->annex);
+        $this->assertNull($own->warehouse_location_id);
+
+        $user = $this->restrictTo($this->workerFor('count'), $this->main);
+
+        $this->resolveCode($user, $own->audit_number, ['expect' => 'stock_audit'])->assertOk()->assertJsonPath('document.id', $own->id);
+        $session = $this->sessionId($user, 'count', 'stock_audit', $own->id);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertOk();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 7])->assertOk();
+        $this->complete($user, $session)->assertOk()->assertJsonPath('session.status', 'completed');
+        $this->assertSame(7, StockAuditItem::where('stock_audit_id', $own->id)->sole()->counted_quantity);
+
+        $this->resolveCode($user, $other->audit_number, ['expect' => 'stock_audit'])->assertNotFound();
+        $this->openSession($user, 'count', 'stock_audit', $other->id)->assertForbidden();
+    }
+
     public function test_counting_respects_the_audits_warehouse_and_permission(): void
     {
         $audit = $this->auditInProgress([$this->bolt->id], $this->binA);

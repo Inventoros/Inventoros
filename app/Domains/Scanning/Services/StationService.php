@@ -1478,17 +1478,20 @@ class StationService
      * the session is opened and on everything done with it after:
      * - an order or shipment must be in a warehouse the user can access, and
      *   one with no warehouse is refused to warehouse-restricted users;
-     * - a stock audit's location must be accessible (an audit of no single
-     *   location is refused to warehouse-restricted users).
-     * Both match core. A purchase order has no warehouse of its own: core
-     * checks the bin of each receipt, and so does the receive workflow.
+     * - a stock audit follows core's own rule (authorizeStockAudit): a
+     *   whole-warehouse audit needs that warehouse, any other audit its
+     *   location (an audit of no warehouse or location is refused to
+     *   warehouse-restricted users).
+     * A missing document counts as one with no warehouse. A purchase order has
+     * no warehouse of its own: core checks the bin of each receipt when it
+     * books it.
      *
      * @throws AuthorizationException
      */
     private function authorizeDocument(User $user, Order|Shipment|StockAudit|null $document): void
     {
         if ($document instanceof StockAudit) {
-            $this->warehouseAccess->authorizeLocation($user, $document->warehouse_location_id);
+            $this->warehouseAccess->authorizeStockAudit($user, $document);
 
             return;
         }

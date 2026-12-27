@@ -237,12 +237,13 @@ trait StationWorld
     /**
      * @param  array<int, int>  $productIds
      */
-    protected function auditInProgress(array $productIds, ?ProductLocation $location = null): StockAudit
+    protected function auditInProgress(array $productIds, ?ProductLocation $location = null, ?Warehouse $warehouse = null): StockAudit
     {
         $audits = app(StockAuditService::class);
         $audit = $audits->create($this->organization->id, $this->admin, [
             'name' => 'Cycle count',
             'audit_type' => 'cycle',
+            'warehouse_id' => $warehouse?->id,
             'warehouse_location_id' => $location?->id,
             'product_ids' => $productIds,
         ]);
