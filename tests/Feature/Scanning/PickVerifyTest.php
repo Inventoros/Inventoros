@@ -9,6 +9,7 @@ use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
 use App\Domains\Scanning\Services\StationService;
@@ -391,11 +392,14 @@ final class PickVerifyTest extends TestCase
         $order = $this->order([[$this->bolt, 3]]);
         $user = $this->workerFor('pick');
         $session = $this->sessionId($user, 'pick', 'order', $order->id);
-        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertOk()->json('scan.id');
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertOk();
         $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertOk();
+        $lines = fn () => ScanSessionLine::where('scan_session_id', $session)->orderBy('id')->pluck('quantity', 'id')->all();
+        $before = $lines();
 
         // The role no longer allows picking (view_products stays, so lookups are allowed).
         $user->roles()->sole()->update(['permissions' => ['view_products', 'view_orders']]);
@@ -405,6 +409,15 @@ final class PickVerifyTest extends TestCase
         $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
         $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
         $this->resolveCode($user, 'BOLT-1')->assertOk();
+
+        // Nor can they pick, take a pick back or finish.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertForbidden();
+        $this->undo($user, $scanId)->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame($before, $lines());
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+        $this->assertNull(Scan::find($scanId)->undone_at);
+        $this->assertSame(0, Shipment::count());
 
         $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
     }
