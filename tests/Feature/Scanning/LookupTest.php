@@ -10,6 +10,7 @@ use App\Domains\Scanning\Models\Scan;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\ProductSerial;
+use App\Domains\Stock\Models\VariantLocationStock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
@@ -95,6 +96,36 @@ final class LookupTest extends TestCase
         $this->assertSame(10, array_sum(array_column($details['locations'], 'quantity')));
         $this->assertSame(2, $details['other_warehouses']);
         $this->assertSame(5, $details['unassigned']);
+    }
+
+    public function test_identify_shows_a_variant_by_its_own_bins_and_stock(): void
+    {
+        $variant = ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->bolt->id, 'sku' => 'BOLT-1-L', 'barcode' => 'VAR-777',
+            'title' => 'Large', 'option_values' => ['Size' => 'L'], 'stock' => 9, 'is_active' => true,
+        ]);
+        foreach ([[$this->binA, 4], [$this->annexBin, 3]] as [$bin, $quantity]) {
+            VariantLocationStock::updateOrCreate(
+                ['product_variant_id' => $variant->id, 'location_id' => $bin->id],
+                ['organization_id' => $this->organization->id, 'quantity' => $quantity],
+            );
+        }
+
+        $unrestricted = $this->workerFor('identify');
+        $details = $this->resolveCode($unrestricted, 'VAR-777', ['session_id' => $this->sessionId($unrestricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame([4, 3], array_column($details['locations'], 'quantity'));
+        $this->assertSame(0, $details['other_warehouses']);
+        $this->assertSame(2, $details['unassigned']);
+
+        // Restricting comes second: it applies to the whole organization.
+        $restricted = $this->restrictTo($this->workerFor('identify'), $this->main);
+        $details = $this->resolveCode($restricted, 'VAR-777', ['session_id' => $this->sessionId($restricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame([$this->binA->id], array_column($details['locations'], 'location_id'));
+        $this->assertSame([4], array_column($details['locations'], 'quantity'));
+        $this->assertSame(3, $details['other_warehouses']);
+        $this->assertSame(2, $details['unassigned']);
     }
 
     public function test_locate_lists_bin_contents_only_in_the_users_warehouses(): void
