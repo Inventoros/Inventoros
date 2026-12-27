@@ -67,15 +67,17 @@ The station grants nothing of its own. Resolving a scan needs `view_products`, a
 
 The menu shows only the workflows the user may run, and the server checks the permissions again on every request. Warehouse restrictions apply as they do elsewhere:
 
-- A restricted user cannot find or open an order, shipment or audit in a warehouse they cannot access.
+- A restricted user cannot find or open an order, shipment or audit in a warehouse they cannot access, or an order or shipment with no warehouse (as core's pick lists and shipment API refuse them).
+- The check runs again on every use of an open session: if a user loses access to the session's warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished. It can still be cancelled.
 - A location in such a warehouse answers like an unknown code, as it does in the REST and MCP lookups. The exception is the move workflow: core lets a user with `transfer_stock` send stock to any location, so there every location resolves. The location stock is taken from must still be in one of the user's warehouses.
 - The warehouse rules of the adjustment and transfer screens apply to adjusting and moving.
+- Identify lists only the bins the user can see. Stock in other warehouses' bins is shown as one "In other warehouses" total, and "Unassigned" is only stock that is in no bin. For a variant, both use the variant's own bins and stock.
 
 Each change goes through the core service that owns it, so approvals, ledger rows, row locks and plugin hooks behave as they do on the other screens:
 
 - **Receive** against a purchase order records a normal purchase order receipt. A blind receipt is a manual stock adjustment, held for approval when the approval rules say so.
 - **Adjust** submits a stock adjustment, held for approval when the rules say so.
-- **Move** creates and completes a stock transfer, or leaves it waiting for approval. Variants have no per-location stock, so they cannot be moved.
+- **Move** creates and completes a stock transfer, or leaves it waiting for approval. The station does not move variants yet; move them from the stock transfer screen.
 - **Count** records the count on the audit line. The audit must be started on its own page first.
 - **Pick** and **verify** never change stock. Core took the stock out when the order was created. When a pick is finished, the station creates a pending manual shipment with the picked units. Packing, labels and shipping stay on the order's shipment screens.
 
@@ -113,7 +115,7 @@ F8 undoes the newest scan of the session that changed or recorded something. If 
 
 ### Picking
 
-Scan the order, then the location you are picking from, then each item. The order must be pending or processing and not waiting for approval. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
+Scan the order, then the location you are picking from, then each item. The order must be pending or processing, not waiting for approval, not on backorder and not holding preorder items before their release date, the same holds that stop core from shipping it. The holds are checked when the pick opens and on every scan, so a picker never pulls an order that cannot ship. Scanning an order that is now held while you have a pick open on it returns that session, so you can abandon it. Each line can be picked up to the units still to ship, less units picked in other open pick sessions for the same order, so two pickers never pick the same units. F9 or `CMD:DONE` creates the shipment. Cancelling the session hands nothing off.
 
 While a pick session is open, the order's lines cannot be edited and the order cannot be deleted. Finish or cancel the pick first. Edits that change only the order's details still go through.
 
@@ -154,7 +156,7 @@ Each swap, move or assignment is recorded in the activity log on the order line 
 
 An admin also sees the open sessions in the organization and can cancel any of them. An open pick session holds its order's units until it ends, so cancelling one that someone left open lets others pick the order. Cancelling only closes the session: changes its scans already applied stay as they are. Other users can cancel only their own sessions.
 
-The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
+The scheduler runs `scan:prune-history` every day at 04:20. It deletes scans and finished or cancelled sessions older than 180 days. Use `php artisan scan:prune-history --days=90` to keep a different number of days. Open sessions and their scans are always kept, and so is a finished pick whose order is still pending or processing, because it records which units the station handed to that order's shipment. The stock adjustments, transfers, shipments and audit counts the scans made are core records and are never pruned.
 
 ## Lookups over the API and MCP
 

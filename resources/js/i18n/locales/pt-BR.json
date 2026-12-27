@@ -4522,6 +4522,7 @@
       "counted": "Contado",
       "onHand": "Em estoque",
       "unassigned": "Sem local",
+      "otherWarehouses": "Em outros armazéns",
       "batches": "Lotes",
       "variants": "Variações",
       "expires": "Vence em {date}",

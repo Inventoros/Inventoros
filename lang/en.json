@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "This order is being picked at the scan station. Finish or cancel the pick before deleting it.",
     "This order changed while it was being picked. Cancel this pick and start again.": "This order changed while it was being picked. Cancel this pick and start again.",
     ":order is waiting for approval.": ":order is waiting for approval.",
+    ":order has items on backorder and cannot ship until all stock arrives.": ":order has items on backorder and cannot ship until all stock arrives.",
+    ":order has preorder items and cannot ship before :date.": ":order has preorder items and cannot ship before :date.",
     ":item is not part of :audit.": ":item is not part of :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit has not been started. Start it on the stock audit page first.",
     ":audit is not in progress.": ":audit is not in progress.",

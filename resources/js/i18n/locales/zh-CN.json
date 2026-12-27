@@ -4522,6 +4522,7 @@
       "counted": "已盘点",
       "onHand": "现有库存",
       "unassigned": "未分配库位",
+      "otherWarehouses": "在其他仓库",
       "batches": "批次",
       "variants": "变体",
       "expires": "有效期至 {date}",

@@ -21,6 +21,7 @@ import { Camera, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCi
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
 import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
+import { pickUnit } from '@/lib/scanning/pickUnit';
 import { createSender } from '@/lib/scanning/sender';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
 
@@ -531,14 +532,13 @@ async function onProduct(found) {
     // A serial- or batch-tracked pick line records the unit picked: a product
     // barcode alone waits for the serial or batch number.
     if (w === 'pick') {
-        const tracking = trackingFor(found.product, found.variant);
-        pending.serial = tracking === 'serial' ? (found.serial ?? null) : null;
-        pending.batch = tracking === 'batch' ? (found.batch ?? null) : null;
-        if ((tracking === 'serial' && !pending.serial) || (tracking === 'batch' && !pending.batch)) {
-            pending.awaitUnit = tracking;
+        const unit = pickUnit(found, trackingFor(found.product, found.variant));
+        pending.serial = unit.serial;
+        pending.batch = unit.batch;
+        pending.awaitUnit = unit.awaitUnit;
+        if (unit.awaitUnit) {
             return say('info', prompt.value);
         }
-        pending.awaitUnit = null;
     }
 
     if (w === 'verify') {
@@ -952,7 +952,7 @@ const tool = 'min-h-11';
                 <p v-if="result.batch">{{ t('scanStation.station.batch', { batch: result.batch.batch_number }) }} ({{ result.batch.quantity }})</p>
                 <p v-if="result.serial">{{ t('scanStation.station.serial', { serial: result.serial.serial_number, status: result.serial.status }) }}</p>
                 <template v-if="result.details">
-                    <TableViewport v-if="result.details.locations.length" :label="t('scanStation.station.location')" class="w-full overflow-x-auto">
+                    <TableViewport v-if="result.details.locations.length || result.details.other_warehouses > 0" :label="t('scanStation.station.location')" class="w-full overflow-x-auto">
                         <table class="w-full text-base">
                             <thead>
                                 <tr class="text-xs uppercase tracking-wide text-text-tertiary">
@@ -964,6 +964,10 @@ const tool = 'min-h-11';
                                 <tr v-for="row in result.details.locations" :key="row.location_id" class="border-t border-border-subtle">
                                     <td class="px-2 py-2">{{ row.code || row.name }} <span v-if="row.warehouse" class="text-sm text-text-tertiary">{{ row.warehouse }}</span></td>
                                     <td class="px-2 py-2 text-end font-bold tabular-nums">{{ row.quantity }}</td>
+                                </tr>
+                                <tr v-if="result.details.other_warehouses > 0" class="border-t border-border-subtle">
+                                    <td class="px-2 py-2 text-text-tertiary">{{ t('scanStation.station.otherWarehouses') }}</td>
+                                    <td class="px-2 py-2 text-end font-bold tabular-nums">{{ result.details.other_warehouses }}</td>
                                 </tr>
                                 <tr v-if="result.details.unassigned > 0" class="border-t border-border-subtle">
                                     <td class="px-2 py-2 text-text-tertiary">{{ t('scanStation.station.unassigned') }}</td>

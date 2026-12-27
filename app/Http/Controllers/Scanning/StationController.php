@@ -47,6 +47,9 @@ final class StationController extends Controller
         ]);
 
         $session = isset($validated['session_id']) ? $this->ownSession($user, (int) $validated['session_id']) : null;
+        if ($session !== null) {
+            $this->station->authorizeSession($user, $session);
+        }
 
         // Picking and verifying look batch numbers up among the order's
         // products first: a batch number may be shared by several products.
@@ -113,8 +116,10 @@ final class StationController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $model = $this->ownSession($user, $session);
+        $this->station->authorizeSession($user, $model);
 
-        return response()->json($this->state($user, $this->ownSession($user, $session)));
+        return response()->json($this->state($user, $model));
     }
 
     public function commit(Request $request, int $session): JsonResponse

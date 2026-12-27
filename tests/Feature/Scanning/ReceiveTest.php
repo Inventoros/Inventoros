@@ -226,6 +226,27 @@ final class ReceiveTest extends TestCase
         $this->assertSame('pending', $request->status);
     }
 
+    public function test_a_purchase_order_session_checks_each_receipt_bin_after_access_is_narrowed(): void
+    {
+        // A purchase order has no warehouse of its own: core shows it to
+        // anyone who may see purchase orders and checks the bin of each
+        // receipt. The station applies the same rule to an open session.
+        $po = $this->sentPurchaseOrder([[$this->bolt, 5]]);
+        $user = $this->workerFor('receive');
+        $session = $this->sessionId($user, 'receive', 'purchase_order', $po->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertOk();
+
+        $user = $this->restrictTo($user, $this->annex);
+
+        // The line's bin (A-01) is in a warehouse the user can no longer access.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertForbidden();
+        $this->assertSame(11, (int) $this->bolt->fresh()->stock);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertOk()->assertJsonPath('purchase_order_lines.0.received', 1);
+        $this->complete($user, $session)->assertOk()->assertJsonPath('session.status', 'completed');
+    }
+
     public function test_a_restricted_user_cannot_receive_into_another_warehouse(): void
     {
         $user = $this->restrictTo($this->worker(['view_products', 'manage_stock']), $this->main);

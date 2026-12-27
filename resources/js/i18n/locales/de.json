@@ -4522,6 +4522,7 @@
       "counted": "Gezählt",
       "onHand": "Bestand",
       "unassigned": "Keinem Lagerplatz zugeordnet",
+      "otherWarehouses": "In anderen Lagern",
       "batches": "Chargen",
       "variants": "Varianten",
       "expires": "Läuft ab am {date}",

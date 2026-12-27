@@ -10,6 +10,7 @@ use App\Domains\Scanning\Models\Scan;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\ProductSerial;
+use App\Domains\Stock\Models\VariantLocationStock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
@@ -71,6 +72,70 @@ final class LookupTest extends TestCase
 
         $this->assertSame([$this->binA->id], array_column($response->json('details.locations'), 'location_id'));
         $this->assertSame(1, Scan::where('scan_session_id', $session)->where('action', 'lookup')->count());
+    }
+
+    public function test_identify_does_not_call_stock_in_hidden_warehouses_unassigned(): void
+    {
+        ProductLocationStock::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->bolt->id, 'location_id' => $this->annexBin->id, 'quantity' => 0,
+        ]);
+        $this->bolt->update(['stock' => 17]);
+        ProductLocationStock::where('location_id', $this->annexBin->id)->update(['quantity' => 2]);
+
+        $unrestricted = $this->workerFor('identify');
+        $details = $this->resolveCode($unrestricted, 'BOLT-1', ['session_id' => $this->sessionId($unrestricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame(12, array_sum(array_column($details['locations'], 'quantity')));
+        $this->assertSame(0, $details['other_warehouses']);
+        $this->assertSame(5, $details['unassigned']);
+
+        // Restricting comes second: it applies to the whole organization.
+        $restricted = $this->restrictTo($this->workerFor('identify'), $this->main);
+        $details = $this->resolveCode($restricted, 'BOLT-1', ['session_id' => $this->sessionId($restricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame(10, array_sum(array_column($details['locations'], 'quantity')));
+        $this->assertSame(2, $details['other_warehouses']);
+        $this->assertSame(5, $details['unassigned']);
+    }
+
+    public function test_identify_shows_a_variant_by_its_own_bins_and_stock(): void
+    {
+        $variant = ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->bolt->id, 'sku' => 'BOLT-1-L', 'barcode' => 'VAR-777',
+            'title' => 'Large', 'option_values' => ['Size' => 'L'], 'stock' => 9, 'is_active' => true,
+        ]);
+        foreach ([[$this->binA, 4], [$this->annexBin, 3]] as [$bin, $quantity]) {
+            VariantLocationStock::updateOrCreate(
+                ['product_variant_id' => $variant->id, 'location_id' => $bin->id],
+                ['organization_id' => $this->organization->id, 'quantity' => $quantity],
+            );
+        }
+
+        $unrestricted = $this->workerFor('identify');
+        $details = $this->resolveCode($unrestricted, 'VAR-777', ['session_id' => $this->sessionId($unrestricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame([4, 3], array_column($details['locations'], 'quantity'));
+        $this->assertSame(0, $details['other_warehouses']);
+        $this->assertSame(2, $details['unassigned']);
+
+        // Restricting comes second: it applies to the whole organization.
+        $restricted = $this->restrictTo($this->workerFor('identify'), $this->main);
+        $details = $this->resolveCode($restricted, 'VAR-777', ['session_id' => $this->sessionId($restricted, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame([$this->binA->id], array_column($details['locations'], 'location_id'));
+        $this->assertSame([4], array_column($details['locations'], 'quantity'));
+        $this->assertSame(3, $details['other_warehouses']);
+        $this->assertSame(2, $details['unassigned']);
+    }
+
+    public function test_identify_counts_hidden_stock_for_a_user_with_no_visible_bin(): void
+    {
+        $user = $this->restrictTo($this->workerFor('identify'), $this->annex);
+
+        $details = $this->resolveCode($user, 'BOLT-1', ['session_id' => $this->sessionId($user, 'identify')])->assertOk()->json('details');
+
+        $this->assertSame([], $details['locations']);
+        $this->assertSame(10, $details['other_warehouses']);
     }
 
     public function test_locate_lists_bin_contents_only_in_the_users_warehouses(): void
@@ -161,6 +226,29 @@ final class LookupTest extends TestCase
         $this->resolveCode($user, $hidden->order_number)->assertNotFound();
         $this->resolveCode($user, $hiddenAudit->audit_number, ['expect' => 'stock_audit'])->assertNotFound();
         $this->resolveCode($user, $visible->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $visible->id);
+    }
+
+    public function test_documents_with_no_warehouse_are_unknown_codes_to_restricted_users(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual',
+            'status' => 'pending', 'tracking_number' => 'TRK-NOWH-1',
+        ]);
+
+        $unrestricted = $this->workerFor('verify', ['view_shipments']);
+        $this->resolveCode($unrestricted, $order->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $order->id);
+        $this->resolveCode($unrestricted, 'SHP:'.$shipment->id, ['expect' => 'shipment'])->assertJsonPath('document.id', $shipment->id);
+        $this->resolveCode($unrestricted, 'TRK-NOWH-1')->assertJsonPath('type', 'shipment')->assertJsonPath('document.id', $shipment->id);
+
+        // A restricted user gets the same answer as for a document in another warehouse.
+        $restricted = $this->restrictTo($this->workerFor('verify', ['view_shipments']), $this->main);
+
+        $this->resolveCode($restricted, $order->order_number, ['expect' => 'order'])->assertNotFound();
+        $this->resolveCode($restricted, $order->order_number)->assertNotFound();
+        $this->resolveCode($restricted, 'SHP:'.$shipment->id, ['expect' => 'shipment'])->assertNotFound();
+        $this->resolveCode($restricted, 'TRK-NOWH-1')->assertNotFound();
     }
 
     public function test_a_forbidden_expected_document_does_not_hide_a_product_with_the_same_code(): void

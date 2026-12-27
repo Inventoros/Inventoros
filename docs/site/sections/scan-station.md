@@ -67,4 +67,4 @@ Core does not parse GS1 itself. A plugin can parse labels such as GS1-128 with t
 
 **History** (`/scan/history`) shows the latest 200 scans: an admin sees everyone's, and other users see their own. An admin also sees open sessions and can cancel one that someone left open, which frees the units an open pick session holds. Cancelling only closes the session.
 
-The scheduler runs `scan:prune-history` daily at 04:20. It deletes scans and finished or cancelled sessions older than 180 days; pass `--days` to keep a different number. Open sessions are always kept, and the adjustments, transfers, shipments and counts the scans made are never deleted.
+The scheduler runs `scan:prune-history` daily at 04:20. It deletes scans and finished or cancelled sessions older than 180 days; pass `--days` to keep a different number. Open sessions are always kept, and so is a finished pick whose order has not shipped yet. The adjustments, transfers, shipments and counts the scans made are never deleted.

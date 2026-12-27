@@ -10,6 +10,7 @@ use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\OrderItem;
 use App\Domains\Sales\Models\OrderItemBatchAllocation;
 use App\Domains\Sales\Services\OrderService;
@@ -434,6 +435,30 @@ final class PickTrackedUnitsTest extends TestCase
         $this->assertSame(0, Shipment::count());
     }
 
+    public function test_serial_is_picked_on_a_line_freed_after_the_session_opened(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 4);
+        $other = $this->product('CABLE', 'Cable', 5, $this->binA);
+        $order = $this->order([[$product, 2], [$other, 1]]);
+        $item = $order->items[0];
+        $shipments = app(ShipmentService::class);
+        $shipment = $shipments->create($order, ['carrier' => 'manual', 'items' => [['order_item_id' => $item->id, 'quantity' => 2]]], $this->admin);
+
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->assertSame(0, ScanSessionLine::where('scan_session_id', $session)->where('source_id', $item->id)->count());
+
+        $shipments->cancel($shipment);
+
+        $this->pickSerial($user, $session, $serials[0])->assertOk()
+            ->assertJsonPath('scan.outcome', 'recorded')
+            ->assertJsonPath('scan.message', 'Picked CAM serial CAM-1 from A-01 for '.$order->order_number.'.');
+
+        $line = ScanSessionLine::where('scan_session_id', $session)->where('source_id', $item->id)->sole();
+        $this->assertSame(1, (int) $line->quantity);
+        $this->assertSame($serials[0]->id, (int) ScanSessionUnit::where('scan_session_line_id', $line->id)->sole()->product_serial_id);
+    }
+
     public function test_undo_removes_recorded_unit(): void
     {
         [$product, $serials] = $this->serialProduct('CAM', 4);
@@ -584,7 +609,7 @@ final class PickTrackedUnitsTest extends TestCase
 
         // The edit replaces the line (new id, allocated LOT-A 1 + LOT-B 8).
         \DB::transaction(fn () => app(OrderService::class)->replaceItems(
-            \App\Domains\Sales\Models\Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail(),
+            Order::withoutGlobalScopes()->whereKey($order->id)->lockForUpdate()->firstOrFail(),
             [['product_id' => $product->id, 'quantity' => 9, 'unit_price' => 10]],
         ));
 

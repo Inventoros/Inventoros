@@ -4522,6 +4522,7 @@
       "counted": "カウント済み",
       "onHand": "在庫数",
       "unassigned": "ロケーション未設定",
+      "otherWarehouses": "他の倉庫の在庫",
       "batches": "バッチ",
       "variants": "バリエーション",
       "expires": "有効期限 {date}",

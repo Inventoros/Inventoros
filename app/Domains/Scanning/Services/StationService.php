@@ -89,6 +89,8 @@ class StationService
     {
         $this->authorizeWorkflow($user, $workflow, $documentType);
 
+        // The document and its warehouse are checked first: a user who lost
+        // access does not get an open session back.
         $reference = $this->reference($user, $workflow, $documentType, $documentId);
 
         $existing = ScanSession::forOrganization((int) $user->organization_id)
@@ -101,7 +103,14 @@ class StationService
             ->first();
 
         if ($existing !== null) {
+            // An order held since the pick started (backorder, street date,
+            // approval, status) still gives the picker the session back, so it
+            // can be abandoned; picking and Done stay refused (assertPickable).
             return $existing;
+        }
+
+        if ($workflow === 'pick') {
+            $this->assertPickable($reference['model']);
         }
 
         return DB::transaction(function () use ($user, $workflow, $reference) {
@@ -141,6 +150,9 @@ class StationService
      *
      * An admin may cancel anyone's session in the organization, so a pick
      * session someone left open stops holding its order's units.
+     *
+     * The document's warehouse is not checked here: a user who lost access to
+     * it can still get rid of the session, which changes nothing in core.
      */
     public function cancel(User $user, ScanSession $session): ScanSession
     {
@@ -169,6 +181,7 @@ class StationService
     {
         $this->assertOwnSession($user, $session);
         $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
 
         try {
             return DB::transaction(function () use ($user, $session) {
@@ -239,6 +252,7 @@ class StationService
     public function commit(User $user, ScanSession $session, array $input): array
     {
         $this->assertOwnSession($user, $session);
+        $this->authorizeSessionDocument($user, $session);
 
         // A retry of a scan that was applied before the session closed gets
         // its first answer, not a refusal.
@@ -319,6 +333,7 @@ class StationService
         }
 
         $this->authorizeWorkflow($user, $original->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
 
         return $this->once($user, $session, $clientId, $original->workflow, ['undo' => true], function (Scan $scan) use ($user, $original, $session) {
             $locked = Scan::whereKey($original->id)->lockForUpdate()->firstOrFail();
@@ -1423,12 +1438,9 @@ class StationService
             case 'order':
                 $order = Order::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                if ($order->warehouse_id !== null) {
-                    $this->warehouseAccess->authorizeWarehouse($user, (int) $order->warehouse_id);
-                }
-                if ($workflow === 'pick') {
-                    $this->assertPickable($order);
-                }
+                $this->authorizeDocument($user, $order);
+                // Whether a pick may start on it is checked by open(), after
+                // looking for the user's open session on it.
                 if ($workflow === 'verify') {
                     $this->assertVerifiable($order);
                 }
@@ -1438,9 +1450,7 @@ class StationService
             case 'shipment':
                 $shipment = Shipment::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                if ($shipment->warehouse_id !== null) {
-                    $this->warehouseAccess->authorizeWarehouse($user, (int) $shipment->warehouse_id);
-                }
+                $this->authorizeDocument($user, $shipment);
                 if ($workflow === 'verify') {
                     $this->assertVerifiable($shipment);
                 }
@@ -1450,7 +1460,7 @@ class StationService
             case 'stock_audit':
                 $audit = StockAudit::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                $this->warehouseAccess->authorizeLocation($user, $audit->warehouse_location_id);
+                $this->authorizeDocument($user, $audit);
                 if ($audit->status !== 'in_progress') {
                     throw $audit->status === 'draft'
                         ? StationRefusal::because(':audit has not been started. Start it on the stock audit page first.', ['audit' => $audit->audit_number])
@@ -1461,6 +1471,73 @@ class StationService
         }
 
         return $none;
+    }
+
+    /**
+     * The warehouse rule for the document a session works on, the same when
+     * the session is opened and on everything done with it after:
+     * - an order or shipment must be in a warehouse the user can access, and
+     *   one with no warehouse is refused to warehouse-restricted users;
+     * - a stock audit follows core's own rule (authorizeStockAudit): a
+     *   whole-warehouse audit needs that warehouse, any other audit its
+     *   location (an audit of no warehouse or location is refused to
+     *   warehouse-restricted users).
+     * A missing document counts as one with no warehouse. A purchase order has
+     * no warehouse of its own: core checks the bin of each receipt when it
+     * books it.
+     *
+     * @throws AuthorizationException
+     */
+    private function authorizeDocument(User $user, Order|Shipment|StockAudit|null $document): void
+    {
+        if ($document instanceof StockAudit) {
+            $this->warehouseAccess->authorizeStockAudit($user, $document);
+
+            return;
+        }
+
+        $this->warehouseAccess->authorizeWarehouse(
+            $user,
+            $document?->warehouse_id === null ? null : (int) $document->warehouse_id,
+        );
+    }
+
+    /**
+     * The rules open() applies, checked again for an existing session that is
+     * shown or used for lookups: the workflow's permissions and the warehouse
+     * rule for its document. The user may have lost either since it opened.
+     *
+     * @throws AuthorizationException
+     */
+    public function authorizeSession(User $user, ScanSession $session): void
+    {
+        $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
+    }
+
+    /**
+     * Check the warehouse rule again for an existing session's document: the
+     * user may have lost access since it was opened. A document that no
+     * longer exists counts as one with no warehouse or location.
+     *
+     * @throws AuthorizationException
+     */
+    private function authorizeSessionDocument(User $user, ScanSession $session): void
+    {
+        $model = match ($session->reference_type) {
+            'order' => Order::class,
+            'shipment' => Shipment::class,
+            'stock_audit' => StockAudit::class,
+            default => null,
+        };
+
+        if ($model === null) {
+            return;
+        }
+
+        $this->authorizeDocument($user, $model::withoutGlobalScopes()
+            ->where('organization_id', $session->organization_id)
+            ->find($session->reference_id));
     }
 
     /**
@@ -1523,6 +1600,20 @@ class StationService
 
         if ($order->isPendingApproval()) {
             throw StationRefusal::because(':order is waiting for approval.', ['order' => $order->order_number]);
+        }
+
+        // The same holds core applies when it creates the shipment, checked
+        // here so nothing is taken off the shelves for an order that cannot ship.
+        if ($order->backordered_at !== null) {
+            throw StationRefusal::because(':order has items on backorder and cannot ship until all stock arrives.', ['order' => $order->order_number]);
+        }
+
+        $releaseDate = $order->awaitingReleaseUntil();
+        if ($releaseDate !== null) {
+            throw StationRefusal::because(':order has preorder items and cannot ship before :date.', [
+                'order' => $order->order_number,
+                'date' => $releaseDate->toDateString(),
+            ]);
         }
     }
 

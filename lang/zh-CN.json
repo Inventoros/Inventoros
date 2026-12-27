@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "此订单正在扫描站拣货。删除前请先完成或取消拣货。",
     "This order changed while it was being picked. Cancel this pick and start again.": "此订单在拣货期间已更改。请取消本次拣货并重新开始。",
     ":order is waiting for approval.": ":order 正在等待审批。",
+    ":order has items on backorder and cannot ship until all stock arrives.": ":order 包含缺货商品，所有库存到货前无法发货。",
+    ":order has preorder items and cannot ship before :date.": ":order 包含预订商品，在 :date 之前无法发货。",
     ":item is not part of :audit.": ":item 不属于 :audit。",
     ":audit has not been started. Start it on the stock audit page first.": ":audit 尚未开始，请先在库存盘点页面开始。",
     ":audit is not in progress.": ":audit 当前未在进行中。",

@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Этот заказ сейчас собирается на станции сканирования. Завершите или отмените сборку, прежде чем удалять его.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Этот заказ изменился во время сборки. Отмените эту сборку и начните заново.",
     ":order is waiting for approval.": ":order ожидает согласования.",
+    ":order has items on backorder and cannot ship until all stock arrives.": "В заказе :order есть позиции, ожидающие поступления, и его нельзя отгрузить, пока не поступит весь товар.",
+    ":order has preorder items and cannot ship before :date.": "Заказ :order содержит товары по предзаказу и не может быть отправлен до :date.",
     ":item is not part of :audit.": ":item не входит в :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit ещё не начата. Сначала начните её на странице инвентаризации.",
     ":audit is not in progress.": ":audit не выполняется.",

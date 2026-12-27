@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Sales\Enums\OrderStatus;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
@@ -14,9 +16,11 @@ use Illuminate\Database\Eloquent\Builder;
  * Deletes scan station history older than --days: scans, and finished or
  * cancelled sessions with their lines. Open sessions and their scans are kept
  * whatever their age, so a session left open can still be finished or
- * undone. Only the station's own history goes: the stock adjustments,
- * transfers, shipments and audit counts the scans made are core records and
- * stay.
+ * undone. A pick handed off to a shipment is kept, with its lines and units,
+ * while its order is still pending or processing: that record is how the
+ * station knows the shipment is its own. Only the station's own history goes:
+ * the stock adjustments, transfers, shipments and audit counts the scans made
+ * are core records and stay.
  */
 final class PruneScanHistoryCommand extends Command
 {
@@ -52,6 +56,7 @@ final class PruneScanHistoryCommand extends Command
         ScanSession::query()
             ->where('status', '!=', ScanSession::OPEN)
             ->where('updated_at', '<', $cutoff)
+            ->whereNotExists($this->unfinishedPick())
             ->select('id')
             ->chunkById(self::BATCH, function ($chunk) use (&$scans, &$sessions): void {
                 $ids = $chunk->modelKeys();
@@ -63,6 +68,23 @@ final class PruneScanHistoryCommand extends Command
         $this->info("Deleted {$scans} scans and {$sessions} sessions older than {$days} days.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Matches, per session row, a handed-off pick whose order is not finished.
+     *
+     * @return Builder<Order>
+     */
+    private function unfinishedPick(): Builder
+    {
+        return Order::withoutGlobalScopes()
+            ->whereColumn('orders.id', 'scan_sessions.reference_id')
+            ->whereColumn('orders.organization_id', 'scan_sessions.organization_id')
+            ->whereIn('orders.status', [OrderStatus::PENDING->value, OrderStatus::PROCESSING->value])
+            ->whereNull('orders.deleted_at')
+            ->where('scan_sessions.workflow', 'pick')
+            ->where('scan_sessions.reference_type', 'order')
+            ->whereNotNull('scan_sessions.shipment_id');
     }
 
     /**

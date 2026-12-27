@@ -4522,6 +4522,7 @@
       "counted": "Geteld",
       "onHand": "Op voorraad",
       "unassigned": "Geen locatie",
+      "otherWarehouses": "In andere magazijnen",
       "batches": "Batches",
       "variants": "Varianten",
       "expires": "Vervalt op {date}",

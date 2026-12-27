@@ -4522,6 +4522,7 @@
       "counted": "Compté",
       "onHand": "En stock",
       "unassigned": "Sans emplacement",
+      "otherWarehouses": "Dans d’autres entrepôts",
       "batches": "Lots",
       "variants": "Variantes",
       "expires": "Expire le {date}",

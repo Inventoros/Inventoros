@@ -6,6 +6,23 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.4] - 2026-12-27
+
+No migrations, no new permissions and no new settings.
+
+### Changed
+
+- **Documents with no warehouse at the scan station.** A warehouse-restricted user can no longer open a pick or verify session on an order or shipment that has no warehouse, and scanning one answers like an unknown code. This matches core's pick lists and shipment API. Installs where orders often have no warehouse should assign one, or give pickers access to all warehouses.
+- **Open sessions follow access changes.** Every use of an open scan station session on an order, shipment or stock audit checks access again: if the user loses access to its warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished (403). It can still be cancelled.
+
+### Fixed
+
+- **Pick holds.** A pick is refused when it opens, and on every scan, if the order is on backorder or holds preorder items before their release date. Before, the picker found out only at Done, after the units were off the shelf. Scanning such an order while you already have a pick open on it returns that session so it can be abandoned.
+- **Serial and lot lines added after a pick opened.** A serial- or batch-tracked line with no line in the session (for example, its pending shipment was cancelled after the pick opened) now takes the scanned serial or lot instead of asking for it forever.
+- **Stock audits at the station.** The station applies core's stock audit access rule, so a restricted user can count a whole-warehouse audit of their own warehouse.
+- **Identify.** Stock in bins the user cannot see is shown as "In other warehouses" instead of "Unassigned", and a scanned variant shows its own bins and stock.
+- **Scan history cleanup.** `scan:prune-history` keeps a finished pick whose order is still pending or processing, so its serials stay protected and old station shipments are no longer treated as shipped elsewhere.
+
 ## [3.1.3] - 2026-12-26
 
 No migrations, no new permissions and no new settings. One new command barcode, `CMD:ABANDON`.
@@ -676,7 +693,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.3...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.4...HEAD
+[3.1.4]: https://github.com/Inventoros/Inventoros/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/Inventoros/Inventoros/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...v3.1.1

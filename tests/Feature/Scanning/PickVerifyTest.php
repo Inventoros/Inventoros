@@ -116,6 +116,129 @@ final class PickVerifyTest extends TestCase
         $this->openSession($user, 'pick', 'order', $waiting->id)->assertStatus(422);
     }
 
+    public function test_a_backordered_order_cannot_be_picked(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['backordered_at' => now()])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => $order->order_number.' has items on backorder and cannot ship until all stock arrives.']);
+        $this->assertSame(0, ScanSession::count());
+    }
+
+    public function test_an_order_with_a_preorder_line_cannot_be_picked_before_its_street_date(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $release = now()->addDays(5)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => $order->order_number.' has preorder items and cannot ship before '.$release.'.']);
+        $this->assertSame(0, ScanSession::count());
+    }
+
+    public function test_an_order_whose_street_date_has_passed_opens_normally(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $this->bolt->forceFill(['release_date' => now()->subDay()->toDateString()])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertOk();
+    }
+
+    public function test_a_pick_scan_is_refused_once_the_order_goes_on_backorder(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+
+        $order->forceFill(['backordered_at' => now()])->save();
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', $order->order_number.' has items on backorder and cannot ship until all stock arrives.');
+        $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
+    public function test_a_pick_scan_is_refused_once_the_order_gets_a_future_street_date(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $release = now()->addDays(3)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', $order->order_number.' has preorder items and cannot ship before '.$release.'.');
+        $this->assertSame(1, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
+    public function test_done_is_refused_when_the_order_gets_a_future_street_date_after_picking(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
+
+        $release = now()->addDays(3)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->complete($user, $session)
+            ->assertStatus(422)
+            ->assertJsonPath('message', $order->order_number.' has preorder items and cannot ship before '.$release.'.');
+        $this->assertSame(0, Shipment::count());
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+        $this->assertSame(2, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
+    public function test_reopening_a_held_order_returns_the_pickers_open_session_so_it_can_be_abandoned(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $order->forceFill(['backordered_at' => now()])->save();
+        $held = $order->order_number.' has items on backorder and cannot ship until all stock arrives.';
+
+        // A reload gets the session back, with what was picked on it.
+        $this->openSession($user, 'pick', 'order', $order->id)
+            ->assertOk()
+            ->assertJsonPath('session.id', $session)
+            ->assertJsonPath('session.lines.0.quantity', 1);
+
+        // Picking and Done stay refused while the hold lasts.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)->assertJsonPath('scan.message', $held);
+        $this->complete($user, $session)->assertStatus(422)->assertJsonPath('message', $held);
+        $this->assertSame(0, Shipment::count());
+
+        // Someone without an open session on it still cannot start one.
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertStatus(422)->assertJsonPath('message', $held);
+        $this->assertSame(1, ScanSession::count());
+
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+        $this->openSession($user, 'pick', 'order', $order->id)->assertStatus(422)->assertJsonPath('message', $held);
+    }
+
+    public function test_reopening_a_held_order_checks_the_warehouse_first(): void
+    {
+        $order = $this->order([[$this->bolt, 3]], ['warehouse_id' => $this->main->id]);
+        $user = $this->restrictTo($this->workerFor('pick'), $this->main);
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+
+        $order->forceFill(['warehouse_id' => $this->annex->id, 'backordered_at' => now()])->save();
+
+        $this->openSession($user, 'pick', 'order', $order->id)->assertForbidden();
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+    }
+
     public function test_undo_takes_a_pick_back_out_of_the_session(): void
     {
         $order = $this->order([[$this->bolt, 3]]);
@@ -185,6 +308,123 @@ final class PickVerifyTest extends TestCase
 
         $restricted = $this->restrictTo($this->workerFor('pick'), $this->main);
         $this->openSession($restricted, 'pick', 'order', $order->id)->assertForbidden();
+    }
+
+    public function test_a_restricted_user_cannot_pick_or_verify_an_order_with_no_warehouse(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+
+        // Users with no warehouse restriction open it.
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertOk();
+        $this->openSession($this->workerFor('verify'), 'verify', 'order', $order->id)->assertOk();
+
+        $this->openSession($this->restrictTo($this->workerFor('pick'), $this->main), 'pick', 'order', $order->id)->assertForbidden();
+        $this->openSession($this->restrictTo($this->workerFor('verify'), $this->main), 'verify', 'order', $order->id)->assertForbidden();
+        $this->assertSame(2, ScanSession::count());
+
+        // So do users who may access every warehouse, once the organization restricts.
+        $this->openSession($this->workerFor('pick', ['access_all_warehouses']), 'pick', 'order', $order->id)->assertOk();
+    }
+
+    public function test_a_restricted_user_cannot_verify_a_shipment_with_no_warehouse(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual', 'status' => 'pending',
+        ]);
+        $this->assertNull($shipment->fresh()->warehouse_id);
+
+        $this->openSession($this->workerFor('verify', ['view_shipments']), 'verify', 'shipment', $shipment->id)->assertOk();
+
+        $this->openSession($this->restrictTo($this->workerFor('verify', ['view_shipments']), $this->main), 'verify', 'shipment', $shipment->id)
+            ->assertForbidden();
+        $this->assertSame(1, ScanSession::count());
+
+        $this->openSession($this->workerFor('verify', ['view_shipments', 'access_all_warehouses']), 'verify', 'shipment', $shipment->id)->assertOk();
+    }
+
+    public function test_an_open_pick_session_stops_serving_a_user_who_lost_access_to_the_order(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1], 'before-restriction')
+            ->assertOk()->json('scan.id');
+
+        // Someone who may access every warehouse keeps working alongside.
+        $other = $this->workerFor('pick', ['access_all_warehouses']);
+        $otherSession = $this->sessionId($other, 'pick', 'order', $order->id);
+
+        $user = $this->restrictTo($user, $this->main);
+
+        // Resending a scan applied before gets no answer (or session state) either.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1], 'before-restriction')
+            ->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
+        $this->undo($user, $scanId)->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame(1, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+        $this->assertSame(0, Shipment::count());
+
+        // Getting rid of the session stays allowed.
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other)->getJson("/scan/sessions/{$otherSession}")->assertOk();
+        $this->scan($other, $otherSession, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
+        $this->complete($other, $otherSession)->assertOk()->assertJsonPath('session.status', 'completed');
+        $this->assertSame(1, Shipment::count());
+    }
+
+    public function test_an_open_pick_session_stops_serving_a_user_who_lost_the_workflow_permission(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertOk();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertOk();
+
+        // The role no longer allows picking (view_products stays, so lookups are allowed).
+        $user->roles()->sole()->update(['permissions' => ['view_products', 'view_orders']]);
+        $user = $user->fresh();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1')->assertOk();
+
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+    }
+
+    public function test_an_open_verify_session_stops_serving_a_user_who_lost_access_to_the_shipment(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual', 'status' => 'pending',
+        ]);
+        ShipmentItem::create(['shipment_id' => $shipment->id, 'order_item_id' => $order->items[0]->id, 'quantity' => 2]);
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment->id);
+
+        $user = $this->restrictTo($user, $this->main);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
     }
 
     // ---------- verify ----------

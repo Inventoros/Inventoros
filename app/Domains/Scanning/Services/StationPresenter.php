@@ -17,6 +17,7 @@ use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\VariantLocationStock;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Database\Eloquent\Model;
@@ -137,9 +138,21 @@ final class StationPresenter
             ->with(['location.warehouse', 'activeVariants'])
             ->findOrFail($productId);
 
-        $locations = $this->locationStock->breakdown($product, $user)
-            ->filter(fn (ProductLocationStock $row) => $row->location !== null)
-            ->map(fn (ProductLocationStock $row) => [
+        // A scanned variant has its own bins and stock, apart from the product's.
+        $target = $variantId === null ? $product : ProductVariant::withoutGlobalScopes()
+            ->where('organization_id', $user->organization_id)
+            ->where('product_id', $product->id)
+            ->findOrFail($variantId);
+
+        // Every bin, so stock in warehouses the user cannot see is not taken
+        // for stock that is in no bin at all.
+        $bins = $this->locationStock->breakdown($target)
+            ->filter(fn (ProductLocationStock|VariantLocationStock $row) => $row->location !== null);
+        $binned = (int) $bins->sum('quantity');
+
+        $locations = $this->locationStock->breakdown($target, $user)
+            ->filter(fn (ProductLocationStock|VariantLocationStock $row) => $row->location !== null)
+            ->map(fn (ProductLocationStock|VariantLocationStock $row) => [
                 'location_id' => $row->location_id,
                 'name' => $row->location->name,
                 'code' => $row->location->code,
@@ -165,7 +178,8 @@ final class StationPresenter
             'variant_id' => $variantId,
             'variants' => $product->activeVariants->map(fn (ProductVariant $v) => $this->variantSummary($v))->values()->all(),
             'locations' => $locations,
-            'unassigned' => max(0, (int) $product->stock - array_sum(array_column($locations, 'quantity'))),
+            'unassigned' => max(0, (int) $target->stock - $binned),
+            'other_warehouses' => max(0, $binned - array_sum(array_column($locations, 'quantity'))),
             'batches' => $batches,
         ];
     }

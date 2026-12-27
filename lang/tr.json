@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Bu sipariş tarama istasyonunda toplanıyor. Silmeden önce toplamayı bitirin veya iptal edin.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Bu sipariş toplanırken değişti. Bu toplamayı iptal edip yeniden başlayın.",
     ":order is waiting for approval.": ":order onay bekliyor.",
+    ":order has items on backorder and cannot ship until all stock arrives.": ":order bekleyen ürünler içeriyor ve tüm stok gelene kadar gönderilemez.",
+    ":order has preorder items and cannot ship before :date.": ":order ön sipariş ürünleri içeriyor ve :date tarihinden önce gönderilemez.",
     ":item is not part of :audit.": ":item, :audit kapsamında değil.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit henüz başlatılmadı. Önce stok sayımı sayfasında başlatın.",
     ":audit is not in progress.": ":audit devam etmiyor.",

@@ -4522,6 +4522,7 @@
       "counted": "Подсчитано",
       "onHand": "В наличии",
       "unassigned": "Без ячейки",
+      "otherWarehouses": "На других складах",
       "batches": "Партии",
       "variants": "Варианты",
       "expires": "Срок истекает {date}",
