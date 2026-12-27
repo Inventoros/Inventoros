@@ -18,9 +18,9 @@ use Illuminate\Database\Eloquent\Builder;
  * whatever their age, so a session left open can still be finished or
  * undone. A pick handed off to a shipment is kept, with its lines and units,
  * while its order is still pending or processing: that record is how the
- * station knows the shipment is its own. Only the station's own history goes: the stock adjustments,
- * transfers, shipments and audit counts the scans made are core records and
- * stay.
+ * station knows the shipment is its own. Only the station's own history goes:
+ * the stock adjustments, transfers, shipments and audit counts the scans made
+ * are core records and stay.
  */
 final class PruneScanHistoryCommand extends Command
 {
