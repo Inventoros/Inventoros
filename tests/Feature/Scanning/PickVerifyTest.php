@@ -162,6 +162,41 @@ final class PickVerifyTest extends TestCase
         $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
     }
 
+    public function test_a_pick_scan_is_refused_once_the_order_gets_a_future_street_date(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $release = now()->addDays(3)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', $order->order_number.' has preorder items and cannot ship before '.$release.'.');
+        $this->assertSame(1, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
+    public function test_done_is_refused_when_the_order_gets_a_future_street_date_after_picking(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
+
+        $release = now()->addDays(3)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->complete($user, $session)
+            ->assertStatus(422)
+            ->assertJsonPath('message', $order->order_number.' has preorder items and cannot ship before '.$release.'.');
+        $this->assertSame(0, Shipment::count());
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+        $this->assertSame(2, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
     public function test_reopening_a_held_order_returns_the_pickers_open_session_so_it_can_be_abandoned(): void
     {
         $order = $this->order([[$this->bolt, 3]]);

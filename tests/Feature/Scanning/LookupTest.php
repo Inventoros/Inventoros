@@ -175,6 +175,7 @@ final class LookupTest extends TestCase
         $unrestricted = $this->workerFor('verify', ['view_shipments']);
         $this->resolveCode($unrestricted, $order->order_number, ['expect' => 'order'])->assertJsonPath('document.id', $order->id);
         $this->resolveCode($unrestricted, 'SHP:'.$shipment->id, ['expect' => 'shipment'])->assertJsonPath('document.id', $shipment->id);
+        $this->resolveCode($unrestricted, 'TRK-NOWH-1')->assertJsonPath('type', 'shipment')->assertJsonPath('document.id', $shipment->id);
 
         // A restricted user gets the same answer as for a document in another warehouse.
         $restricted = $this->restrictTo($this->workerFor('verify', ['view_shipments']), $this->main);
