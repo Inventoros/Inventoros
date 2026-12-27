@@ -9,6 +9,7 @@ use App\Domains\Organizations\Models\User;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\Commands;
+use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -87,8 +88,10 @@ final class StationPageController extends Controller
             ->where('action', '!=', 'pending')
             ->latest('id')
             ->limit(self::HISTORY_LIMIT)
-            ->get()
-            ->map(fn (Scan $scan) => $scan->toStation() + [
+            ->get();
+        $undoStates = PendingUndo::states($scans);
+        $scans = $scans
+            ->map(fn (Scan $scan) => $scan->toStation($undoStates[$scan->id] ?? null) + [
                 'user' => $scan->user?->name,
                 'session_id' => $scan->scan_session_id,
             ])

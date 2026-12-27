@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "このワークフローではドキュメントを使用しません。",
     "This scan cannot be undone here.": "このスキャンはここでは取り消せません。",
     "This scan was already undone.": "このスキャンはすでに取り消されています。",
+    "The undo of scan #:scan is waiting for approval.": "スキャン #:scan の取り消しは承認待ちです。",
     "Only the person who scanned it, or an admin, can undo this scan.": "このスキャンを取り消せるのは、スキャンした本人または管理者のみです。",
     "Only the person who started it, or an admin, can cancel this session.": "このセッションをキャンセルできるのは、開始した本人または管理者のみです。",
     "This was the first count of the line. Use Recount and scan the right quantity.": "この行の最初のカウントでした。再カウントを使用して正しい数量をスキャンしてください。",

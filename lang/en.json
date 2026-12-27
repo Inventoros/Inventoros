@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "This workflow does not use a document.",
     "This scan cannot be undone here.": "This scan cannot be undone here.",
     "This scan was already undone.": "This scan was already undone.",
+    "The undo of scan #:scan is waiting for approval.": "The undo of scan #:scan is waiting for approval.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Only the person who scanned it, or an admin, can undo this scan.",
     "Only the person who started it, or an admin, can cancel this session.": "Only the person who started it, or an admin, can cancel this session.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "This was the first count of the line. Use Recount and scan the right quantity.",

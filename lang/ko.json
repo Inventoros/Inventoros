@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "이 워크플로는 문서를 사용하지 않습니다.",
     "This scan cannot be undone here.": "이 스캔은 여기서 취소할 수 없습니다.",
     "This scan was already undone.": "이 스캔은 이미 취소되었습니다.",
+    "The undo of scan #:scan is waiting for approval.": "스캔 #:scan 취소가 승인을 기다리고 있습니다.",
     "Only the person who scanned it, or an admin, can undo this scan.": "스캔한 사람 또는 관리자만 이 스캔을 취소할 수 있습니다.",
     "Only the person who started it, or an admin, can cancel this session.": "세션을 시작한 사람 또는 관리자만 이 세션을 취소할 수 있습니다.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "이것은 해당 항목의 첫 번째 집계였습니다. 재계산을 사용하여 올바른 수량을 스캔하세요.",

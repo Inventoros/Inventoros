@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "لا يستخدم مسار العمل هذا مستنداً.",
     "This scan cannot be undone here.": "لا يمكن التراجع عن هذا المسح هنا.",
     "This scan was already undone.": "تم التراجع عن هذا المسح مسبقاً.",
+    "The undo of scan #:scan is waiting for approval.": "التراجع عن المسح رقم :scan بانتظار الموافقة.",
     "Only the person who scanned it, or an admin, can undo this scan.": "يمكن فقط للشخص الذي قام بالمسح، أو مسؤول، التراجع عن هذا المسح.",
     "Only the person who started it, or an admin, can cancel this session.": "يمكن فقط للشخص الذي بدأ هذه الجلسة، أو مسؤول، إلغاؤها.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "كان هذا أول عدّ لهذا البند. استخدم إعادة العدّ وامسح الكمية الصحيحة.",

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Scanning\Models;
 
 use App\Domains\Organizations\Models\User;
+use App\Domains\Scanning\Support\PendingUndo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -106,12 +107,19 @@ final class Scan extends Model
     }
 
     /**
-     * What the station shows for this scan.
+     * What the station shows for this scan. An undo held for approval is
+     * resolved from the request it points at (PendingUndo::states(), batched
+     * by the caller); without a resolved state it reads as still pending.
      *
+     * @param  string|null  $undoState  PendingUndo::PENDING, APPLIED or FAILED
      * @return array<string, mixed>
      */
-    public function toStation(): array
+    public function toStation(?string $undoState = null): array
     {
+        $state = PendingUndo::of($this) === null ? null : ($undoState ?? PendingUndo::PENDING);
+        $undone = $this->undone_at !== null || $state === PendingUndo::APPLIED;
+        $undoPending = ! $undone && $state === PendingUndo::PENDING;
+
         return [
             'id' => $this->id,
             'workflow' => $this->workflow,
@@ -120,8 +128,9 @@ final class Scan extends Model
             'code' => $this->code,
             'quantity' => $this->quantity,
             'message' => $this->message,
-            'undone' => $this->undone_at !== null,
-            'undoable' => $this->undone_at === null && is_array($this->undo_data) && $this->undo_data !== [],
+            'undone' => $undone,
+            'undoable' => ! $undone && ! $undoPending && is_array($this->undo_data) && $this->undo_data !== [],
+            'undo_pending' => $undoPending,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "Este flujo de trabajo no usa documento.",
     "This scan cannot be undone here.": "Este escaneo no se puede deshacer aquí.",
     "This scan was already undone.": "Este escaneo ya se deshizo.",
+    "The undo of scan #:scan is waiting for approval.": "El deshacer del escaneo n.º :scan está pendiente de aprobación.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Solo la persona que escaneó, o un administrador, puede deshacer este escaneo.",
     "Only the person who started it, or an admin, can cancel this session.": "Solo la persona que inició esta sesión, o un administrador, puede cancelarla.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Este fue el primer conteo de la línea. Usa Reconteo y escanea la cantidad correcta.",

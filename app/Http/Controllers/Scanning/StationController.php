@@ -15,6 +15,7 @@ use App\Domains\Scanning\Services\ScanResolver;
 use App\Domains\Scanning\Services\StationPresenter;
 use App\Domains\Scanning\Services\StationService;
 use App\Domains\Scanning\Support\Commands;
+use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Domains\Stock\Models\StockAudit;
 use App\Http\Controllers\Controller;
@@ -201,7 +202,7 @@ final class StationController extends Controller
         $scan = $result['scan'];
 
         return response()->json([
-            'scan' => $scan->toStation(),
+            'scan' => $scan->toStation(PendingUndo::state($scan)),
             'duplicate' => $result['duplicate'],
         ] + ($session ? $this->state($user, $session->fresh()) : []), $scan->outcome === Scan::REFUSED ? 422 : 200);
     }
@@ -221,6 +222,26 @@ final class StationController extends Controller
         abort_unless($session->user_id === $user->id, 403);
 
         return $session;
+    }
+
+    /**
+     * The session's latest scans, with held undos resolved read-only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function history(User $user, ScanSession $session): array
+    {
+        $scans = Scan::forOrganization((int) $user->organization_id)
+            ->where('scan_session_id', $session->id)
+            ->latest('id')
+            ->limit(15)
+            ->get();
+        $undoStates = PendingUndo::states($scans);
+
+        return $scans
+            ->map(fn (Scan $scan) => $scan->toStation($undoStates[$scan->id] ?? null) + ['undo_url' => route('scan.scans.undo', $scan->id)])
+            ->values()
+            ->all();
     }
 
     /**
@@ -254,13 +275,7 @@ final class StationController extends Controller
                     'cancel' => route('scan.sessions.cancel', $session->id),
                 ],
             ],
-            'history' => Scan::forOrganization((int) $user->organization_id)
-                ->where('scan_session_id', $session->id)
-                ->latest('id')
-                ->limit(15)
-                ->get()
-                ->map(fn (Scan $scan) => $scan->toStation() + ['undo_url' => route('scan.scans.undo', $scan->id)])
-                ->all(),
+            'history' => $this->history($user, $session),
         ];
 
         if ($session->reference_type === 'purchase_order') {

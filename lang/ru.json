@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "Этот workflow не использует документ.",
     "This scan cannot be undone here.": "Это сканирование здесь нельзя отменить.",
     "This scan was already undone.": "Это сканирование уже отменено.",
+    "The undo of scan #:scan is waiting for approval.": "Отмена сканирования №:scan ожидает согласования.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Отменить это сканирование может только тот, кто его выполнил, или администратор.",
     "Only the person who started it, or an admin, can cancel this session.": "Отменить эту сессию может только тот, кто её начал, или администратор.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Это был первый подсчёт по этой позиции. Используйте Пересчёт и отсканируйте правильное количество.",
