@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "To zamówienie jest kompletowane na stanowisku skanowania. Zakończ lub anuluj kompletację przed jego usunięciem.",
     "This order changed while it was being picked. Cancel this pick and start again.": "To zamówienie zmieniło się w trakcie kompletacji. Anuluj tę kompletację i zacznij od nowa.",
     ":order is waiting for approval.": ":order czeka na zatwierdzenie.",
+    ":order has items on backorder and cannot ship until all stock arrives.": ":order zawiera pozycje oczekujące na dostawę i nie może zostać wysłane, dopóki nie dotrze cały towar.",
+    ":order has preorder items and cannot ship before :date.": ":order zawiera produkty w przedsprzedaży i nie może zostać wysłane przed :date.",
     ":item is not part of :audit.": ":item nie jest częścią :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit nie została jeszcze rozpoczęta. Rozpocznij ją najpierw na stronie inwentaryzacji.",
     ":audit is not in progress.": ":audit nie jest w trakcie.",

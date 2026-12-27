@@ -116,6 +116,52 @@ final class PickVerifyTest extends TestCase
         $this->openSession($user, 'pick', 'order', $waiting->id)->assertStatus(422);
     }
 
+    public function test_a_backordered_order_cannot_be_picked(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $order->forceFill(['backordered_at' => now()])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => $order->order_number.' has items on backorder and cannot ship until all stock arrives.']);
+        $this->assertSame(0, ScanSession::count());
+    }
+
+    public function test_an_order_with_a_preorder_line_cannot_be_picked_before_its_street_date(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $release = now()->addDays(5)->toDateString();
+        $this->bolt->forceFill(['release_date' => $release])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => $order->order_number.' has preorder items and cannot ship before '.$release.'.']);
+        $this->assertSame(0, ScanSession::count());
+    }
+
+    public function test_an_order_whose_street_date_has_passed_opens_normally(): void
+    {
+        $order = $this->order([[$this->bolt, 1]]);
+        $this->bolt->forceFill(['release_date' => now()->subDay()->toDateString()])->save();
+
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertOk();
+    }
+
+    public function test_a_pick_scan_is_refused_once_the_order_goes_on_backorder(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+
+        $order->forceFill(['backordered_at' => now()])->save();
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', $order->order_number.' has items on backorder and cannot ship until all stock arrives.');
+        $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+    }
+
     public function test_undo_takes_a_pick_back_out_of_the_session(): void
     {
         $order = $this->order([[$this->bolt, 3]]);

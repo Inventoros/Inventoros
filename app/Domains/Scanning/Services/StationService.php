@@ -1524,6 +1524,20 @@ class StationService
         if ($order->isPendingApproval()) {
             throw StationRefusal::because(':order is waiting for approval.', ['order' => $order->order_number]);
         }
+
+        // The same holds core applies when it creates the shipment, checked
+        // here so nothing is taken off the shelves for an order that cannot ship.
+        if ($order->backordered_at !== null) {
+            throw StationRefusal::because(':order has items on backorder and cannot ship until all stock arrives.', ['order' => $order->order_number]);
+        }
+
+        $releaseDate = $order->awaitingReleaseUntil();
+        if ($releaseDate !== null) {
+            throw StationRefusal::because(':order has preorder items and cannot ship before :date.', [
+                'order' => $order->order_number,
+                'date' => $releaseDate->toDateString(),
+            ]);
+        }
     }
 
     /**

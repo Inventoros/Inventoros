@@ -271,6 +271,8 @@
     "This order is being picked at the scan station. Finish or cancel the pick before deleting it.": "Deze order wordt op het scanstation verzameld. Rond het verzamelen af of annuleer het voordat je de order verwijdert.",
     "This order changed while it was being picked. Cancel this pick and start again.": "Deze order is gewijzigd tijdens het verzamelen. Annuleer dit verzamelen en begin opnieuw.",
     ":order is waiting for approval.": ":order wacht op goedkeuring.",
+    ":order has items on backorder and cannot ship until all stock arrives.": ":order bevat nabestelde artikelen en kan pas worden verzonden als alle voorraad binnen is.",
+    ":order has preorder items and cannot ship before :date.": ":order bevat voorbestelde artikelen en kan niet vóór :date worden verzonden.",
     ":item is not part of :audit.": ":item is geen onderdeel van :audit.",
     ":audit has not been started. Start it on the stock audit page first.": ":audit is nog niet gestart. Start deze eerst op de voorraadtellingspagina.",
     ":audit is not in progress.": ":audit is niet in uitvoering.",
