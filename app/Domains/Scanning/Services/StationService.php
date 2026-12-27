@@ -26,6 +26,7 @@ use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Models\ScanSessionLine;
 use App\Domains\Scanning\Models\ScanSessionUnit;
 use App\Domains\Scanning\Support\Commands;
+use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
@@ -239,6 +240,13 @@ class StationService
     {
         $this->assertOwnSession($user, $session);
 
+        // A retry of a scan that was applied before the session closed gets
+        // its first answer, not a refusal.
+        $existing = $this->existing((int) $user->organization_id, (string) $input['client_id']);
+        if ($existing !== null) {
+            return ['scan' => $existing, 'duplicate' => true];
+        }
+
         if (! $session->isOpen()) {
             throw StationRefusal::because('This session is closed. Start a new one.');
         }
@@ -288,6 +296,11 @@ class StationService
      * tallies are decremented. Receipts against a purchase order and changes
      * still waiting for approval cannot be undone here.
      *
+     * A reversal held for approval does not undo the scan yet: the scan links
+     * to the held request (PendingUndo) and stays "undo pending" until it is
+     * decided. Undoing it again then settles the link: still pending is
+     * refused, applied marks the scan undone, failed runs the undo again.
+     *
      * @return array{scan: Scan, duplicate: bool}
      */
     public function undo(User $user, Scan $original, string $clientId): array
@@ -319,6 +332,38 @@ class StationService
                 throw StationRefusal::because('This scan cannot be undone here.');
             }
 
+            $pending = PendingUndo::of($locked);
+            if ($pending !== null) {
+                $state = PendingUndo::state($locked);
+                if ($state === PendingUndo::PENDING) {
+                    throw StationRefusal::because('The undo of scan #:scan is waiting for approval.', ['scan' => $locked->id]);
+                }
+
+                unset($plan['pending']);
+
+                if ($state === PendingUndo::APPLIED) {
+                    // The held reversal went through since: the scan is undone,
+                    // by whoever sent that undo. Recorded as a refusal without
+                    // throwing, so the settled state is kept.
+                    $undoneBy = Scan::whereKey($pending['scan_id'])->value('user_id');
+                    $locked->forceFill([
+                        'undo_data' => $plan,
+                        'undone_at' => now(),
+                        'undone_by' => $undoneBy !== null ? (int) $undoneBy : $user->id,
+                    ])->save();
+
+                    $scan->forceFill([
+                        'action' => 'undo',
+                        'outcome' => Scan::REFUSED,
+                        'message' => __('This scan was already undone.'),
+                    ]);
+
+                    return;
+                }
+
+                // Rejected or cancelled: nothing was reversed, undo it again.
+            }
+
             $scan->forceFill([
                 'action' => 'undo',
                 'undo_of_id' => $locked->id,
@@ -338,7 +383,12 @@ class StationService
                 default => throw StationRefusal::because('This scan cannot be undone here.'),
             };
 
-            $locked->forceFill(['undone_at' => now(), 'undone_by' => $user->id])->save();
+            if ($scan->outcome === Scan::HELD) {
+                // The reversal waits for an approver: not undone yet.
+                $locked->forceFill(['undo_data' => $plan + ['pending' => PendingUndo::link($scan)]])->save();
+            } else {
+                $locked->forceFill(['undo_data' => $plan, 'undone_at' => now(), 'undone_by' => $user->id])->save();
+            }
         });
     }
 

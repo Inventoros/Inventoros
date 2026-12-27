@@ -95,7 +95,7 @@ final class StationPagesTest extends TestCase
             ->get(route('scan.commands'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Scanning/CommandSheet')
-                ->has('groups.actions', 5)
+                ->has('groups.actions', 6)
                 ->has('groups.quantities', 12)
                 ->has('groups.modes', 8)
                 ->where('groups.actions.0.code', 'CMD:CONFIRM')

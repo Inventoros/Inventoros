@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "此工作流不使用单据。",
     "This scan cannot be undone here.": "此扫描在此处无法撤销。",
     "This scan was already undone.": "此扫描已被撤销。",
+    "The undo of scan #:scan is waiting for approval.": "扫描 #:scan 的撤销正在等待审批。",
     "Only the person who scanned it, or an admin, can undo this scan.": "只有扫描人本人或管理员才能撤销此扫描。",
     "Only the person who started it, or an admin, can cancel this session.": "只有开始此会话的人或管理员才能取消此会话。",
     "This was the first count of the line. Use Recount and scan the right quantity.": "这是该行的首次盘点。请使用重新盘点并扫描正确的数量。",

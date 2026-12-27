@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "Deze workflow gebruikt geen document.",
     "This scan cannot be undone here.": "Deze scan kan hier niet ongedaan worden gemaakt.",
     "This scan was already undone.": "Deze scan is al ongedaan gemaakt.",
+    "The undo of scan #:scan is waiting for approval.": "Het ongedaan maken van scan nr. :scan wacht op goedkeuring.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Alleen de persoon die heeft gescand, of een beheerder, kan deze scan ongedaan maken.",
     "Only the person who started it, or an admin, can cancel this session.": "Alleen de persoon die deze sessie heeft gestart, of een beheerder, kan haar annuleren.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Dit was de eerste telling van de regel. Gebruik Hertelling en scan de juiste hoeveelheid.",

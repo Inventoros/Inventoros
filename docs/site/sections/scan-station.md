@@ -23,7 +23,7 @@ Every change goes through the same core service as the other screens, so approva
 
 ## Keys and command barcodes
 
-- **Enter** or `CMD:CONFIRM` confirms the pending scan. **Esc** or `CMD:CANCEL` drops it.
+- **Enter** or `CMD:CONFIRM` confirms the pending scan. **Esc** or `CMD:CANCEL` drops it, never the session. To discard an open pick, verify or count session, scan `CMD:ABANDON` twice.
 - **F8** or `CMD:UNDO` undoes the last scan of the session, where that is safe.
 - **F9** or `CMD:DONE` finishes the session. `CMD:HOME` goes back to the workflow menu.
 - Type `x12` or `*12`, or scan `CMD:QTY:12`, to set the quantity. When adjusting, `+5` and `-3` set the quantity and direction, and `CMD:ADD` and `CMD:REMOVE` set the direction.
@@ -36,13 +36,13 @@ Each scan carries its own id, so a code the scanner sends twice, or a request th
 
 ## Undo
 
-Only the person who scanned, or an admin, can undo a scan. An adjustment is reversed with a correction adjustment, which goes through approval like any other. A move is moved back, or cancelled if it is still waiting for approval. A pick or verify scan is taken off the session. A count goes back to the previous count; the first count of a line cannot be undone, so recount it instead. Receipts against a purchase order, and changes still waiting for approval, cannot be undone at the station.
+Only the person who scanned, or an admin, can undo a scan. An adjustment is reversed with a correction adjustment, which goes through approval like any other. A move is moved back, or cancelled if it is still waiting for approval. A pick or verify scan is taken off the session. A count goes back to the previous count; the first count of a line cannot be undone, so recount it instead. Receipts against a purchase order, and changes still waiting for approval, cannot be undone at the station. F8 always acts on the newest scan and says why when it cannot undo it. When the reversal itself needs approval, the scan shows "undo pending" until it is decided; if it is rejected, you can undo the scan again.
 
 ## Picking serials and lots
 
 On an order line for a serial-tracked product, each unit is picked by scanning its serial, one at a time. On a line for a batch-tracked product, scan the batch number and set the quantity. You can scan the product first, or scan the serial or batch number on its own. Variant and kit lines hold no serials or batches in core and pick as before.
 
-Nothing changes in core while you pick. The station records the units on the session, and the changes apply only when the pick is finished. Undoing a scan or cancelling the session leaves core unchanged.
+Nothing changes in core while you pick. The station records the units on the session, and the changes apply only when the pick is finished. Undoing a scan or abandoning the session leaves core unchanged.
 
 When the pick is finished, every scanned unit is checked again and written to its order line:
 

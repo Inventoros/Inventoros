@@ -6,6 +6,22 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-26
+
+No migrations, no new permissions and no new settings. One new command barcode, `CMD:ABANDON`.
+
+### Security
+
+- Updated `nesbot/carbon` to 3.17.0 for two advisories about quadratic CPU time when parsing long localized dates, durations and interval formats (GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8).
+
+### Fixed
+
+- **Scan station undo held for approval.** When the reversal of an undo is held for approval, the original scan is no longer marked undone. The history shows it as "undo pending" until the request is decided: approved (or, for a move, the reverse transfer completed) shows it undone, and rejected makes it undoable again. Undoing it again while it waits is refused with a message saying so.
+- **F8 and `CMD:UNDO` undo the newest scan.** They act on the newest scan that changed or recorded something. If that scan cannot be undone (for example, it is itself waiting for approval), the station says why instead of reversing an older scan.
+- **Esc never discards a session.** Esc and `CMD:CANCEL` only drop the pending scan. With nothing pending in an open pick, verify or count, they say how to discard the session. Discarding now takes the new Abandon command (`CMD:ABANDON` or the Abandon button) twice in a row; the first says how many scanned units would be lost, and any other scan or key keeps the session.
+- **Done in Adjust or Move.** F9 or `CMD:DONE` in Adjust, Move or receiving without a purchase order finishes the session and returns to the workflow menu. The next scan no longer fails with "could not reach Inventoros".
+- **Scan station retries.** A resent scan whose first attempt was refused plays the error tone, not the info tone. A resent scan that was applied before its session closed gets its original result instead of "This session is closed".
+
 ## [3.1.2] - 2026-12-26
 
 No migrations, no new permissions and no new settings.
@@ -660,7 +676,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.2...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.3...HEAD
+[3.1.3]: https://github.com/Inventoros/Inventoros/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...v3.1.2
 [3.1.1]: https://github.com/Inventoros/Inventoros/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/Inventoros/Inventoros/compare/v3.0.2...v3.1.0

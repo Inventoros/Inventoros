@@ -122,6 +122,30 @@ test('adjusts with a reason from command barcodes, keyboard only', async ({ page
     await expect(status(page)).toContainText('Adjusted SCN-WSH-10 by -2');
 });
 
+test('Done in Adjust leaves no broken session behind', async ({ page }) => {
+    const codes = await openStation(page);
+
+    await scan(page, 'CMD:MODE:ADJUST');
+    await scan(page, codes.binB);
+    await scan(page, codes.washer);
+    await scan(page, '-1');
+    await scan(page, 'CMD:REASON:DAMAGE');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toContainText('Adjusted SCN-WSH-10 by -1');
+
+    await page.keyboard.press('F9');
+    await expect(page.getByTestId('mode')).toHaveCount(0);
+
+    // A full second adjustment must go through (it used to fail on Enter).
+    await scan(page, 'CMD:MODE:ADJUST');
+    await scan(page, codes.binB);
+    await scan(page, codes.washer);
+    await scan(page, '-1');
+    await scan(page, 'CMD:REASON:DAMAGE');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toContainText('Adjusted SCN-WSH-10 by -1');
+});
+
 test('picks an order and hands it to a shipment, keyboard only', async ({ page }) => {
     const codes = await openStation(page);
 
@@ -147,6 +171,50 @@ test('picks an order and hands it to a shipment, keyboard only', async ({ page }
     await expect(page.getByTestId('finished')).toContainText('Shipment created with 8 units');
 });
 
+test('Esc keeps a pick with picked units; Abandon needs two scans and any other input disarms it', async ({ page }) => {
+    const codes = await openStation(page);
+
+    await scan(page, 'CMD:MODE:PICK');
+    await scan(page, codes.order);
+    await scan(page, codes.binA);
+    await scan(page, 'x4');
+    await scan(page, codes.bolt);
+    await expect(status(page)).toContainText('Picked 4 x SCN-BOLT-10');
+
+    // The first Esc drops the pending bin; the rest find nothing to cancel.
+    // Before, the second Esc cancelled the whole session.
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toContainText('Cancelled');
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toContainText('Nothing to cancel. To discard this session, use Abandon.');
+    await expect(status(page)).toHaveAttribute('data-kind', 'info');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('lines')).toContainText('SCN-BOLT-10');
+    await expect(page.getByTestId('lines')).toContainText('4');
+
+    // Arm, then Esc keeps it.
+    await scan(page, 'CMD:ABANDON');
+    await expect(status(page)).toContainText('Scan Abandon again to discard this session and its 4 scanned units');
+    await expect(status(page)).toHaveAttribute('data-kind', 'held');
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toContainText('Kept.');
+    await expect(page.getByTestId('lines')).toContainText('SCN-BOLT-10');
+
+    // Arm, scan something else, Abandon again: armed again, not discarded.
+    await scan(page, 'CMD:ABANDON');
+    await scan(page, codes.binA);
+    await scan(page, 'CMD:ABANDON');
+    await expect(status(page)).toContainText('Scan Abandon again');
+    await expect(page.getByTestId('lines')).toBeVisible();
+
+    // The second Abandon in a row discards the session. The station drops a
+    // repeat of the same barcode within 300 ms as scanner bounce, so confirm
+    // with the button (never debounced), as an operator reading the prompt would.
+    await page.getByTestId('abandon').click();
+    await expect(status(page)).toContainText('Session cancelled');
+    await expect(page.getByTestId('lines')).toHaveCount(0);
+});
+
 test('counts into a stock audit and refuses an unknown code, keyboard only', async ({ page }) => {
     const codes = await openStation(page);
 
@@ -162,7 +230,21 @@ test('counts into a stock audit and refuses an unknown code, keyboard only', asy
     await scan(page, 'NOT-A-REAL-CODE');
     await expect(status(page)).toContainText('Nothing matches');
 
+    // Esc never discards the session, however often it is pressed.
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(status(page)).toContainText('Nothing to cancel');
+    await expect(page.getByTestId('lines')).toBeVisible();
+
+    await scan(page, 'CMD:ABANDON');
+    await expect(status(page)).toContainText('Scan Abandon again');
+    // A deliberate second scan, after the prompt: a repeat within 300 ms is
+    // dropped as scanner bounce.
+    await page.waitForTimeout(350);
+    await scan(page, 'CMD:ABANDON');
+    await expect(status(page)).toContainText('Session cancelled');
+    await expect(page.getByTestId('lines')).toHaveCount(0);
+
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('menu')).toBeVisible();
 });

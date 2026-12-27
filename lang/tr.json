@@ -282,6 +282,7 @@
     "This workflow does not use a document.": "Bu iş akışı belge kullanmaz.",
     "This scan cannot be undone here.": "Bu tarama burada geri alınamaz.",
     "This scan was already undone.": "Bu tarama zaten geri alındı.",
+    "The undo of scan #:scan is waiting for approval.": ":scan numaralı taramanın geri alınması onay bekliyor.",
     "Only the person who scanned it, or an admin, can undo this scan.": "Bu taramayı yalnızca tarayan kişi veya bir yönetici geri alabilir.",
     "Only the person who started it, or an admin, can cancel this session.": "Bu oturumu yalnızca başlatan kişi veya bir yönetici iptal edebilir.",
     "This was the first count of the line. Use Recount and scan the right quantity.": "Bu, satırın ilk sayımıydı. Yeniden sayım kullanın ve doğru miktarı tarayın.",
