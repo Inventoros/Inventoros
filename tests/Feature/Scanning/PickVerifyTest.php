@@ -162,6 +162,48 @@ final class PickVerifyTest extends TestCase
         $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
     }
 
+    public function test_reopening_a_held_order_returns_the_pickers_open_session_so_it_can_be_abandoned(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        $order->forceFill(['backordered_at' => now()])->save();
+        $held = $order->order_number.' has items on backorder and cannot ship until all stock arrives.';
+
+        // A reload gets the session back, with what was picked on it.
+        $this->openSession($user, 'pick', 'order', $order->id)
+            ->assertOk()
+            ->assertJsonPath('session.id', $session)
+            ->assertJsonPath('session.lines.0.quantity', 1);
+
+        // Picking and Done stay refused while the hold lasts.
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertStatus(422)->assertJsonPath('scan.message', $held);
+        $this->complete($user, $session)->assertStatus(422)->assertJsonPath('message', $held);
+        $this->assertSame(0, Shipment::count());
+
+        // Someone without an open session on it still cannot start one.
+        $this->openSession($this->workerFor('pick'), 'pick', 'order', $order->id)->assertStatus(422)->assertJsonPath('message', $held);
+        $this->assertSame(1, ScanSession::count());
+
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+        $this->openSession($user, 'pick', 'order', $order->id)->assertStatus(422)->assertJsonPath('message', $held);
+    }
+
+    public function test_reopening_a_held_order_checks_the_warehouse_first(): void
+    {
+        $order = $this->order([[$this->bolt, 3]], ['warehouse_id' => $this->main->id]);
+        $user = $this->restrictTo($this->workerFor('pick'), $this->main);
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+
+        $order->forceFill(['warehouse_id' => $this->annex->id, 'backordered_at' => now()])->save();
+
+        $this->openSession($user, 'pick', 'order', $order->id)->assertForbidden();
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+    }
+
     public function test_undo_takes_a_pick_back_out_of_the_session(): void
     {
         $order = $this->order([[$this->bolt, 3]]);

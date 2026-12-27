@@ -89,6 +89,8 @@ class StationService
     {
         $this->authorizeWorkflow($user, $workflow, $documentType);
 
+        // The document and its warehouse are checked first: a user who lost
+        // access does not get an open session back.
         $reference = $this->reference($user, $workflow, $documentType, $documentId);
 
         $existing = ScanSession::forOrganization((int) $user->organization_id)
@@ -101,7 +103,14 @@ class StationService
             ->first();
 
         if ($existing !== null) {
+            // An order held since the pick started (backorder, street date,
+            // approval, status) still gives the picker the session back, so it
+            // can be abandoned; picking and Done stay refused (assertPickable).
             return $existing;
+        }
+
+        if ($workflow === 'pick') {
+            $this->assertPickable($reference['model']);
         }
 
         return DB::transaction(function () use ($user, $workflow, $reference) {
@@ -1430,9 +1439,8 @@ class StationService
                 $order = Order::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
                 $this->authorizeDocument($user, $order);
-                if ($workflow === 'pick') {
-                    $this->assertPickable($order);
-                }
+                // Whether a pick may start on it is checked by open(), after
+                // looking for the user's open session on it.
                 if ($workflow === 'verify') {
                     $this->assertVerifiable($order);
                 }
