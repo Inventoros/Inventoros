@@ -45,7 +45,8 @@ final class HeldUndoTest extends TestCase
         $original = Scan::findOrFail($scanId);
         $this->assertNull($original->undone_at, 'a held reversal has not undone anything yet');
         $request = StockAdjustmentRequest::sole();
-        $this->assertSame(['scan_id' => Scan::where('undo_of_id', $scanId)->sole()->id, 'type' => 'stock_adjustment_request', 'id' => $request->id], $original->undo_data['pending']);
+        // JSON columns do not keep key order on every database (MySQL sorts them).
+        $this->assertEqualsCanonicalizing(['scan_id' => Scan::where('undo_of_id', $scanId)->sole()->id, 'type' => 'stock_adjustment_request', 'id' => $request->id], $original->undo_data['pending']);
 
         $entry = $this->historyEntry($user, $session, $scanId);
         $this->assertFalse($entry['undone']);
@@ -120,7 +121,7 @@ final class HeldUndoTest extends TestCase
 
         $original = Scan::findOrFail($scanId);
         $this->assertNull($original->undone_at);
-        $this->assertSame(['type' => 'stock_transfer', 'id' => $reverse->id], array_intersect_key($original->undo_data['pending'], ['type' => 1, 'id' => 1]));
+        $this->assertEqualsCanonicalizing(['type' => 'stock_transfer', 'id' => $reverse->id], array_intersect_key($original->undo_data['pending'], ['type' => 1, 'id' => 1]));
         $this->assertTrue($this->historyEntry($user, $session, $scanId)['undo_pending']);
 
         // Approval alone does not move the goods back.

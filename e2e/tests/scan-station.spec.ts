@@ -207,8 +207,10 @@ test('Esc keeps a pick with picked units; Abandon needs two scans and any other 
     await expect(status(page)).toContainText('Scan Abandon again');
     await expect(page.getByTestId('lines')).toBeVisible();
 
-    // The second Abandon in a row discards the session.
-    await scan(page, 'CMD:ABANDON');
+    // The second Abandon in a row discards the session. The station drops a
+    // repeat of the same barcode within 300 ms as scanner bounce, so confirm
+    // with the button (never debounced), as an operator reading the prompt would.
+    await page.getByTestId('abandon').click();
     await expect(status(page)).toContainText('Session cancelled');
     await expect(page.getByTestId('lines')).toHaveCount(0);
 });
@@ -235,6 +237,10 @@ test('counts into a stock audit and refuses an unknown code, keyboard only', asy
     await expect(page.getByTestId('lines')).toBeVisible();
 
     await scan(page, 'CMD:ABANDON');
+    await expect(status(page)).toContainText('Scan Abandon again');
+    // A deliberate second scan, after the prompt: a repeat within 300 ms is
+    // dropped as scanner bounce.
+    await page.waitForTimeout(350);
     await scan(page, 'CMD:ABANDON');
     await expect(status(page)).toContainText('Session cancelled');
     await expect(page.getByTestId('lines')).toHaveCount(0);
