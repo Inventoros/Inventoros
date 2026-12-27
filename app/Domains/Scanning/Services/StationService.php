@@ -141,6 +141,9 @@ class StationService
      *
      * An admin may cancel anyone's session in the organization, so a pick
      * session someone left open stops holding its order's units.
+     *
+     * The document's warehouse is not checked here: a user who lost access to
+     * it can still get rid of the session, which changes nothing in core.
      */
     public function cancel(User $user, ScanSession $session): ScanSession
     {
@@ -169,6 +172,7 @@ class StationService
     {
         $this->assertOwnSession($user, $session);
         $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
 
         try {
             return DB::transaction(function () use ($user, $session) {
@@ -239,6 +243,7 @@ class StationService
     public function commit(User $user, ScanSession $session, array $input): array
     {
         $this->assertOwnSession($user, $session);
+        $this->authorizeSessionDocument($user, $session);
 
         // A retry of a scan that was applied before the session closed gets
         // its first answer, not a refusal.
@@ -319,6 +324,7 @@ class StationService
         }
 
         $this->authorizeWorkflow($user, $original->workflow, $session->reference_type);
+        $this->authorizeSessionDocument($user, $session);
 
         return $this->once($user, $session, $clientId, $original->workflow, ['undo' => true], function (Scan $scan) use ($user, $original, $session) {
             $locked = Scan::whereKey($original->id)->lockForUpdate()->firstOrFail();
@@ -1423,8 +1429,7 @@ class StationService
             case 'order':
                 $order = Order::withoutGlobalScopes()->where('organization_id', $organizationId)->whereNull('deleted_at')->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                // No warehouse is refused for warehouse-restricted users, as in core.
-                $this->warehouseAccess->authorizeWarehouse($user, $order->warehouse_id === null ? null : (int) $order->warehouse_id);
+                $this->authorizeDocument($user, $order);
                 if ($workflow === 'pick') {
                     $this->assertPickable($order);
                 }
@@ -1437,7 +1442,7 @@ class StationService
             case 'shipment':
                 $shipment = Shipment::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                $this->warehouseAccess->authorizeWarehouse($user, $shipment->warehouse_id === null ? null : (int) $shipment->warehouse_id);
+                $this->authorizeDocument($user, $shipment);
                 if ($workflow === 'verify') {
                     $this->assertVerifiable($shipment);
                 }
@@ -1458,6 +1463,43 @@ class StationService
         }
 
         return $none;
+    }
+
+    /**
+     * The warehouse rule for the order or shipment a session works on, the
+     * same when the session is opened and on everything done with it after:
+     * the document must be in a warehouse the user can access, and one with
+     * no warehouse is refused to warehouse-restricted users, as in core.
+     *
+     * @throws AuthorizationException
+     */
+    private function authorizeDocument(User $user, Order|Shipment|null $document): void
+    {
+        $this->warehouseAccess->authorizeWarehouse(
+            $user,
+            $document?->warehouse_id === null ? null : (int) $document->warehouse_id,
+        );
+    }
+
+    /**
+     * Check the warehouse rule again for an existing session's order or
+     * shipment: the user may have lost access since it was opened. Other
+     * sessions are not affected. A document that no longer exists counts as
+     * one with no warehouse.
+     *
+     * @throws AuthorizationException
+     */
+    public function authorizeSessionDocument(User $user, ScanSession $session): void
+    {
+        if (! in_array($session->reference_type, ['order', 'shipment'], true)) {
+            return;
+        }
+
+        $model = $session->reference_type === 'order' ? Order::class : Shipment::class;
+
+        $this->authorizeDocument($user, $model::withoutGlobalScopes()
+            ->where('organization_id', $session->organization_id)
+            ->find($session->reference_id));
     }
 
     /**

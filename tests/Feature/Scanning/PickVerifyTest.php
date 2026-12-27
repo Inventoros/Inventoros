@@ -267,6 +267,62 @@ final class PickVerifyTest extends TestCase
         $this->openSession($this->workerFor('verify', ['view_shipments', 'access_all_warehouses']), 'verify', 'shipment', $shipment->id)->assertOk();
     }
 
+    public function test_an_open_pick_session_stops_serving_a_user_who_lost_access_to_the_order(): void
+    {
+        $order = $this->order([[$this->bolt, 3]]);
+        $order->forceFill(['warehouse_id' => null])->save();
+
+        $user = $this->workerFor('pick');
+        $session = $this->sessionId($user, 'pick', 'order', $order->id);
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])
+            ->assertOk()->json('scan.id');
+
+        // Someone who may access every warehouse keeps working alongside.
+        $other = $this->workerFor('pick', ['access_all_warehouses']);
+        $otherSession = $this->sessionId($other, 'pick', 'order', $order->id);
+
+        $user = $this->restrictTo($user, $this->main);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
+        $this->undo($user, $scanId)->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame(1, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+        $this->assertSame(0, Shipment::count());
+
+        // Getting rid of the session stays allowed.
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other)->getJson("/scan/sessions/{$otherSession}")->assertOk();
+        $this->scan($other, $otherSession, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 2])->assertOk();
+        $this->complete($other, $otherSession)->assertOk()->assertJsonPath('session.status', 'completed');
+        $this->assertSame(1, Shipment::count());
+    }
+
+    public function test_an_open_verify_session_stops_serving_a_user_who_lost_access_to_the_shipment(): void
+    {
+        $order = $this->order([[$this->bolt, 2]]);
+        $shipment = Shipment::create([
+            'organization_id' => $this->organization->id, 'order_id' => $order->id, 'carrier' => 'manual', 'status' => 'pending',
+        ]);
+        ShipmentItem::create(['shipment_id' => $shipment->id, 'order_item_id' => $order->items[0]->id, 'quantity' => 2]);
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment->id);
+
+        $user = $this->restrictTo($user, $this->main);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame(0, (int) ScanSessionLine::where('scan_session_id', $session)->sum('quantity'));
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+    }
+
     // ---------- verify ----------
 
     public function test_verifying_an_order_compares_scans_with_the_lines_and_changes_nothing(): void
