@@ -122,6 +122,25 @@ test('adjusts with a reason from command barcodes, keyboard only', async ({ page
     await expect(status(page)).toContainText('Adjusted SCN-WSH-10 by -2');
 });
 
+test('Done in Adjust leaves no broken session behind', async ({ page }) => {
+    const codes = await openStation(page);
+
+    await scan(page, 'CMD:MODE:ADJUST');
+    await scan(page, codes.binB);
+    await scan(page, codes.washer);
+    await scan(page, '-1');
+    await scan(page, 'CMD:REASON:DAMAGE');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toContainText('Adjusted SCN-WSH-10 by -1');
+
+    await page.keyboard.press('F9');
+    await expect(status(page)).not.toContainText('could not reach');
+
+    // The next scan must not fail with a network error.
+    await scan(page, codes.washer);
+    await expect(status(page)).not.toContainText('could not reach');
+});
+
 test('picks an order and hands it to a shipment, keyboard only', async ({ page }) => {
     const codes = await openStation(page);
 

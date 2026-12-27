@@ -19,6 +19,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useI18n } from 'vue-i18n';
 import { Camera, History, Home, QrCode, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
+import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { createSender } from '@/lib/scanning/sender';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
 
@@ -583,10 +584,10 @@ const sender = createSender({
 function announce(data) {
     const scan = data.scan;
     if (!scan) return;
+    const kind = toneFor(scan.outcome);
     if (data.duplicate) {
-        return say('info', `${t('scanStation.station.duplicate')} ${scan.message ?? ''}`.trim());
+        return say(kind, `${t('scanStation.station.duplicate')} ${scan.message ?? ''}`.trim());
     }
-    const kind = { applied: 'success', recorded: 'recorded', held: 'held', refused: 'error' }[scan.outcome] ?? 'info';
     say(kind, scan.message ?? outcomeLabel(scan.outcome));
 }
 
@@ -627,9 +628,13 @@ async function cancel() {
 }
 
 async function undoLast() {
-    const target = history.value.find((scan) => scan.undoable && !scan.undone && scan.action !== 'undo');
-    if (!target) {
+    const { scan: target, refusal } = undoTarget(history.value);
+    if (refusal === 'nothing') {
         return say('error', t('scanStation.station.nothingToUndo'));
+    }
+    if (refusal) {
+        const key = { pending: 'undoWaiting', held: 'undoHeld', not_undoable: 'undoNotUndoable' }[refusal];
+        return say('error', t(`scanStation.station.${key}`, { id: target.id }));
     }
 
     const data = await sender.send(JSON.stringify([target.undo_url]), (clientId) =>
@@ -653,6 +658,7 @@ async function done() {
         throw error;
     }
     rescan.value = [];
+    const hadDocument = Boolean(session.value.reference);
     applyState(data);
     finished.value = data.session;
 
@@ -668,6 +674,15 @@ async function done() {
 
     session.value = null;
     resetPending();
+
+    // Adjust, move and blind receive have no document: with the session gone
+    // there is nothing left to scan into, so return to Home.
+    if (!hadDocument) {
+        const text = status.text;
+        goHome(false);
+        status.kind = 'success';
+        status.text = text;
+    }
 }
 
 // ---------- camera ----------
@@ -984,6 +999,7 @@ const tool = 'min-h-11';
                         <span :class="['rounded-full px-2 py-0.5 text-xs font-bold', outcomeClass(scan.outcome)]">{{ outcomeLabel(scan.outcome) }}</span>
                         <span :class="['[overflow-wrap:anywhere]', { 'line-through': scan.undone }]">{{ scan.message }}</span>
                         <span v-if="scan.undone" class="text-sm text-text-tertiary">({{ t('scanStation.station.undone') }})</span>
+                        <span v-else-if="scan.undo_pending" class="text-sm text-text-tertiary">({{ t('scanStation.station.undoPending') }})</span>
                     </li>
                 </ol>
                 <p v-else class="text-sm text-text-tertiary">{{ t('scanStation.station.noScans') }}</p>
