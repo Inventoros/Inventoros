@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Sesja anulowana. Nic nie zostało przekazane.",
       "abandon": "Porzuć",
       "abandonArmed": "Zeskanuj Porzuć ponownie, aby odrzucić tę sesję i jej {units} zeskanowanych sztuk. Każde inne skanowanie ją zachowa.",
+      "heldPickHint": "Zeskanuj Porzuć, aby odrzucić tę kompletację i zwolnić jej sztuki.",
       "abandonKept": "Zachowano.",
       "nothingToCancel": "Nie ma czego anulować. Aby odrzucić tę sesję, użyj Porzuć.",
       "nothingToAbandon": "Brak otwartej sesji do porzucenia.",

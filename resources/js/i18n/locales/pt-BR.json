@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Sessão cancelada. Nada foi entregue.",
       "abandon": "Descartar",
       "abandonArmed": "Escaneie Descartar de novo para descartar esta sessão e suas {units} unidades escaneadas. Qualquer outro escaneamento a mantém.",
+      "heldPickHint": "Escaneie Descartar para descartar esta separação e liberar suas unidades.",
       "abandonKept": "Mantida.",
       "nothingToCancel": "Nada a cancelar. Para descartar esta sessão, use Descartar.",
       "nothingToAbandon": "Não há nenhuma sessão aberta para descartar.",

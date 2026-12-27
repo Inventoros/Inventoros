@@ -20,6 +20,7 @@ import { useI18n } from 'vue-i18n';
 import { Camera, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
 import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
+import { openedFeedback } from '@/lib/scanning/opened';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { pickUnit } from '@/lib/scanning/pickUnit';
 import { createSender } from '@/lib/scanning/sender';
@@ -414,6 +415,8 @@ async function openSession(type, id) {
     });
     finished.value = null;
     applyState(data);
+
+    return data;
 }
 
 function applyState(data) {
@@ -456,8 +459,14 @@ async function handleCode(text) {
             return say('error', `${found.document.label}: ${prompt.value}`);
         }
         resetPending();
-        await openSession(found.type, found.document.id);
-        return say('success', `${found.document.label}. ${prompt.value}`);
+        const opened = await openSession(found.type, found.document.id);
+        const feedback = openedFeedback({
+            label: found.document.label,
+            prompt: prompt.value,
+            hold: opened?.hold,
+            abandonHint: t('scanStation.station.heldPickHint'),
+        });
+        return say(feedback.kind, feedback.text);
     }
 
     if (found.type === 'location') {

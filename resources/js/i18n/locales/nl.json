@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Sessie geannuleerd. Er is niets overgedragen.",
       "abandon": "Verwerpen",
       "abandonArmed": "Scan Verwerpen nog eens om deze sessie en de {units} gescande eenheden te verwerpen. Elke andere scan behoudt ze.",
+      "heldPickHint": "Scan Verwerpen om deze verzameling te verwerpen en de eenheden vrij te geven.",
       "abandonKept": "Behouden.",
       "nothingToCancel": "Niets te annuleren. Gebruik Verwerpen om deze sessie te verwerpen.",
       "nothingToAbandon": "Er is geen open sessie om te verwerpen.",

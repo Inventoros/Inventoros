@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Sessione annullata. Non è stato consegnato nulla.",
       "abandon": "Abbandona",
       "abandonArmed": "Scansiona di nuovo Abbandona per scartare questa sessione e le sue {units} unità scansionate. Qualsiasi altra scansione la mantiene.",
+      "heldPickHint": "Scansiona Abbandona per scartare questo prelievo e liberarne le unità.",
       "abandonKept": "Mantenuta.",
       "nothingToCancel": "Niente da annullare. Per scartare questa sessione, usa Abbandona.",
       "nothingToAbandon": "Non c'è nessuna sessione aperta da abbandonare.",
