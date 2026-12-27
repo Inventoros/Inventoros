@@ -21,6 +21,7 @@ import { Camera, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCi
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
 import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
+import { pickUnit } from '@/lib/scanning/pickUnit';
 import { createSender } from '@/lib/scanning/sender';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
 
@@ -531,14 +532,13 @@ async function onProduct(found) {
     // A serial- or batch-tracked pick line records the unit picked: a product
     // barcode alone waits for the serial or batch number.
     if (w === 'pick') {
-        const tracking = trackingFor(found.product, found.variant);
-        pending.serial = tracking === 'serial' ? (found.serial ?? null) : null;
-        pending.batch = tracking === 'batch' ? (found.batch ?? null) : null;
-        if ((tracking === 'serial' && !pending.serial) || (tracking === 'batch' && !pending.batch)) {
-            pending.awaitUnit = tracking;
+        const unit = pickUnit(found, trackingFor(found.product, found.variant));
+        pending.serial = unit.serial;
+        pending.batch = unit.batch;
+        pending.awaitUnit = unit.awaitUnit;
+        if (unit.awaitUnit) {
             return say('info', prompt.value);
         }
-        pending.awaitUnit = null;
     }
 
     if (w === 'verify') {
