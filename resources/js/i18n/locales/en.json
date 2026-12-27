@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Session cancelled. Nothing was handed off.",
       "abandon": "Abandon",
       "abandonArmed": "Scan Abandon again to discard this session and its {units} scanned units. Any other scan keeps it.",
+      "heldPickHint": "Scan Abandon to discard this pick and release its units.",
       "abandonKept": "Kept.",
       "nothingToCancel": "Nothing to cancel. To discard this session, use Abandon.",
       "nothingToAbandon": "There is no open session to abandon.",

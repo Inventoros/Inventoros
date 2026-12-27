@@ -4510,6 +4510,7 @@
       "sessionCancelled": "세션이 취소되었습니다. 전달된 내용이 없습니다.",
       "abandon": "폐기",
       "abandonArmed": "이 세션과 스캔한 {units}개를 폐기하려면 폐기를 한 번 더 스캔하세요. 다른 스캔을 하면 유지됩니다.",
+      "heldPickHint": "이 피킹을 폐기하고 피킹한 수량을 해제하려면 폐기를 스캔하세요.",
       "abandonKept": "유지했습니다.",
       "nothingToCancel": "취소할 항목이 없습니다. 이 세션을 폐기하려면 폐기를 사용하세요.",
       "nothingToAbandon": "폐기할 열린 세션이 없습니다.",

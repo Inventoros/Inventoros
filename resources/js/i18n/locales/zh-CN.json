@@ -4510,6 +4510,7 @@
       "sessionCancelled": "会话已取消。未交接任何内容。",
       "abandon": "放弃",
       "abandonArmed": "再次扫描“放弃”以丢弃此会话及其已扫描的 {units} 件。扫描其他任何内容则保留。",
+      "heldPickHint": "扫描“放弃”以丢弃此次拣货并释放已拣的货品。",
       "abandonKept": "已保留。",
       "nothingToCancel": "没有可取消的内容。要丢弃此会话，请使用“放弃”。",
       "nothingToAbandon": "没有可放弃的未完成会话。",

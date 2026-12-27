@@ -201,17 +201,20 @@ final class PickVerifyTest extends TestCase
     {
         $order = $this->order([[$this->bolt, 3]]);
         $user = $this->workerFor('pick');
+        $this->openSession($user, 'pick', 'order', $order->id)->assertOk()->assertJsonPath('hold', null);
         $session = $this->sessionId($user, 'pick', 'order', $order->id);
         $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
 
         $order->forceFill(['backordered_at' => now()])->save();
         $held = $order->order_number.' has items on backorder and cannot ship until all stock arrives.';
 
-        // A reload gets the session back, with what was picked on it.
+        // A reload gets the session back, with what was picked on it, and
+        // says why it cannot be picked now.
         $this->openSession($user, 'pick', 'order', $order->id)
             ->assertOk()
             ->assertJsonPath('session.id', $session)
-            ->assertJsonPath('session.lines.0.quantity', 1);
+            ->assertJsonPath('session.lines.0.quantity', 1)
+            ->assertJsonPath('hold', $held);
 
         // Picking and Done stay refused while the hold lasts.
         $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => 1])

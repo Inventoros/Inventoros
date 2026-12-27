@@ -145,6 +145,34 @@ class StationService
     }
 
     /**
+     * Why an open pick session's order cannot be picked now (a hold that came
+     * after the pick started, see open()), as the refusal a pick scan would
+     * get; null when it can be picked, and for any other session.
+     */
+    public function pickHold(ScanSession $session): ?string
+    {
+        if ($session->workflow !== 'pick' || $session->reference_type !== 'order' || ! $session->isOpen()) {
+            return null;
+        }
+
+        $order = Order::withoutGlobalScopes()
+            ->where('organization_id', $session->organization_id)
+            ->find($session->reference_id);
+
+        if ($order === null) {
+            return null;
+        }
+
+        try {
+            $this->assertPickable($order);
+        } catch (StationRefusal $refusal) {
+            return $refusal->getMessage();
+        }
+
+        return null;
+    }
+
+    /**
      * Close a session without handing anything off. Nothing in core changes:
      * picked and verified units were only recorded in the session.
      *

@@ -109,7 +109,9 @@ final class StationController extends Controller
             return $this->refused($e->getMessage());
         }
 
-        return response()->json($this->state($user, $session));
+        // A pick reopened on an order held since it started: say why it
+        // cannot be picked now, so the picker can abandon it.
+        return response()->json($this->state($user, $session) + ['hold' => $this->station->pickHold($session)]);
     }
 
     public function show(Request $request, int $session): JsonResponse

@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Oturum iptal edildi. Hiçbir şey teslim edilmedi.",
       "abandon": "Vazgeç ve at",
       "abandonArmed": "Bu oturumu ve taranan {units} birimi atmak için Vazgeç ve at kodunu bir kez daha tarayın. Başka herhangi bir tarama oturumu korur.",
+      "heldPickHint": "Bu toplamayı atıp birimlerini serbest bırakmak için Vazgeç ve at kodunu tarayın.",
       "abandonKept": "Korundu.",
       "nothingToCancel": "İptal edilecek bir şey yok. Bu oturumu atmak için Vazgeç ve at'ı kullanın.",
       "nothingToAbandon": "Atılacak açık bir oturum yok.",

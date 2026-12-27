@@ -4510,6 +4510,7 @@
       "sessionCancelled": "Sitzung abgebrochen. Es wurde nichts übergeben.",
       "abandon": "Verwerfen",
       "abandonArmed": "Scannen Sie Verwerfen erneut, um diese Sitzung und ihre {units} gescannten Einheiten zu verwerfen. Jeder andere Scan behält sie.",
+      "heldPickHint": "Scannen Sie Verwerfen, um diese Kommissionierung zu verwerfen und ihre Einheiten freizugeben.",
       "abandonKept": "Beibehalten.",
       "nothingToCancel": "Nichts abzubrechen. Um diese Sitzung zu verwerfen, nutzen Sie Verwerfen.",
       "nothingToAbandon": "Es gibt keine offene Sitzung zum Verwerfen.",
