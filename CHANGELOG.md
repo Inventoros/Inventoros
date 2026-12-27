@@ -13,7 +13,7 @@ No migrations, no new permissions and no new settings.
 ### Changed
 
 - **Documents with no warehouse at the scan station.** A warehouse-restricted user can no longer open a pick or verify session on an order or shipment that has no warehouse, and scanning one answers like an unknown code. This matches core's pick lists and shipment API. Installs where orders often have no warehouse should assign one, or give pickers access to all warehouses.
-- **Open sessions follow access changes.** Every use of an open scan station session on an order, shipment or stock audit checks access again: if the user loses access to its warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished (403). It can still be cancelled.
+- **Open sessions follow access changes.** Every use of an open scan station session on an order, shipment or stock audit checks access again: if the user loses access to its warehouse or audit, or the workflow's permission, the session can no longer be shown, scanned into or finished (403). It can still be cancelled from the tab that has it open, or by an admin from History.
 
 ### Fixed
 
