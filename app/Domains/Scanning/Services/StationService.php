@@ -1460,7 +1460,7 @@ class StationService
             case 'stock_audit':
                 $audit = StockAudit::withoutGlobalScopes()->where('organization_id', $organizationId)->find($id)
                     ?? throw StationRefusal::because('That document was not found.');
-                $this->warehouseAccess->authorizeLocation($user, $audit->warehouse_location_id);
+                $this->authorizeDocument($user, $audit);
                 if ($audit->status !== 'in_progress') {
                     throw $audit->status === 'draft'
                         ? StationRefusal::because(':audit has not been started. Start it on the stock audit page first.', ['audit' => $audit->audit_number])
@@ -1474,15 +1474,25 @@ class StationService
     }
 
     /**
-     * The warehouse rule for the order or shipment a session works on, the
-     * same when the session is opened and on everything done with it after:
-     * the document must be in a warehouse the user can access, and one with
-     * no warehouse is refused to warehouse-restricted users, as in core.
+     * The warehouse rule for the document a session works on, the same when
+     * the session is opened and on everything done with it after:
+     * - an order or shipment must be in a warehouse the user can access, and
+     *   one with no warehouse is refused to warehouse-restricted users;
+     * - a stock audit's location must be accessible (an audit of no single
+     *   location is refused to warehouse-restricted users).
+     * Both match core. A purchase order has no warehouse of its own: core
+     * checks the bin of each receipt, and so does the receive workflow.
      *
      * @throws AuthorizationException
      */
-    private function authorizeDocument(User $user, Order|Shipment|null $document): void
+    private function authorizeDocument(User $user, Order|Shipment|StockAudit|null $document): void
     {
+        if ($document instanceof StockAudit) {
+            $this->warehouseAccess->authorizeLocation($user, $document->warehouse_location_id);
+
+            return;
+        }
+
         $this->warehouseAccess->authorizeWarehouse(
             $user,
             $document?->warehouse_id === null ? null : (int) $document->warehouse_id,
@@ -1490,20 +1500,24 @@ class StationService
     }
 
     /**
-     * Check the warehouse rule again for an existing session's order or
-     * shipment: the user may have lost access since it was opened. Other
-     * sessions are not affected. A document that no longer exists counts as
-     * one with no warehouse.
+     * Check the warehouse rule again for an existing session's document: the
+     * user may have lost access since it was opened. A document that no
+     * longer exists counts as one with no warehouse or location.
      *
      * @throws AuthorizationException
      */
     public function authorizeSessionDocument(User $user, ScanSession $session): void
     {
-        if (! in_array($session->reference_type, ['order', 'shipment'], true)) {
+        $model = match ($session->reference_type) {
+            'order' => Order::class,
+            'shipment' => Shipment::class,
+            'stock_audit' => StockAudit::class,
+            default => null,
+        };
+
+        if ($model === null) {
             return;
         }
-
-        $model = $session->reference_type === 'order' ? Order::class : Shipment::class;
 
         $this->authorizeDocument($user, $model::withoutGlobalScopes()
             ->where('organization_id', $session->organization_id)

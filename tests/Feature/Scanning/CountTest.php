@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scanning;
 
+use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAuditItem;
 use App\Domains\Stock\Services\StockAuditService;
@@ -88,6 +89,38 @@ final class CountTest extends TestCase
 
         app(StockAuditService::class)->complete($audit->fresh(), $this->admin, allowUncounted: true);
         $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertStatus(422);
+    }
+
+    public function test_an_open_count_session_stops_serving_a_user_who_lost_access_to_the_audits_warehouse(): void
+    {
+        $audit = $this->auditInProgress([$this->bolt->id], $this->binA);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 4])->assertOk()->json('scan.id');
+
+        // Someone who may access every warehouse keeps counting alongside.
+        $other = $this->workerFor('count', ['access_all_warehouses']);
+        $otherSession = $this->sessionId($other, 'count', 'stock_audit', $audit->id);
+
+        $user = $this->restrictTo($user, $this->annex);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->getJson("/scan/sessions/{$session}")->assertForbidden();
+        $this->resolveCode($user, 'BOLT-1', ['session_id' => $session])->assertForbidden();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertForbidden();
+        $this->undo($user, $scanId)->assertForbidden();
+        $this->complete($user, $session)->assertForbidden();
+        $this->assertSame(4, StockAuditItem::sole()->counted_quantity);
+        $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+
+        // Getting rid of the session stays allowed.
+        $this->cancel($user, $session)->assertOk()->assertJsonPath('session.status', 'cancelled');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other)->getJson("/scan/sessions/{$otherSession}")->assertOk();
+        $this->scan($other, $otherSession, ['product_id' => $this->bolt->id, 'quantity' => 9, 'reset' => true])->assertOk();
+        $this->complete($other, $otherSession)->assertOk()->assertJsonPath('session.status', 'completed');
+        $this->assertSame(9, StockAuditItem::sole()->counted_quantity);
     }
 
     public function test_counting_respects_the_audits_warehouse_and_permission(): void
