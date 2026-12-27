@@ -77,7 +77,7 @@ Each change goes through the core service that owns it, so approvals, ledger row
 
 - **Receive** against a purchase order records a normal purchase order receipt. A blind receipt is a manual stock adjustment, held for approval when the approval rules say so.
 - **Adjust** submits a stock adjustment, held for approval when the rules say so.
-- **Move** creates and completes a stock transfer, or leaves it waiting for approval. Variants have no per-location stock, so they cannot be moved.
+- **Move** creates and completes a stock transfer, or leaves it waiting for approval. The station does not move variants yet; move them from the stock transfer screen.
 - **Count** records the count on the audit line. The audit must be started on its own page first.
 - **Pick** and **verify** never change stock. Core took the stock out when the order was created. When a pick is finished, the station creates a pending manual shipment with the picked units. Packing, labels and shipping stay on the order's shipment screens.
 
