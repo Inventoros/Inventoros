@@ -179,27 +179,44 @@ class AccountLoginThrottleTest extends TestCase
         }
     }
 
-    /** Sign in once on the web and return the known-device cookie the browser was given. */
-    private function deviceCookieAfterSigningIn(string $email): string
+    /**
+     * Sign in on the web from a browser holding $cookie (the known-devices
+     * cookie value, if any) and return the value the browser now holds.
+     */
+    private function deviceCookieAfterSigningIn(string $email, ?string $cookie = null): string
     {
-        $name = app(KnownSignInDevice::class)->cookieName($email);
-        $response = $this->webLogin($email, 'password')->assertSessionHasNoErrors();
-        $cookie = $response->getCookie($name);
+        auth()->logout();
+        $request = $this->fromNewAddress();
+        if ($cookie !== null) {
+            $request = $request->withCookie(KnownSignInDevice::COOKIE, $cookie);
+        }
+        $response = $request->from('/login')->post('/login', ['email' => $email, 'password' => 'password'])->assertSessionHasNoErrors();
+        $set = $response->getCookie(KnownSignInDevice::COOKIE);
 
-        $this->assertNotNull($cookie, 'A successful sign-in sets the known-device cookie.');
-        $this->assertTrue($cookie->isHttpOnly());
-        $this->assertGreaterThan(now()->addDays(90)->getTimestamp(), $cookie->getExpiresTime());
+        $this->assertNotNull($set, 'A successful sign-in sets the known-devices cookie.');
+        $this->assertTrue($set->isHttpOnly());
+        $this->assertGreaterThan(now()->addDays(90)->getTimestamp(), $set->getExpiresTime());
+        $this->assertSame([KnownSignInDevice::COOKIE], array_values(array_filter(
+            array_map(fn ($c) => $c->getName(), $response->headers->getCookies()),
+            fn (string $name) => str_starts_with($name, 'known_device'),
+        )), 'One known-devices cookie, never one per account.');
         auth()->logout();
 
-        return (string) $cookie->getValue();
+        return (string) $set->getValue();
     }
 
-    private function webLoginWithDeviceCookie(string $email, string $password, string $cookieName, string $value): TestResponse
+    private function webLoginWithDeviceCookie(string $email, string $password, string $value): TestResponse
     {
         auth()->logout();
 
-        return $this->fromNewAddress()->withCookie($cookieName, $value)->from('/login')
+        return $this->fromNewAddress()->withCookie(KnownSignInDevice::COOKIE, $value)->from('/login')
             ->post('/login', ['email' => $email, 'password' => $password]);
+    }
+
+    /** @return list<string> account keys in the cookie, newest first */
+    private function accountsIn(string $value): array
+    {
+        return array_map(fn (string $entry) => explode(':', $entry)[0], explode(',', $value));
     }
 
     public function test_a_browser_that_signed_in_before_is_not_held_by_the_account_limit(): void
@@ -207,8 +224,7 @@ class AccountLoginThrottleTest extends TestCase
         $device = $this->deviceCookieAfterSigningIn('owner@example.com');
         $this->lockOut();
 
-        $this->webLoginWithDeviceCookie('owner@example.com', 'password', app(KnownSignInDevice::class)->cookieName('owner@example.com'), $device)
-            ->assertSessionHasNoErrors();
+        $this->webLoginWithDeviceCookie('owner@example.com', 'password', $device)->assertSessionHasNoErrors();
 
         $this->assertAuthenticatedAs($this->user);
     }
@@ -222,7 +238,7 @@ class AccountLoginThrottleTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_another_users_device_cookie_does_not_exempt(): void
+    public function test_another_users_device_token_does_not_exempt(): void
     {
         User::create([
             'name' => 'Attacker', 'email' => 'attacker@example.com', 'password' => Hash::make('password'),
@@ -231,9 +247,11 @@ class AccountLoginThrottleTest extends TestCase
         $theirs = $this->deviceCookieAfterSigningIn('attacker@example.com');
         $this->lockOut();
 
-        // Their own cookie, renamed to the owner's cookie name.
-        $this->webLoginWithDeviceCookie('owner@example.com', 'password', app(KnownSignInDevice::class)->cookieName('owner@example.com'), $theirs)
-            ->assertSessionHasErrors('email');
+        // Their own token, filed under the owner's account.
+        [, $token] = explode(':', $theirs);
+        $forged = app(KnownSignInDevice::class)->accountKey('owner@example.com').':'.$token;
+
+        $this->webLoginWithDeviceCookie('owner@example.com', 'password', $forged)->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 
@@ -243,8 +261,7 @@ class AccountLoginThrottleTest extends TestCase
         $this->user->forceFill(['password' => Hash::make('password')])->save();
         $this->lockOut();
 
-        $this->webLoginWithDeviceCookie('owner@example.com', 'password', app(KnownSignInDevice::class)->cookieName('owner@example.com'), $device)
-            ->assertSessionHasErrors('email');
+        $this->webLoginWithDeviceCookie('owner@example.com', 'password', $device)->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 
@@ -253,9 +270,63 @@ class AccountLoginThrottleTest extends TestCase
         $device = $this->deviceCookieAfterSigningIn('owner@example.com');
         $this->lockOut();
 
-        $this->fromNewAddress()->withCookie(app(KnownSignInDevice::class)->cookieName('owner@example.com'), $device)
+        $this->fromNewAddress()->withCookie(KnownSignInDevice::COOKIE, $device)
             ->postJson('/api/v1/login', ['email' => 'owner@example.com', 'password' => 'password'])
             ->assertStatus(429);
+    }
+
+    public function test_a_shared_station_keeps_one_small_cookie_for_the_ten_latest_accounts(): void
+    {
+        $emails = [];
+        for ($i = 1; $i <= KnownSignInDevice::MAX_ACCOUNTS + 1; $i++) {
+            $emails[$i] = 'packer-'.$i.'-with-a-rather-long-address@warehouse-station.example.com';
+            User::create([
+                'name' => 'Packer '.$i, 'email' => $emails[$i], 'password' => Hash::make('password'),
+                'organization_id' => $this->user->organization_id, 'role' => 'member',
+            ]);
+        }
+
+        $cookie = null;
+        foreach ($emails as $email) {
+            $cookie = $this->deviceCookieAfterSigningIn($email, $cookie);
+        }
+
+        $device = app(KnownSignInDevice::class);
+        $accounts = $this->accountsIn($cookie);
+        $this->assertCount(KnownSignInDevice::MAX_ACCOUNTS, $accounts);
+        $this->assertSame($device->accountKey($emails[11]), $accounts[0], 'Newest first.');
+        $this->assertNotContains($device->accountKey($emails[1]), $accounts, 'The oldest account is dropped.');
+
+        // Signing in again moves an account to the front without a duplicate.
+        $cookie = $this->deviceCookieAfterSigningIn($emails[5], $cookie);
+        $accounts = $this->accountsIn($cookie);
+        $this->assertCount(KnownSignInDevice::MAX_ACCOUNTS, $accounts);
+        $this->assertSame($device->accountKey($emails[5]), $accounts[0]);
+        $this->assertCount(1, array_keys($accounts, $device->accountKey($emails[5])));
+
+        // What the browser stores and sends back stays well under the 4096-byte cookie limit.
+        $response = $this->webLoginWithDeviceCookie($emails[6], 'password', $cookie)->assertSessionHasNoErrors();
+        $raw = $response->getCookie(KnownSignInDevice::COOKIE, decrypt: false);
+        $this->assertLessThan(4096, strlen($raw->getName().'='.$raw->getValue()));
+        auth()->logout();
+
+        // The dropped account is no longer exempt; one still in the list is.
+        $this->lockOut($emails[1]);
+        $this->webLoginWithDeviceCookie($emails[1], 'password', $cookie)->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->lockOut($emails[2]);
+        $this->webLoginWithDeviceCookie($emails[2], 'password', $cookie)->assertSessionHasNoErrors();
+    }
+
+    public function test_a_tampered_or_malformed_cookie_is_ignored(): void
+    {
+        $this->lockOut();
+
+        foreach (['', 'garbage', str_repeat('a', 20).':'.str_repeat('b', 64), app(KnownSignInDevice::class)->accountKey('owner@example.com').':'] as $value) {
+            $this->webLoginWithDeviceCookie('owner@example.com', 'password', $value)->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
     }
 
     public function test_completing_a_password_reset_clears_the_account_limit(): void
