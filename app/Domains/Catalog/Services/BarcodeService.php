@@ -18,52 +18,62 @@ use Picqer\Barcode\BarcodeGeneratorSVG;
 final class BarcodeService
 {
     public const DEFAULT_WIDTH_FACTOR = 2;
+
     public const DEFAULT_HEIGHT = 50;
+
     public const EAN13_LENGTH = 13;
+
     public const EAN13_DATA_LENGTH = 12;
+
     /**
      * Generate barcode as PNG image.
      *
-     * @param string $code The barcode content
-     * @param int $widthFactor Width multiplier (default: 2)
-     * @param int $height Height in pixels (default: 50)
-     * @param BarcodeType $type Symbology (default: Code 128)
+     * @param  string  $code  The barcode content
+     * @param  int  $widthFactor  Width multiplier (default: 2)
+     * @param  int  $height  Height in pixels (default: 50)
+     * @param  BarcodeType  $type  Symbology (default: Code 128)
      * @return string Base64-encoded PNG image data
      */
     public function generatePNG(string $code, int $widthFactor = 2, int $height = 50, BarcodeType $type = BarcodeType::CODE_128): string
     {
-        $generator = new BarcodeGeneratorPNG();
+        $generator = new BarcodeGeneratorPNG;
+
         return base64_encode($generator->getBarcode($code, $type->generatorType(), $widthFactor, $height));
     }
 
     /**
      * Generate barcode as HTML.
      *
-     * @param string $code The barcode content
-     * @param int $widthFactor Width multiplier (default: 2)
-     * @param int $height Height in pixels (default: 50)
-     * @param BarcodeType $type Symbology (default: Code 128)
+     * @param  string  $code  The barcode content
+     * @param  int  $widthFactor  Width multiplier (default: 2)
+     * @param  int  $height  Height in pixels (default: 50)
+     * @param  BarcodeType  $type  Symbology (default: Code 128)
      * @return string HTML representation of the barcode
      */
     public function generateHTML(string $code, int $widthFactor = 2, int $height = 50, BarcodeType $type = BarcodeType::CODE_128): string
     {
-        $generator = new BarcodeGeneratorHTML();
+        $generator = new BarcodeGeneratorHTML;
+
         return $generator->getBarcode($code, $type->generatorType(), $widthFactor, $height);
     }
 
     /**
      * Generate barcode as SVG.
      *
-     * @param string $code The barcode content
-     * @param int $widthFactor Width multiplier (default: 2)
-     * @param int $height Height in pixels (default: 50)
-     * @param BarcodeType $type Symbology (default: Code 128)
+     * @param  string  $code  The barcode content
+     * @param  int  $widthFactor  Width multiplier (default: 2)
+     * @param  int  $height  Height in pixels (default: 50)
+     * @param  BarcodeType  $type  Symbology (default: Code 128)
      * @return string SVG markup for the barcode
      */
     public function generateSVG(string $code, int $widthFactor = 2, int $height = 50, BarcodeType $type = BarcodeType::CODE_128): string
     {
-        $generator = new BarcodeGeneratorSVG();
-        return $generator->getBarcode($code, $type->generatorType(), $widthFactor, $height);
+        $generator = new BarcodeGeneratorSVG;
+        $svg = $generator->getBarcode($code, $type->generatorType(), $widthFactor, $height);
+
+        // A label may give the bars less height than asked for. A linear
+        // barcode is read across, so squash it rather than shrink it evenly.
+        return preg_replace('/<svg\b/', '<svg preserveAspectRatio="none"', $svg, 1);
     }
 
     /**
@@ -71,7 +81,7 @@ final class BarcodeService
      *
      * Generates a valid EAN-13 barcode with proper check digit.
      *
-     * @param int $length Total length including check digit (default: 13)
+     * @param  int  $length  Total length including check digit (default: 13)
      * @return string A valid EAN-13 barcode
      */
     public function generateRandomBarcode(int $length = 13): string
@@ -82,23 +92,25 @@ final class BarcodeService
         }
 
         $checkDigit = $this->calculateEAN13CheckDigit($code);
-        return $code . $checkDigit;
+
+        return $code.$checkDigit;
     }
 
     /**
      * Calculate EAN-13 check digit.
      *
-     * @param string $code The first 12 digits of the barcode
+     * @param  string  $code  The first 12 digits of the barcode
      * @return int The calculated check digit (0-9)
      */
     private function calculateEAN13CheckDigit(string $code): int
     {
         $sum = 0;
         for ($i = 0; $i < strlen($code); $i++) {
-            $digit = (int)$code[$i];
+            $digit = (int) $code[$i];
             $sum += ($i % 2 === 0) ? $digit : $digit * 3;
         }
         $checkDigit = (10 - ($sum % 10)) % 10;
+
         return $checkDigit;
     }
 
@@ -107,7 +119,7 @@ final class BarcodeService
      *
      * Converts SKU to numeric format and appends EAN-13 check digit.
      *
-     * @param string $sku The product SKU to convert
+     * @param  string  $sku  The product SKU to convert
      * @return string A valid EAN-13 barcode
      */
     public function generateFromSKU(string $sku): string
@@ -120,23 +132,23 @@ final class BarcodeService
             $numeric = substr($numeric, 0, 12);
         }
 
-        return $numeric . $this->calculateEAN13CheckDigit($numeric);
+        return $numeric.$this->calculateEAN13CheckDigit($numeric);
     }
 
     /**
      * Validate EAN-13 barcode.
      *
-     * @param string $barcode The barcode to validate
+     * @param  string  $barcode  The barcode to validate
      * @return bool True if barcode is a valid EAN-13
      */
     public function validateEAN13(string $barcode): bool
     {
-        if (strlen($barcode) !== 13 || !ctype_digit($barcode)) {
+        if (strlen($barcode) !== 13 || ! ctype_digit($barcode)) {
             return false;
         }
 
         $code = substr($barcode, 0, 12);
-        $checkDigit = (int)substr($barcode, 12, 1);
+        $checkDigit = (int) substr($barcode, 12, 1);
 
         return $this->calculateEAN13CheckDigit($code) === $checkDigit;
     }

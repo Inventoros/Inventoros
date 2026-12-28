@@ -268,4 +268,26 @@ class BarcodeTypeRenderingTest extends TestCase
             );
         }
     }
+
+    /**
+     * The label is 1in of fixed height. The text lines keep their height and
+     * the bars take what is left, or the name is squeezed to nothing.
+     */
+    public function test_labels_keep_room_for_the_product_name(): void
+    {
+        $product = $this->product(['barcode' => 'ABC-123']);
+
+        $pages = [
+            route('products.barcode.print', $product),
+            route('products.barcode.bulk-print', ['ids' => $product->id]),
+        ];
+
+        foreach ($pages as $url) {
+            $html = $this->actingAs($this->admin)->get($url)->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression('/\.product-name,[^{]*\{\s*flex-shrink: 0;/', $html, $url);
+            $this->assertMatchesRegularExpression('/\.barcode-container \{[^}]*flex: 1 1 0;[^}]*min-height: 0;/', $html, $url);
+            $this->assertStringContainsString('<svg preserveAspectRatio="none"', $html, $url);
+        }
+    }
 }
