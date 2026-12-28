@@ -32,7 +32,7 @@ const fill = (code) => {
 <template>
     <div class="flex items-center gap-2">
         <input id="barcode" :value="modelValue" type="text" :class="[inputClass, 'min-w-0 flex-1']" @input="emit('update:modelValue', $event.target.value)" />
-        <Button variant="secondary" class="shrink-0" :aria-label="t('products.scanBarcode')" :title="t('products.scanBarcode')" @click="openScanner">
+        <Button variant="secondary" class="shrink-0" :aria-label="t('components.barcodeScanner.title')" :title="t('components.barcodeScanner.title')" @click="openScanner">
             <ScanLine :size="16" />
         </Button>
     </div>

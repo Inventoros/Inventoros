@@ -31,6 +31,8 @@ class ScanningWiringTest extends TestCase
         $this->assertStringContainsString("import('@/Components/BarcodeScannerModal.vue')", $field);
         $this->assertMatchesRegularExpression('/<BarcodeScannerModal[^>]*\sraw[\s>]/', $field);
         $this->assertStringContainsString('@code-scanned', $field);
+        // Ctrl+B is bound on the product list only, so the label here must not offer it.
+        $this->assertStringNotContainsString('products.scanBarcode', $field);
 
         foreach (['Pages/Products/Create.vue', 'Pages/Products/Edit.vue'] as $page) {
             $this->assertStringContainsString('<BarcodeField v-model="form.barcode"', $this->source($page), $page);
