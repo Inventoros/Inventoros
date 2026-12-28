@@ -20,6 +20,23 @@ class ScanningWiringTest extends TestCase
         'Pages/Orders/Create.vue',
     ];
 
+    /**
+     * The product forms fill their barcode field from the scanner. The modal
+     * runs in raw mode there: the code being entered belongs to no product yet.
+     */
+    public function test_product_forms_can_scan_into_the_barcode_field(): void
+    {
+        $field = $this->source('Components/Products/BarcodeField.vue');
+
+        $this->assertStringContainsString("import('@/Components/BarcodeScannerModal.vue')", $field);
+        $this->assertMatchesRegularExpression('/<BarcodeScannerModal[^>]*\sraw[\s>]/', $field);
+        $this->assertStringContainsString('@code-scanned', $field);
+
+        foreach (['Pages/Products/Create.vue', 'Pages/Products/Edit.vue'] as $page) {
+            $this->assertStringContainsString('<BarcodeField v-model="form.barcode"', $this->source($page), $page);
+        }
+    }
+
     private function source(string $path): string
     {
         return (string) file_get_contents(base_path('resources/js/'.$path));

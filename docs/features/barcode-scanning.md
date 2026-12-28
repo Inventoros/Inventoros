@@ -37,6 +37,7 @@ Orders, shipments and stock audits in a warehouse the user cannot access are ski
 
 A scan button opens the camera scanner, which also has a manual entry field. Camera scanning uses the html5-qrcode library and needs the browser's camera permission.
 
+- **Product create and edit:** the scan button beside the barcode field puts the scanned or typed code in the field. Nothing is looked up, so it works for codes no product has yet.
 - **Products:** the scan button, or `Ctrl+B` (`Cmd+B` on a Mac), opens the scanner. A product opens its page; a location opens the products stored there.
 - **Stock adjustments, stock transfers, stock audits, purchase orders (create and receive) and new orders:** a scan fills in the matching product or line. Order creation, stock transfers and stock audits also accept a keyboard-wedge scanner without opening the scanner.
 
