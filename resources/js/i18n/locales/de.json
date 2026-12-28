@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Einladung zur Organisation angenommen",
         "invitation_revoked": "Einladung zur Organisation widerrufen",
         "user_roles_synced": "Benutzerdefinierte Rollen des Benutzers geändert",
-        "warehouse_access_policy_changed": "Lagerzugriffsrichtlinie geändert"
+        "warehouse_access_policy_changed": "Lagerzugriffsrichtlinie geändert",
+        "plugin_uploaded": "Plugin hochgeladen",
+        "plugin_installed": "Plugin installiert",
+        "plugin_updated": "Plugin aktualisiert",
+        "plugin_activated": "Plugin aktiviert",
+        "plugin_deactivated": "Plugin deaktiviert",
+        "plugin_deleted": "Plugin gelöscht"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2149,6 +2155,7 @@
         "User": "Benutzer",
         "Warehouse": "Lager",
         "OrganizationInvitation": "Einladung zur Organisation",
+        "Plugin": "Plugin",
         "Organization": "Organisation"
       },
       "title": "Aktivitätsprotokoll",

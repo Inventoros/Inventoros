@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Uitnodiging voor organisatie geaccepteerd",
         "invitation_revoked": "Uitnodiging voor organisatie ingetrokken",
         "user_roles_synced": "Aangepaste rollen van gebruiker gewijzigd",
-        "warehouse_access_policy_changed": "Toegangsbeleid voor magazijnen gewijzigd"
+        "warehouse_access_policy_changed": "Toegangsbeleid voor magazijnen gewijzigd",
+        "plugin_uploaded": "Plug-in geüpload",
+        "plugin_installed": "Plug-in geïnstalleerd",
+        "plugin_updated": "Plug-in bijgewerkt",
+        "plugin_activated": "Plug-in geactiveerd",
+        "plugin_deactivated": "Plug-in gedeactiveerd",
+        "plugin_deleted": "Plug-in verwijderd"
       },
       "subjects": {
         "Customer": "Klant",
@@ -2149,6 +2155,7 @@
         "User": "Gebruiker",
         "Warehouse": "Magazijn",
         "OrganizationInvitation": "Uitnodiging voor organisatie",
+        "Plugin": "Plug-in",
         "Organization": "Organisatie"
       },
       "title": "Activiteitenlogboek",

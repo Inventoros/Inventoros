@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Przyjęto zaproszenie do organizacji",
         "invitation_revoked": "Cofnięto zaproszenie do organizacji",
         "user_roles_synced": "Zmieniono role niestandardowe użytkownika",
-        "warehouse_access_policy_changed": "Zmieniono zasady dostępu do magazynów"
+        "warehouse_access_policy_changed": "Zmieniono zasady dostępu do magazynów",
+        "plugin_uploaded": "Przesłano wtyczkę",
+        "plugin_installed": "Zainstalowano wtyczkę",
+        "plugin_updated": "Zaktualizowano wtyczkę",
+        "plugin_activated": "Aktywowano wtyczkę",
+        "plugin_deactivated": "Dezaktywowano wtyczkę",
+        "plugin_deleted": "Usunięto wtyczkę"
       },
       "subjects": {
         "Customer": "Klient",
@@ -2149,6 +2155,7 @@
         "User": "Użytkownik",
         "Warehouse": "Magazyn",
         "OrganizationInvitation": "Zaproszenie do organizacji",
+        "Plugin": "Wtyczka",
         "Organization": "Organizacja"
       },
       "title": "Dziennik aktywności",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Plugin;
 use App\Models\Role;
@@ -479,6 +480,60 @@ final class PluginMarketplaceTest extends TestCase
         $this->assertTrue((bool) Plugin::where('slug', $slug)->value('is_active'));
         $this->assertSame($pluginId, Plugin::where('slug', $slug)->value('id'));
         $this->assertSame(['deactivate', 'activate-v2'], $this->fixtureCalls());
+    }
+
+    public function test_install_and_activation_from_the_marketplace_are_recorded(): void
+    {
+        $slug = $this->slug();
+        $bytes = $this->zipBytes($slug, ['version' => '1.2.0']);
+        $this->fakeMarketplace($this->entry($slug, $bytes, ['version' => '1.2.0']), $bytes);
+
+        $this->install($slug, activate: true)->assertSessionHas('success');
+
+        $installed = $this->securityEvent('plugin.installed');
+        $this->assertEquals($this->admin->id, $installed->user_id);
+        $this->assertEquals($this->organization->id, $installed->organization_id);
+        $this->assertSame($slug, $installed->properties['slug']);
+        $this->assertSame('1.2.0', $installed->properties['version']);
+        $this->assertSame('marketplace', $installed->properties['source']);
+        $this->assertSame('verified', $installed->properties['signature']);
+
+        $activated = $this->securityEvent('plugin.activated');
+        $this->assertEquals($this->admin->id, $activated->user_id);
+        $this->assertSame($slug, $activated->properties['slug']);
+    }
+
+    public function test_a_marketplace_update_is_recorded_once_with_both_versions(): void
+    {
+        $slug = $this->slug();
+        $this->makeFixturePlugin(['version' => '1.0.0'], [], $slug);
+        $this->markMarketplaceInstalled($slug);
+        app(PluginService::class)->activatePlugin($slug);
+
+        $bytes = $this->zipBytes($slug, ['version' => '2.0.0']);
+        $this->fakeMarketplace($this->entry($slug, $bytes, ['version' => '2.0.0']), $bytes);
+
+        $this->actingAs($this->admin)
+            ->post(route('plugins.marketplace.update', $slug))
+            ->assertSessionHas('success');
+
+        $updated = $this->securityEvent('plugin.updated');
+        $this->assertEquals($this->admin->id, $updated->user_id);
+        $this->assertSame('2.0.0', $updated->properties['version']);
+        $this->assertSame('1.0.0', $updated->properties['previous_version']);
+        $this->assertSame('marketplace', $updated->properties['source']);
+        $this->assertSame('verified', $updated->properties['signature']);
+
+        // The deactivate/activate around the file swap is part of the update.
+        $this->assertSame(0, ActivityLog::query()->withoutGlobalScopes()->whereIn('action', ['plugin.activated', 'plugin.deactivated'])->count());
+    }
+
+    private function securityEvent(string $action): ActivityLog
+    {
+        return ActivityLog::query()->withoutGlobalScopes()
+            ->where('category', 'security')
+            ->where('action', $action)
+            ->sole();
     }
 
     public function test_a_failed_update_restores_the_previous_version(): void

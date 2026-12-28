@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Invitation à rejoindre une organisation acceptée",
         "invitation_revoked": "Invitation à rejoindre une organisation révoquée",
         "user_roles_synced": "Rôles personnalisés de l’utilisateur modifiés",
-        "warehouse_access_policy_changed": "Règle d’accès aux entrepôts modifiée"
+        "warehouse_access_policy_changed": "Règle d’accès aux entrepôts modifiée",
+        "plugin_uploaded": "Plugin téléversé",
+        "plugin_installed": "Plugin installé",
+        "plugin_updated": "Plugin mis à jour",
+        "plugin_activated": "Plugin activé",
+        "plugin_deactivated": "Plugin désactivé",
+        "plugin_deleted": "Plugin supprimé"
       },
       "subjects": {
         "Customer": "Client",
@@ -2149,6 +2155,7 @@
         "User": "Utilisateur",
         "Warehouse": "Entrepôt",
         "OrganizationInvitation": "Invitation à rejoindre une organisation",
+        "Plugin": "Plugin",
         "Organization": "Organisation"
       },
       "title": "Journal d'activité",

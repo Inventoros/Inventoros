@@ -48,6 +48,12 @@ enum SecurityEvent: string
     case INVITATION_ACCEPTED = 'invitation.accepted';
     case INVITATION_REVOKED = 'invitation.revoked';
     case WAREHOUSE_ACCESS_POLICY_CHANGED = 'warehouse.access_policy_changed';
+    case PLUGIN_UPLOADED = 'plugin.uploaded';
+    case PLUGIN_INSTALLED = 'plugin.installed';
+    case PLUGIN_UPDATED = 'plugin.updated';
+    case PLUGIN_ACTIVATED = 'plugin.activated';
+    case PLUGIN_DEACTIVATED = 'plugin.deactivated';
+    case PLUGIN_DELETED = 'plugin.deleted';
 
     /**
      * Human-readable label for display.
@@ -88,6 +94,12 @@ enum SecurityEvent: string
             self::INVITATION_ACCEPTED => 'Organization invitation accepted',
             self::INVITATION_REVOKED => 'Organization invitation revoked',
             self::WAREHOUSE_ACCESS_POLICY_CHANGED => 'Warehouse access policy changed',
+            self::PLUGIN_UPLOADED => 'Plugin uploaded',
+            self::PLUGIN_INSTALLED => 'Plugin installed',
+            self::PLUGIN_UPDATED => 'Plugin updated',
+            self::PLUGIN_ACTIVATED => 'Plugin activated',
+            self::PLUGIN_DEACTIVATED => 'Plugin deactivated',
+            self::PLUGIN_DELETED => 'Plugin deleted',
         };
     }
 

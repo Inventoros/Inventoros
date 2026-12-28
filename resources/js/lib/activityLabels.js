@@ -39,6 +39,12 @@ export const ACTION_KEYS = [
     'invitation.revoked',
     'user.roles_synced',
     'warehouse.access_policy_changed',
+    'plugin.uploaded',
+    'plugin.installed',
+    'plugin.updated',
+    'plugin.activated',
+    'plugin.deactivated',
+    'plugin.deleted',
 ];
 
 // Model basenames that appear as activity subjects.
@@ -48,6 +54,7 @@ export const SUBJECT_KEYS = [
     'Order',
     'Organization',
     'OrganizationInvitation',
+    'Plugin',
     'Product',
     'ProductCategory',
     'ProductLocation',

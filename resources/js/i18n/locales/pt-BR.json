@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Convite para a organização aceito",
         "invitation_revoked": "Convite para a organização revogado",
         "user_roles_synced": "Funções personalizadas do usuário alteradas",
-        "warehouse_access_policy_changed": "Política de acesso aos armazéns alterada"
+        "warehouse_access_policy_changed": "Política de acesso aos armazéns alterada",
+        "plugin_uploaded": "Plugin enviado",
+        "plugin_installed": "Plugin instalado",
+        "plugin_updated": "Plugin atualizado",
+        "plugin_activated": "Plugin ativado",
+        "plugin_deactivated": "Plugin desativado",
+        "plugin_deleted": "Plugin excluído"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2149,6 +2155,7 @@
         "User": "Usuário",
         "Warehouse": "Armazém",
         "OrganizationInvitation": "Convite para a organização",
+        "Plugin": "Plugin",
         "Organization": "Organização"
       },
       "title": "Log de Atividades",

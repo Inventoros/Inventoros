@@ -2024,7 +2024,13 @@
         "invitation_accepted": "Organization invitation accepted",
         "invitation_revoked": "Organization invitation revoked",
         "user_roles_synced": "User custom roles changed",
-        "warehouse_access_policy_changed": "Warehouse access policy changed"
+        "warehouse_access_policy_changed": "Warehouse access policy changed",
+        "plugin_uploaded": "Plugin uploaded",
+        "plugin_installed": "Plugin installed",
+        "plugin_updated": "Plugin updated",
+        "plugin_activated": "Plugin activated",
+        "plugin_deactivated": "Plugin deactivated",
+        "plugin_deleted": "Plugin deleted"
       },
       "subjects": {
         "Customer": "Customer",
@@ -2045,6 +2051,7 @@
         "User": "User",
         "Warehouse": "Warehouse",
         "OrganizationInvitation": "Organization invitation",
+        "Plugin": "Plugin",
         "Organization": "Organization"
       },
       "description": "Audit trail of every change across your workspace.",

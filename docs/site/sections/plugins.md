@@ -173,6 +173,8 @@ Plugins are installed for the whole installation and run for every organization.
 
 Activate or deactivate a plugin over SSH with `php artisan plugin:activate my-plugin` and `php artisan plugin:deactivate my-plugin`.
 
+Every plugin upload, marketplace install and update, activation, deactivation and deletion made in the app is recorded in the activity log as a security event (`plugin.uploaded`, `plugin.installed`, `plugin.updated`, `plugin.activated`, `plugin.deactivated`, `plugin.deleted`), with the user who made it and the plugin's slug, version, source (upload, marketplace or local) and signature status. Changes made with the artisan commands over SSH are not recorded there.
+
 ### Installing from the marketplace
 
 Plugin administrators can install plugins from [inventoros.com/marketplace](https://inventoros.com/marketplace) in one click: open **Plugins > Marketplace** and choose **Install** or **Install and activate**.

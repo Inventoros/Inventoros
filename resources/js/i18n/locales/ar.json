@@ -2128,7 +2128,13 @@
         "invitation_accepted": "تم قبول دعوة الانضمام إلى المؤسسة",
         "invitation_revoked": "تم إلغاء دعوة الانضمام إلى المؤسسة",
         "user_roles_synced": "تغيرت الأدوار المخصصة للمستخدم",
-        "warehouse_access_policy_changed": "تغيرت سياسة الوصول إلى المستودعات"
+        "warehouse_access_policy_changed": "تغيرت سياسة الوصول إلى المستودعات",
+        "plugin_uploaded": "تم رفع إضافة",
+        "plugin_installed": "تم تثبيت إضافة",
+        "plugin_updated": "تم تحديث إضافة",
+        "plugin_activated": "تم تفعيل إضافة",
+        "plugin_deactivated": "تم تعطيل إضافة",
+        "plugin_deleted": "تم حذف إضافة"
       },
       "subjects": {
         "Customer": "عميل",
@@ -2149,6 +2155,7 @@
         "User": "مستخدم",
         "Warehouse": "مستودع",
         "OrganizationInvitation": "دعوة للانضمام إلى مؤسسة",
+        "Plugin": "إضافة",
         "Organization": "المؤسسة"
       },
       "title": "سجل النشاط",
