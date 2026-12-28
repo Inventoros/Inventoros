@@ -1368,7 +1368,7 @@ paths:
     post:
       tags: [Orders]
       summary: Email the order's invoice PDF to the customer
-      description: "Requires `edit_orders`. Assigns the invoice number on first use. Can be re-sent."
+      description: "Requires `edit_orders`. Assigns the invoice number on first use. Can be re-sent. The attached PDF never shows payment references; it lists payments, amount paid and balance due only when the user and token hold `view_payments`."
       requestBody:
         content:
           application/json:

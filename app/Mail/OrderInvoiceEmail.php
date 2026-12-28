@@ -17,7 +17,8 @@ use Illuminate\Queue\SerializesModels;
  * Sends an order's invoice to the customer with the invoice PDF attached.
  *
  * The PDF is rendered in build(), in the queue worker, by the same service
- * the invoice download route uses.
+ * the invoice download route uses. It never carries payment references, and
+ * lists payments only when the sender may see them.
  */
 class OrderInvoiceEmail extends Mailable
 {
@@ -30,9 +31,19 @@ class OrderInvoiceEmail extends Mailable
      */
     public array $data;
 
-    public function __construct(public Order $order, public ?string $customMessage = null)
+    /**
+     * Whether the PDF lists payments, amount paid and balance due: decided
+     * from the sender's view_payments when the email is queued, and carried
+     * as a plain boolean so the queued mail holds no user. Declared with a
+     * default so an email queued before this property existed renders
+     * without payments.
+     */
+    public bool $showPayments = false;
+
+    public function __construct(public Order $order, public ?string $customMessage = null, bool $showPayments = false)
     {
         $this->data = ['organization_id' => (int) $order->organization_id];
+        $this->showPayments = $showPayments;
     }
 
     /**
@@ -46,7 +57,9 @@ class OrderInvoiceEmail extends Mailable
         $pdfs = app(DocumentPdfService::class);
 
         // Rendering the PDF assigns the invoice number if it somehow has none.
-        $pdf = $pdfs->orderInvoice($this->order);
+        // The customer reads it, so the staff-entered payment references are
+        // left off, as on the customer portal copy.
+        $pdf = $pdfs->orderInvoice($this->order, forCustomerPortal: true, showPayments: $this->showPayments);
         $order = $this->order->loadMissing('items');
 
         if ($branding['brandEmail']) {

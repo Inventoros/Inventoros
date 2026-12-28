@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Mail\OrderInvoiceEmail;
 use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\Product;
 use App\Models\Order\Order;
-use App\Models\Order\ReturnOrder;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -17,6 +17,7 @@ use App\Services\OrderPaymentService;
 use App\Services\OrderService;
 use App\Services\ReturnOrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -268,5 +269,115 @@ final class PaymentFieldVisibilityTest extends TestCase
         $this->assertCount(1, $data['payments']);
         $this->assertFalse($data['showPaymentReferences']);
         $this->assertTrue($data['showPaymentPosition']);
+    }
+
+    // ------------------------------------------------------------------
+    // The emailed invoice. Its reader is the customer, so payment
+    // references never go out, and the payment rows only when the sender
+    // may see payments.
+    // ------------------------------------------------------------------
+
+    /**
+     * Build the queued invoice email and capture the data its PDF is
+     * rendered with.
+     *
+     * @return array<string, mixed>
+     */
+    private function emailedInvoiceViewData(): array
+    {
+        $mails = Mail::queued(OrderInvoiceEmail::class);
+        $this->assertCount(1, $mails);
+
+        $captured = [];
+        View::composer('pdf.invoice', function ($view) use (&$captured): void {
+            $captured = $view->getData();
+        });
+        $mails->first()->build();
+        $this->assertNotSame([], $captured);
+
+        return $captured;
+    }
+
+    public function test_the_emailed_invoice_leaves_payments_off_when_the_sender_lacks_view_payments(): void
+    {
+        Mail::fake();
+        $order = $this->paidOrder();
+
+        $this->actingAs($this->clerk)
+            ->post(route('orders.invoice.email', $order), ['to' => 'clerk@vis.test'])
+            ->assertSessionHas('success');
+
+        Mail::assertQueued(OrderInvoiceEmail::class, fn (OrderInvoiceEmail $mail) => $mail->showPayments === false);
+
+        $data = $this->emailedInvoiceViewData();
+        $this->assertCount(0, $data['payments']);
+        $this->assertFalse($data['showPaymentReferences']);
+        $this->assertFalse($data['showPaymentPosition']);
+
+        $html = view('pdf.invoice', $data)->render();
+        $this->assertStringNotContainsString('TX-SECRET-77', $html);
+        $this->assertStringNotContainsString('Amount paid', $html);
+        $this->assertStringNotContainsString('Balance due', $html);
+    }
+
+    public function test_the_emailed_invoice_shows_payments_but_never_their_references(): void
+    {
+        Mail::fake();
+        $order = $this->paidOrder();
+
+        $this->actingAs($this->viewer)
+            ->post(route('orders.invoice.email', $order))
+            ->assertSessionHas('success');
+
+        Mail::assertQueued(OrderInvoiceEmail::class, fn (OrderInvoiceEmail $mail) => $mail->showPayments === true);
+
+        $data = $this->emailedInvoiceViewData();
+        $this->assertCount(1, $data['payments']);
+        $this->assertFalse($data['showPaymentReferences']);
+        $this->assertTrue($data['showPaymentPosition']);
+
+        $html = view('pdf.invoice', $data)->render();
+        $this->assertStringNotContainsString('TX-SECRET-77', $html);
+        $this->assertStringContainsString('Amount paid', $html);
+        $this->assertStringContainsString('Balance due', $html);
+    }
+
+    /**
+     * Email the invoice through the REST API with a token holding $abilities
+     * and return whether the queued email lists payments.
+     *
+     * @param  array<int, string>  $abilities
+     */
+    private function restEmailShowsPayments(User $user, array $abilities): bool
+    {
+        Mail::fake();
+        $order = $this->paidOrder();
+        $token = $user->createToken('invoice-mailer', $abilities)->plainTextToken;
+
+        $this->withToken($token)->postJson("/api/v1/orders/{$order->id}/invoice/email")->assertOk();
+
+        $mails = Mail::queued(OrderInvoiceEmail::class);
+        $this->assertCount(1, $mails);
+
+        return $mails->first()->showPayments;
+    }
+
+    public function test_the_rest_emailed_invoice_leaves_payments_off_without_view_payments(): void
+    {
+        $this->assertFalse($this->restEmailShowsPayments($this->clerk, ['*']));
+    }
+
+    public function test_the_rest_emailed_invoice_leaves_payments_off_for_a_token_without_view_payments(): void
+    {
+        $this->assertFalse($this->restEmailShowsPayments($this->viewer, ['view_orders', 'edit_orders']));
+    }
+
+    public function test_the_rest_emailed_invoice_shows_payments_without_references_for_payment_viewers(): void
+    {
+        $this->assertTrue($this->restEmailShowsPayments($this->viewer, ['view_orders', 'edit_orders', 'view_payments']));
+
+        $data = $this->emailedInvoiceViewData();
+        $this->assertCount(1, $data['payments']);
+        $this->assertFalse($data['showPaymentReferences']);
     }
 }
