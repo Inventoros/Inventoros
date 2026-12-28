@@ -7,6 +7,7 @@ import {
     nativeDetectorFormats,
     videoConstraints,
 } from '@/lib/scanning/camera';
+import { createScannerLifecycle, isInterruptedPlay } from '@/lib/scanning/lifecycle';
 
 // Where the browser has its own BarcodeDetector that reads every symbology
 // the app prints, it reads the full camera frame. Elsewhere html5-qrcode
@@ -45,6 +46,7 @@ const detectIntervalMs = 100;
 let stream = null;
 let detector = null;
 let detectTimer = null;
+const lifecycle = createScannerLifecycle();
 
 const onDecoded = (decodedText) => {
     const now = Date.now();
@@ -136,8 +138,55 @@ const startFallback = async () => {
     }
 };
 
+// Stopping a video whose play() has not settled rejects that play() with
+// an AbortError nobody awaits (html5-qrcode does not). It is expected when
+// the camera stops just after starting, so it is kept out of the console
+// for a moment after each stop.
+let unmuteTimer = null;
+const ignoreInterruptedPlay = (event) => {
+    if (isInterruptedPlay(event.reason)) event.preventDefault();
+};
+const muteInterruptedPlay = () => {
+    window.addEventListener('unhandledrejection', ignoreInterruptedPlay);
+    clearTimeout(unmuteTimer);
+    unmuteTimer = setTimeout(() => window.removeEventListener('unhandledrejection', ignoreInterruptedPlay), 2000);
+};
+
+// Stop whichever camera is open, including one whose start failed part way.
+const closeCamera = async () => {
+    muteInterruptedPlay();
+    stopNative();
+
+    const scanner = html5QrCode.value;
+    html5QrCode.value = null;
+    mode.value = null;
+    if (!scanner) return;
+
+    // NOT_STARTED is 1; SCANNING and PAUSED have a camera to stop.
+    if (scanner.getState() > 1) {
+        await scanner.stop();
+    }
+    scanner.clear();
+};
+
+const finishStop = async () => {
+    try {
+        await closeCamera();
+    } catch (err) {
+        console.error('Error stopping scanner:', err);
+    }
+    if (isScanning.value) {
+        isScanning.value = false;
+        emit('stopped');
+    }
+    // Opened again while it was stopping.
+    if (lifecycle.stopFinished() && props.enabled) {
+        startScanner();
+    }
+};
+
 const startScanner = async () => {
-    if (isScanning.value || !props.enabled) return;
+    if (!props.enabled || !lifecycle.begin()) return;
 
     try {
         const formats = await nativeDetectorFormats(window);
@@ -146,32 +195,34 @@ const startScanner = async () => {
         } else {
             await startFallback();
         }
-
-        isScanning.value = true;
-        emit('started');
     } catch (err) {
-        stopNative();
-        mode.value = null;
-        emit('error', err?.message || 'Failed to start scanner');
+        try {
+            await closeCamera();
+        } catch {
+            // Nothing more to release.
+        }
+        // A start cut short by a close is not an error worth showing.
+        if (!lifecycle.startFailed()) {
+            emit('error', err?.message || 'Failed to start scanner');
+        }
+        return;
     }
+
+    // Closed while the camera was starting: there was nothing to stop
+    // then, so stop it now rather than leave it running.
+    if (lifecycle.startSucceeded() === 'stop') {
+        await finishStop();
+        return;
+    }
+
+    isScanning.value = true;
+    emit('started');
 };
 
 const stopScanner = async () => {
-    if (!isScanning.value) return;
+    if (lifecycle.requestStop() !== 'stop') return;
 
-    try {
-        if (mode.value === 'native') {
-            stopNative();
-        } else if (html5QrCode.value) {
-            await html5QrCode.value.stop();
-            html5QrCode.value.clear();
-        }
-        mode.value = null;
-        isScanning.value = false;
-        emit('stopped');
-    } catch (err) {
-        console.error('Error stopping scanner:', err);
-    }
+    await finishStop();
 };
 
 watch(() => props.enabled, (newVal) => {
