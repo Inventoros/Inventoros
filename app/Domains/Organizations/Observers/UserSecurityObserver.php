@@ -68,15 +68,25 @@ final class UserSecurityObserver
 
     /**
      * No password data is recorded or mailed: the event says who set it.
+     * When the sign-in email changed in the same save, the previous address
+     * is told too, so moving the account and setting its password at once
+     * cannot keep the owner from hearing about the new password.
      */
     private function passwordChanged(User $user, User $actor): void
     {
         $this->logger->record(SecurityEvent::PASSWORD_CHANGED, $user, $actor);
 
-        $user->notify((new PasswordChangedNotice(
-            $actor->is($user) ? null : $actor->name,
-            now(),
-        ))->locale($this->localeFor($user)));
+        $changedBy = $actor->is($user) ? null : $actor->name;
+        $locale = $this->localeFor($user);
+
+        $user->notify((new PasswordChangedNotice($changedBy, now()))->locale($locale));
+
+        $previous = (string) $user->getOriginal('email');
+        if ($user->wasChanged('email') && $previous !== '') {
+            Notification::route('mail', $previous)->notify(
+                (new PasswordChangedNotice($changedBy, now(), $user->name, $previous))->locale($locale),
+            );
+        }
     }
 
     /**
