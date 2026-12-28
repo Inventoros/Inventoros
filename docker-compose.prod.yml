@@ -51,6 +51,7 @@ x-inventoros: &inventoros
     # token in storage/app/private/setup-token is used instead.
     INVENTOROS_SETUP_TOKEN: ${INVENTOROS_SETUP_TOKEN:-}
     SESSION_DRIVER: database
+    SESSION_ENCRYPT: "true"
     # "null" (the default) marks the session cookie Secure exactly when the
     # request arrived over https, directly or via a trusted proxy. A forced
     # "true" breaks every form (419) when the app is opened over plain http.

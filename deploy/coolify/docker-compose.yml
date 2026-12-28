@@ -29,6 +29,7 @@ services:
       - DB_PASSWORD=${SERVICE_PASSWORD_64_POSTGRES}
       - INVENTOROS_SETUP_TOKEN=${SERVICE_PASSWORD_64_SETUPTOKEN}
       - SESSION_DRIVER=database
+      - SESSION_ENCRYPT=true
       - CACHE_STORE=database
       - QUEUE_CONNECTION=database
       - QUEUE_RUN_VIA_SCHEDULER=false
@@ -81,6 +82,7 @@ services:
       - DB_USERNAME=${SERVICE_USER_POSTGRES}
       - DB_PASSWORD=${SERVICE_PASSWORD_64_POSTGRES}
       - SESSION_DRIVER=database
+      - SESSION_ENCRYPT=true
       - CACHE_STORE=database
       - QUEUE_CONNECTION=database
       - QUEUE_RUN_VIA_SCHEDULER=false
@@ -127,6 +129,7 @@ services:
       - DB_USERNAME=${SERVICE_USER_POSTGRES}
       - DB_PASSWORD=${SERVICE_PASSWORD_64_POSTGRES}
       - SESSION_DRIVER=database
+      - SESSION_ENCRYPT=true
       - CACHE_STORE=database
       - QUEUE_CONNECTION=database
       - QUEUE_RUN_VIA_SCHEDULER=false

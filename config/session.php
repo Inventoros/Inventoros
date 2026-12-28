@@ -45,12 +45,13 @@ return [
     | should be encrypted before it's stored. All encryption is performed
     | automatically by Laravel and you may use the session like normal.
     |
-    | Recommended: Set to true in production (SESSION_ENCRYPT=true) to
-    | protect session data at rest from tampering and information disclosure.
+    | On by default: sessions briefly hold the two-factor secret and recovery
+    | codes during setup, and new API tokens and webhook secrets until they
+    | are shown. Set SESSION_ENCRYPT=false only if you have a reason to.
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    'encrypt' => env('SESSION_ENCRYPT', true),
 
     /*
     |--------------------------------------------------------------------------

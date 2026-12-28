@@ -93,6 +93,7 @@ ENV APP_ENV=production \
     LOG_LEVEL=warning \
     SERVER_NAME=:8080 \
     TRUSTED_PROXIES=private_ranges \
+    SESSION_ENCRYPT=true \
     XDG_CONFIG_HOME=/config \
     XDG_DATA_HOME=/data \
     RUN_MIGRATIONS=false
