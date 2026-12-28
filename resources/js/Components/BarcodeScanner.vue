@@ -6,7 +6,7 @@ import {
     nativeDetectorFormats,
     videoConstraints,
 } from '@/lib/scanning/camera';
-import { createRunGuard, createScannerLifecycle, isInterruptedPlay } from '@/lib/scanning/lifecycle';
+import { createRunGuard, createScannerLifecycle, fallbackStopSteps, isInterruptedPlay } from '@/lib/scanning/lifecycle';
 
 // Where the browser has its own BarcodeDetector that reads every symbology
 // the app prints, it reads the full camera frame. Elsewhere html5-qrcode
@@ -45,6 +45,9 @@ const detectIntervalMs = 100;
 let stream = null;
 let detector = null;
 let detectTimer = null;
+// Set when this start's video.play() was cut short by a close or unmount.
+let playInterrupted = false;
+const playbackWaitMs = 3000;
 const lifecycle = createScannerLifecycle();
 const detectRuns = createRunGuard();
 
@@ -99,7 +102,12 @@ const startNative = async (formats) => {
 
     const video = videoElement.value;
     video.srcObject = stream;
-    await video.play();
+    try {
+        await video.play();
+    } catch (err) {
+        playInterrupted = isInterruptedPlay(err);
+        throw err;
+    }
 
     const track = stream.getVideoTracks()[0];
     if (track?.getCapabilities) {
@@ -147,23 +155,23 @@ const startFallback = async () => {
     }
 };
 
-// Stopping a video whose play() has not settled rejects that play() with
-// an AbortError nobody awaits (html5-qrcode does not). It is expected when
-// the camera stops just after starting, so it is kept out of the console
-// for a moment after each stop.
-let unmuteTimer = null;
-const ignoreInterruptedPlay = (event) => {
-    if (isInterruptedPlay(event.reason)) event.preventDefault();
-};
-const muteInterruptedPlay = () => {
-    window.addEventListener('unhandledrejection', ignoreInterruptedPlay);
-    clearTimeout(unmuteTimer);
-    unmuteTimer = setTimeout(() => window.removeEventListener('unhandledrejection', ignoreInterruptedPlay), 2000);
-};
+// Resolves once $video plays, fails to, or $ms pass, whichever is first.
+const playbackStarted = (video, ms) => new Promise((resolve) => {
+    if (!video) {
+        resolve();
+        return;
+    }
+    const done = () => {
+        clearTimeout(timer);
+        ['playing', 'error', 'abort', 'emptied'].forEach((name) => video.removeEventListener(name, done));
+        resolve();
+    };
+    const timer = setTimeout(done, ms);
+    ['playing', 'error', 'abort', 'emptied'].forEach((name) => video.addEventListener(name, done));
+});
 
 // Stop whichever camera is open, including one whose start failed part way.
 const closeCamera = async () => {
-    muteInterruptedPlay();
     stopNative();
 
     const scanner = html5QrCode.value;
@@ -171,8 +179,12 @@ const closeCamera = async () => {
     mode.value = null;
     if (!scanner) return;
 
-    // NOT_STARTED is 1; SCANNING and PAUSED have a camera to stop.
-    if (scanner.getState() > 1) {
+    const steps = fallbackStopSteps(scanner.getState(), scanner.isScanning === true);
+    if (steps.waitForPlayback) {
+        // Let its play() settle first, so stopping does not reject it.
+        await playbackStarted(document.getElementById(scannerElementId)?.querySelector('video'), playbackWaitMs);
+    }
+    if (steps.stop) {
         await scanner.stop();
     }
     scanner.clear();
@@ -197,6 +209,7 @@ const finishStop = async () => {
 const startScanner = async () => {
     if (!props.enabled || !lifecycle.begin()) return;
 
+    playInterrupted = false;
     try {
         const formats = await nativeDetectorFormats(window);
         if (formats) {
@@ -210,8 +223,9 @@ const startScanner = async () => {
         } catch {
             // Nothing more to release.
         }
-        // A start cut short by a close is not an error worth showing.
-        if (!lifecycle.startFailed()) {
+        // A start cut short by a close, or whose video was stopped before
+        // it played, is not an error worth showing.
+        if (!lifecycle.startFailed() && !playInterrupted) {
             emit('error', err?.message || 'Failed to start scanner');
         }
         return;
