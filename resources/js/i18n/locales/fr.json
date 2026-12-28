@@ -2145,7 +2145,10 @@
         "backup_created": "Sauvegarde créée",
         "backup_restored": "Sauvegarde restaurée",
         "backup_restore_failed": "Échec de la restauration de la sauvegarde",
-        "backup_deleted": "Sauvegarde supprimée"
+        "backup_deleted": "Sauvegarde supprimée",
+        "webhook_created": "Webhook créé",
+        "webhook_updated": "Webhook modifié",
+        "webhook_deleted": "Webhook supprimé"
       },
       "subjects": {
         "Customer": "Client",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Entrepôt",
         "OrganizationInvitation": "Invitation à rejoindre une organisation",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organisation"
       },
       "title": "Journal d'activité",

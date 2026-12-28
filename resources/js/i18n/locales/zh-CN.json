@@ -2145,7 +2145,10 @@
         "backup_created": "已创建备份",
         "backup_restored": "已恢复备份",
         "backup_restore_failed": "恢复备份失败",
-        "backup_deleted": "已删除备份"
+        "backup_deleted": "已删除备份",
+        "webhook_created": "已创建 Webhook",
+        "webhook_updated": "已更改 Webhook",
+        "webhook_deleted": "已删除 Webhook"
       },
       "subjects": {
         "Customer": "客户",
@@ -2167,6 +2170,7 @@
         "Warehouse": "仓库",
         "OrganizationInvitation": "组织邀请",
         "Plugin": "插件",
+        "Webhook": "Webhook",
         "Organization": "组织"
       },
       "title": "活动日志",

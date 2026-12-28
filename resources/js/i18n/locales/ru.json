@@ -2145,7 +2145,10 @@
         "backup_created": "Резервная копия создана",
         "backup_restored": "Резервная копия восстановлена",
         "backup_restore_failed": "Ошибка восстановления резервной копии",
-        "backup_deleted": "Резервная копия удалена"
+        "backup_deleted": "Резервная копия удалена",
+        "webhook_created": "Webhook создан",
+        "webhook_updated": "Webhook изменён",
+        "webhook_deleted": "Webhook удалён"
       },
       "subjects": {
         "Customer": "Клиент",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Склад",
         "OrganizationInvitation": "Приглашение в организацию",
         "Plugin": "Плагин",
+        "Webhook": "Webhook",
         "Organization": "Организация"
       },
       "title": "Журнал активности",

@@ -2145,7 +2145,10 @@
         "backup_created": "Sicherung erstellt",
         "backup_restored": "Sicherung wiederhergestellt",
         "backup_restore_failed": "Wiederherstellung der Sicherung fehlgeschlagen",
-        "backup_deleted": "Sicherung gelöscht"
+        "backup_deleted": "Sicherung gelöscht",
+        "webhook_created": "Webhook erstellt",
+        "webhook_updated": "Webhook geändert",
+        "webhook_deleted": "Webhook gelöscht"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Lager",
         "OrganizationInvitation": "Einladung zur Organisation",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organisation"
       },
       "title": "Aktivitätsprotokoll",

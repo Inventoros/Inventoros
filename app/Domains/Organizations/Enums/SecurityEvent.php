@@ -64,6 +64,9 @@ enum SecurityEvent: string
     case BACKUP_RESTORED = 'backup.restored';
     case BACKUP_RESTORE_FAILED = 'backup.restore_failed';
     case BACKUP_DELETED = 'backup.deleted';
+    case WEBHOOK_CREATED = 'webhook.created';
+    case WEBHOOK_UPDATED = 'webhook.updated';
+    case WEBHOOK_DELETED = 'webhook.deleted';
 
     /**
      * Human-readable label for display.
@@ -120,6 +123,9 @@ enum SecurityEvent: string
             self::BACKUP_RESTORED => 'Backup restored',
             self::BACKUP_RESTORE_FAILED => 'Backup restore failed',
             self::BACKUP_DELETED => 'Backup deleted',
+            self::WEBHOOK_CREATED => 'Webhook created',
+            self::WEBHOOK_UPDATED => 'Webhook changed',
+            self::WEBHOOK_DELETED => 'Webhook deleted',
         };
     }
 

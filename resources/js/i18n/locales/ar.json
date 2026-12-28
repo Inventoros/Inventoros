@@ -2145,7 +2145,10 @@
         "backup_created": "تم إنشاء نسخة احتياطية",
         "backup_restored": "تمت استعادة نسخة احتياطية",
         "backup_restore_failed": "فشلت استعادة النسخة الاحتياطية",
-        "backup_deleted": "تم حذف نسخة احتياطية"
+        "backup_deleted": "تم حذف نسخة احتياطية",
+        "webhook_created": "تم إنشاء Webhook",
+        "webhook_updated": "تم تغيير Webhook",
+        "webhook_deleted": "تم حذف Webhook"
       },
       "subjects": {
         "Customer": "عميل",
@@ -2167,6 +2170,7 @@
         "Warehouse": "مستودع",
         "OrganizationInvitation": "دعوة للانضمام إلى مؤسسة",
         "Plugin": "إضافة",
+        "Webhook": "Webhook",
         "Organization": "المؤسسة"
       },
       "title": "سجل النشاط",

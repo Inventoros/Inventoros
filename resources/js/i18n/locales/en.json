@@ -2041,7 +2041,10 @@
         "backup_created": "Backup created",
         "backup_restored": "Backup restored",
         "backup_restore_failed": "Backup restore failed",
-        "backup_deleted": "Backup deleted"
+        "backup_deleted": "Backup deleted",
+        "webhook_created": "Webhook created",
+        "webhook_updated": "Webhook changed",
+        "webhook_deleted": "Webhook deleted"
       },
       "subjects": {
         "Customer": "Customer",
@@ -2063,6 +2066,7 @@
         "Warehouse": "Warehouse",
         "OrganizationInvitation": "Organization invitation",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organization"
       },
       "description": "Audit trail of every change across your workspace.",

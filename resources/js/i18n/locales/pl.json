@@ -2145,7 +2145,10 @@
         "backup_created": "Utworzono kopię zapasową",
         "backup_restored": "Przywrócono kopię zapasową",
         "backup_restore_failed": "Przywracanie kopii zapasowej nie powiodło się",
-        "backup_deleted": "Usunięto kopię zapasową"
+        "backup_deleted": "Usunięto kopię zapasową",
+        "webhook_created": "Utworzono webhook",
+        "webhook_updated": "Zmieniono webhook",
+        "webhook_deleted": "Usunięto webhook"
       },
       "subjects": {
         "Customer": "Klient",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Magazyn",
         "OrganizationInvitation": "Zaproszenie do organizacji",
         "Plugin": "Wtyczka",
+        "Webhook": "Webhook",
         "Organization": "Organizacja"
       },
       "title": "Dziennik aktywności",

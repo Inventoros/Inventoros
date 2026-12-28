@@ -2145,7 +2145,10 @@
         "backup_created": "Copia de seguridad creada",
         "backup_restored": "Copia de seguridad restaurada",
         "backup_restore_failed": "Restauración de la copia de seguridad fallida",
-        "backup_deleted": "Copia de seguridad eliminada"
+        "backup_deleted": "Copia de seguridad eliminada",
+        "webhook_created": "Webhook creado",
+        "webhook_updated": "Webhook modificado",
+        "webhook_deleted": "Webhook eliminado"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Almacén",
         "OrganizationInvitation": "Invitación a la organización",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organización"
       },
       "title": "Registro de actividad",
