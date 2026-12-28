@@ -69,6 +69,8 @@ Store `token` securely. The plain-text value is shown **only once**. The respons
 
 Users can also manage their own tokens in the app under **Settings > API tokens**: list them (name, abilities, last used, created), create one with abilities picked from the permissions they hold (the plaintext is shown once), and revoke them.
 
+Login is also limited per account: after 20 wrong passwords for one email within an hour (web and API together, from any address), `POST /api/v1/login` for that email returns `429` until the hour is up, even with the right password. A completed password reset or `php artisan inventoros:unlock-sign-in <email>` clears it. The web sign-in exempts a browser that signed in to the account before; API login has no such exemption, so anyone who knows an account's email can stop `/login` from issuing tokens for it. Scripts and integrations should use a long-lived token from **Settings > API tokens** rather than calling `/login` repeatedly.
+
 ## Multi-tenancy
 
 Every record carries an `organization_id` and is scoped to the authenticated user's organization. Cross-organization access returns `404 not_found`, **not** `403`, to avoid leaking the existence of other organizations' resources.
