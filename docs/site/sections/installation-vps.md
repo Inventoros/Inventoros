@@ -75,6 +75,8 @@ DB_PASSWORD=secure_password
 
 `.env.example` ships with `DB_CONNECTION=sqlite` and the other `DB_` lines commented out, so set all six (remove the leading `#`). If you finish setup with the web installer (step 10), its database step writes these values for you.
 
+Server without internet access? Set `PASSWORD_CHECK_BREACHED=false` in `.env`. New passwords are otherwise checked against a list of breached passwords online (only the first five characters of the password's SHA-1 hash are sent); without a connection each check waits up to five seconds, accepts the password unchecked and logs a warning.
+
 8. Set permissions:
 
 ```bash

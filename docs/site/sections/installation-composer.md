@@ -52,7 +52,7 @@ sudo chown -R www-data:www-data /var/www/inventoros
 sudo chmod -R 775 /var/www/inventoros/storage /var/www/inventoros/bootstrap/cache
 ```
 
-3. Set `APP_URL` in `.env` to the address people will use, for example `https://inventory.example.com`.
+3. Set `APP_URL` in `.env` to the address people will use, for example `https://inventory.example.com`. Server without internet access? Set `PASSWORD_CHECK_BREACHED=false` in `.env`. New passwords are otherwise checked against a list of breached passwords online (only the first five characters of the password's SHA-1 hash are sent); without a connection each check waits up to five seconds, accepts the password unchecked and logs a warning.
 4. Open `/install` on that address and complete the web installer. For the setup token, either set `INVENTOROS_SETUP_TOKEN` in `.env` beforehand (for example `openssl rand -hex 24`) or read the one it writes to `storage/app/private/setup-token`. The database step writes the connection to `.env` and creates the tables.
 5. Start the queue worker and the scheduler. Inventoros needs both for low-stock checks, scheduled reports, emails and webhooks. The systemd units are in `deploy/systemd/`, and [Scheduler and queue worker](installation-vps#scheduler-and-queue-worker) shows how to install them.
 

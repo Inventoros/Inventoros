@@ -65,6 +65,8 @@ See [Behind a reverse proxy](installation-docker#behind-a-reverse-proxy) for the
 
 Every option also has an environment variable: `INVENTOROS_VERSION`, `INVENTOROS_DIR`, `INVENTOROS_DOMAIN`, `INVENTOROS_URL`, `INVENTOROS_PORT` and `INVENTOROS_YES=true`.
 
+Server without internet access? New passwords are checked against a list of breached passwords online; turn that off with `PASSWORD_CHECK_BREACHED=false` as described in [Docker configuration](installation-docker#configuration).
+
 ## What it changes on the server
 
 - Installs `curl` and `openssl` if they are missing.
