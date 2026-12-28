@@ -625,7 +625,8 @@ final class PluginService
         }
 
         // An uploaded plugin is local: the marketplace must never update it.
-        Plugin::where('slug', $result['slug'])->update(['source' => null]);
+        // Recorded now (inactive) so its audit trail starts with the upload.
+        Plugin::updateOrCreate(['slug' => $result['slug']], ['source' => null]);
 
         return ['slug' => $result['slug'], 'path' => $result['path']];
     }

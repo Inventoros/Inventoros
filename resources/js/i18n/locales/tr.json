@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Kuruluş daveti kabul edildi",
         "invitation_revoked": "Kuruluş daveti iptal edildi",
         "user_roles_synced": "Kullanıcının özel rolleri değiştirildi",
-        "warehouse_access_policy_changed": "Depo erişim politikası değiştirildi"
+        "warehouse_access_policy_changed": "Depo erişim politikası değiştirildi",
+        "plugin_uploaded": "Eklenti yüklendi",
+        "plugin_installed": "Eklenti kuruldu",
+        "plugin_updated": "Eklenti güncellendi",
+        "plugin_activated": "Eklenti etkinleştirildi",
+        "plugin_deactivated": "Eklenti devre dışı bırakıldı",
+        "plugin_deleted": "Eklenti silindi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2149,6 +2155,7 @@
         "User": "Kullanıcı",
         "Warehouse": "Depo",
         "OrganizationInvitation": "Kuruluş daveti",
+        "Plugin": "Eklenti",
         "Organization": "Organizasyon"
       },
       "title": "Etkinlik Günlüğü",

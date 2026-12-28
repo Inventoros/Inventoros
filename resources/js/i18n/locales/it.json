@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Invito all’organizzazione accettato",
         "invitation_revoked": "Invito all’organizzazione revocato",
         "user_roles_synced": "Ruoli personalizzati dell’utente modificati",
-        "warehouse_access_policy_changed": "Criterio di accesso ai magazzini modificato"
+        "warehouse_access_policy_changed": "Criterio di accesso ai magazzini modificato",
+        "plugin_uploaded": "Plugin caricato",
+        "plugin_installed": "Plugin installato",
+        "plugin_updated": "Plugin aggiornato",
+        "plugin_activated": "Plugin attivato",
+        "plugin_deactivated": "Plugin disattivato",
+        "plugin_deleted": "Plugin eliminato"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2149,6 +2155,7 @@
         "User": "Utente",
         "Warehouse": "Magazzino",
         "OrganizationInvitation": "Invito all’organizzazione",
+        "Plugin": "Plugin",
         "Organization": "Organizzazione"
       },
       "title": "Registro attività",

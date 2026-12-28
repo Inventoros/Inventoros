@@ -2128,7 +2128,13 @@
         "invitation_accepted": "已接受组织邀请",
         "invitation_revoked": "已撤销组织邀请",
         "user_roles_synced": "已更改用户的自定义角色",
-        "warehouse_access_policy_changed": "已更改仓库访问策略"
+        "warehouse_access_policy_changed": "已更改仓库访问策略",
+        "plugin_uploaded": "已上传插件",
+        "plugin_installed": "已安装插件",
+        "plugin_updated": "已更新插件",
+        "plugin_activated": "已启用插件",
+        "plugin_deactivated": "已停用插件",
+        "plugin_deleted": "已删除插件"
       },
       "subjects": {
         "Customer": "客户",
@@ -2149,6 +2155,7 @@
         "User": "用户",
         "Warehouse": "仓库",
         "OrganizationInvitation": "组织邀请",
+        "Plugin": "插件",
         "Organization": "组织"
       },
       "title": "活动日志",

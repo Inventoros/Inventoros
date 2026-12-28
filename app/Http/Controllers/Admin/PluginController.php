@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Platform\Exceptions\PluginHookFailed;
+use App\Domains\Platform\Models\Plugin;
+use App\Domains\Platform\Services\Plugins\PluginSecurityEvents;
 use App\Domains\Platform\Services\PluginService;
 use App\Domains\Platform\Support\PluginAdministration;
 use App\Http\Controllers\Controller;
@@ -30,8 +33,9 @@ class PluginController extends Controller
      * Create a new controller instance.
      *
      * @param  PluginService  $pluginService  The plugin service instance
+     * @param  PluginSecurityEvents  $securityEvents  Records each plugin change as a security event
      */
-    public function __construct(PluginService $pluginService)
+    public function __construct(PluginService $pluginService, protected PluginSecurityEvents $securityEvents)
     {
         $this->pluginService = $pluginService;
     }
@@ -73,6 +77,13 @@ class PluginController extends Controller
         try {
             $result = $this->pluginService->uploadPlugin($request->file('plugin'), $request->input('signature'));
 
+            $this->securityEvents->record(SecurityEvent::PLUGIN_UPLOADED, $this->securityEvents->describe($result['slug']), [
+                'source' => PluginSecurityEvents::SOURCE_UPLOAD,
+                'signature' => (bool) config('plugins.signature.required', false)
+                    ? PluginSecurityEvents::SIGNATURE_VERIFIED
+                    : PluginSecurityEvents::SIGNATURE_NOT_REQUIRED,
+            ]);
+
             return redirect()->route('plugins.index')
                 ->with('success', __('Plugin uploaded successfully. You can now activate it.'));
         } catch (\Exception $e) {
@@ -94,7 +105,13 @@ class PluginController extends Controller
     public function activate(string $slug): RedirectResponse
     {
         try {
+            $wasActive = (bool) Plugin::where('slug', $slug)->value('is_active');
+
             $this->pluginService->activatePlugin($slug);
+
+            if (! $wasActive) {
+                $this->securityEvents->record(SecurityEvent::PLUGIN_ACTIVATED, $this->securityEvents->describe($slug));
+            }
 
             return redirect()->back()
                 ->with('success', __('Plugin activated successfully.'));
@@ -116,12 +133,23 @@ class PluginController extends Controller
      */
     public function deactivate(string $slug): RedirectResponse
     {
+        $wasActive = (bool) Plugin::where('slug', $slug)->value('is_active');
+        $recordDeactivation = function () use ($slug, $wasActive): void {
+            if ($wasActive) {
+                $this->securityEvents->record(SecurityEvent::PLUGIN_DEACTIVATED, $this->securityEvents->describe($slug));
+            }
+        };
+
         try {
             $this->pluginService->deactivatePlugin($slug);
+            $recordDeactivation();
 
             return redirect()->back()
                 ->with('success', __('Plugin deactivated successfully.'));
         } catch (PluginHookFailed $e) {
+            // Deactivated even though its own deactivate code failed.
+            $recordDeactivation();
+
             return redirect()->back()->with('warning', $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Plugin deactivation failed', [
@@ -141,12 +169,20 @@ class PluginController extends Controller
      */
     public function destroy(string $slug): RedirectResponse
     {
+        // Described before deleting: the record and files are gone afterwards.
+        $described = $this->securityEvents->describe($slug);
+
         try {
-            $this->pluginService->deletePlugin($slug);
+            if ($this->pluginService->deletePlugin($slug)) {
+                $this->securityEvents->record(SecurityEvent::PLUGIN_DELETED, $described);
+            }
 
             return redirect()->back()
                 ->with('success', __('Plugin deleted successfully.'));
         } catch (PluginHookFailed $e) {
+            // Deleted even though its own cleanup code failed.
+            $this->securityEvents->record(SecurityEvent::PLUGIN_DELETED, $described);
+
             return redirect()->back()->with('warning', $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Plugin deletion failed', [

@@ -2128,7 +2128,13 @@
         "invitation_accepted": "조직 초대 수락",
         "invitation_revoked": "조직 초대 취소",
         "user_roles_synced": "사용자의 사용자 지정 역할 변경",
-        "warehouse_access_policy_changed": "창고 접근 정책 변경"
+        "warehouse_access_policy_changed": "창고 접근 정책 변경",
+        "plugin_uploaded": "플러그인 업로드됨",
+        "plugin_installed": "플러그인 설치됨",
+        "plugin_updated": "플러그인 업데이트됨",
+        "plugin_activated": "플러그인 활성화됨",
+        "plugin_deactivated": "플러그인 비활성화됨",
+        "plugin_deleted": "플러그인 삭제됨"
       },
       "subjects": {
         "Customer": "고객",
@@ -2149,6 +2155,7 @@
         "User": "사용자",
         "Warehouse": "창고",
         "OrganizationInvitation": "조직 초대",
+        "Plugin": "플러그인",
         "Organization": "조직"
       },
       "title": "활동 로그",

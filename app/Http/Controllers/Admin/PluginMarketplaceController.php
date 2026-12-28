@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Platform\Services\Marketplace\MarketplaceClient;
 use App\Domains\Platform\Services\Marketplace\MarketplaceException;
 use App\Domains\Platform\Services\Marketplace\MarketplaceInstaller;
 use App\Domains\Platform\Services\Marketplace\PluginLicenceService;
+use App\Domains\Platform\Services\Plugins\PluginSecurityEvents;
 use App\Domains\Platform\Services\PluginService;
 use App\Domains\Platform\Support\PluginAdministration;
 use App\Http\Controllers\Controller;
@@ -27,6 +29,7 @@ class PluginMarketplaceController extends Controller
         private readonly PluginService $plugins,
         private readonly MarketplaceClient $client,
         private readonly MarketplaceInstaller $installer,
+        private readonly PluginSecurityEvents $securityEvents,
     ) {}
 
     public function index(Request $request): Response
@@ -144,6 +147,12 @@ class PluginMarketplaceController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        $described = $this->securityEvents->describe($slug);
+        $this->securityEvents->record(SecurityEvent::PLUGIN_INSTALLED, $described);
+        if ($result['activated']) {
+            $this->securityEvents->record(SecurityEvent::PLUGIN_ACTIVATED, $described);
+        }
+
         if ($result['activation_error'] !== null) {
             return back()->with('warning', "{$result['name']} was installed but could not be activated: {$result['activation_error']}");
         }
@@ -160,6 +169,10 @@ class PluginMarketplaceController extends Controller
         } catch (MarketplaceException $e) {
             return back()->with('error', $e->getMessage());
         }
+
+        $this->securityEvents->record(SecurityEvent::PLUGIN_UPDATED, $this->securityEvents->describe($slug), [
+            'previous_version' => $result['from'],
+        ]);
 
         if ($result['warning'] !== null) {
             return back()->with('warning', "{$result['name']} was updated to {$result['to']}. {$result['warning']}");

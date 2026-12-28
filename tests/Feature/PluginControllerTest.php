@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Plugin;
 use App\Models\Role;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\PluginService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\InteractsWithFixturePlugins;
 use Tests\TestCase;
@@ -460,6 +462,122 @@ class PluginControllerTest extends TestCase
 
         $response->assertSessionHas('error', fn (string $error) => str_contains($error, 'p4-original'));
         $this->assertFalse(File::isDirectory(base_path('plugins/p4-renamed')));
+    }
+
+    // ==================== AUDIT TRAIL ====================
+
+    /**
+     * @return Collection<int, ActivityLog>
+     */
+    private function securityEvents(string $action)
+    {
+        return ActivityLog::query()->withoutGlobalScopes()
+            ->where('category', 'security')
+            ->where('action', $action)
+            ->get();
+    }
+
+    public function test_activating_a_plugin_records_who_activated_it(): void
+    {
+        $assetsExisted = File::isDirectory(public_path('plugin-assets/hello-world'));
+        $version = json_decode((string) file_get_contents(base_path('plugins/hello-world/plugin.json')), true)['version'];
+
+        try {
+            $this->actingAs($this->admin)
+                ->from(route('plugins.index'))
+                ->post(route('plugins.activate', 'hello-world'))
+                ->assertSessionHas('success');
+        } finally {
+            if (! $assetsExisted) {
+                File::deleteDirectory(public_path('plugin-assets/hello-world'));
+            }
+        }
+
+        $events = $this->securityEvents('plugin.activated');
+        $this->assertCount(1, $events);
+
+        $event = $events->first();
+        $this->assertEquals($this->admin->id, $event->user_id);
+        $this->assertEquals($this->organization->id, $event->organization_id);
+        $this->assertSame(Plugin::class, $event->subject_type);
+        $this->assertEquals(Plugin::where('slug', 'hello-world')->value('id'), $event->subject_id);
+        $this->assertSame('hello-world', $event->properties['slug']);
+        $this->assertSame($version, $event->properties['version']);
+        $this->assertSame('local', $event->properties['source']);
+    }
+
+    public function test_deactivating_and_deleting_a_plugin_are_recorded(): void
+    {
+        $slug = $this->makeFixturePlugin(['version' => '4.5.6']);
+        app(PluginService::class)->activatePlugin($slug);
+
+        $this->actingAs($this->admin)
+            ->from(route('plugins.index'))
+            ->post(route('plugins.deactivate', $slug))
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->admin)
+            ->from(route('plugins.index'))
+            ->delete(route('plugins.destroy', $slug))
+            ->assertSessionHas('success');
+
+        foreach (['plugin.deactivated', 'plugin.deleted'] as $action) {
+            $events = $this->securityEvents($action);
+            $this->assertCount(1, $events, $action);
+            $this->assertEquals($this->admin->id, $events->first()->user_id);
+            $this->assertSame($slug, $events->first()->properties['slug']);
+            $this->assertSame('4.5.6', $events->first()->properties['version']);
+        }
+    }
+
+    public function test_a_signed_upload_is_recorded_with_its_signature_status(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        $this->createdPluginDirs[] = base_path('plugins/p4-audited');
+        $file = $this->versionedPluginZip('p4-audited', '1.4.0');
+
+        $this->actingAs($this->admin)
+            ->post(route('plugins.upload'), ['plugin' => $file, 'signature' => $sign($file)])
+            ->assertSessionHas('success');
+
+        $events = $this->securityEvents('plugin.uploaded');
+        $this->assertCount(1, $events);
+        $this->assertEquals($this->admin->id, $events->first()->user_id);
+        $this->assertSame([
+            'slug' => 'p4-audited',
+            'version' => '1.4.0',
+            'source' => 'upload',
+            'signature' => 'verified',
+        ], array_intersect_key($events->first()->properties, array_flip(['slug', 'version', 'source', 'signature'])));
+    }
+
+    public function test_an_unsigned_upload_is_recorded_as_not_signature_checked(): void
+    {
+        config(['plugins.upload_enabled' => true]);
+        $this->createdPluginDirs[] = base_path('plugins/p4-unsigned');
+        $file = $this->versionedPluginZip('p4-unsigned', '0.9.0');
+
+        $this->actingAs($this->admin)
+            ->post(route('plugins.upload'), ['plugin' => $file])
+            ->assertSessionHas('success');
+
+        $event = $this->securityEvents('plugin.uploaded')->sole();
+        $this->assertSame('not_required', $event->properties['signature']);
+    }
+
+    public function test_a_refused_upload_or_failed_activation_records_nothing(): void
+    {
+        config(['plugins.upload_enabled' => false]);
+        $file = $this->versionedPluginZip('p4-refused', '1.0.0');
+        $this->actingAs($this->admin)->post(route('plugins.upload'), ['plugin' => $file]);
+
+        $slug = $this->makeFixturePlugin(files: [
+            'hooks/activate.php' => "<?php\nthrow new \\RuntimeException('nope');\n",
+        ]);
+        $this->actingAs($this->admin)->from(route('plugins.index'))->post(route('plugins.activate', $slug));
+
+        $this->assertCount(0, $this->securityEvents('plugin.uploaded'));
+        $this->assertCount(0, $this->securityEvents('plugin.activated'));
     }
 
     // ==================== LIFECYCLE FEEDBACK ====================

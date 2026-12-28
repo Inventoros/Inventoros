@@ -2128,7 +2128,13 @@
         "invitation_accepted": "Принято приглашение в организацию",
         "invitation_revoked": "Отозвано приглашение в организацию",
         "user_roles_synced": "Изменены пользовательские роли пользователя",
-        "warehouse_access_policy_changed": "Изменена политика доступа к складам"
+        "warehouse_access_policy_changed": "Изменена политика доступа к складам",
+        "plugin_uploaded": "Плагин загружен",
+        "plugin_installed": "Плагин установлен",
+        "plugin_updated": "Плагин обновлён",
+        "plugin_activated": "Плагин активирован",
+        "plugin_deactivated": "Плагин деактивирован",
+        "plugin_deleted": "Плагин удалён"
       },
       "subjects": {
         "Customer": "Клиент",
@@ -2149,6 +2155,7 @@
         "User": "Пользователь",
         "Warehouse": "Склад",
         "OrganizationInvitation": "Приглашение в организацию",
+        "Plugin": "Плагин",
         "Organization": "Организация"
       },
       "title": "Журнал активности",
