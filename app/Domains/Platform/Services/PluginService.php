@@ -625,8 +625,11 @@ final class PluginService
         }
 
         // An uploaded plugin is local: the marketplace must never update it.
-        // Recorded now (inactive) so its audit trail starts with the upload.
-        Plugin::updateOrCreate(['slug' => $result['slug']], ['source' => null]);
+        // Recorded now so its audit trail starts with the upload, and always
+        // inactive: a row left active after its folder was removed by hand
+        // would otherwise load the new code at the next boot without its
+        // activate hook, published assets or an activation event.
+        Plugin::updateOrCreate(['slug' => $result['slug']], ['source' => null, 'is_active' => false, 'activated_at' => null]);
 
         return ['slug' => $result['slug'], 'path' => $result['path']];
     }
