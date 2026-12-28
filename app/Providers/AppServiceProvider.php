@@ -33,6 +33,7 @@ use App\Domains\Organizations\Observers\OrganizationObserver;
 use App\Domains\Organizations\Observers\RoleSecurityObserver;
 use App\Domains\Organizations\Observers\UserSecurityObserver;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\KnownSignInDevice;
 use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Domains\Organizations\Support\OrganizationContext;
 use App\Domains\Platform\Services\DomainHooks;
@@ -262,6 +263,10 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::authenticateAccessTokensUsing(
             fn ($token, bool $isValid): bool => app(ActiveOrganization::class)->tokenIsUsable($token, $isValid)
         );
+
+        // A browser signed in by its remember-me cookie is a known device for
+        // the per-account sign-in limit, like one that used the form.
+        Event::listen(Login::class, [KnownSignInDevice::class, 'handleLogin']);
 
         // Security audit trail: sign-ins, 2FA, API tokens, account, role, webhook
         // and integration settings changes
