@@ -318,16 +318,60 @@ class AccountChangeAuditTest extends TestCase
 
         $sent = collect($this->app['mailer']->getSymfonyTransport()->messages())
             ->map(fn ($message) => $message->getOriginalMessage())
-            ->mapWithKeys(fn ($email) => [$email->getTo()[0]->getAddress() => $email]);
+            ->map(fn ($email) => ['to' => $email->getTo()[0]->getAddress(), 'subject' => $email->getSubject(), 'email' => $email]);
 
-        $this->assertSame(['member.new@example.com', 'member@example.com'], $sent->keys()->sort()->values()->all());
-        $this->assertSame('Ihr Passwort wurde geändert', $sent['member.new@example.com']->getSubject());
-        $this->assertSame('Ihre Anmelde-E-Mail-Adresse wurde geändert', $sent['member@example.com']->getSubject());
+        // The new address hears about the password; the old address hears
+        // about both, so the owner learns of a takeover done in one save.
+        $this->assertEqualsCanonicalizing([
+            ['member.new@example.com', 'Ihr Passwort wurde geändert'],
+            ['member@example.com', 'Ihr Passwort wurde geändert'],
+            ['member@example.com', 'Ihre Anmelde-E-Mail-Adresse wurde geändert'],
+        ], $sent->map(fn ($mail) => [$mail['to'], $mail['subject']])->values()->all());
 
-        foreach ($sent as $email) {
-            $this->assertStringNotContainsString(self::NEW_PASSWORD, (string) $email->getHtmlBody().$email->getTextBody());
+        foreach ($sent as $mail) {
+            $body = (string) $mail['email']->getHtmlBody().$mail['email']->getTextBody();
+            $this->assertStringNotContainsString(self::NEW_PASSWORD, $body);
+
+            if ($mail['to'] === 'member@example.com') {
+                $this->assertStringNotContainsString('member.new@example.com', $body);
+            }
         }
-        $this->assertStringNotContainsString('member.new@example.com', (string) $sent['member@example.com']->getTextBody());
+    }
+
+    public function test_a_password_and_email_changed_together_tell_the_old_address_about_both(): void
+    {
+        $this->actingAs($this->admin)
+            ->put(route('users.update', $this->member), $this->userForm([
+                'email' => 'member.new@example.com',
+                'password' => self::NEW_PASSWORD,
+                'password_confirmation' => self::NEW_PASSWORD,
+            ]))->assertSessionHasNoErrors();
+
+        Notification::assertSentTo($this->member, PasswordChangedNotice::class);
+        Notification::assertSentOnDemand(PasswordChangedNotice::class, function (PasswordChangedNotice $notice, array $channels, AnonymousNotifiable $notifiable) {
+            $mail = $notice->toMail($notifiable);
+            $text = implode("\n", [$mail->subject, $mail->greeting, ...$mail->introLines, ...$mail->outroLines]);
+
+            $this->assertStringContainsString('member@example.com', $text);
+            $this->assertStringNotContainsString('member.new@example.com', $text);
+            $this->assertStringContainsString($this->admin->name, $text);
+
+            return $notifiable->routes === ['mail' => 'member@example.com'];
+        });
+        Notification::assertSentOnDemandTimes(PasswordChangedNotice::class, 1);
+        $this->assertEmailNoticeSentOnlyTo('member@example.com');
+    }
+
+    public function test_a_password_change_alone_is_not_also_sent_on_demand(): void
+    {
+        $this->actingAs($this->member)
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => self::NEW_PASSWORD,
+                'password_confirmation' => self::NEW_PASSWORD,
+            ])->assertSessionHasNoErrors();
+
+        Notification::assertSentOnDemandTimes(PasswordChangedNotice::class, 0);
     }
 
     public function test_the_email_notice_names_the_old_address_but_not_the_new_one(): void

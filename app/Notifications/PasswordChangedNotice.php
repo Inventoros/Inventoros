@@ -8,6 +8,7 @@ use App\Domains\Organizations\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -16,7 +17,9 @@ use Illuminate\Notifications\Notification;
  * administrator, so a change they did not make does not go unnoticed.
  *
  * Carries no password and no hash. Sent through the system mailer, like the
- * password reset mail, and only once the change is committed.
+ * password reset mail, and only once the change is committed. When the
+ * sign-in email changed in the same save, a copy also goes on demand to the
+ * previous address, naming that address as the account.
  */
 final class PasswordChangedNotice extends Notification implements ShouldQueue
 {
@@ -24,10 +27,14 @@ final class PasswordChangedNotice extends Notification implements ShouldQueue
 
     /**
      * @param  string|null  $changedBy  Name of whoever set the password, when not the account holder.
+     * @param  string|null  $accountName  Account holder's name, for a copy sent on demand.
+     * @param  string|null  $accountEmail  Address the copy names as the account (the previous one).
      */
     public function __construct(
         public readonly ?string $changedBy,
         public readonly CarbonInterface $changedAt,
+        public readonly ?string $accountName = null,
+        public readonly ?string $accountEmail = null,
     ) {
         $this->afterCommit();
     }
@@ -35,18 +42,21 @@ final class PasswordChangedNotice extends Notification implements ShouldQueue
     /**
      * @return array<int, string>
      */
-    public function via(User $notifiable): array
+    public function via(User|AnonymousNotifiable $notifiable): array
     {
         return ['mail'];
     }
 
-    public function toMail(User $notifiable): MailMessage
+    public function toMail(User|AnonymousNotifiable $notifiable): MailMessage
     {
+        $name = $notifiable instanceof User ? $notifiable->name : (string) $this->accountName;
+        $email = $notifiable instanceof User ? $notifiable->email : (string) $this->accountEmail;
+
         $mail = (new MailMessage)
             ->subject(__('Your password was changed'))
-            ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
+            ->greeting(__('Hello :name,', ['name' => $name]))
             ->line(__('The password for your account :email was changed on :date.', [
-                'email' => $notifiable->email,
+                'email' => $email,
                 'date' => $this->changedAt->format('Y-m-d H:i T'),
             ]));
 
