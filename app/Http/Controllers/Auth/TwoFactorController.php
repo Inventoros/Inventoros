@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Rules\CurrentPassword;
+use App\Domains\Organizations\Services\PasswordReconfirmation;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Services\TwoFactorVerifier;
 use App\Http\Controllers\Controller;
@@ -16,7 +18,6 @@ use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -89,7 +90,7 @@ class TwoFactorController extends Controller
         // session cannot bind the account to someone else's authenticator.
         $request->validate([
             'code' => 'required|string|size:6',
-            'current_password' => ['required', 'string', 'current_password'],
+            'current_password' => ['required', 'string', new CurrentPassword($request->user())],
         ]);
 
         $secret = $request->session()->get('two_factor_secret');
@@ -153,10 +154,7 @@ class TwoFactorController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (! Hash::check($request->input('password'), $request->user()->password)) {
-            return redirect()->back()
-                ->withErrors(['password' => __('auth.password')]);
-        }
+        app(PasswordReconfirmation::class)->verify($request->user(), $request->input('password'), 'password', __('auth.password'));
 
         $request->user()->update([
             'two_factor_secret' => null,

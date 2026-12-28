@@ -2134,7 +2134,8 @@
         "plugin_updated": "Плагин обновлён",
         "plugin_activated": "Плагин активирован",
         "plugin_deactivated": "Плагин деактивирован",
-        "plugin_deleted": "Плагин удалён"
+        "plugin_deleted": "Плагин удалён",
+        "auth_password_check_failed": "Неверный пароль при подтверждении личности"
       },
       "subjects": {
         "Customer": "Клиент",

@@ -329,5 +329,6 @@
     "Uploading, installing, updating or activating a plugin needs an administrator, because plugin code runs for every organization on this installation.": "プラグインのアップロード、インストール、更新、有効化には管理者が必要です。プラグインのコードはこのインストール内のすべての組織で実行されるためです。",
     "plugin.json names the plugin \":declared\", but the package contains \":slug\". The folder name is the plugin's slug.": "plugin.json ではプラグイン「:declared」と指定されていますが、パッケージに含まれているのは「:slug」です。フォルダー名がプラグインのスラッグになります。",
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug の plugin.json にバージョン番号がありません。また、ここには以前バージョン :highest がインストールされていました。それでもインストールするには INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true を設定してください。",
-    ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version は、以前ここにインストールされていたバージョン :highest より古いバージョンです。古いバージョンをインストールするには INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true を設定してください。"
+    ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version は、以前ここにインストールされていたバージョン :highest より古いバージョンです。古いバージョンをインストールするには INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true を設定してください。",
+    "Too many attempts. Try again in :minutes minutes.": "試行回数が多すぎます。:minutes 分後にもう一度お試しください。"
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Organizations\Rules\CurrentPassword;
 use App\Domains\Stock\Models\InventoryResetRun;
 use App\Domains\Stock\Services\InventoryResetService;
 use App\Http\Controllers\Controller;
@@ -35,7 +36,7 @@ class InventoryResetController extends Controller
     {
         $data = $request->validate([
             'token' => ['required', 'uuid'], 'confirmation' => ['required', Rule::in(['ZERO STOCK'])],
-            'password' => ['required', 'current_password'], 'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'password' => ['required', new CurrentPassword($request->user())], 'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
         $preview = $request->session()->get('stock_reset_preview');
         if (! $preview || ! hash_equals($preview['token'], $data['token'])

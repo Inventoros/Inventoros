@@ -2134,7 +2134,8 @@
         "plugin_updated": "Plugin atualizado",
         "plugin_activated": "Plugin ativado",
         "plugin_deactivated": "Plugin desativado",
-        "plugin_deleted": "Plugin excluído"
+        "plugin_deleted": "Plugin excluído",
+        "auth_password_check_failed": "Senha incorreta ao confirmar a identidade"
       },
       "subjects": {
         "Customer": "Cliente",

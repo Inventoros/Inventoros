@@ -60,6 +60,7 @@
 - Role-based access control with 30+ granular permissions
 - Custom roles with reusable permission set templates
 - Two-factor authentication (TOTP with setup wizard, QR code, and recovery codes)
+- Changing your password or sign-in email, creating an API token, turning two-factor on or off, deleting your account, resetting stock to zero and confirming your password ask for the current password. After five wrong passwords these checks pause for 15 minutes for that account (signing in is not affected), and each wrong password is recorded in the activity log as a security event (`auth.password_check_failed`)
 - API token management (create, list, revoke)
 
 ### REST & GraphQL APIs

@@ -2134,7 +2134,8 @@
         "plugin_updated": "Eklenti güncellendi",
         "plugin_activated": "Eklenti etkinleştirildi",
         "plugin_deactivated": "Eklenti devre dışı bırakıldı",
-        "plugin_deleted": "Eklenti silindi"
+        "plugin_deleted": "Eklenti silindi",
+        "auth_password_check_failed": "Kimlik doğrulanırken yanlış parola"
       },
       "subjects": {
         "Customer": "Müşteri",
