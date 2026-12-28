@@ -2145,7 +2145,10 @@
         "backup_created": "Backup criado",
         "backup_restored": "Backup restaurado",
         "backup_restore_failed": "Falha ao restaurar o backup",
-        "backup_deleted": "Backup excluído"
+        "backup_deleted": "Backup excluído",
+        "webhook_created": "Webhook criado",
+        "webhook_updated": "Webhook alterado",
+        "webhook_deleted": "Webhook excluído"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Armazém",
         "OrganizationInvitation": "Convite para a organização",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organização"
       },
       "title": "Log de Atividades",

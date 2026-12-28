@@ -55,6 +55,9 @@ export const ACTION_KEYS = [
     'backup.restored',
     'backup.restore_failed',
     'backup.deleted',
+    'webhook.created',
+    'webhook.updated',
+    'webhook.deleted',
 ];
 
 // Model basenames that appear as activity subjects.
@@ -79,6 +82,7 @@ export const SUBJECT_KEYS = [
     'Supplier',
     'User',
     'Warehouse',
+    'Webhook',
 ];
 
 /** "portal.return_requested" -> "portal_return_requested" (i18n paths split on dots). */

@@ -403,7 +403,7 @@ For Vue/Inertia frontends inside Inventoros itself, the same token mechanism wor
 
 ## Webhooks
 
-Manage subscriptions with the `/webhooks` endpoints (permission `manage_organization`) or under **Settings > Webhooks**. The HMAC-SHA256 signing secret is returned only by `POST /webhooks` and `POST /webhooks/{id}/regenerate-secret`; store it then. `GET /webhooks/{id}/deliveries` lists recent deliveries with their status and response.
+Manage subscriptions with the `/webhooks` endpoints (permission `manage_organization`) or under **Settings > Webhooks**. The HMAC-SHA256 signing secret is returned only by `POST /webhooks` and `POST /webhooks/{id}/regenerate-secret`; store it then. `GET /webhooks/{id}/deliveries` lists recent deliveries with their status and response. Creating, changing and deleting a webhook (on the web or over the API) is recorded in the activity log as a security event (`webhook.created`, `webhook.updated`, `webhook.deleted`) with the user, the URL and the events; a new secret shows only as `secret` in the list of changed fields, never its value.
 
 Events are fired by model observers after the database transaction commits, so they fire the same way from the web app, the REST API and GraphQL, and a rolled-back change never fires one.
 

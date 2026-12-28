@@ -18,6 +18,8 @@ use App\Domains\Documents\Listeners\DocumentEmailDelivered;
 use App\Domains\Manufacturing\Models\WorkOrder;
 use App\Domains\Manufacturing\Observers\WorkOrderObserver;
 use App\Domains\Notifications\Listeners\WebhookEventSubscriber;
+use App\Domains\Notifications\Models\Webhook;
+use App\Domains\Notifications\Observers\WebhookSecurityObserver;
 use App\Domains\Organizations\Listeners\SecurityEventSubscriber;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\PersonalAccessToken;
@@ -257,11 +259,12 @@ class AppServiceProvider extends ServiceProvider
             fn ($token, bool $isValid): bool => app(ActiveOrganization::class)->tokenIsUsable($token, $isValid)
         );
 
-        // Security audit trail: sign-ins, 2FA, API tokens, account and role changes
+        // Security audit trail: sign-ins, 2FA, API tokens, account, role and webhook changes
         Event::subscribe(SecurityEventSubscriber::class);
         User::observe(UserSecurityObserver::class);
         Organization::observe(OrganizationObserver::class);
         Role::observe(RoleSecurityObserver::class);
+        Webhook::observe(WebhookSecurityObserver::class);
 
         // A purchase order, invoice or shipment email is "sent" when it is
         // delivered, not when it is queued.

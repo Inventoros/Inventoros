@@ -2145,7 +2145,10 @@
         "backup_created": "백업 생성됨",
         "backup_restored": "백업 복원됨",
         "backup_restore_failed": "백업 복원 실패",
-        "backup_deleted": "백업 삭제됨"
+        "backup_deleted": "백업 삭제됨",
+        "webhook_created": "Webhook 생성됨",
+        "webhook_updated": "Webhook 변경됨",
+        "webhook_deleted": "Webhook 삭제됨"
       },
       "subjects": {
         "Customer": "고객",
@@ -2167,6 +2170,7 @@
         "Warehouse": "창고",
         "OrganizationInvitation": "조직 초대",
         "Plugin": "플러그인",
+        "Webhook": "Webhook",
         "Organization": "조직"
       },
       "title": "활동 로그",

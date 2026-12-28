@@ -288,6 +288,8 @@ curl -X PATCH "${APP_URL}/api/v1/returns/17/items" \
 
 Subscribe a URL to any of these events under **Settings > Webhooks** or with `POST /api/v1/webhooks`. Each delivery is signed with HMAC-SHA256 of the request body using the webhook's secret, sent in the `X-Webhook-Signature` header (alongside `X-Webhook-Event` and `X-Webhook-Delivery`), and fires only after the change is committed. Active plugins can register events of their own.
 
+Each webhook created, changed or deleted, under Settings or over the API, is recorded in the activity log as a security event (`webhook.created`, `webhook.updated`, `webhook.deleted`) with who did it, the URL and the events. The signing secret is never recorded: a regenerated secret shows only as `secret` in the list of changed fields.
+
 Delivery requires the PHP cURL extension with libcurl 7.59 or newer and direct
 outbound access to a public HTTP/HTTPS receiver. Each attempt validates the
 receiver's DNS addresses and pins that answer for its connection, while keeping

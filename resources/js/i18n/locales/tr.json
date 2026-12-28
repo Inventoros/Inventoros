@@ -2145,7 +2145,10 @@
         "backup_created": "Yedek oluşturuldu",
         "backup_restored": "Yedek geri yüklendi",
         "backup_restore_failed": "Yedek geri yüklenemedi",
-        "backup_deleted": "Yedek silindi"
+        "backup_deleted": "Yedek silindi",
+        "webhook_created": "Webhook oluşturuldu",
+        "webhook_updated": "Webhook değiştirildi",
+        "webhook_deleted": "Webhook silindi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Depo",
         "OrganizationInvitation": "Kuruluş daveti",
         "Plugin": "Eklenti",
+        "Webhook": "Webhook",
         "Organization": "Organizasyon"
       },
       "title": "Etkinlik Günlüğü",

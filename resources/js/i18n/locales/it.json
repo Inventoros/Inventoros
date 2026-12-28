@@ -2145,7 +2145,10 @@
         "backup_created": "Backup creato",
         "backup_restored": "Backup ripristinato",
         "backup_restore_failed": "Ripristino del backup non riuscito",
-        "backup_deleted": "Backup eliminato"
+        "backup_deleted": "Backup eliminato",
+        "webhook_created": "Webhook creato",
+        "webhook_updated": "Webhook modificato",
+        "webhook_deleted": "Webhook eliminato"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Magazzino",
         "OrganizationInvitation": "Invito all’organizzazione",
         "Plugin": "Plugin",
+        "Webhook": "Webhook",
         "Organization": "Organizzazione"
       },
       "title": "Registro attività",

@@ -2145,7 +2145,10 @@
         "backup_created": "バックアップを作成",
         "backup_restored": "バックアップを復元",
         "backup_restore_failed": "バックアップの復元に失敗",
-        "backup_deleted": "バックアップを削除"
+        "backup_deleted": "バックアップを削除",
+        "webhook_created": "Webhookを作成",
+        "webhook_updated": "Webhookを変更",
+        "webhook_deleted": "Webhookを削除"
       },
       "subjects": {
         "Customer": "顧客",
@@ -2167,6 +2170,7 @@
         "Warehouse": "倉庫",
         "OrganizationInvitation": "組織への招待",
         "Plugin": "プラグイン",
+        "Webhook": "Webhook",
         "Organization": "組織"
       },
       "title": "アクティビティログ",

@@ -2145,7 +2145,10 @@
         "backup_created": "Back-up gemaakt",
         "backup_restored": "Back-up teruggezet",
         "backup_restore_failed": "Terugzetten van back-up mislukt",
-        "backup_deleted": "Back-up verwijderd"
+        "backup_deleted": "Back-up verwijderd",
+        "webhook_created": "Webhook aangemaakt",
+        "webhook_updated": "Webhook gewijzigd",
+        "webhook_deleted": "Webhook verwijderd"
       },
       "subjects": {
         "Customer": "Klant",
@@ -2167,6 +2170,7 @@
         "Warehouse": "Magazijn",
         "OrganizationInvitation": "Uitnodiging voor organisatie",
         "Plugin": "Plug-in",
+        "Webhook": "Webhook",
         "Organization": "Organisatie"
       },
       "title": "Activiteitenlogboek",
