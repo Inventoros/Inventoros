@@ -25,8 +25,8 @@ class CompositeIndexesTest extends TestCase
 
         $this->assertTrue(
             $matched,
-            $message ?? "Expected an index on {$table}(" . implode(', ', $columns) . ") to exist. Got: "
-                . json_encode($indexes->pluck('columns')->all())
+            $message ?? "Expected an index on {$table}(".implode(', ', $columns).') to exist. Got: '
+                .json_encode($indexes->pluck('columns')->all())
         );
     }
 
@@ -53,5 +53,44 @@ class CompositeIndexesTest extends TestCase
     public function test_order_items_product_order_index_exists(): void
     {
         $this->assertIndexExists('order_items', ['product_id', 'order_id']);
+    }
+
+    /**
+     * An index that serves "this organization's orders for this customer":
+     * one leading with customer_id (MySQL's foreign key index) or with
+     * organization_id then customer_id.
+     */
+    private function customerOrderIndexes(): array
+    {
+        return collect(Schema::getIndexes('orders'))
+            ->filter(function (array $index): bool {
+                $columns = array_values($index['columns']);
+
+                return ($columns[0] ?? null) === 'customer_id'
+                    || array_slice($columns, 0, 2) === ['organization_id', 'customer_id'];
+            })
+            ->values()
+            ->all();
+    }
+
+    public function test_a_customers_orders_are_indexed_on_every_driver(): void
+    {
+        $this->assertNotEmpty($this->customerOrderIndexes(), 'Expected an index for a customer\'s orders. Got: '
+            .json_encode(collect(Schema::getIndexes('orders'))->pluck('columns')->all()));
+    }
+
+    public function test_the_customer_order_index_migration_reverses_and_never_duplicates_an_index(): void
+    {
+        $migration = require base_path('database/migrations/2026_12_27_000002_index_orders_by_customer.php');
+        $before = count($this->customerOrderIndexes());
+
+        $migration->down();
+        $this->assertFalse(Schema::hasIndex('orders', 'orders_org_customer_index'));
+
+        $migration->up();
+        // Already covered now: a second run adds nothing and does not fail.
+        $migration->up();
+
+        $this->assertCount($before, $this->customerOrderIndexes());
     }
 }
