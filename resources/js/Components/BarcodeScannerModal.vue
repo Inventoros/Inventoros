@@ -2,7 +2,8 @@
 import { useId as useFieldId } from 'vue';
 const fieldIdPrefix = useFieldId();
 import DialogSurface from '@/Components/DialogSurface.vue';
-import { ref, watch } from 'vue';
+import { ref } from 'vue';
+import { watchModalOpen } from '@/lib/scanning/modalOpen';
 import BarcodeScanner from '@/Components/BarcodeScanner.vue';
 import axios from 'axios';
 
@@ -30,17 +31,18 @@ const foundVariant = ref(null);
 const foundLocation = ref(null);
 const scannerMode = ref('camera'); // 'camera' or 'manual'
 
-watch(() => props.show, (newVal) => {
-    if (newVal) {
+watchModalOpen(() => props.show, {
+    onOpen: () => {
         scannerEnabled.value = scannerMode.value === 'camera';
         errorMessage.value = '';
         foundProduct.value = null;
         foundVariant.value = null;
         foundLocation.value = null;
         manualCode.value = '';
-    } else {
+    },
+    onClose: () => {
         scannerEnabled.value = false;
-    }
+    },
 });
 
 const lookupBarcode = async (code) => {
