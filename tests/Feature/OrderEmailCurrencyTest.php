@@ -24,6 +24,16 @@ class OrderEmailCurrencyTest extends TestCase
 
     public function test_order_emails_show_the_total_in_the_orders_currency(): void
     {
+        $this->assertOrderEmailsShow('EUR', '1,234.50 EUR');
+    }
+
+    public function test_order_emails_use_the_currencys_own_decimal_places(): void
+    {
+        $this->assertOrderEmailsShow('JPY', '1,235 JPY');
+    }
+
+    private function assertOrderEmailsShow(string $currency, string $expected): void
+    {
         SystemSetting::set('installed', true, 'boolean');
 
         $organization = Organization::create([
@@ -33,13 +43,13 @@ class OrderEmailCurrencyTest extends TestCase
 
         $order = Order::create([
             'organization_id' => $organization->id,
-            'order_number' => 'ORD-EUR-1',
+            'order_number' => 'ORD-'.$currency.'-1',
             'source' => 'manual',
             'customer_name' => 'Casey Customer',
             'status' => OrderStatus::SHIPPED,
             'approval_status' => OrderApprovalStatus::APPROVED,
             'subtotal' => 1234.5, 'tax' => 0, 'shipping' => 0, 'total' => 1234.5,
-            'currency' => 'EUR',
+            'currency' => $currency,
             'order_date' => now(),
         ]);
 
@@ -53,9 +63,9 @@ class OrderEmailCurrencyTest extends TestCase
         foreach ($mailables as $name => $mailable) {
             $html = $mailable->render();
 
-            $this->assertStringContainsString('1,234.50 EUR', $html, $name);
+            $this->assertStringContainsString($expected, $html, $name);
             $this->assertStringNotContainsString('$', $html, $name);
-            $mailable->assertSeeInText('1,234.50 EUR');
+            $mailable->assertSeeInText($expected);
             $mailable->assertDontSeeInText('$');
         }
     }

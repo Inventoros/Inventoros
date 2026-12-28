@@ -59,7 +59,7 @@
                 <span style="color: #6b7280; font-size: 14px;">Order Total:</span>
             </td>
             <td width="50%" style="padding: 8px 0; text-align: right;">
-                <strong style="color: #111827; font-size: 14px;">{{ number_format((float) ($order->total ?? 0), 2) }} {{ $order->currency ?? '' }}</strong>
+                <strong style="color: #111827; font-size: 14px;">{{ number_format((float) ($order->total ?? 0), \App\Domains\Currency\Support\ExchangeMath::decimals((string) $order->currency)) }} {{ $order->currency ?? '' }}</strong>
             </td>
         </tr>
     </table>
