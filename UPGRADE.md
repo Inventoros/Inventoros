@@ -26,6 +26,37 @@ Nothing else changes. An `.env` that sets `SESSION_ENCRYPT=false` keeps sessions
 unencrypted: installs made before 1.0.2 copied that line from `.env.example`. Check your
 `.env` and change it to `SESSION_ENCRYPT=true` unless you turned it off on purpose.
 
+Uploading a plugin, installing or updating one from the marketplace, and activating a
+plugin now need an administrator (of the plugin administrator organization) as well as
+the `manage_plugins` permission. A custom role that grants `manage_plugins` to someone
+who is not an administrator now only lets them deactivate and delete plugins; the other
+actions are hidden for them and answer `403`. Have an administrator do them instead.
+
+Sign-in is now also limited per account: after 20 wrong passwords for one email within
+an hour, counted from any address and for the web and the API together, sign-in for that
+email is refused, even with the right password, until the hour is up. A browser that has
+signed in to the account before (through the sign-in form or its "Remember me" cookie)
+is not held by this limit; that entry stops working when the password changes, except in
+the browser where users change their own password. API login has no such exemption, so
+give scripts a token from Settings > API tokens rather than having them call
+`/api/v1/login` again and again. Completing a password reset clears the limit for that
+account, and so does `php artisan inventoros:unlock-sign-in user@example.com` (on Docker:
+`docker compose -f docker-compose.prod.yml exec app php artisan inventoros:unlock-sign-in
+user@example.com`).
+
+New passwords must be at least 12 characters (8 before) and must not appear in a known
+data breach. This applies wherever a password is set: registration, invitations, password
+reset, the account and profile pages, users created or changed by an administrator, the
+installer, the customer portal, and the API (`POST /api/v1/users` and the user update
+endpoint), which answers `422` for a shorter or breached password. An integration that
+creates users with 8 to 11 character passwords must send longer ones. Passwords already
+stored are not checked again, so everyone keeps signing in as before. The breach check
+makes an outbound HTTPS request to `api.pwnedpasswords.com` each time a password is set;
+only the first five characters of the password's SHA-1 hash are sent. If the service
+cannot be reached the password is accepted after at most 5 seconds and a warning is
+logged. To turn the check off (for a server without internet access, for example), set
+`PASSWORD_CHECK_BREACHED=false`; the 12-character minimum still applies.
+
 ## Upgrading from v2.9.1 to v3.0.0
 
 Requirements are unchanged and there are no migrations. Back up first, then update the
