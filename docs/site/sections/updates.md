@@ -31,6 +31,8 @@ Restoring a backup from the list also clears the record and brings the site back
 
 You can run the same update from the command line with `php artisan app:update` (`--check` only reports whether a newer release exists).
 
+Each update, backup and restore is recorded in the activity log as a security event: `update.started`, `update.finished` and `update.failed` (with the versions, the backup taken and, for a failure, the error and whether the backup was put back), `backup.created`, `backup.restored`, `backup.restore_failed` and `backup.deleted` (with the backup's file name). An event from the Updates page names the administrator; one from `php artisan app:update` has no user and `via: console`, and is recorded in the installation's administrator organization. A restore, and a recovery that puts a backup back, is recorded after the database has been restored, so the entry survives it.
+
 The updater downloads and unpacks each release in `storage/app/temp` and deletes those files when it finishes, whether the update succeeded, failed or was rolled back. Leftovers more than a day old (for example from an update that was interrupted) are removed when the next update or backup starts, and the scheduler removes them nightly. To remove them now, run `php artisan update:clean-temp` (`--dry-run` lists what it would delete, `--older-than=24` keeps anything newer than 24 hours). It only deletes the updater's own files and does nothing while an update is running.
 
 On Docker, do not use the in-app updater: the files it replaces are lost when the container is recreated. Pull the new image instead, as described in [Install with Docker](installation-docker#updating).

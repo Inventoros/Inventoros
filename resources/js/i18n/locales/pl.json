@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Usunięto wtyczkę",
         "auth_password_check_failed": "Błędne hasło przy potwierdzaniu tożsamości",
         "user_password_changed": "Zmieniono hasło",
-        "user_email_changed": "Zmieniono adres e-mail do logowania"
+        "user_email_changed": "Zmieniono adres e-mail do logowania",
+        "update_started": "Rozpoczęto aktualizację",
+        "update_finished": "Zakończono aktualizację",
+        "update_failed": "Aktualizacja nie powiodła się",
+        "backup_created": "Utworzono kopię zapasową",
+        "backup_restored": "Przywrócono kopię zapasową",
+        "backup_restore_failed": "Przywracanie kopii zapasowej nie powiodło się",
+        "backup_deleted": "Usunięto kopię zapasową"
       },
       "subjects": {
         "Customer": "Klient",

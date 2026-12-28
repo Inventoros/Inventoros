@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Http\Controllers\Controller;
+use App\Services\Update\UpdateSecurityEvents;
 use App\Services\UpdateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,9 +33,10 @@ class UpdateController extends Controller
     /**
      * Create a new controller instance.
      *
-     * @param UpdateService $updateService The update service instance
+     * @param  UpdateService  $updateService  The update service instance
+     * @param  UpdateSecurityEvents  $securityEvents  Records deleted backups in the security log
      */
-    public function __construct(UpdateService $updateService)
+    public function __construct(UpdateService $updateService, protected UpdateSecurityEvents $securityEvents)
     {
         $this->updateService = $updateService;
     }
@@ -41,15 +44,14 @@ class UpdateController extends Controller
     /**
      * Display the update management page.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
 
         // Ensure only admins can access updates
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can manage updates.');
         }
 
@@ -71,15 +73,14 @@ class UpdateController extends Controller
     /**
      * Check for available updates.
      *
-     * @param Request $request The incoming HTTP request
-     * @return JsonResponse
+     * @param  Request  $request  The incoming HTTP request
      */
     public function check(Request $request): JsonResponse
     {
         $user = $request->user();
 
         // Ensure only admins can check for updates
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can manage updates.');
         }
 
@@ -143,15 +144,14 @@ class UpdateController extends Controller
     /**
      * Perform the update.
      *
-     * @param Request $request The incoming HTTP request
-     * @return JsonResponse
+     * @param  Request  $request  The incoming HTTP request
      */
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
 
         // Ensure only admins can perform updates
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can perform updates.');
         }
 
@@ -167,15 +167,14 @@ class UpdateController extends Controller
     /**
      * Create a backup.
      *
-     * @param Request $request The incoming HTTP request
-     * @return JsonResponse
+     * @param  Request  $request  The incoming HTTP request
      */
     public function backup(Request $request): JsonResponse
     {
         $user = $request->user();
 
         // Ensure only admins can create backups
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can create backups.');
         }
 
@@ -196,17 +195,16 @@ class UpdateController extends Controller
                 'user_id' => $user->id,
                 'error' => $e->getMessage(),
             ]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Backup failed: ' . $e->getMessage(),
+                'message' => 'Backup failed: '.$e->getMessage(),
             ], 500);
         }
     }
 
     /**
      * List available backups.
-     *
-     * @return JsonResponse
      */
     public function listBackups(): JsonResponse
     {
@@ -221,15 +219,14 @@ class UpdateController extends Controller
     /**
      * Restore from a backup.
      *
-     * @param Request $request The incoming HTTP request containing backup file name
-     * @return JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing backup file name
      */
     public function restore(Request $request): JsonResponse
     {
         $user = $request->user();
 
         // Ensure only admins can restore backups
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can restore backups.');
         }
 
@@ -246,9 +243,9 @@ class UpdateController extends Controller
             ], 404);
         }
 
-        $backupPath = storage_path('app/backups/' . basename($validated['backup_file']));
+        $backupPath = storage_path('app/backups/'.basename($validated['backup_file']));
 
-        if (!file_exists($backupPath)) {
+        if (! file_exists($backupPath)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Backup file not found',
@@ -295,15 +292,14 @@ class UpdateController extends Controller
     /**
      * Delete a backup.
      *
-     * @param Request $request The incoming HTTP request containing backup file name
-     * @return JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing backup file name
      */
     public function deleteBackup(Request $request): JsonResponse
     {
         $user = $request->user();
 
         // Ensure only admins can delete backups
-        if (!$user->is_admin) {
+        if (! $user->is_admin) {
             abort(403, 'Only administrators can delete backups.');
         }
 
@@ -321,9 +317,9 @@ class UpdateController extends Controller
             ], 404);
         }
 
-        $backupPath = storage_path('app/backups/' . basename($validated['backup_file']));
+        $backupPath = storage_path('app/backups/'.basename($validated['backup_file']));
 
-        if (!file_exists($backupPath)) {
+        if (! file_exists($backupPath)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Backup file not found',
@@ -348,6 +344,10 @@ class UpdateController extends Controller
             if (file_exists($dbBackupPath)) {
                 unlink($dbBackupPath);
             }
+
+            $this->securityEvents->record(SecurityEvent::BACKUP_DELETED, [
+                'backup' => UpdateSecurityEvents::backupName($backupPath),
+            ]);
 
             return response()->json([
                 'success' => true,

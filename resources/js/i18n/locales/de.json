@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Plugin gelöscht",
         "auth_password_check_failed": "Falsches Passwort bei der Identitätsbestätigung",
         "user_password_changed": "Passwort geändert",
-        "user_email_changed": "Anmelde-E-Mail-Adresse geändert"
+        "user_email_changed": "Anmelde-E-Mail-Adresse geändert",
+        "update_started": "Update gestartet",
+        "update_finished": "Update abgeschlossen",
+        "update_failed": "Update fehlgeschlagen",
+        "backup_created": "Sicherung erstellt",
+        "backup_restored": "Sicherung wiederhergestellt",
+        "backup_restore_failed": "Wiederherstellung der Sicherung fehlgeschlagen",
+        "backup_deleted": "Sicherung gelöscht"
       },
       "subjects": {
         "Customer": "Kunde",

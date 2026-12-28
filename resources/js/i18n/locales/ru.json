@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Плагин удалён",
         "auth_password_check_failed": "Неверный пароль при подтверждении личности",
         "user_password_changed": "Пароль изменён",
-        "user_email_changed": "Адрес почты для входа изменён"
+        "user_email_changed": "Адрес почты для входа изменён",
+        "update_started": "Обновление начато",
+        "update_finished": "Обновление завершено",
+        "update_failed": "Ошибка обновления",
+        "backup_created": "Резервная копия создана",
+        "backup_restored": "Резервная копия восстановлена",
+        "backup_restore_failed": "Ошибка восстановления резервной копии",
+        "backup_deleted": "Резервная копия удалена"
       },
       "subjects": {
         "Customer": "Клиент",

@@ -2138,7 +2138,14 @@
         "plugin_deleted": "تم حذف إضافة",
         "auth_password_check_failed": "كلمة مرور خاطئة عند تأكيد الهوية",
         "user_password_changed": "تم تغيير كلمة المرور",
-        "user_email_changed": "تم تغيير البريد الإلكتروني لتسجيل الدخول"
+        "user_email_changed": "تم تغيير البريد الإلكتروني لتسجيل الدخول",
+        "update_started": "بدأ التحديث",
+        "update_finished": "اكتمل التحديث",
+        "update_failed": "فشل التحديث",
+        "backup_created": "تم إنشاء نسخة احتياطية",
+        "backup_restored": "تمت استعادة نسخة احتياطية",
+        "backup_restore_failed": "فشلت استعادة النسخة الاحتياطية",
+        "backup_deleted": "تم حذف نسخة احتياطية"
       },
       "subjects": {
         "Customer": "عميل",

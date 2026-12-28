@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Eklenti silindi",
         "auth_password_check_failed": "Kimlik doğrulanırken yanlış parola",
         "user_password_changed": "Şifre değiştirildi",
-        "user_email_changed": "Oturum açma e-postası değiştirildi"
+        "user_email_changed": "Oturum açma e-postası değiştirildi",
+        "update_started": "Güncelleme başlatıldı",
+        "update_finished": "Güncelleme tamamlandı",
+        "update_failed": "Güncelleme başarısız oldu",
+        "backup_created": "Yedek oluşturuldu",
+        "backup_restored": "Yedek geri yüklendi",
+        "backup_restore_failed": "Yedek geri yüklenemedi",
+        "backup_deleted": "Yedek silindi"
       },
       "subjects": {
         "Customer": "Müşteri",

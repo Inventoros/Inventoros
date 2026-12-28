@@ -2138,7 +2138,14 @@
         "plugin_deleted": "플러그인 삭제됨",
         "auth_password_check_failed": "본인 확인 시 잘못된 비밀번호",
         "user_password_changed": "비밀번호 변경됨",
-        "user_email_changed": "로그인 이메일 변경됨"
+        "user_email_changed": "로그인 이메일 변경됨",
+        "update_started": "업데이트 시작됨",
+        "update_finished": "업데이트 완료됨",
+        "update_failed": "업데이트 실패",
+        "backup_created": "백업 생성됨",
+        "backup_restored": "백업 복원됨",
+        "backup_restore_failed": "백업 복원 실패",
+        "backup_deleted": "백업 삭제됨"
       },
       "subjects": {
         "Customer": "고객",

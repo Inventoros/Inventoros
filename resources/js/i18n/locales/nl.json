@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Plug-in verwijderd",
         "auth_password_check_failed": "Onjuist wachtwoord bij het bevestigen van de identiteit",
         "user_password_changed": "Wachtwoord gewijzigd",
-        "user_email_changed": "Aanmeld-e-mailadres gewijzigd"
+        "user_email_changed": "Aanmeld-e-mailadres gewijzigd",
+        "update_started": "Update gestart",
+        "update_finished": "Update voltooid",
+        "update_failed": "Update mislukt",
+        "backup_created": "Back-up gemaakt",
+        "backup_restored": "Back-up teruggezet",
+        "backup_restore_failed": "Terugzetten van back-up mislukt",
+        "backup_deleted": "Back-up verwijderd"
       },
       "subjects": {
         "Customer": "Klant",

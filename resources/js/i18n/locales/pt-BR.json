@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Plugin excluído",
         "auth_password_check_failed": "Senha incorreta ao confirmar a identidade",
         "user_password_changed": "Senha alterada",
-        "user_email_changed": "E-mail de login alterado"
+        "user_email_changed": "E-mail de login alterado",
+        "update_started": "Atualização iniciada",
+        "update_finished": "Atualização concluída",
+        "update_failed": "Falha na atualização",
+        "backup_created": "Backup criado",
+        "backup_restored": "Backup restaurado",
+        "backup_restore_failed": "Falha ao restaurar o backup",
+        "backup_deleted": "Backup excluído"
       },
       "subjects": {
         "Customer": "Cliente",

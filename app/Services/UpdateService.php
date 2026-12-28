@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Services\Update\BackupService;
 use App\Services\Update\DiskSpace;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
 use App\Services\Update\InsufficientDiskSpaceException;
+use App\Services\Update\UpdateSecurityEvents;
 use App\Services\Update\UpdateState;
 use App\Support\ArtisanProcess;
 use App\Support\SafeZipExtractor;
@@ -54,20 +56,25 @@ class UpdateService
 
     protected UpdateState $state;
 
+    protected UpdateSecurityEvents $securityEvents;
+
     /**
      * @param  GitHubReleaseService  $githubService  Service for interacting with GitHub API
      * @param  BackupService  $backupService  Service for creating and managing backups
      * @param  FileUpdateService  $fileService  Service for downloading and extracting update files
      * @param  UpdateState|null  $state  The record of a running update and its run lock
+     * @param  UpdateSecurityEvents|null  $securityEvents  Records updates, backups and restores in the security log
      */
     public function __construct(
         protected GitHubReleaseService $githubService,
         protected BackupService $backupService,
         protected FileUpdateService $fileService,
         ?UpdateState $state = null,
+        ?UpdateSecurityEvents $securityEvents = null,
     ) {
         $this->currentVersion = $this->readVersionFile();
         $this->state = $state ?? app(UpdateState::class);
+        $this->securityEvents = $securityEvents ?? app(UpdateSecurityEvents::class);
     }
 
     /**
@@ -113,7 +120,14 @@ class UpdateService
         // this backup (and every later one).
         $this->sweepStaleTempFiles();
 
-        return $this->backupService->createBackup();
+        $backupPath = $this->backupService->createBackup();
+
+        $this->securityEvents->record(SecurityEvent::BACKUP_CREATED, [
+            'backup' => UpdateSecurityEvents::backupName($backupPath),
+            'database_method' => $this->backupService->lastDatabaseBackupMethod(),
+        ]);
+
+        return $backupPath;
     }
 
     /**
@@ -252,6 +266,12 @@ class UpdateService
         $zipPath = null;
         $extractPath = null;
 
+        // For the security log: whether this run got past the checks, the
+        // version it installs once known, and whether a failure was undone.
+        $started = false;
+        $newVersion = null;
+        $rolledBack = false;
+
         try {
             // A record left by a killed update or restore means the install
             // may be half-replaced: a new backup of it would be no way back,
@@ -265,6 +285,9 @@ class UpdateService
             }
 
             $this->log($progressCallback, 'Starting update process...');
+            // Before the backup below, so a rollback keeps this row.
+            $this->securityEvents->record(SecurityEvent::UPDATE_STARTED, ['from_version' => $this->currentVersion]);
+            $started = true;
             $this->sweepStaleTempFiles();
             $this->sweepStagedCopies();
 
@@ -400,6 +423,7 @@ class UpdateService
                     );
                 }
                 $safeToResume = true;
+                $rolledBack = true;
 
                 throw new Exception(
                     'Update failed and the previous version was restored: '
@@ -417,6 +441,12 @@ class UpdateService
 
             $this->log($progressCallback, 'Update completed successfully!');
 
+            $this->securityEvents->record(SecurityEvent::UPDATE_FINISHED, [
+                'from_version' => $this->currentVersion,
+                'to_version' => $newVersion,
+                'backup' => UpdateSecurityEvents::backupName($backupPath),
+            ]);
+
             return [
                 'success' => true,
                 'message' => 'Update completed successfully',
@@ -430,6 +460,7 @@ class UpdateService
                 'free_bytes' => $e->freeBytes,
             ]);
             $this->log($progressCallback, $e->getMessage());
+            $this->recordUpdateFailure($started, $newVersion, $e->getMessage(), false);
 
             return [
                 'success' => false,
@@ -448,6 +479,7 @@ class UpdateService
                 : 'Update failed: '.$e->getMessage();
 
             $this->log($progressCallback, $message);
+            $this->recordUpdateFailure($started, $newVersion, $message, $rolledBack);
 
             return [
                 'success' => false,
@@ -514,7 +546,10 @@ class UpdateService
         try {
             $this->sweepStagedCopies();
 
-            return $this->performRestore($backupPath, $bypassSecret, recordState: true);
+            $result = $this->performRestore($backupPath, $bypassSecret, recordState: true);
+            $this->recordRestore($backupPath, $result);
+
+            return $result;
         } finally {
             $this->heldLock = null;
             $this->state->releaseRunLock();
@@ -630,6 +665,7 @@ class UpdateService
                 }
 
                 $result = $this->performRestore($backupPath, $bypassSecret);
+                $this->recordRestore($backupPath, $result, ['recovered_operation' => $state['operation'] ?? null]);
                 if (! ($result['success'] ?? false)) {
                     throw new Exception($result['message'] ?? 'The backup could not be restored.');
                 }
@@ -798,6 +834,43 @@ class UpdateService
         } catch (\Throwable $e) {
             Log::warning('Could not remove staged copies left by an interrupted update or restore', ['component' => 'update_service', 'error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Record a failed update in the security log, once it got past the
+     * checks that refuse to start one.
+     */
+    private function recordUpdateFailure(bool $started, ?string $newVersion, string $message, bool $rolledBack): void
+    {
+        if (! $started) {
+            return;
+        }
+
+        $this->securityEvents->record(SecurityEvent::UPDATE_FAILED, [
+            'from_version' => $this->currentVersion,
+            'to_version' => $newVersion,
+            'rolled_back' => $rolledBack,
+            'error' => UpdateSecurityEvents::error($message),
+        ]);
+    }
+
+    /**
+     * Record a restore in the security log. Called after it, since it puts
+     * back the database of the backup.
+     *
+     * @param  array{success: bool, message?: string, error?: string}  $result
+     * @param  array<string, mixed>  $properties
+     */
+    private function recordRestore(string $backupPath, array $result, array $properties = []): void
+    {
+        $succeeded = (bool) ($result['success'] ?? false);
+
+        $this->securityEvents->record(
+            $succeeded ? SecurityEvent::BACKUP_RESTORED : SecurityEvent::BACKUP_RESTORE_FAILED,
+            ['backup' => UpdateSecurityEvents::backupName($backupPath)]
+                + array_filter($properties, fn ($value) => $value !== null)
+                + ($succeeded ? [] : ['error' => UpdateSecurityEvents::error((string) ($result['error'] ?? $result['message'] ?? ''))]),
+        );
     }
 
     /**
