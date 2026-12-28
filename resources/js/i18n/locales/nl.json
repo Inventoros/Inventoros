@@ -1773,6 +1773,7 @@
       "passwordHint": "Laat leeg om het huidige wachtwoord te behouden",
       "secretSaved": "Opgeslagen. Laat leeg om te behouden.",
       "encryption": "Versleuteling",
+      "encryptionHint": "TLS vereist dat de server STARTTLS aanbiedt; kies “Geen” alleen voor een relay zonder TLS op een vertrouwd netwerk.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Geen",

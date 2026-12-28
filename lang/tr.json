@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "Yalnızca sahip olduğunuz izinleri verebilirsiniz.",
     "Test email sent successfully! Check your inbox.": "Test e-postası gönderildi! Gelen kutunuzu kontrol edin.",
     "Failed to send test email. Check the email settings and try again.": "Test e-postası gönderilemedi. E-posta ayarlarını kontrol edip tekrar deneyin.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "Posta sunucusu TLS sunmadı. Bu aktarıcıda TLS yoksa “Yok” seçeneğini seçin.",
     "The SMTP host must be a public mail server.": "SMTP sunucusu herkese açık bir posta sunucusu olmalıdır.",
     "The SMTP host could not be found. Check the host name.": "SMTP sunucusu bulunamadı. Sunucu adını kontrol edin.",
     "Failed to send test email: ": "Test e-postası gönderilemedi: ",

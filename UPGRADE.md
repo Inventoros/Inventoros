@@ -9,6 +9,17 @@ tokens instead. A token created with `POST /api/v1/tokens` expires after 90 days
 `expires_in_days` asks for 30 or 365, and never later than the token that created it.
 Tokens issued before the update keep the expiry they had.
 
+Organization email with Encryption "TLS" (the form's default) now requires the mail
+server to offer STARTTLS, and SendGrid always requires TLS. Before, "TLS" sent in plain
+text, password included, when the server did not offer it. A relay that has no TLS
+(a local Postfix with TLS off, an internal relay, Mailpit or MailHog) now stops that
+organization's mail. To tell: in Settings > Email, "Send test email" answers "The mail
+server did not offer TLS"; queued mail fails with "TLS required but neither TLS or
+STARTTLS are in use", and the log has a warning starting "Organization mail not sent:
+the mail server did not offer TLS". For such a relay, choose Encryption "None", and
+only when it is on a network you trust. The instance's own mailer (`MAIL_` settings in
+`.env`) is not affected.
+
 ## Upgrading from v2.9.1 to v3.0.0
 
 Requirements are unchanged and there are no migrations. Back up first, then update the

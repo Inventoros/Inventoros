@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "Vous ne pouvez accorder que les autorisations que vous possédez.",
     "Test email sent successfully! Check your inbox.": "E-mail de test envoyé ! Consultez votre boîte de réception.",
     "Failed to send test email. Check the email settings and try again.": "Échec de l’envoi de l’e-mail de test. Vérifiez les paramètres e-mail et réessayez.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "Le serveur de messagerie n’a pas proposé TLS. Choisissez « Aucun » si ce relais n’a pas de TLS.",
     "The SMTP host must be a public mail server.": "L’hôte SMTP doit être un serveur de messagerie public.",
     "The SMTP host could not be found. Check the host name.": "L’hôte SMTP est introuvable. Vérifiez le nom d’hôte.",
     "Failed to send test email: ": "Échec de l’envoi de l’e-mail de test : ",

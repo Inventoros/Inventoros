@@ -1773,6 +1773,7 @@
       "passwordHint": "Dejar en blanco para mantener la contraseña actual",
       "secretSaved": "Guardado. Déjalo en blanco para conservarlo.",
       "encryption": "Cifrado",
+      "encryptionHint": "TLS requiere que el servidor ofrezca STARTTLS; elige «Ninguno» solo para un relé sin TLS en una red de confianza.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Ninguno",

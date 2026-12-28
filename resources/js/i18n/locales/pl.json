@@ -1773,6 +1773,7 @@
       "passwordHint": "Pozostaw puste, aby zachować aktualne hasło",
       "secretSaved": "Zapisano. Pozostaw puste, aby zachować.",
       "encryption": "Szyfrowanie",
+      "encryptionHint": "TLS wymaga, aby serwer oferował STARTTLS; wybierz „Brak” tylko dla przekaźnika bez TLS w zaufanej sieci.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Brak",

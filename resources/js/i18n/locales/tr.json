@@ -1773,6 +1773,7 @@
       "passwordHint": "Mevcut şifreyi korumak için boş bırakın",
       "secretSaved": "Kaydedildi. Korumak için boş bırakın.",
       "encryption": "Şifreleme",
+      "encryptionHint": "TLS, sunucunun STARTTLS sunmasını gerektirir; “Yok” seçeneğini yalnızca güvenilir bir ağdaki TLS desteklemeyen bir aktarıcı için seçin.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Yok",

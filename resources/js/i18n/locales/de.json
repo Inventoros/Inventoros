@@ -1773,6 +1773,7 @@
       "passwordHint": "Leer lassen, um das aktuelle Passwort beizubehalten",
       "secretSaved": "Gespeichert. Leer lassen, um den Wert beizubehalten.",
       "encryption": "Verschlüsselung",
+      "encryptionHint": "TLS setzt voraus, dass der Server STARTTLS anbietet. Wählen Sie „Keine“ nur für ein Relay ohne TLS in einem vertrauenswürdigen Netzwerk.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Keine",
