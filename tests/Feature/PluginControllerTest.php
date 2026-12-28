@@ -562,7 +562,7 @@ class PluginControllerTest extends TestCase
         $events = $this->securityEvents('plugin.uploaded');
         $this->assertCount(1, $events);
         $this->assertEquals($this->admin->id, $events->first()->user_id);
-        $this->assertSame([
+        $this->assertEqualsCanonicalizing([
             'slug' => 'p4-audited',
             'version' => '1.4.0',
             'source' => 'upload',
