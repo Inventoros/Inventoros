@@ -34,7 +34,7 @@ You can also create tokens in the app under **Settings > API tokens**. There you
 
 Token management endpoints:
 
-- `POST /api/v1/login`. Issue a new token (rate-limited 5/min/IP).
+- `POST /api/v1/login`. Issue a new token (rate-limited 5/min/IP). After 20 wrong passwords for one email within an hour, counted together with the web sign-in and whatever the address, login for that email returns `429` with `Retry-After` until the hour is up.
 - `POST /api/v1/logout`. Revoke the current token.
 - `GET /api/v1/user`. Get the authenticated user, their organization, every organization they belong to, and their permissions.
 - `POST /api/v1/tokens`. Create a named token with optional `abilities` (permission names). A new token is never broader than the token creating it or the user's own permissions, and only admins may request the `*` wildcard.
