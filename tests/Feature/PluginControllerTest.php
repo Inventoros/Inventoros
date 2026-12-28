@@ -185,6 +185,25 @@ class PluginControllerTest extends TestCase
         $this->assertTrue(File::isFile(base_path('plugins/p4-happy-path/plugin.json')));
     }
 
+    public function test_an_upload_over_a_leftover_active_row_leaves_the_plugin_inactive(): void
+    {
+        config(['plugins.upload_enabled' => true]);
+        $this->createdPluginDirs[] = base_path('plugins/p4-leftover');
+
+        // The folder of an active plugin was removed by hand: its row stays.
+        Plugin::create(['slug' => 'p4-leftover', 'is_active' => true, 'activated_at' => now()->subDay()]);
+
+        $this->actingAs($this->admin)
+            ->post(route('plugins.upload'), ['plugin' => $this->versionedPluginZip('p4-leftover', '1.0.0')])
+            ->assertSessionHas('success');
+
+        $row = Plugin::where('slug', 'p4-leftover')->sole();
+        $this->assertFalse($row->is_active);
+        $this->assertNull($row->activated_at);
+        $this->assertNull($row->source);
+        $this->assertCount(0, $this->securityEvents('plugin.activated'));
+    }
+
     public function test_upload_rejects_zipslip_parent_directory_entry(): void
     {
         config(['plugins.upload_enabled' => true]);
