@@ -11,8 +11,6 @@ use App\Domains\Organizations\Models\OrganizationMembership;
 use App\Domains\Organizations\Models\PersonalAccessToken;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
-use App\Domains\Organizations\Services\SecurityEventLogger;
-use App\Domains\Organizations\Services\UserActivityAlertService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -354,6 +352,7 @@ final class OrganizationMembershipService
                 ->where('user_id', $user->getKey())
                 ->where('organization_id', $organizationId)
                 ->delete();
+            $user->forgetRoles();
 
             DB::table('warehouse_user')
                 ->where('user_id', $user->getKey())
