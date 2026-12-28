@@ -6,6 +6,37 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.1.5] - 2026-12-28
+
+Two migrations: a table that records the highest version of each plugin installed, and an index on orders by customer where the database has none. No new permissions. New settings: `PASSWORD_CHECK_BREACHED`, `API_LOGIN_TOKEN_DAYS` and `INVENTOROS_PLUGIN_ALLOW_DOWNGRADE`; `SESSION_ENCRYPT` now defaults to on. New command: `inventoros:unlock-sign-in`. Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Security
+
+- **Warehouse access policy.** Only administrators and users with `access_all_warehouses` can change "restrict users to assigned warehouses". Before, a warehouse-restricted user with `manage_warehouse_users` could turn it off and give every unassigned account access to every warehouse.
+- **Emailed invoices.** An invoice emailed from the web or the API shows payments only when the sender can see payments, and never includes internal payment references. An invoice sent by someone without `view_payments` therefore shows no amount paid or balance due. Plugin invoice renderers receive the same decision.
+- **Plugin code needs an administrator.** Uploading, installing or updating from the marketplace, and activating a plugin now need an administrator of the plugin administrator organization as well as `manage_plugins`.
+- **Plugin downgrades.** A signed plugin upload older than a version installed before (recorded from this release on) is refused. Set `INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true` to allow it.
+- **Password re-checks are limited.** Confirming your password, changing your password or sign-in email, creating an API token, turning two-factor sign-in on or off, deleting your account and resetting stock allow 5 wrong passwords per 15 minutes, and each wrong password is recorded in the security log.
+- **Sign-in is limited per account** as well as per address: 20 wrong passwords for one email within an hour, from anywhere, block that email for the rest of the hour. A browser that has signed in to the account before is not held. A password reset or `php artisan inventoros:unlock-sign-in <email>` clears the limit.
+- **Password policy.** New passwords need 12 characters and must not appear in a known breach (checked with api.pwnedpasswords.com, skipped after 5 seconds if it cannot be reached; `PASSWORD_CHECK_BREACHED=false` turns the check off). Stored passwords keep working.
+- **API tokens expire.** Tokens from `POST /api/v1/login` expire after 30 days (`API_LOGIN_TOKEN_DAYS`). Tokens from `POST /api/v1/tokens` default to 90 days and never outlive the token that created them. Existing tokens are unchanged.
+- **Organization SMTP.** Mail for organizations other than the administrator organization connects to the address its host check approved, so a host name that changes its answer between the check and the connection cannot reach an internal address. The certificate is still checked against the configured name.
+- **TLS for SMTP.** Encryption "TLS" now requires the server to offer STARTTLS, and SendGrid always requires TLS. "Send test email" says when a relay does not offer TLS.
+- **Sessions are encrypted by default**, including on Docker. Where encryption was off, everyone is signed out once.
+- **Security log.** Records who uploaded, installed, updated, activated, deactivated or deleted a plugin; started, finished or failed an update; created, deleted or restored a backup; created, changed or deleted a webhook (host only, never the secret or any part of the path); and changed shipping or exchange-rate settings (which settings, never their values). Password and sign-in email changes are recorded with who made them, and the account is told by email (an email change also at the old address).
+
+### Fixed
+
+- **Dashboard and reports on MariaDB 11.8.6** (the Debian 13 package) no longer fail with "isn't in GROUP BY" when adding up stock value.
+- **Ticked checkboxes** that have a background colour class now show their fill.
+- **Order emails** show totals in the order's currency, with that currency's decimal places, instead of a dollar sign.
+- **Barcode labels** print one label per page without the toolbar and show the product name. A barcode type the code cannot be printed as gives a clear message.
+- **Product form** has a Scan button on the barcode field.
+- **Camera scanning** uses the browser's barcode reader on the whole frame when the browser has one, and the existing decoder on a larger area otherwise. Closing the scanner while the camera starts now turns the camera off, and no scan is reported after it closes.
+- **Purchase order receipts and reorders** are dated on the organization's day instead of the server's.
+- **SMTP hosts given as a bare IPv6 address** now connect.
+- Fewer repeated role queries per page, and an index on orders by customer where the database had none (PostgreSQL and SQLite).
+
 ## [3.1.4] - 2026-12-27
 
 No migrations, no new permissions and no new settings.
@@ -693,7 +724,8 @@ Before upgrading: take a database backup you have checked, run `php artisan opti
 
 Releases 1.0.0 to 1.0.8 are described on [GitHub Releases](https://github.com/Inventoros/Inventoros/releases?q=v1.0).
 
-[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.4...HEAD
+[Unreleased]: https://github.com/Inventoros/Inventoros/compare/v3.1.5...HEAD
+[3.1.5]: https://github.com/Inventoros/Inventoros/compare/v3.1.4...v3.1.5
 [3.1.4]: https://github.com/Inventoros/Inventoros/compare/v3.1.3...v3.1.4
 [3.1.3]: https://github.com/Inventoros/Inventoros/compare/v3.1.2...v3.1.3
 [3.1.2]: https://github.com/Inventoros/Inventoros/compare/v3.1.1...v3.1.2
