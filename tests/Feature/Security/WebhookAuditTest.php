@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Api\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
 
@@ -164,6 +165,72 @@ class WebhookAuditTest extends TestCase
         $this->assertSame($this->admin->id, $logs[0]->user_id);
         $this->assertSame('https://erp.example.com/hooks', $logs[0]->properties['url']);
         $this->assertSecretNotLogged($secret);
+    }
+
+    /**
+     * Receivers often carry their credential in the URL: in the userinfo,
+     * the query string or the path. The activity log is readable by roles
+     * that cannot see webhooks, so only the host and the first path
+     * segment are kept.
+     *
+     * @return array<string, array{0: string, 1: string, 2: list<string>}>
+     */
+    public static function credentialUrls(): array
+    {
+        return [
+            'userinfo, path and query' => [
+                'https://hookuser:pw-s3cret@receiver.example.test/hook/abc123def?token=q-s3cret&x=1#frag-s3cret',
+                'https://receiver.example.test/hook/…',
+                ['hookuser', 'pw-s3cret', 'abc123def', 'q-s3cret', 'token', 'frag-s3cret'],
+            ],
+            'chat-style path secret' => [
+                'https://hooks.example.com/services/T0ABCDEF1/B0GHIJKL2/zYxWvUtSrQpOnMlK',
+                'https://hooks.example.com/services/…/…/…',
+                ['T0ABCDEF1', 'B0GHIJKL2', 'zYxWvUtSrQpOnMlK'],
+            ],
+            'port kept, query dropped' => [
+                'https://erp.example.com:8443/inbound?code=c0de-s3cret',
+                'https://erp.example.com:8443/inbound',
+                ['c0de-s3cret', 'code'],
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $secrets
+     */
+    #[DataProvider('credentialUrls')]
+    public function test_credentials_in_a_webhook_url_are_never_recorded(string $url, string $recorded, array $secrets): void
+    {
+        $this->actingAs($this->admin);
+        $webhook = Webhook::create([
+            'organization_id' => $this->organization->id,
+            'name' => 'Receiver',
+            'url' => $url,
+            'events' => ['order.created'],
+            'is_active' => true,
+        ]);
+        $webhook->update(['url' => $url.'-changed', 'events' => ['order.updated']]);
+        $webhook->update(['events' => ['order.created']]);
+        $webhook->delete();
+
+        $rows = ActivityLog::whereIn('action', [
+            SecurityEvent::WEBHOOK_CREATED->value,
+            SecurityEvent::WEBHOOK_UPDATED->value,
+            SecurityEvent::WEBHOOK_DELETED->value,
+        ])->orderBy('id')->get();
+        $this->assertCount(4, $rows);
+        $this->assertSame($recorded, $rows[0]->properties['url']);
+
+        $this->assertTrue($rows[1]->properties['url_changed']);
+        $this->assertSame($recorded, $rows[1]->properties['previous_url']);
+        $this->assertFalse($rows[2]->properties['url_changed']);
+        $this->assertArrayNotHasKey('previous_url', $rows[2]->properties);
+
+        $logged = $rows->map(fn (ActivityLog $row) => json_encode($row->properties).' '.$row->description)->implode("\n");
+        foreach ($secrets as $secret) {
+            $this->assertStringNotContainsString($secret, $logged);
+        }
     }
 
     public function test_a_webhook_created_without_a_signed_in_user_is_not_recorded(): void

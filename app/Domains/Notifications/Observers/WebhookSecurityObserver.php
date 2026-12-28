@@ -10,10 +10,15 @@ use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 
 /**
- * Records who created, changed or deleted a webhook, with its URL and
- * events: a webhook sends the organization's data to that URL. The signing
- * secret is never recorded; a new secret shows only as `secret` in the
- * list of changed fields.
+ * Records who created, changed or deleted a webhook, with where it sends
+ * data and its events. The signing secret is never recorded; a new secret
+ * shows only as `secret` in the list of changed fields.
+ *
+ * Receivers often carry a credential in the URL (user:password@, a token
+ * in the query string, or a secret path as chat services use), and the
+ * activity log is readable by roles that cannot see webhooks. So the URL
+ * is recorded redacted (see redactUrl()) and an update says only whether
+ * it changed.
  *
  * Only changes made by a signed-in user (web or API) are recorded, so
  * seeders and imports stay quiet.
@@ -37,10 +42,11 @@ final class WebhookSecurityObserver
             return;
         }
 
-        $properties = ['changed' => $changed] + $this->describe($webhook);
+        $urlChanged = in_array('url', $changed, true);
+        $properties = ['changed' => $changed] + $this->describe($webhook) + ['url_changed' => $urlChanged];
 
-        if (in_array('url', $changed, true)) {
-            $properties['previous_url'] = $webhook->getOriginal('url');
+        if ($urlChanged) {
+            $properties['previous_url'] = self::redactUrl((string) $webhook->getOriginal('url'));
         }
         if (in_array('events', $changed, true)) {
             $properties['previous_events'] = array_values((array) $webhook->getOriginal('events'));
@@ -61,10 +67,42 @@ final class WebhookSecurityObserver
     {
         return [
             'name' => (string) $webhook->name,
-            'url' => (string) $webhook->url,
+            'url' => self::redactUrl((string) $webhook->url),
             'events' => array_values((array) $webhook->events),
             'is_active' => (bool) $webhook->is_active,
         ];
+    }
+
+    /**
+     * Where a URL sends data, without what may authenticate to it: scheme,
+     * host and port, and the path with every segment after the first
+     * replaced by "…". No user name or password, query string or fragment.
+     *
+     * "https://u:p@hooks.example.com/services/T1/B2/s3cret?token=x" becomes
+     * "https://hooks.example.com/services/…/…/…".
+     */
+    public static function redactUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts) || ! isset($parts['host'])) {
+            return '…';
+        }
+
+        $redacted = (isset($parts['scheme']) ? strtolower($parts['scheme']).'://' : '//').strtolower($parts['host'])
+            .(isset($parts['port']) ? ':'.$parts['port'] : '');
+
+        $segments = explode('/', ltrim($parts['path'] ?? '', '/'));
+        if ($segments === [''] && ($parts['path'] ?? '') === '') {
+            return $redacted;
+        }
+
+        foreach ($segments as $i => $segment) {
+            if ($i > 0 && $segment !== '') {
+                $segments[$i] = '…';
+            }
+        }
+
+        return $redacted.'/'.implode('/', $segments);
     }
 
     /**
