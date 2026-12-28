@@ -47,6 +47,7 @@ enum SecurityEvent: string
     case INVITATION_SENT = 'invitation.sent';
     case INVITATION_ACCEPTED = 'invitation.accepted';
     case INVITATION_REVOKED = 'invitation.revoked';
+    case WAREHOUSE_ACCESS_POLICY_CHANGED = 'warehouse.access_policy_changed';
 
     /**
      * Human-readable label for display.
@@ -86,6 +87,7 @@ enum SecurityEvent: string
             self::INVITATION_SENT => 'Organization invitation sent',
             self::INVITATION_ACCEPTED => 'Organization invitation accepted',
             self::INVITATION_REVOKED => 'Organization invitation revoked',
+            self::WAREHOUSE_ACCESS_POLICY_CHANGED => 'Warehouse access policy changed',
         };
     }
 

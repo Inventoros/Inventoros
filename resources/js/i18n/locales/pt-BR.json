@@ -2126,7 +2126,8 @@
         "invitation_sent": "Convite para a organização enviado",
         "invitation_accepted": "Convite para a organização aceito",
         "invitation_revoked": "Convite para a organização revogado",
-        "user_roles_synced": "Funções personalizadas do usuário alteradas"
+        "user_roles_synced": "Funções personalizadas do usuário alteradas",
+        "warehouse_access_policy_changed": "Política de acesso aos armazéns alterada"
       },
       "subjects": {
         "Customer": "Cliente",

@@ -2126,7 +2126,8 @@
         "invitation_sent": "已发送组织邀请",
         "invitation_accepted": "已接受组织邀请",
         "invitation_revoked": "已撤销组织邀请",
-        "user_roles_synced": "已更改用户的自定义角色"
+        "user_roles_synced": "已更改用户的自定义角色",
+        "warehouse_access_policy_changed": "已更改仓库访问策略"
       },
       "subjects": {
         "Customer": "客户",

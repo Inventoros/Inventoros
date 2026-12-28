@@ -2126,7 +2126,8 @@
         "invitation_sent": "組織への招待を送信しました",
         "invitation_accepted": "組織への招待が承諾されました",
         "invitation_revoked": "組織への招待を取り消しました",
-        "user_roles_synced": "ユーザーのカスタムロールを変更しました"
+        "user_roles_synced": "ユーザーのカスタムロールを変更しました",
+        "warehouse_access_policy_changed": "倉庫アクセスポリシーを変更しました"
       },
       "subjects": {
         "Customer": "顧客",

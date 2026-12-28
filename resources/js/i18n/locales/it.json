@@ -2126,7 +2126,8 @@
         "invitation_sent": "Invito all’organizzazione inviato",
         "invitation_accepted": "Invito all’organizzazione accettato",
         "invitation_revoked": "Invito all’organizzazione revocato",
-        "user_roles_synced": "Ruoli personalizzati dell’utente modificati"
+        "user_roles_synced": "Ruoli personalizzati dell’utente modificati",
+        "warehouse_access_policy_changed": "Criterio di accesso ai magazzini modificato"
       },
       "subjects": {
         "Customer": "Cliente",

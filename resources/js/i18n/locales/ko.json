@@ -2126,7 +2126,8 @@
         "invitation_sent": "조직 초대 발송",
         "invitation_accepted": "조직 초대 수락",
         "invitation_revoked": "조직 초대 취소",
-        "user_roles_synced": "사용자의 사용자 지정 역할 변경"
+        "user_roles_synced": "사용자의 사용자 지정 역할 변경",
+        "warehouse_access_policy_changed": "창고 접근 정책 변경"
       },
       "subjects": {
         "Customer": "고객",

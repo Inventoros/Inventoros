@@ -35,7 +35,7 @@ Invitations expire after seven days by default (`INVENTOROS_INVITATION_EXPIRES_D
 
 Use **Edit access** to change an added member's base role or either kind of member's custom roles. Only administrators can grant the `admin` or `manager` base role. Delegated managers can grant only permissions they hold and cannot edit a more privileged member. Members cannot edit their own access here.
 
-Warehouse assignments also apply per organization. Changing them requires `manage_warehouse_users` and is limited to warehouses you can access. If you can access only some warehouses, give each new member at least one of them, unless unassigned members see none. By default a member with no assignments can access every warehouse. Enable **Restrict users to their assigned warehouses** on the Warehouses page to limit unassigned members to none. Administrators and holders of `access_all_warehouses` retain access to all warehouses there.
+Warehouse assignments also apply per organization. Changing them requires `manage_warehouse_users` and is limited to warehouses you can access. If you can access only some warehouses, give each new member at least one of them, unless unassigned members see none. By default a member with no assignments can access every warehouse. Enable **Restrict users to their assigned warehouses** on the Warehouses page to limit unassigned members to none. Only administrators and holders of `access_all_warehouses` (with `manage_warehouse_users`) can change this setting. Administrators and holders of `access_all_warehouses` retain access to all warehouses there.
 
 ## Withdraw a member or leave
 

@@ -38,6 +38,7 @@ export const ACTION_KEYS = [
     'invitation.accepted',
     'invitation.revoked',
     'user.roles_synced',
+    'warehouse.access_policy_changed',
 ];
 
 // Model basenames that appear as activity subjects.

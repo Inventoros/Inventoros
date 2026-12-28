@@ -2022,7 +2022,8 @@
         "invitation_sent": "Organization invitation sent",
         "invitation_accepted": "Organization invitation accepted",
         "invitation_revoked": "Organization invitation revoked",
-        "user_roles_synced": "User custom roles changed"
+        "user_roles_synced": "User custom roles changed",
+        "warehouse_access_policy_changed": "Warehouse access policy changed"
       },
       "subjects": {
         "Customer": "Customer",

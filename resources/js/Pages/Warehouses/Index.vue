@@ -22,6 +22,7 @@ const props = defineProps({
     warehouses: Object,
     filters: Object,
     restrictToAssigned: { type: Boolean, default: false },
+    canChangeAccessPolicy: { type: Boolean, default: false },
 });
 
 const updateAccessPolicy = (event) => {
@@ -89,7 +90,7 @@ const thClass =
         <PluginSlot slot="header" :components="pluginComponents?.header" />
 
         <!-- Filters -->
-        <TableFilters class="mt-4" :label="t('warehouses.access.title')" :enabled="hasPermission('manage_warehouse_users')">
+        <TableFilters class="mt-4" :label="t('warehouses.access.title')" :enabled="canChangeAccessPolicy">
             <template #quick>
                 <form class="table-quick-search" @submit.prevent="searchWarehouses">
                     <label for="search" class="sr-only">{{ t('warehouses.index.searchLabel') }}</label>
