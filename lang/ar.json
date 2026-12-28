@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "يمكنك منح الصلاحيات التي تملكها فقط.",
     "Test email sent successfully! Check your inbox.": "تم إرسال البريد التجريبي بنجاح! تحقق من صندوق الوارد.",
     "Failed to send test email. Check the email settings and try again.": "تعذّر إرسال البريد التجريبي. تحقّق من إعدادات البريد الإلكتروني وحاول مرة أخرى.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "لم يعرض خادم البريد TLS. اختر «بدون» إذا كان هذا المُرحِّل لا يدعم TLS.",
     "The SMTP host must be a public mail server.": "يجب أن يكون مضيف SMTP خادم بريد عامًا.",
     "The SMTP host could not be found. Check the host name.": "تعذّر العثور على مضيف SMTP. تحقّق من اسم المضيف.",
     "Failed to send test email: ": "تعذّر إرسال البريد التجريبي: ",

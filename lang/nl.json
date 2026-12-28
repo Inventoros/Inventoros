@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "U kunt alleen rechten verlenen die u zelf bezit.",
     "Test email sent successfully! Check your inbox.": "Testmail verzonden! Controleer uw inbox.",
     "Failed to send test email. Check the email settings and try again.": "Testmail verzenden mislukt. Controleer de e-mailinstellingen en probeer het opnieuw.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "De mailserver bood geen TLS aan. Kies “Geen” als deze relay geen TLS heeft.",
     "The SMTP host must be a public mail server.": "De SMTP-host moet een openbare mailserver zijn.",
     "The SMTP host could not be found. Check the host name.": "De SMTP-host is niet gevonden. Controleer de hostnaam.",
     "Failed to send test email: ": "Testmail verzenden mislukt: ",

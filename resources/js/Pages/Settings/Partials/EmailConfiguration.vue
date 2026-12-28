@@ -181,11 +181,19 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                     <label :for="fieldIdPrefix + '-8'" :class="fieldLabel">
                         {{ t('settings.email.encryption') }}
                     </label>
-                    <select :id="fieldIdPrefix + '-8'" v-model="form.smtp.encryption" :class="fieldInput">
+                    <select
+                        :id="fieldIdPrefix + '-8'"
+                        v-model="form.smtp.encryption"
+                        :class="fieldInput"
+                        :aria-describedby="fieldIdPrefix + '-8-hint'"
+                    >
                         <option value="tls">{{ t('settings.email.tls') }}</option>
                         <option value="ssl">{{ t('settings.email.ssl') }}</option>
                         <option value="none">{{ t('settings.email.none') }}</option>
                     </select>
+                    <p :id="fieldIdPrefix + '-8-hint'" class="mt-1 text-xs text-text-tertiary">
+                        {{ t('settings.email.encryptionHint') }}
+                    </p>
                 </div>
             </div>
 

@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Symfony\Component\Mailer\Bridge\Mailgun\Transport\MailgunTransportFactory;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransportFactory;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
+use Throwable;
 
 /**
  * Resolves the mailer an organization's email goes out through.
@@ -42,6 +44,9 @@ final class OrganizationMailer
     /** The mail transport for SMTP connections pinned to a checked address. */
     public const PINNED_SMTP_TRANSPORT = 'organization_pinned_smtp';
 
+    /** How symfony/mailer reports that TLS was required but not started. */
+    private const MISSING_TLS_ERROR = 'TLS required but neither TLS or STARTTLS are in use';
+
     /** smtpHostRefusal(): the host resolves to a non-public address. */
     public const REFUSED_NOT_PUBLIC = 'not_public';
 
@@ -56,7 +61,7 @@ final class OrganizationMailer
         try {
             $settings = SettingsService::getEmailConfig($organizationId);
             $config = self::mailerConfig($settings);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::warning('Could not load organization mail settings; using the system mailer', [
                 'organization_id' => $organizationId,
                 'error' => $e->getMessage(),
@@ -212,6 +217,24 @@ final class OrganizationMailer
         }
 
         return $transport;
+    }
+
+    /**
+     * Whether sending stopped because encryption "TLS" requires TLS and the
+     * mail server did not offer STARTTLS (a relay with no TLS, or one whose
+     * offer was removed on the way). The fix is Encryption "None", but only
+     * for a relay that really has no TLS.
+     */
+    public static function failedForMissingTls(Throwable $e): bool
+    {
+        for ($current = $e; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof TransportExceptionInterface
+                && str_starts_with($current->getMessage(), self::MISSING_TLS_ERROR)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

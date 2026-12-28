@@ -1773,6 +1773,7 @@
       "passwordHint": "Deixe em branco para manter a senha atual",
       "secretSaved": "Salvo. Deixe em branco para mantê-lo.",
       "encryption": "Criptografia",
+      "encryptionHint": "TLS exige que o servidor ofereça STARTTLS; escolha “Nenhuma” apenas para um relay sem TLS em uma rede confiável.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Nenhuma",

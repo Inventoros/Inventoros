@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "You can only grant permissions you hold.",
     "Test email sent successfully! Check your inbox.": "Test email sent successfully! Check your inbox.",
     "Failed to send test email. Check the email settings and try again.": "Failed to send test email. Check the email settings and try again.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "The mail server did not offer TLS. Choose None if this relay has no TLS.",
     "The SMTP host must be a public mail server.": "The SMTP host must be a public mail server.",
     "The SMTP host could not be found. Check the host name.": "The SMTP host could not be found. Check the host name.",
     "Failed to send test email: ": "Failed to send test email: ",

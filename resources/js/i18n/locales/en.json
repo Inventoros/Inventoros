@@ -1644,6 +1644,7 @@
       "passwordHint": "Leave blank to keep current password",
       "secretSaved": "Saved. Leave blank to keep it.",
       "encryption": "Encryption",
+      "encryptionHint": "TLS requires the server to offer STARTTLS; choose None only for a relay on a trusted network that has no TLS.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "None",

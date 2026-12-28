@@ -8,6 +8,8 @@ use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Domains\Platform\Services\SettingsService;
 use App\Domains\Platform\Support\PluginAdministration;
 use App\Mail\TestEmail;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
@@ -66,8 +68,8 @@ class SettingsController extends Controller
     /**
      * Update email configuration settings.
      *
-     * @param Request $request The incoming HTTP request containing email settings
-     * @return \Illuminate\Http\RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing email settings
+     * @return RedirectResponse
      */
     public function updateEmail(Request $request)
     {
@@ -130,15 +132,15 @@ class SettingsController extends Controller
      * caller gets JSON: 200 with a message on success, 422 with an error
      * message on failure. Other callers get the redirect with a flash.
      *
-     * @param Request $request The incoming HTTP request containing test email address
-     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing test email address
+     * @return RedirectResponse|JsonResponse
      */
     public function testEmail(Request $request)
     {
         $this->authorizeEmailSettings();
 
         $request->validate([
-            'test_email' => 'required|email'
+            'test_email' => 'required|email',
         ]);
 
         try {
@@ -168,9 +170,13 @@ class SettingsController extends Controller
             // from this server. Only the administrator organization, whose
             // admins are trusted with the server, sees it; for everyone else
             // it stays in the log.
-            $message = (int) auth()->user()->organization_id === PluginAdministration::organizationId()
-                ? __('Failed to send test email: ').$e->getMessage()
-                : __('Failed to send test email. Check the email settings and try again.');
+            // A relay without STARTTLS under encryption "TLS" gets the fix,
+            // for every organization: it names no host and no address.
+            $message = match (true) {
+                OrganizationMailer::failedForMissingTls($e) => __('The mail server did not offer TLS. Choose None if this relay has no TLS.'),
+                (int) auth()->user()->organization_id === PluginAdministration::organizationId() => __('Failed to send test email: ').$e->getMessage(),
+                default => __('Failed to send test email. Check the email settings and try again.'),
+            };
 
             return $request->expectsJson()
                 ? response()->json(['message' => $message], 422)

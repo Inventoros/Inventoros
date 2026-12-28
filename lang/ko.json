@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "자신이 보유한 권한만 부여할 수 있습니다.",
     "Test email sent successfully! Check your inbox.": "테스트 이메일을 보냈습니다. 받은편지함을 확인하세요.",
     "Failed to send test email. Check the email settings and try again.": "테스트 이메일을 보내지 못했습니다. 이메일 설정을 확인한 후 다시 시도하세요.",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "메일 서버가 TLS를 제공하지 않았습니다. 이 릴레이에 TLS가 없다면 “없음”을 선택하세요.",
     "The SMTP host must be a public mail server.": "SMTP 호스트는 공개 메일 서버여야 합니다.",
     "The SMTP host could not be found. Check the host name.": "SMTP 호스트를 찾을 수 없습니다. 호스트 이름을 확인하세요.",
     "Failed to send test email: ": "테스트 이메일을 보내지 못했습니다: ",

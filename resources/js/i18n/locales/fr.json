@@ -1773,6 +1773,7 @@
       "passwordHint": "Laisser vide pour conserver le mot de passe actuel",
       "secretSaved": "Enregistré. Laissez vide pour le conserver.",
       "encryption": "Chiffrement",
+      "encryptionHint": "TLS exige que le serveur propose STARTTLS ; choisissez « Aucun » uniquement pour un relais sans TLS sur un réseau de confiance.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "Aucun",

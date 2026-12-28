@@ -1773,6 +1773,7 @@
       "passwordHint": "현재 비밀번호를 유지하려면 비워두세요",
       "secretSaved": "저장됨. 유지하려면 비워 두세요.",
       "encryption": "암호화",
+      "encryptionHint": "TLS를 사용하려면 서버가 STARTTLS를 제공해야 합니다. “없음”은 신뢰할 수 있는 네트워크에 있는 TLS 미지원 릴레이에만 선택하세요.",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "없음",

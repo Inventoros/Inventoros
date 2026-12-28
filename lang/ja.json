@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "自分が持つ権限のみ付与できます。",
     "Test email sent successfully! Check your inbox.": "テストメールを送信しました。受信トレイをご確認ください。",
     "Failed to send test email. Check the email settings and try again.": "テストメールの送信に失敗しました。メール設定を確認して、もう一度お試しください。",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "メールサーバーが TLS を提供しませんでした。このリレーが TLS に対応していない場合は「なし」を選択してください。",
     "The SMTP host must be a public mail server.": "SMTP ホストは公開メールサーバーである必要があります。",
     "The SMTP host could not be found. Check the host name.": "SMTP ホストが見つかりません。ホスト名を確認してください。",
     "Failed to send test email: ": "テストメールの送信に失敗しました：",

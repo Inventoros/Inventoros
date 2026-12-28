@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Mail\Concerns;
 
 use App\Domains\Organizations\Services\OrganizationMailer;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Sends the mailable through the sending organization's own mailer. Called
@@ -32,5 +34,22 @@ trait AppliesOrganizationMailConfig
 
         // Always assign, even null, so a reused instance never keeps a stale mailer.
         $this->mailer = OrganizationMailer::for((int) $organizationId);
+    }
+
+    /**
+     * Called by the queue when the last attempt failed. A relay without
+     * STARTTLS under encryption "TLS" fails on every attempt, so say what
+     * to change; any other failure is left to the queue's own logging.
+     */
+    public function failed(Throwable $e): void
+    {
+        if (! OrganizationMailer::failedForMissingTls($e)) {
+            return;
+        }
+
+        Log::warning('Organization mail not sent: the mail server did not offer TLS (STARTTLS). In Settings > Email, choose Encryption "None" only if this relay has no TLS.', [
+            'organization_id' => $this->data['organization_id'] ?? null,
+            'mailable' => static::class,
+        ]);
     }
 }

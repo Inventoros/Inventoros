@@ -1773,6 +1773,7 @@
       "passwordHint": "留空以保持当前密码",
       "secretSaved": "已保存。留空以保持不变。",
       "encryption": "加密方式",
+      "encryptionHint": "TLS 要求服务器提供 STARTTLS；仅当受信任网络中的中继不支持 TLS 时才选择“无”。",
       "tls": "TLS",
       "ssl": "SSL",
       "none": "无",

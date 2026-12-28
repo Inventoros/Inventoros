@@ -196,6 +196,7 @@
     "You can only grant permissions you hold.": "您只能授予自己拥有的权限。",
     "Test email sent successfully! Check your inbox.": "测试邮件已发送！请检查收件箱。",
     "Failed to send test email. Check the email settings and try again.": "测试邮件发送失败。请检查邮件设置后重试。",
+    "The mail server did not offer TLS. Choose None if this relay has no TLS.": "邮件服务器未提供 TLS。如果此中继不支持 TLS，请选择“无”。",
     "The SMTP host must be a public mail server.": "SMTP 主机必须是公共邮件服务器。",
     "The SMTP host could not be found. Check the host name.": "找不到 SMTP 主机。请检查主机名。",
     "Failed to send test email: ": "发送测试邮件失败：",
