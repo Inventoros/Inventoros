@@ -242,6 +242,8 @@ INVENTOROS_PLUGIN_PUBLIC_KEY=<base64 Ed25519 public key>
 
 This is **off by default** (requiring signatures unconditionally would block local plugin development). When on, it **fails closed**: an upload with a missing/invalid signature — or a missing public key — is rejected before extraction.
 
+The signature covers only the ZIP's bytes, not the plugin's name or version, so every build your key ever signed stays valid. To stop an older, signed build from being installed again after the current one is deleted, Inventoros records the highest version of each plugin ever installed (deleting the plugin keeps the record), and while signatures are required it refuses an upload whose `plugin.json` version is older than that, or that declares no version once one is recorded. To roll a plugin back on purpose, set `INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true` for the upload and turn it off again afterwards. A `plugin.json` that names a different slug than the archive's folder is refused.
+
 **Use a dedicated plugin signing key, never the release (update) key.** Uploaded plugins and core updates use the same signature format: a detached Ed25519 signature over the raw ZIP bytes, checked by `App\Support\ReleaseSignatureVerifier`. Nothing in the signature says which kind of archive it is. The only thing that keeps the two apart is the key each check trusts:
 
 | Check | Trusted public key | Signed message |

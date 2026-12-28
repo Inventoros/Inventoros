@@ -211,6 +211,8 @@ INVENTOROS_PLUGIN_PUBLIC_KEY=your-base64-public-key
 
 Generate a key pair with `php artisan update:signing-keypair`, then sign a plugin with `php artisan update:sign my-plugin.zip` (it reads the secret key from `INVENTOROS_UPDATE_SECRET_KEY`). The command writes the base64 signature to `my-plugin.zip.sig`; paste its contents into the signature field when you upload the ZIP. For production deployments that accept third-party plugins, requiring signatures is strongly recommended.
 
+While signatures are required, Inventoros also refuses a signed ZIP that is older than the highest version of that plugin ever installed on the server, even if the plugin was deleted in between, because the signature covers only the file and an older signed build would otherwise verify too. To roll a plugin back on purpose, set `INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true` for that upload, then remove it again.
+
 ## Testing a plugin
 
 1. Upload your plugin ZIP through the admin panel (or place the folder in `/plugins`).
