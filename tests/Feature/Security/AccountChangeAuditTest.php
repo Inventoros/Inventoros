@@ -18,8 +18,13 @@ use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
 /**
@@ -374,6 +379,62 @@ class AccountChangeAuditTest extends TestCase
         Notification::assertSentOnDemandTimes(PasswordChangedNotice::class, 0);
     }
 
+    public function test_a_notice_that_cannot_be_sent_is_logged_and_the_change_still_saves(): void
+    {
+        $this->breakMailDelivery();
+
+        $this->actingAs($this->member)
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => self::NEW_PASSWORD,
+                'password_confirmation' => self::NEW_PASSWORD,
+            ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->actingAs($this->member)
+            ->patch(route('settings.account.update.profile'), [
+                'name' => $this->member->name,
+                'email' => 'member.new@example.com',
+                'current_password' => self::NEW_PASSWORD,
+            ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $fresh = $this->member->fresh();
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $fresh->password));
+        $this->assertSame('member.new@example.com', $fresh->email);
+        $this->assertCount(1, $this->logs(SecurityEvent::PASSWORD_CHANGED));
+        $this->assertCount(1, $this->logs(SecurityEvent::EMAIL_CHANGED));
+
+        Log::shouldHaveReceived('warning')->twice()->withArgs(
+            fn (string $message, array $context) => $message === 'Account change notice could not be sent'
+                && $context['user_id'] === $this->member->id
+                && ! str_contains(json_encode($context), self::NEW_PASSWORD),
+        );
+    }
+
+    public function test_a_notice_that_cannot_be_sent_after_an_administrator_change_is_logged(): void
+    {
+        // The administrator path saves inside a transaction, so the notice
+        // is sent when it commits.
+        $this->breakMailDelivery();
+
+        $this->actingAs($this->admin)
+            ->put(route('users.update', $this->member), $this->userForm([
+                'email' => 'member.new@example.com',
+                'password' => self::NEW_PASSWORD,
+                'password_confirmation' => self::NEW_PASSWORD,
+            ]))->assertSessionHasNoErrors()->assertRedirect(route('users.index'));
+
+        $fresh = $this->member->fresh();
+        $this->assertTrue(Hash::check(self::NEW_PASSWORD, $fresh->password));
+        $this->assertSame('member.new@example.com', $fresh->email);
+        $this->assertCount(1, $this->logs(SecurityEvent::PASSWORD_CHANGED));
+        $this->assertCount(1, $this->logs(SecurityEvent::EMAIL_CHANGED));
+
+        // The email notice, the password notice and its copy to the old address.
+        Log::shouldHaveReceived('warning')->times(3)->withArgs(
+            fn (string $message) => $message === 'Account change notice could not be sent',
+        );
+    }
+
     public function test_the_email_notice_names_the_old_address_but_not_the_new_one(): void
     {
         $this->actingAs($this->admin)
@@ -390,6 +451,31 @@ class AccountChangeAuditTest extends TestCase
 
             return true;
         });
+    }
+
+    /**
+     * Real notifications on the synchronous queue, through a mail transport
+     * that always fails, as with QUEUE_CONNECTION=sync and broken SMTP.
+     */
+    private function breakMailDelivery(): void
+    {
+        Notification::swap(new ChannelManager($this->app));
+        Mail::extend('broken', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('mail server unreachable');
+            }
+
+            public function __toString(): string
+            {
+                return 'broken://';
+            }
+        });
+        config(['mail.mailers.broken' => ['transport' => 'broken'], 'mail.default' => 'broken', 'queue.default' => 'sync']);
+        $this->app->forgetInstance('mail.manager');
+        $this->app->forgetInstance('mailer');
+        Log::spy();
     }
 
     private function assertEmailNoticeSentOnlyTo(string $oldAddress): void

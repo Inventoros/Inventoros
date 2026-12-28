@@ -10,6 +10,7 @@ use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Services\UserActivityAlertService;
 use App\Notifications\EmailChangedNotice;
 use App\Notifications\PasswordChangedNotice;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -79,13 +80,15 @@ final class UserSecurityObserver
         $changedBy = $actor->is($user) ? null : $actor->name;
         $locale = $this->localeFor($user);
 
-        $user->notify((new PasswordChangedNotice($changedBy, now()))->locale($locale));
+        $this->sendNotice($user, PasswordChangedNotice::class, fn () => $user->notify(
+            (new PasswordChangedNotice($changedBy, now()))->locale($locale),
+        ));
 
         $previous = (string) $user->getOriginal('email');
         if ($user->wasChanged('email') && $previous !== '') {
-            Notification::route('mail', $previous)->notify(
+            $this->sendNotice($user, PasswordChangedNotice::class, fn () => Notification::route('mail', $previous)->notify(
                 (new PasswordChangedNotice($changedBy, now(), $user->name, $previous))->locale($locale),
-            );
+            ));
         }
     }
 
@@ -106,11 +109,36 @@ final class UserSecurityObserver
             return;
         }
 
-        Notification::route('mail', $previous)->notify((new EmailChangedNotice(
+        $this->sendNotice($user, EmailChangedNotice::class, fn () => Notification::route('mail', $previous)->notify((new EmailChangedNotice(
             $previous,
             now(),
             $actor === null || $actor->is($user) ? null : $actor->name,
-        ))->locale($this->localeFor($user)));
+        ))->locale($this->localeFor($user))));
+    }
+
+    /**
+     * Sends a notice once the change is committed (at once when no
+     * transaction is open). A notice that cannot be sent, such as a broken
+     * mail setup with a synchronous queue, is logged and never fails the
+     * change it is about, which is already saved and recorded.
+     *
+     * @param  class-string  $notice
+     */
+    private function sendNotice(User $user, string $notice, \Closure $send): void
+    {
+        $userId = $user->getKey();
+
+        $user->getConnection()->afterCommit(static function () use ($notice, $send, $userId): void {
+            try {
+                $send();
+            } catch (\Throwable $e) {
+                Log::warning('Account change notice could not be sent', [
+                    'notice' => class_basename($notice),
+                    'user_id' => $userId,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
     }
 
     private function roleChanged(User $user, User $actor): void
