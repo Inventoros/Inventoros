@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "Hasło do Twojego konta :email zostało zmienione :date.",
     "It was changed by :name.": "Zmiany dokonał(a) :name.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Jeśli to nie Ty, użyj opcji „Zapomniałeś hasła?” na stronie logowania, aby ustawić nowe hasło, i powiadom administratora.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "Jeśli to nie Ty, natychmiast powiadom administratora. Ten adres nie jest już adresem e-mail do logowania na to konto, więc nie można na niego wysłać resetu hasła.",
     "Your sign-in email was changed": "Twój adres e-mail do logowania został zmieniony",
     "Hello,": "Witaj,",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Adres e-mail do logowania na Twoim koncie :email został zmieniony :date. Wiadomości dla tego konta trafiają teraz na nowy adres.",

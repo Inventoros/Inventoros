@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "The password for your account :email was changed on :date.",
     "It was changed by :name.": "It was changed by :name.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.",
     "Your sign-in email was changed": "Your sign-in email was changed",
     "Hello,": "Hello,",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.",

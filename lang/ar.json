@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "تم تغيير كلمة مرور حسابك :email بتاريخ :date.",
     "It was changed by :name.": "أجرى التغيير :name.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "إذا لم تقم بهذا التغيير، فاستخدم \"نسيت كلمة المرور؟\" في صفحة تسجيل الدخول لاختيار كلمة مرور جديدة، وأبلغ المسؤول.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "إذا لم تقم بهذا التغيير، فأبلغ المسؤول فورًا. لم يعد هذا العنوان البريد الإلكتروني لتسجيل الدخول إلى الحساب، لذا لا يمكن إرسال رابط إعادة تعيين كلمة المرور إليه.",
     "Your sign-in email was changed": "تم تغيير البريد الإلكتروني لتسجيل الدخول",
     "Hello,": "مرحبًا،",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "تم تغيير البريد الإلكتروني لتسجيل الدخول لحسابك :email بتاريخ :date. تصل رسائل هذا الحساب الآن إلى العنوان الجديد.",

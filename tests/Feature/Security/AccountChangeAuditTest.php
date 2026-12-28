@@ -15,6 +15,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -365,6 +366,36 @@ class AccountChangeAuditTest extends TestCase
         });
         Notification::assertSentOnDemandTimes(PasswordChangedNotice::class, 1);
         $this->assertEmailNoticeSentOnlyTo('member@example.com');
+    }
+
+    public function test_the_copy_to_the_old_address_does_not_suggest_a_reset_that_cannot_reach_it(): void
+    {
+        $this->actingAs($this->admin)
+            ->put(route('users.update', $this->member), $this->userForm([
+                'email' => 'member.new@example.com',
+                'password' => self::NEW_PASSWORD,
+                'password_confirmation' => self::NEW_PASSWORD,
+            ]))->assertSessionHasNoErrors();
+
+        $render = fn (MailMessage $mail): string => implode("\n", [$mail->subject, $mail->greeting, ...$mail->introLines, ...$mail->outroLines]);
+
+        // The account's own address can still reset its password.
+        Notification::assertSentTo($this->member, PasswordChangedNotice::class, function (PasswordChangedNotice $notice) use ($render) {
+            $this->assertStringContainsString('Forgot your password?', $render($notice->toMail($this->member->fresh())));
+
+            return true;
+        });
+
+        // A reset for the previous address matches no account, so that copy
+        // only tells the reader to contact their administrator.
+        Notification::assertSentOnDemand(PasswordChangedNotice::class, function (PasswordChangedNotice $notice, array $channels, AnonymousNotifiable $notifiable) use ($render) {
+            $text = $render($notice->toMail($notifiable));
+
+            $this->assertStringNotContainsString('Forgot your password?', $text);
+            $this->assertStringContainsString('tell your administrator', $text);
+
+            return true;
+        });
     }
 
     public function test_a_password_change_alone_is_not_also_sent_on_demand(): void

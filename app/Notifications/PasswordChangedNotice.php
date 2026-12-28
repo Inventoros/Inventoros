@@ -64,6 +64,12 @@ final class PasswordChangedNotice extends Notification implements ShouldQueue
             $mail->line(__('It was changed by :name.', ['name' => $this->changedBy]));
         }
 
+        // The on-demand copy goes to the previous sign-in address, which no
+        // longer matches the account, so a password reset cannot reach it.
+        if (! $notifiable instanceof User) {
+            return $mail->line(__('If you did not make this change, tell your administrator straight away. This address is no longer the account\'s sign-in email, so a password reset cannot be sent to it.'));
+        }
+
         return $mail->line(__('If you did not make this change, use "Forgot your password?" on the sign-in page to choose a new password, and tell your administrator.'));
     }
 }

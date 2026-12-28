@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": ":email hesabınızın şifresi :date tarihinde değiştirildi.",
     "It was changed by :name.": "Değişikliği :name yaptı.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Bu değişikliği siz yapmadıysanız, oturum açma sayfasındaki \"Şifrenizi mi unuttunuz?\" bağlantısıyla yeni bir şifre belirleyin ve yöneticinize haber verin.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "Bu değişikliği siz yapmadıysanız hemen yöneticinize haber verin. Bu adres artık hesabın oturum açma e-posta adresi değil, bu yüzden buraya şifre sıfırlama gönderilemez.",
     "Your sign-in email was changed": "Oturum açma e-posta adresiniz değiştirildi",
     "Hello,": "Merhaba,",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": ":email hesabınızın oturum açma e-posta adresi :date tarihinde değiştirildi. Bu hesaba gelen e-postalar artık yeni adrese gidiyor.",

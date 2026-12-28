@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": ":date에 계정 :email의 비밀번호가 변경되었습니다.",
     "It was changed by :name.": ":name님이 변경했습니다.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "직접 변경하지 않았다면 로그인 페이지의 \"비밀번호를 잊으셨나요?\"에서 새 비밀번호를 설정하고 관리자에게 알리세요.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "직접 변경하지 않았다면 즉시 관리자에게 알리세요. 이 주소는 더 이상 계정의 로그인 이메일이 아니므로 비밀번호 재설정 메일을 받을 수 없습니다.",
     "Your sign-in email was changed": "로그인 이메일이 변경되었습니다",
     "Hello,": "안녕하세요.",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": ":date에 계정 :email의 로그인 이메일이 변경되었습니다. 이 계정의 메일은 이제 새 주소로 전송됩니다.",
