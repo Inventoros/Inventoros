@@ -55,7 +55,10 @@ Use any SMTP server (Gmail, Outlook, your own mail server, etc.).
 - **Port**: SMTP port (typically 587 for TLS, 465 for SSL)
 - **Username**: Your email account username
 - **Password**: Your email account password
-- **Encryption**: `TLS` or `SSL`
+- **Encryption**: `TLS`, `SSL` or `None`
+  - `TLS` (usually port 587) upgrades the connection with STARTTLS and is required: if the server does not offer STARTTLS, the message is not sent, so the password never goes over a plain-text connection. If a relay that worked before 3.1.5 now fails with "TLS required", it has no TLS; choose `None` only for such a relay on a network you trust.
+  - `SSL` (port 465) uses TLS from the start.
+  - `None` does not require encryption; STARTTLS is still used when the server offers it.
 - **From Address**: Email address that emails will be sent from
 - **From Name**: Display name for the sender
 
@@ -117,6 +120,8 @@ Another popular commercial email service.
 2. Verify your sender identity
 3. Create an API key with "Mail Send" permissions
 4. Enter the details in Inventoros
+
+Mail goes through SendGrid's SMTP relay on port 587 and requires TLS, so the API key is never sent over a plain-text connection.
 
 ## User Preferences
 

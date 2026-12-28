@@ -262,13 +262,17 @@ final class OrganizationMailer
         return [
             'transport' => 'smtp',
             // Implicit TLS on 465 or when "ssl" is chosen; otherwise STARTTLS
-            // is negotiated automatically when the server offers it.
+            // is negotiated when the server offers it.
             'scheme' => ($encryption === 'ssl' || $port === 465) ? 'smtps' : 'smtp',
             'host' => (string) $smtp['host'],
             'port' => $port,
             'username' => $smtp['username'] ?: null,
             'password' => $smtp['password'] ?: null,
             'timeout' => null,
+            // "TLS" refuses to go on in plain text (before AUTH) when STARTTLS
+            // is not offered, as when it is stripped from the server's reply.
+            // "None" is for relays that have no TLS at all.
+            'require_tls' => $encryption === 'tls',
         ];
     }
 
@@ -316,6 +320,8 @@ final class OrganizationMailer
             'username' => 'apikey',
             'password' => (string) $sendgrid['api_key'],
             'timeout' => null,
+            // Never send the API key over a connection that did not upgrade.
+            'require_tls' => true,
         ];
     }
 }
