@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +28,7 @@ class NewPasswordController extends Controller
     /**
      * Display the password reset view.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
     public function create(Request $request): Response
     {
@@ -41,8 +41,8 @@ class NewPasswordController extends Controller
     /**
      * Handle an incoming new password request.
      *
-     * @param Request $request The incoming HTTP request containing new password data
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing new password data
+     *
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
@@ -69,6 +69,11 @@ class NewPasswordController extends Controller
                 // must not outlive the recovery. One delete per token so
                 // each revocation reaches the security log.
                 $user->tokens()->get()->each->delete();
+
+                // A completed reset proves control of the mailbox, so the
+                // owner is never kept out by someone spending the account's
+                // failed sign-in budget.
+                app(AccountLoginLimiter::class)->clear($user->email);
 
                 event(new PasswordReset($user));
             }
