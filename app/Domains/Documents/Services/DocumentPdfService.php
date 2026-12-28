@@ -85,9 +85,10 @@ class DocumentPdfService
     {
         // Issued plugin documents must not silently fall back to a different,
         // mutable invoice when their renderer is unavailable or deactivated.
+        // The renderer gets the same two decisions the core invoice uses.
         $provider = $order->metadata['invoice_document_provider'] ?? null;
         if (is_string($provider) && $provider !== '') {
-            $document = apply_filters('order_invoice_document', null, $provider, $order, $forCustomerPortal);
+            $document = apply_filters('order_invoice_document', null, $provider, $order, $forCustomerPortal, $showPayments);
             abort_unless(is_array($document) && isset($document['view'], $document['data']), 409,
                 'The plugin used to issue this invoice must be active before it can be downloaded or emailed.');
 
