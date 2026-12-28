@@ -1,5 +1,14 @@
 # Upgrade Guide
 
+## Upgrading from v3.1.4 to v3.1.5
+
+API tokens now expire. A token from `POST /api/v1/login` stops working after 30 days;
+set `API_LOGIN_TOKEN_DAYS` to change this. A script that signs in once and keeps the
+token must sign in again when it gets `401`, or use a token created in Settings > API
+tokens instead. A token created with `POST /api/v1/tokens` expires after 90 days unless
+`expires_in_days` asks for 30 or 365, and never later than the token that created it.
+Tokens issued before the update keep the expiry they had.
+
 ## Upgrading from v2.9.1 to v3.0.0
 
 Requirements are unchanged and there are no migrations. Back up first, then update the
