@@ -20,6 +20,11 @@ the mail server did not offer TLS". For such a relay, choose Encryption "None", 
 only when it is on a network you trust. The instance's own mailer (`MAIL_` settings in
 `.env`) is not affected.
 
+Sessions are now encrypted unless `SESSION_ENCRYPT=false` is set (installs made from
+`.env.example` already had it on; the Docker image and compose files did not). Where it
+was off, everyone who is signed in is signed out once after the update and signs in
+again. Nothing else changes. To keep sessions unencrypted, set `SESSION_ENCRYPT=false`.
+
 ## Upgrading from v2.9.1 to v3.0.0
 
 Requirements are unchanged and there are no migrations. Back up first, then update the
