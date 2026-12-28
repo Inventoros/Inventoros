@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\AccountLoginLimiter;
+use App\Domains\Organizations\Services\KnownSignInDevice;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -65,6 +68,13 @@ final class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
         app(AccountLoginLimiter::class)->clear($this->string('email')->value());
+
+        // This browser now knows the password, so the account's failed
+        // sign-in budget no longer applies to it (see KnownSignInDevice).
+        $user = Auth::user();
+        if ($user instanceof User) {
+            Cookie::queue(app(KnownSignInDevice::class)->cookieFor($user, $this));
+        }
     }
 
     /**
@@ -79,7 +89,9 @@ final class LoginRequest extends FormRequest
 
         if (RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_LOGIN_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($this->throttleKey());
-        } elseif ($account->tooManyFailures($email)) {
+        } elseif ($account->tooManyFailures($email) && ! app(KnownSignInDevice::class)->recognises($this, $email)) {
+            // A browser that signed in to this account before is exempt, so
+            // someone spending the budget cannot keep the owner out.
             $seconds = $account->secondsUntilAvailable($email);
         } else {
             return;
