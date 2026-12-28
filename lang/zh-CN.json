@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "您的账户 :email 的密码已于 :date 更改。",
     "It was changed by :name.": "更改人：:name。",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "如果这不是您本人所为，请在登录页面使用“忘记密码？”设置新密码，并告知您的管理员。",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "如果这不是您本人所为，请立即告知您的管理员。此地址已不再是该账户的登录邮箱，因此无法向其发送密码重置邮件。",
     "Your sign-in email was changed": "您的登录邮箱已更改",
     "Hello,": "您好：",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "您的账户 :email 的登录邮箱已于 :date 更改。此账户的邮件今后将发送到新地址。",

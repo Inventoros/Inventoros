@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "アカウント :email のパスワードが :date に変更されました。",
     "It was changed by :name.": "変更したのは :name です。",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "この変更に心当たりがない場合は、サインインページの「パスワードをお忘れですか？」から新しいパスワードを設定し、管理者に知らせてください。",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "この変更に心当たりがない場合は、すぐに管理者に知らせてください。このアドレスはもうアカウントのサインイン用メールアドレスではないため、パスワードの再設定メールは送信できません。",
     "Your sign-in email was changed": "サインイン用メールアドレスが変更されました",
     "Hello,": "こんにちは。",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "アカウント :email のサインイン用メールアドレスが :date に変更されました。このアカウント宛てのメールは今後、新しいアドレスに届きます。",

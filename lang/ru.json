@@ -338,6 +338,7 @@
     "The password for your account :email was changed on :date.": "Пароль вашей учётной записи :email был изменён :date.",
     "It was changed by :name.": "Изменение внёс(ла) :name.",
     "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Если вы не меняли пароль, нажмите «Забыли пароль?» на странице входа, чтобы задать новый, и сообщите администратору.",
+    "If you did not make this change, tell your administrator straight away. This address is no longer the account's sign-in email, so a password reset cannot be sent to it.": "Если вы не меняли пароль, немедленно сообщите администратору. Этот адрес больше не является адресом электронной почты для входа в учётную запись, поэтому ссылку для сброса пароля на него отправить нельзя.",
     "Your sign-in email was changed": "Ваш адрес электронной почты для входа изменён",
     "Hello,": "Здравствуйте!",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Адрес электронной почты для входа в учётную запись :email был изменён :date. Письма для этой учётной записи теперь приходят на новый адрес.",
