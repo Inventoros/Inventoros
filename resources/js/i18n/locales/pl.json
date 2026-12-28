@@ -2148,7 +2148,9 @@
         "backup_deleted": "Usunięto kopię zapasową",
         "webhook_created": "Utworzono webhook",
         "webhook_updated": "Zmieniono webhook",
-        "webhook_deleted": "Usunięto webhook"
+        "webhook_deleted": "Usunięto webhook",
+        "settings_shipping_changed": "Zmieniono ustawienia wysyłki",
+        "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut"
       },
       "subjects": {
         "Customer": "Klient",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Zaproszenie do organizacji",
         "Plugin": "Wtyczka",
         "Webhook": "Webhook",
+        "ShippingSetting": "Ustawienia wysyłki",
+        "ExchangeRateSetting": "Ustawienia kursów walut",
         "Organization": "Organizacja"
       },
       "title": "Dziennik aktywności",

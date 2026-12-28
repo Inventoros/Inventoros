@@ -2148,7 +2148,9 @@
         "backup_deleted": "Backup excluído",
         "webhook_created": "Webhook criado",
         "webhook_updated": "Webhook alterado",
-        "webhook_deleted": "Webhook excluído"
+        "webhook_deleted": "Webhook excluído",
+        "settings_shipping_changed": "Configurações de envio alteradas",
+        "settings_exchange_rates_changed": "Configurações de taxas de câmbio alteradas"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Convite para a organização",
         "Plugin": "Plugin",
         "Webhook": "Webhook",
+        "ShippingSetting": "Configurações de envio",
+        "ExchangeRateSetting": "Configurações de taxas de câmbio",
         "Organization": "Organização"
       },
       "title": "Log de Atividades",

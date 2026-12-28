@@ -29,6 +29,8 @@ Refund amounts cover goods after line and order discounts, excluding tax and shi
 5. Set the **default ship-from warehouse**, and optionally a **ship-from address** (otherwise the warehouse's address is used) and a **default parcel** (weight in ounces, dimensions in inches, as EasyPost expects).
 6. Optionally tick **Email customers their tracking details by default**.
 
+Each save that changes something, and each **Regenerate URL**, is recorded in the activity log as the security event `settings.shipping_changed` with who made it and the names of the settings that changed (for example `easypost_api_key` or `webhook_token`), never their values.
+
 ### Tracking webhooks
 
 Tracking updates arrive in two ways:

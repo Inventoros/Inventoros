@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\ExchangeRates;
 
 use App\Enums\Permission;
+use App\Enums\SecurityEvent;
+use App\Models\ActivityLog;
 use App\Models\ExchangeRates\ExchangeRate;
 use App\Models\ExchangeRates\ExchangeRateSetting;
 use App\Models\ExchangeRates\OrganizationExchangeRate;
@@ -267,5 +269,52 @@ final class ExchangeRateSettingsTest extends TestCase
 
         $migration->down();
         $this->assertSame(['view_products'], $admin->fresh()->permissions);
+    }
+
+    public function test_a_settings_change_is_recorded_with_the_changed_keys_and_no_secret(): void
+    {
+        app(ExchangeRateProviderRegistry::class)->register('acme-fx', new FakeExchangeRateProvider);
+        $org = $this->organization();
+        $admin = $this->user($org);
+
+        $this->actingAs($admin)
+            ->patch(route('settings.exchange-rates.update'), $this->form([
+                'provider' => 'acme-fx',
+                'config' => ['acme-fx' => ['api_key' => 'sk_live_12345', 'account' => 'ACME-1']],
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $logs = ActivityLog::where('category', SecurityEvent::CATEGORY)->where('action', SecurityEvent::EXCHANGE_RATE_SETTINGS_CHANGED->value)->get();
+        $this->assertCount(1, $logs);
+        $this->assertSame($admin->id, $logs[0]->user_id);
+        $this->assertSame($org->id, $logs[0]->organization_id);
+        $this->assertEqualsCanonicalizing(
+            ['provider', 'currencies', 'stale_after_days', 'sync_enabled', 'sync_frequency', 'provider_config.acme-fx.api_key', 'provider_config.acme-fx.account'],
+            $logs[0]->properties['changed'],
+        );
+        $this->assertStringNotContainsString('sk_live_12345', ActivityLog::all()->toJson());
+        $this->assertStringNotContainsString('ACME-1', ActivityLog::all()->toJson());
+
+        // A blank secret keeps the stored one: only the cleared field changed.
+        $this->actingAs($admin)
+            ->patch(route('settings.exchange-rates.update'), $this->form([
+                'provider' => 'acme-fx',
+                'config' => ['acme-fx' => ['api_key' => '', 'account' => '']],
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $latest = ActivityLog::where('action', SecurityEvent::EXCHANGE_RATE_SETTINGS_CHANGED->value)->latest('id')->first();
+        $this->assertSame(['provider_config.acme-fx.account'], $latest->properties['changed']);
+    }
+
+    public function test_refreshing_rates_is_not_a_settings_change(): void
+    {
+        $org = $this->organization();
+        $this->supplier($org, 'EUR');
+        $this->fakeFrankfurter();
+
+        $this->actingAs($this->user($org))->post(route('settings.exchange-rates.sync'))->assertSessionHas('success');
+
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::EXCHANGE_RATE_SETTINGS_CHANGED->value)->count());
     }
 }

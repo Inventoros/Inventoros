@@ -2148,7 +2148,9 @@
         "backup_deleted": "Sicherung gelöscht",
         "webhook_created": "Webhook erstellt",
         "webhook_updated": "Webhook geändert",
-        "webhook_deleted": "Webhook gelöscht"
+        "webhook_deleted": "Webhook gelöscht",
+        "settings_shipping_changed": "Versandeinstellungen geändert",
+        "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Einladung zur Organisation",
         "Plugin": "Plugin",
         "Webhook": "Webhook",
+        "ShippingSetting": "Versandeinstellungen",
+        "ExchangeRateSetting": "Wechselkurseinstellungen",
         "Organization": "Organisation"
       },
       "title": "Aktivitätsprotokoll",

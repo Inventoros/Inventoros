@@ -2148,7 +2148,9 @@
         "backup_deleted": "バックアップを削除",
         "webhook_created": "Webhookを作成",
         "webhook_updated": "Webhookを変更",
-        "webhook_deleted": "Webhookを削除"
+        "webhook_deleted": "Webhookを削除",
+        "settings_shipping_changed": "配送設定を変更",
+        "settings_exchange_rates_changed": "為替レート設定を変更"
       },
       "subjects": {
         "Customer": "顧客",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "組織への招待",
         "Plugin": "プラグイン",
         "Webhook": "Webhook",
+        "ShippingSetting": "配送設定",
+        "ExchangeRateSetting": "為替レート設定",
         "Organization": "組織"
       },
       "title": "アクティビティログ",

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Shipping;
 
+use App\Enums\SecurityEvent;
+use App\Models\ActivityLog;
+use App\Models\Auth\Organization;
 use App\Models\Shipping\ShippingSetting;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -90,8 +94,8 @@ class ShippingSettingsTest extends TestCase
 
     public function test_a_warehouse_from_another_organization_is_rejected(): void
     {
-        $other = \App\Models\Auth\Organization::create(['name' => 'O', 'email' => 'o@o.test', 'currency' => 'USD', 'timezone' => 'UTC']);
-        $foreign = \App\Models\Warehouse::create(['organization_id' => $other->id, 'name' => 'X', 'code' => 'X', 'is_active' => true]);
+        $other = Organization::create(['name' => 'O', 'email' => 'o@o.test', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $foreign = Warehouse::create(['organization_id' => $other->id, 'name' => 'X', 'code' => 'X', 'is_active' => true]);
 
         $this->actingAs($this->admin)
             ->patch(route('settings.shipping.update'), $this->payload(['default_warehouse_id' => $foreign->id]))
@@ -115,5 +119,51 @@ class ShippingSettingsTest extends TestCase
 
         $this->actingAs($member)->get(route('settings.shipping.index'))->assertForbidden();
         $this->actingAs($member)->patch(route('settings.shipping.update'), $this->payload())->assertForbidden();
+    }
+
+    public function test_a_settings_change_is_recorded_with_the_changed_keys_and_no_values(): void
+    {
+        $this->configureEasyPost();
+
+        $this->actingAs($this->admin)
+            ->patch(route('settings.shipping.update'), $this->payload())
+            ->assertSessionHas('success');
+
+        $logs = ActivityLog::where('category', SecurityEvent::CATEGORY)->where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->get();
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
+        $this->assertSame($this->organization->id, $logs[0]->organization_id);
+        $this->assertEqualsCanonicalizing(
+            ['easypost_test_api_key', 'easypost_webhook_secret', 'default_warehouse_id', 'from_address', 'default_parcel', 'notify_customers'],
+            $logs[0]->properties['changed'],
+        );
+        $this->assertSame(['changed'], array_keys($logs[0]->properties));
+
+        $logged = ActivityLog::all()->toJson();
+        foreach (['EZTK_new_test_key', 'whsec_new', 'EZAK_live_key_456', 'Portland', 'Dock St'] as $value) {
+            $this->assertStringNotContainsString($value, $logged);
+        }
+    }
+
+    public function test_a_new_easypost_webhook_url_is_recorded_without_the_token(): void
+    {
+        $settings = $this->configureEasyPost();
+        $this->actingAs($this->admin)->post(route('settings.shipping.webhook-token'))->assertRedirect();
+
+        $logs = ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->get();
+        $this->assertCount(1, $logs);
+        $this->assertSame(['webhook_token'], $logs[0]->properties['changed']);
+        $this->assertStringNotContainsString($settings->fresh()->webhook_token, ActivityLog::all()->toJson());
+    }
+
+    public function test_saving_the_same_settings_again_records_nothing_new(): void
+    {
+        $this->configureEasyPost();
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $this->payload())->assertSessionHas('success');
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $this->payload([
+            'easypost_test_api_key' => '', 'easypost_webhook_secret' => '',
+        ]))->assertSessionHas('success');
+
+        $this->assertSame(1, ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->count());
     }
 }

@@ -2148,7 +2148,9 @@
         "backup_deleted": "تم حذف نسخة احتياطية",
         "webhook_created": "تم إنشاء Webhook",
         "webhook_updated": "تم تغيير Webhook",
-        "webhook_deleted": "تم حذف Webhook"
+        "webhook_deleted": "تم حذف Webhook",
+        "settings_shipping_changed": "تم تغيير إعدادات الشحن",
+        "settings_exchange_rates_changed": "تم تغيير إعدادات أسعار الصرف"
       },
       "subjects": {
         "Customer": "عميل",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "دعوة للانضمام إلى مؤسسة",
         "Plugin": "إضافة",
         "Webhook": "Webhook",
+        "ShippingSetting": "إعدادات الشحن",
+        "ExchangeRateSetting": "إعدادات أسعار الصرف",
         "Organization": "المؤسسة"
       },
       "title": "سجل النشاط",

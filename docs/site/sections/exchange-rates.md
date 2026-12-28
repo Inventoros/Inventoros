@@ -41,6 +41,8 @@ Open **Settings > Exchange rates**. You need the `manage_exchange_rates` permiss
 
 The page also lists the newest stored rate per currency with its effective date and age, the last synchronization result, the next attempt and the last error.
 
+Each save that changes a setting is recorded in the activity log as the security event `settings.exchange_rates_changed` with who made it and the names of the settings that changed (a provider setting as `provider_config.<provider>.<key>`), never their values. Refreshing rates is not recorded there.
+
 ### Manual rates
 
 Under **Manual rates**, enter a rate for a currency and date. These are used when **Manual rates** is the default or the fallback provider. Deleting a manual rate does not change purchase orders that used it.
