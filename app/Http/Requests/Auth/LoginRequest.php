@@ -100,10 +100,7 @@ final class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => AccountLoginLimiter::lockoutMessage($seconds),
         ]);
     }
 

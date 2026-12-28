@@ -330,5 +330,6 @@
     "plugin.json names the plugin \":declared\", but the package contains \":slug\". The folder name is the plugin's slug.": "plugin.json nennt das Plugin \":declared\", das Paket enthält aber \":slug\". Der Ordnername ist der Slug des Plugins.",
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug gibt in plugin.json keine Versionsnummer an, und Version :highest war hier bereits installiert. Setzen Sie INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, um es trotzdem zu installieren.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version ist älter als Version :highest, die hier bereits installiert war. Setzen Sie INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, um eine ältere Version zu installieren.",
-    "Too many attempts. Try again in :minutes minutes.": "Zu viele Versuche. Versuchen Sie es in :minutes Minuten erneut."
+    "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Zu viele Versuche. Versuchen Sie es in :minutes Minute erneut.|Zu viele Versuche. Versuchen Sie es in :minutes Minuten erneut.",
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minute erneut.|Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minuten erneut."
 }
