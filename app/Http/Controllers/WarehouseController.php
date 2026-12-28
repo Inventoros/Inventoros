@@ -69,13 +69,16 @@ class WarehouseController extends Controller
 
     /**
      * Whether $user may turn the "restrict to assigned warehouses" policy on
-     * or off: they manage warehouse users and see every warehouse (an admin
-     * or a holder of access_all_warehouses).
+     * or off: they manage warehouse users and see every warehouse whichever
+     * way the policy is set, which means an admin or a holder of
+     * access_all_warehouses. A member with no assignments sees every
+     * warehouse only while the policy is off, so they may not change it in
+     * either direction.
      */
     private function canChangeAccessPolicy(User $user): bool
     {
         return $user->hasPermission(Permission::MANAGE_WAREHOUSE_USERS)
-            && ! $this->warehouseAccess->isRestricted($user);
+            && ($user->isAdmin() || $user->hasPermission(Permission::ACCESS_ALL_WAREHOUSES));
     }
 
     /**
@@ -83,10 +86,11 @@ class WarehouseController extends Controller
      * on or off. When on, users with no warehouse assignment (and without
      * access_all_warehouses) see no warehouse-bound stock at all.
      *
-     * Only a user who already sees every warehouse may change it: the switch
-     * changes what "no assignments" means for every member at once, so a
-     * restricted user could otherwise give unassigned accounts access to
-     * warehouses they cannot see themselves.
+     * Only an admin or a holder of access_all_warehouses may change it: the
+     * switch changes what "no assignments" means for every member at once,
+     * so a restricted user could otherwise give unassigned accounts access
+     * to warehouses they cannot see themselves, and an unassigned member
+     * could lock every unassigned colleague out of all stock.
      */
     public function updateAccessPolicy(Request $request)
     {

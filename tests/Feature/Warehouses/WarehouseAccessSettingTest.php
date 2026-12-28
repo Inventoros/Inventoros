@@ -80,6 +80,31 @@ class WarehouseAccessSettingTest extends TestCase
         $this->assertSame(0, $this->policyChanges()->count());
     }
 
+    public function test_an_unassigned_user_who_sees_every_warehouse_only_while_the_policy_is_off_cannot_turn_it_on(): void
+    {
+        // No assignments and no access_all_warehouses: unrestricted today only
+        // because the policy is off, so turning it on would lock them and every
+        // other unassigned member out.
+        $member = User::factory()->forOrganization($this->organization->id)->create(['name' => 'Unassigned Manager']);
+        $member->roles()->attach($this->warehouseManagerRole()->id);
+
+        $access = app(WarehouseAccessService::class);
+        $this->assertTrue($member->fresh()->hasPermission('manage_warehouse_users'));
+        $this->assertFalse($access->isRestricted($member->fresh()));
+
+        $this->actingAs($member)
+            ->get(route('warehouses.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('canChangeAccessPolicy', false));
+
+        $this->actingAs($member)
+            ->post(route('warehouses.access-policy'), ['restrict_to_assigned' => true])
+            ->assertForbidden();
+
+        $this->assertFalse($access->organizationRestrictsToAssigned($this->organization->id));
+        $this->assertSame(0, $this->policyChanges()->count());
+    }
+
     public function test_the_setting_is_offered_only_to_users_who_may_change_it(): void
     {
         $this->restricted->roles()->attach($this->warehouseManagerRole()->id);
