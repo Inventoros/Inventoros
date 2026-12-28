@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Symfony\Component\Mailer\Bridge\Mailgun\Transport\MailgunTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransportFactory;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 
 /**
  * Resolves the mailer an organization's email goes out through.
@@ -33,6 +38,9 @@ use RuntimeException;
 final class OrganizationMailer
 {
     public const PREFIX = 'organization_';
+
+    /** The mail transport for SMTP connections pinned to a checked address. */
+    public const PINNED_SMTP_TRANSPORT = 'organization_pinned_smtp';
 
     /** smtpHostRefusal(): the host resolves to a non-public address. */
     public const REFUSED_NOT_PUBLIC = 'not_public';
@@ -65,7 +73,7 @@ final class OrganizationMailer
         // stored before this check existed, or its DNS may have changed.
         if (($settings['provider'] ?? null) === 'smtp') {
             $host = (string) $config['host'];
-            $refusal = self::smtpHostRefusal($organizationId, $host);
+            ['refusal' => $refusal, 'addresses' => $addresses] = self::checkSmtpHost($organizationId, $host);
 
             if ($refusal !== null) {
                 // Error level: this organization's mail is not being sent.
@@ -77,6 +85,10 @@ final class OrganizationMailer
                 ]);
 
                 throw new RuntimeException('The organization SMTP host is not allowed.');
+            }
+
+            if ($addresses !== null) {
+                $config = self::pinnedToCheckedAddress($config, $host, $addresses);
             }
         }
 
@@ -109,24 +121,97 @@ final class OrganizationMailer
      */
     public static function smtpHostRefusal(int $organizationId, string $host): ?string
     {
+        return self::checkSmtpHost($organizationId, $host)['refusal'];
+    }
+
+    /**
+     * The smtpHostRefusal() decision together with the addresses it checked:
+     * null addresses when the host is trusted without a lookup (the
+     * administrator organization, or an operator-allowed host).
+     *
+     * @return array{refusal: string|null, addresses: array<int, string>|null}
+     */
+    private static function checkSmtpHost(int $organizationId, string $host): array
+    {
         if ($organizationId === PluginAdministration::organizationId()) {
-            return null;
+            return ['refusal' => null, 'addresses' => null];
         }
 
         $allowed = array_map('strtolower', (array) config('mail.organization_smtp_allowed_hosts', []));
         if (in_array(strtolower(trim($host)), $allowed, true)) {
-            return null;
+            return ['refusal' => null, 'addresses' => null];
         }
 
         try {
-            PublicHostGuard::assertPublicHost($host);
+            $addresses = PublicHostGuard::assertPublicHost($host);
         } catch (UnresolvedHostException) {
-            return self::REFUSED_UNRESOLVED;
+            return ['refusal' => self::REFUSED_UNRESOLVED, 'addresses' => null];
         } catch (RuntimeException) {
-            return self::REFUSED_NOT_PUBLIC;
+            return ['refusal' => self::REFUSED_NOT_PUBLIC, 'addresses' => null];
         }
 
-        return null;
+        return ['refusal' => null, 'addresses' => $addresses];
+    }
+
+    /**
+     * Connect to an address the host check approved instead of letting the
+     * transport resolve the name again: a second DNS answer could point at
+     * a private address (DNS rebinding). For a host name, TLS still checks
+     * the certificate against the name and sends it as SNI (peer_name).
+     *
+     * IPv4 is preferred: servers without IPv6 connectivity are common
+     * (Docker's default network, for one).
+     *
+     * @param  array<string, mixed>  $config
+     * @param  non-empty-array<int, string>  $addresses
+     * @return array<string, mixed>
+     */
+    private static function pinnedToCheckedAddress(array $config, string $host, array $addresses): array
+    {
+        $ipv4 = array_values(array_filter($addresses, fn (string $ip): bool => ! str_contains($ip, ':')));
+        $address = $ipv4[0] ?? $addresses[0];
+        $config['host'] = str_contains($address, ':') ? "[{$address}]" : $address;
+
+        $name = strtolower(trim($host));
+        if (str_starts_with($name, '[') && str_ends_with($name, ']')) {
+            $name = substr($name, 1, -1);
+        }
+
+        if (! filter_var($name, FILTER_VALIDATE_IP)) {
+            $config['transport'] = self::PINNED_SMTP_TRANSPORT;
+            $config['peer_name'] = $name;
+        }
+
+        return $config;
+    }
+
+    /**
+     * Build the SMTP transport for a config made by pinnedToCheckedAddress().
+     * Laravel's own smtp transport has no way to pass peer_name, so this is
+     * the same factory call with the TLS peer name added.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public static function pinnedSmtpTransport(array $config): EsmtpTransport
+    {
+        $transport = (new EsmtpTransportFactory)->create(new Dsn(
+            (string) $config['scheme'],
+            (string) $config['host'],
+            isset($config['username']) ? (string) $config['username'] : null,
+            isset($config['password']) ? (string) $config['password'] : null,
+            isset($config['port']) ? (int) $config['port'] : null,
+            $config,
+        ));
+        assert($transport instanceof EsmtpTransport);
+
+        $stream = $transport->getStream();
+        if ($stream instanceof SocketStream) {
+            $options = $stream->getStreamOptions();
+            $options['ssl']['peer_name'] = (string) $config['peer_name'];
+            $stream->setStreamOptions($options);
+        }
+
+        return $transport;
     }
 
     /**
@@ -197,7 +282,7 @@ final class OrganizationMailer
             return null;
         }
 
-        if (! class_exists(\Symfony\Component\Mailer\Bridge\Mailgun\Transport\MailgunTransportFactory::class)) {
+        if (! class_exists(MailgunTransportFactory::class)) {
             Log::warning('Mailgun is selected but symfony/mailgun-mailer is not installed; using the system mailer');
 
             return null;

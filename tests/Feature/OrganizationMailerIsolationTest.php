@@ -52,8 +52,9 @@ class OrganizationMailerIsolationTest extends TestCase
         app('mail.manager')->forgetMailers();
 
         // The second organization's SMTP host is checked against DNS before
-        // each connection; answer with a public address, never a real lookup.
-        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')->andReturn(['8.8.8.8']);
+        // each connection, and its transport connects to the checked address;
+        // answer with a public address, never a real lookup.
+        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')->with('smtp.globex.test')->andReturn(['8.8.4.4']);
 
         $this->orgA = $this->orgWithSmtp('Acme', 'smtp.acme.test', 'store@acme.test');
         $this->orgB = $this->orgWithSmtp('Globex', 'smtp.globex.test', 'shop@globex.test');
@@ -113,7 +114,7 @@ class OrganizationMailerIsolationTest extends TestCase
     public function test_two_orgs_in_one_worker_each_use_their_own_transport(): void
     {
         $this->assertSame('smtp.acme.test', $this->deliveringHost($this->lowStock($this->orgA)));
-        $this->assertSame('smtp.globex.test', $this->deliveringHost($this->lowStock($this->orgB)));
+        $this->assertSame('8.8.4.4', $this->deliveringHost($this->lowStock($this->orgB)));
         // And back again: nothing cached from the previous job.
         $this->assertSame('smtp.acme.test', $this->deliveringHost($this->lowStock($this->orgA)));
     }

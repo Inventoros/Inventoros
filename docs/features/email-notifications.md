@@ -72,6 +72,8 @@ From Name: Inventoros Notifications
 
 **Important for Gmail users:** You must use an [App Password](https://support.google.com/accounts/answer/185833) instead of your regular password.
 
+**SMTP hosts on multi-organization installs:** organizations other than the administrator organization can only use a host whose addresses are all public, unless the operator lists it in `mail.organization_smtp_allowed_hosts`. The host name is looked up once per message and the connection goes to the address that was checked; the TLS certificate is still checked against the host name. The administrator organization, and hosts the operator allows, connect by name as before.
+
 #### PHP Mail
 
 Uses the server's built-in mail function. No additional configuration required.
