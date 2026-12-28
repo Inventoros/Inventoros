@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRunGuard, createScannerLifecycle, isInterruptedPlay } from '../../resources/js/lib/scanning/lifecycle.js';
+import { createRunGuard, createScannerLifecycle, fallbackStopSteps, isInterruptedPlay } from '../../resources/js/lib/scanning/lifecycle.js';
 
 test('an open and a close run the camera once and stop it once', () => {
     const camera = createScannerLifecycle();
@@ -145,25 +145,45 @@ test('closing and reopening leaves only the new frame loop running', () => {
     assert.equal(runs.isCurrent(second), true);
 });
 
-test('the play() interruption from stopping a starting video is recognised', () => {
+test('a play() cut short by a pause, a new source or removal is an interruption', () => {
     const abort = new Error('The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22');
     abort.name = 'AbortError';
     assert.equal(isInterruptedPlay(abort), true);
     assert.equal(isInterruptedPlay({ name: 'AbortError', message: 'The play() request was interrupted by a new load request.' }), true);
+    // Firefox words it differently.
     assert.equal(isInterruptedPlay({ name: 'AbortError', message: 'The fetching process for the media resource was aborted by the user agent at the user\'s request.' }), true);
-    assert.equal(isInterruptedPlay('The play() request was interrupted because the media was removed from the document.'), true);
 });
 
-test('real camera failures are not mistaken for it', () => {
-    const denied = new Error('Permission denied');
+test('a play() refused for another reason is not', () => {
+    const denied = new Error('play() failed because the user did not interact with the document first.');
     denied.name = 'NotAllowedError';
     assert.equal(isInterruptedPlay(denied), false);
-    assert.equal(isInterruptedPlay({ name: 'NotReadableError', message: 'Could not start video source' }), false);
-    // Firefox reports a camera that fails to start as an AbortError too.
-    assert.equal(isInterruptedPlay({ name: 'AbortError', message: 'Starting videoinput failed' }), false);
-    assert.equal(isInterruptedPlay('Error getting userMedia, error = NotFoundError'), false);
+    assert.equal(isInterruptedPlay({ name: 'NotSupportedError', message: 'The element has no supported sources.' }), false);
+    assert.equal(isInterruptedPlay('The play() request was interrupted'), false);
     assert.equal(isInterruptedPlay(null), false);
     assert.equal(isInterruptedPlay(undefined), false);
+});
+
+test('the play() interruption is only looked for where play() is called', () => {
+    const source = readFileSync(new URL('../../resources/js/Components/BarcodeScanner.vue', import.meta.url), 'utf8');
+
+    // No page-wide filter that could hide other aborted work.
+    assert.doesNotMatch(source, /unhandledrejection/);
+    const calls = source.match(/isInterruptedPlay\(([^)]*)\)/g) ?? [];
+    assert.equal(calls.length, 1);
+    assert.match(source, /await video\.play\(\);\s*\} catch \(err\) \{\s*playInterrupted = isInterruptedPlay\(err\);/);
+});
+
+test('a fallback scanner whose video has not started playing is let start before it stops', () => {
+    // html5-qrcode states: 1 not started, 2 scanning, 3 paused.
+    assert.deepEqual(fallbackStopSteps(2, false), { waitForPlayback: true, stop: true });
+    assert.deepEqual(fallbackStopSteps(2, true), { waitForPlayback: false, stop: true });
+    assert.deepEqual(fallbackStopSteps(3, true), { waitForPlayback: false, stop: true });
+});
+
+test('a fallback scanner that never started is only cleared', () => {
+    assert.deepEqual(fallbackStopSteps(1, false), { waitForPlayback: false, stop: false });
+    assert.deepEqual(fallbackStopSteps(0, false), { waitForPlayback: false, stop: false });
 });
 
 test('the scanner component starts and stops the camera through the lifecycle', () => {
@@ -172,7 +192,7 @@ test('the scanner component starts and stops the camera through the lifecycle', 
     assert.match(source, /createScannerLifecycle\(\)/);
     assert.match(source, /\.startSucceeded\(\)/);
     assert.match(source, /\.requestStop\(\)/);
-    assert.match(source, /isInterruptedPlay\(/);
+    assert.match(source, /fallbackStopSteps\(/);
     // Frames are tied to their run, and decoded codes to the running state.
     assert.match(source, /detectRuns\.isCurrent\(run\)/);
     assert.match(source, /lifecycle\.reportsScans/);

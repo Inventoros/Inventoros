@@ -143,19 +143,29 @@ export function createRunGuard() {
 }
 
 /**
- * Whether a rejection is a video's play() being cut short because the
- * camera was stopped while it was starting. Harmless: the video was being
- * stopped anyway.
+ * Whether the rejection of a video's play() means it was cut short: the
+ * video was paused, emptied or removed before it started playing. Pass only
+ * what that play() promise rejected with; an AbortError from anywhere else
+ * (an aborted fetch, a camera that fails to start) means something else.
  *
- * @param {unknown} reason the rejection reason
+ * @param {unknown} reason what video.play() rejected with
  */
 export function isInterruptedPlay(reason) {
-    if (typeof reason === 'string') {
-        return /play\(\) request was interrupted/i.test(reason);
-    }
-    if (!reason || reason.name !== 'AbortError') {
-        return false;
-    }
+    return typeof reason === 'object' && reason !== null && reason.name === 'AbortError';
+}
 
-    return /play\(\)|media resource|operation was aborted/i.test(String(reason.message ?? ''));
+/**
+ * How to stop html5-qrcode. Its start() resolves before its video's play()
+ * settles, and it never awaits that play(); stopping in between rejects it
+ * with an AbortError nobody handles. So a scanner whose video has not
+ * started playing yet is left to start first.
+ *
+ * @param {number} state html5-qrcode's getState(): 1 not started, 2 scanning, 3 paused
+ * @param {boolean} playing whether its video has started playing (its isScanning)
+ * @returns {{ waitForPlayback: boolean, stop: boolean }}
+ */
+export function fallbackStopSteps(state, playing) {
+    const running = state === 2 || state === 3;
+
+    return { waitForPlayback: running && !playing, stop: running };
 }
