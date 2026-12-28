@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Plugin eliminado",
         "auth_password_check_failed": "Contraseña incorrecta al confirmar la identidad",
         "user_password_changed": "Contraseña cambiada",
-        "user_email_changed": "Correo de inicio de sesión cambiado"
+        "user_email_changed": "Correo de inicio de sesión cambiado",
+        "update_started": "Actualización iniciada",
+        "update_finished": "Actualización completada",
+        "update_failed": "Actualización fallida",
+        "backup_created": "Copia de seguridad creada",
+        "backup_restored": "Copia de seguridad restaurada",
+        "backup_restore_failed": "Restauración de la copia de seguridad fallida",
+        "backup_deleted": "Copia de seguridad eliminada"
       },
       "subjects": {
         "Customer": "Cliente",

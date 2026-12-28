@@ -2138,7 +2138,14 @@
         "plugin_deleted": "Plugin supprimé",
         "auth_password_check_failed": "Mot de passe incorrect lors de la confirmation d’identité",
         "user_password_changed": "Mot de passe modifié",
-        "user_email_changed": "Adresse e-mail de connexion modifiée"
+        "user_email_changed": "Adresse e-mail de connexion modifiée",
+        "update_started": "Mise à jour lancée",
+        "update_finished": "Mise à jour terminée",
+        "update_failed": "Échec de la mise à jour",
+        "backup_created": "Sauvegarde créée",
+        "backup_restored": "Sauvegarde restaurée",
+        "backup_restore_failed": "Échec de la restauration de la sauvegarde",
+        "backup_deleted": "Sauvegarde supprimée"
       },
       "subjects": {
         "Customer": "Client",

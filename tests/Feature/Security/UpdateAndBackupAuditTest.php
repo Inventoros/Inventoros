@@ -1,0 +1,321 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Security;
+
+use App\Enums\SecurityEvent;
+use App\Models\ActivityLog;
+use App\Models\Auth\Organization;
+use App\Models\Role;
+use App\Models\System\SystemSetting;
+use App\Models\User;
+use App\Services\Update\BackupService;
+use App\Services\Update\FileUpdateService;
+use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\UpdateState;
+use App\Services\UpdateService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Mockery;
+use Mockery\MockInterface;
+use Tests\TestCase;
+
+/**
+ * Updates, backups and restores are recorded in the security log with the
+ * administrator who ran them, or with no user when they ran from the
+ * console. Nothing secret (the maintenance bypass link) is recorded.
+ */
+class UpdateAndBackupAuditTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Organization $organization;
+
+    private User $admin;
+
+    private string $root;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        SystemSetting::set('installed', true, 'boolean');
+
+        $this->organization = Organization::create(['name' => 'Install Owner', 'email' => 'owner@example.com']);
+        $this->admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => bcrypt('password'),
+            'organization_id' => $this->organization->id,
+            'role' => 'admin',
+        ]);
+        $role = Role::firstOrCreate(
+            ['slug' => 'system-administrator'],
+            ['name' => 'Administrator', 'is_system' => true, 'permissions' => ['manage_organization']],
+        );
+        $this->admin->roles()->syncWithoutDetaching([$role->id]);
+
+        $this->root = storage_path('framework/testing/update_audit_'.uniqid());
+        File::ensureDirectoryExists($this->root.'/temp');
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->root);
+        Mockery::close();
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return Collection<int, ActivityLog>
+     */
+    private function logs(SecurityEvent $event): Collection
+    {
+        return ActivityLog::where('category', SecurityEvent::CATEGORY)->where('action', $event->value)->get();
+    }
+
+    /**
+     * An UpdateService over mocked release, backup and file services whose
+     * subprocess steps do nothing.
+     *
+     * @return array{0: UpdateService&MockInterface, 1: BackupService&MockInterface, 2: FileUpdateService&MockInterface}
+     */
+    private function service(): array
+    {
+        Artisan::shouldReceive('call')->andReturn(0)->byDefault();
+
+        $backups = Mockery::mock(BackupService::class);
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('getTempPath')->andReturn($this->root.'/temp');
+        $files->shouldReceive('removeTempArtifacts')->andReturn(['removed' => [], 'failed' => [], 'bytes' => 0]);
+        $files->shouldReceive('removeStagedCopies')->andReturn([]);
+        $files->shouldReceive('cleanup')->andReturnNull();
+
+        $state = new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock');
+
+        /** @var UpdateService&MockInterface $service */
+        $service = Mockery::mock(UpdateService::class, [Mockery::mock(GitHubReleaseService::class), $backups, $files, $state])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+        $service->shouldReceive('artisan')->andReturnNull()->byDefault();
+        $service->shouldReceive('assertEnoughDiskSpace')->andReturnNull()->byDefault();
+
+        return [$service, $backups, $files];
+    }
+
+    /**
+     * @param  FileUpdateService&MockInterface  $files
+     */
+    private function expectPackage(MockInterface $files): void
+    {
+        $files->shouldReceive('downloadRelease')->andReturn($this->root.'/temp/update.zip');
+        $files->shouldReceive('verifyArchiveSignature');
+        $files->shouldReceive('extractZip')->andReturn($this->root.'/temp/extracted');
+        $files->shouldReceive('validateRelease')->andReturn(['version' => '9.9.9', 'layout' => 'cpanel-v1']);
+    }
+
+    private const DOWNLOAD = 'https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/inventoros-9.9.9.zip';
+
+    public function test_an_update_records_who_started_it_and_that_it_finished(): void
+    {
+        [$service, $backups, $files] = $this->service();
+        $this->expectPackage($files);
+        $backups->shouldReceive('createBackup')->andReturn($this->root.'/backup_before_update.zip');
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('sqlite-snapshot');
+        $files->shouldReceive('installRelease');
+        $files->shouldReceive('writeVersion');
+
+        $this->actingAs($this->admin);
+        $result = $service->update(self::DOWNLOAD, null, 'bypass-secret-value');
+
+        $this->assertTrue($result['success']);
+
+        $started = $this->logs(SecurityEvent::UPDATE_STARTED);
+        $this->assertCount(1, $started);
+        $this->assertSame($this->admin->id, $started[0]->user_id);
+        $this->assertSame($this->organization->id, $started[0]->organization_id);
+        $this->assertSame($service->getCurrentVersion(), $started[0]->properties['from_version']);
+
+        $finished = $this->logs(SecurityEvent::UPDATE_FINISHED);
+        $this->assertCount(1, $finished);
+        $this->assertSame($this->admin->id, $finished[0]->user_id);
+        $this->assertSame('9.9.9', $finished[0]->properties['to_version']);
+        $this->assertSame('backup_before_update.zip', $finished[0]->properties['backup']);
+
+        $this->assertCount(0, $this->logs(SecurityEvent::UPDATE_FAILED));
+        $this->assertStringNotContainsString('bypass-secret-value', ActivityLog::all()->toJson());
+    }
+
+    public function test_a_failed_update_records_the_failure_and_the_rollback(): void
+    {
+        [$service, $backups, $files] = $this->service();
+        $this->expectPackage($files);
+        $backups->shouldReceive('createBackup')->andReturn($this->root.'/backup_before_update.zip');
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('sqlite-snapshot');
+        $files->shouldReceive('installRelease')->andThrow(new \RuntimeException('disk full'));
+        $service->shouldReceive('restoreFromBackup')->once()->andReturn(['success' => true, 'message' => 'Backup restored successfully']);
+
+        $this->actingAs($this->admin);
+        $result = $service->update(self::DOWNLOAD);
+
+        $this->assertFalse($result['success']);
+        $this->assertCount(1, $this->logs(SecurityEvent::UPDATE_STARTED));
+        $this->assertCount(0, $this->logs(SecurityEvent::UPDATE_FINISHED));
+
+        $failed = $this->logs(SecurityEvent::UPDATE_FAILED);
+        $this->assertCount(1, $failed);
+        $this->assertSame($this->admin->id, $failed[0]->user_id);
+        $this->assertSame('9.9.9', $failed[0]->properties['to_version']);
+        $this->assertTrue($failed[0]->properties['rolled_back']);
+        $this->assertStringContainsString('disk full', $failed[0]->properties['error']);
+    }
+
+    public function test_an_update_refused_because_another_is_running_records_nothing(): void
+    {
+        [$service] = $this->service();
+        $lock = Cache::lock(UpdateService::LOCK, 60);
+        $lock->get();
+
+        try {
+            $this->actingAs($this->admin);
+            $this->assertFalse($service->update(self::DOWNLOAD)['success']);
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertCount(0, $this->logs(SecurityEvent::UPDATE_STARTED));
+        $this->assertCount(0, $this->logs(SecurityEvent::UPDATE_FAILED));
+    }
+
+    public function test_an_update_from_the_console_is_recorded_without_a_user(): void
+    {
+        [$service, $backups, $files] = $this->service();
+        $files->shouldReceive('downloadRelease')->andThrow(new \RuntimeException('network down'));
+
+        $service->update(self::DOWNLOAD);
+
+        $started = $this->logs(SecurityEvent::UPDATE_STARTED);
+        $this->assertCount(1, $started);
+        $this->assertNull($started[0]->user_id);
+        $this->assertSame($this->organization->id, $started[0]->organization_id);
+        $this->assertSame('console', $started[0]->properties['via']);
+
+        $failed = $this->logs(SecurityEvent::UPDATE_FAILED);
+        $this->assertCount(1, $failed);
+        $this->assertNull($failed[0]->user_id);
+        $this->assertFalse($failed[0]->properties['rolled_back']);
+    }
+
+    public function test_creating_a_backup_on_the_updates_page_is_recorded(): void
+    {
+        $this->mock(BackupService::class, function ($mock) {
+            $mock->shouldReceive('createBackup')->once()->andReturn('/var/backups/backup_2026-12-27_120000.zip');
+            $mock->shouldReceive('lastDatabaseBackupMethod')->andReturn('pg_dump');
+        });
+
+        $this->actingAs($this->admin)->postJson(route('admin.update.backup'))->assertOk();
+
+        $logs = $this->logs(SecurityEvent::BACKUP_CREATED);
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
+        $this->assertSame($this->organization->id, $logs[0]->organization_id);
+        $this->assertSame('backup_2026-12-27_120000.zip', $logs[0]->properties['backup']);
+        $this->assertSame('pg_dump', $logs[0]->properties['database_method']);
+        $this->assertSame('web', $logs[0]->properties['via']);
+    }
+
+    public function test_creating_a_backup_from_the_console_is_recorded_without_a_user(): void
+    {
+        $this->mock(BackupService::class, function ($mock) {
+            $mock->shouldReceive('createBackup')->once()->andReturn('/var/backups/backup_console.zip');
+            $mock->shouldReceive('lastDatabaseBackupMethod')->andReturn('sqlite-snapshot');
+        });
+
+        $this->artisan('app:update', ['--backup' => true])->assertSuccessful();
+
+        $logs = $this->logs(SecurityEvent::BACKUP_CREATED);
+        $this->assertCount(1, $logs);
+        $this->assertNull($logs[0]->user_id);
+        $this->assertSame($this->organization->id, $logs[0]->organization_id);
+        $this->assertSame('backup_console.zip', $logs[0]->properties['backup']);
+        $this->assertSame('console', $logs[0]->properties['via']);
+    }
+
+    public function test_a_restore_is_recorded_after_the_database_is_put_back(): void
+    {
+        [$service] = $this->service();
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => true, 'message' => 'Backup restored successfully']);
+
+        $this->actingAs($this->admin);
+        $this->assertTrue($service->restoreFromBackup($this->root.'/backup_restore_me.zip', 'bypass-secret-value')['success']);
+
+        $logs = $this->logs(SecurityEvent::BACKUP_RESTORED);
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
+        $this->assertSame('backup_restore_me.zip', $logs[0]->properties['backup']);
+        $this->assertStringNotContainsString('bypass-secret-value', ActivityLog::all()->toJson());
+    }
+
+    public function test_a_failed_restore_is_recorded(): void
+    {
+        [$service] = $this->service();
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => false, 'message' => 'Restore failed: Could not open backup file', 'error' => 'Could not open backup file']);
+
+        $this->actingAs($this->admin);
+        $service->restoreFromBackup($this->root.'/backup_broken.zip');
+
+        $this->assertCount(0, $this->logs(SecurityEvent::BACKUP_RESTORED));
+        $logs = $this->logs(SecurityEvent::BACKUP_RESTORE_FAILED);
+        $this->assertCount(1, $logs);
+        $this->assertSame('backup_broken.zip', $logs[0]->properties['backup']);
+        $this->assertStringContainsString('Could not open backup file', $logs[0]->properties['error']);
+    }
+
+    public function test_a_recovery_that_puts_back_a_backup_is_recorded_as_a_restore(): void
+    {
+        [$service] = $this->service();
+        (new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock'))
+            ->begin('update', 'install', $this->root.'/backup_interrupted.zip', '3.1.4', '9.9.9');
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => true, 'message' => 'Backup restored successfully']);
+        app()->maintenanceMode()->activate(['secret' => null, 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+
+        try {
+            $this->actingAs($this->admin);
+            $this->assertTrue($service->recover()['recovered']);
+        } finally {
+            app()->maintenanceMode()->deactivate();
+        }
+
+        $logs = $this->logs(SecurityEvent::BACKUP_RESTORED);
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
+        $this->assertSame('backup_interrupted.zip', $logs[0]->properties['backup']);
+        $this->assertSame('update', $logs[0]->properties['recovered_operation']);
+    }
+
+    public function test_deleting_a_backup_is_recorded(): void
+    {
+        $name = 'backup_audit_delete_'.uniqid().'.zip';
+        $path = storage_path('app/backups/'.$name);
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, 'zip');
+
+        try {
+            $this->mock(BackupService::class, fn ($mock) => $mock->shouldReceive('listBackups')->andReturn([['filename' => $name]]));
+
+            $this->actingAs($this->admin)->deleteJson(route('admin.update.backup.delete'), ['backup_file' => $name])->assertOk();
+        } finally {
+            File::delete($path);
+        }
+
+        $logs = $this->logs(SecurityEvent::BACKUP_DELETED);
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->admin->id, $logs[0]->user_id);
+        $this->assertSame($name, $logs[0]->properties['backup']);
+    }
+}

@@ -2138,7 +2138,14 @@
         "plugin_deleted": "プラグインを削除",
         "auth_password_check_failed": "本人確認でパスワードが正しくありませんでした",
         "user_password_changed": "パスワードを変更",
-        "user_email_changed": "サインイン用メールアドレスを変更"
+        "user_email_changed": "サインイン用メールアドレスを変更",
+        "update_started": "アップデートを開始",
+        "update_finished": "アップデートが完了",
+        "update_failed": "アップデートに失敗",
+        "backup_created": "バックアップを作成",
+        "backup_restored": "バックアップを復元",
+        "backup_restore_failed": "バックアップの復元に失敗",
+        "backup_deleted": "バックアップを削除"
       },
       "subjects": {
         "Customer": "顧客",

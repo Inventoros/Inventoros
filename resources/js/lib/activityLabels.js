@@ -48,6 +48,13 @@ export const ACTION_KEYS = [
     'auth.password_check_failed',
     'user.password_changed',
     'user.email_changed',
+    'update.started',
+    'update.finished',
+    'update.failed',
+    'backup.created',
+    'backup.restored',
+    'backup.restore_failed',
+    'backup.deleted',
 ];
 
 // Model basenames that appear as activity subjects.

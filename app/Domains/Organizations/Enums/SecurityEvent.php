@@ -57,6 +57,13 @@ enum SecurityEvent: string
     case PLUGIN_ACTIVATED = 'plugin.activated';
     case PLUGIN_DEACTIVATED = 'plugin.deactivated';
     case PLUGIN_DELETED = 'plugin.deleted';
+    case UPDATE_STARTED = 'update.started';
+    case UPDATE_FINISHED = 'update.finished';
+    case UPDATE_FAILED = 'update.failed';
+    case BACKUP_CREATED = 'backup.created';
+    case BACKUP_RESTORED = 'backup.restored';
+    case BACKUP_RESTORE_FAILED = 'backup.restore_failed';
+    case BACKUP_DELETED = 'backup.deleted';
 
     /**
      * Human-readable label for display.
@@ -106,6 +113,13 @@ enum SecurityEvent: string
             self::PLUGIN_ACTIVATED => 'Plugin activated',
             self::PLUGIN_DEACTIVATED => 'Plugin deactivated',
             self::PLUGIN_DELETED => 'Plugin deleted',
+            self::UPDATE_STARTED => 'Update started',
+            self::UPDATE_FINISHED => 'Update finished',
+            self::UPDATE_FAILED => 'Update failed',
+            self::BACKUP_CREATED => 'Backup created',
+            self::BACKUP_RESTORED => 'Backup restored',
+            self::BACKUP_RESTORE_FAILED => 'Backup restore failed',
+            self::BACKUP_DELETED => 'Backup deleted',
         };
     }
 

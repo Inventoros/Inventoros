@@ -2034,7 +2034,14 @@
         "plugin_deleted": "Plugin deleted",
         "auth_password_check_failed": "Wrong password when confirming identity",
         "user_password_changed": "Password changed",
-        "user_email_changed": "Sign-in email changed"
+        "user_email_changed": "Sign-in email changed",
+        "update_started": "Update started",
+        "update_finished": "Update finished",
+        "update_failed": "Update failed",
+        "backup_created": "Backup created",
+        "backup_restored": "Backup restored",
+        "backup_restore_failed": "Backup restore failed",
+        "backup_deleted": "Backup deleted"
       },
       "subjects": {
         "Customer": "Customer",
