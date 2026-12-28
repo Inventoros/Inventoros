@@ -9,9 +9,11 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
 use Tests\Feature\Concerns\UnlocksInstaller;
@@ -200,10 +202,17 @@ class PasswordPolicyTest extends TestCase
     {
         $this->install();
         config(['auth.password_check_breached' => true]);
-        Http::fake(['api.pwnedpasswords.com/*' => Http::failedConnection('Could not resolve host')]);
+        Http::fake(['api.pwnedpasswords.com/*' => Http::failedConnection('Could not resolve host: api.pwnedpasswords.com for https://api.pwnedpasswords.com/range/'.$this->hashPrefix())]);
+        Exceptions::fake();
+        Log::spy();
 
         $this->changePassword(self::BREACHED)->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::BREACHED, $this->user->fresh()->password));
+
+        // One warning line, no reported exception or stack trace, and no part of the hash.
+        Exceptions::assertNothingReported();
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
+            && ! str_contains(json_encode($context), $this->hashPrefix()));
     }
 
     public function test_a_failing_breach_service_still_accepts_new_passwords(): void
@@ -211,9 +220,18 @@ class PasswordPolicyTest extends TestCase
         $this->install();
         config(['auth.password_check_breached' => true]);
         Http::fake(['api.pwnedpasswords.com/*' => Http::response('Service unavailable', 503)]);
+        Log::spy();
 
         $this->resetPassword(self::BREACHED)->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::BREACHED, $this->user->fresh()->password));
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
+            && ($context['status'] ?? null) === 503);
+    }
+
+    private function hashPrefix(): string
+    {
+        return substr(strtoupper(sha1(self::BREACHED)), 0, 5);
     }
 
     public function test_a_slow_breach_service_cannot_hold_a_request_for_long(): void

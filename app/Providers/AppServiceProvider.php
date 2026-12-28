@@ -60,6 +60,7 @@ use App\Domains\Stock\Observers\StockAuditObserver;
 use App\Domains\Stock\Observers\StockTransferObserver;
 use App\Domains\Stock\Observers\WarehouseObserver;
 use App\Support\ApplicationUrl;
+use App\Support\BreachedPasswordVerifier;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -148,9 +149,10 @@ class AppServiceProvider extends ServiceProvider
 
         // The breached-password lookup fails open (an unreachable or failing
         // service accepts the password). Keep an unreachable one from holding
-        // a sign-up or reset for the framework's default 30 seconds.
+        // a sign-up or reset for the framework's default 30 seconds, and log a
+        // failed lookup as one warning line rather than a stack trace.
         $this->app->extend(UncompromisedVerifier::class, fn (UncompromisedVerifier $verifier, $app) => $verifier instanceof NotPwnedVerifier
-            ? new NotPwnedVerifier($app[HttpFactory::class], self::BREACH_CHECK_TIMEOUT_SECONDS)
+            ? new BreachedPasswordVerifier($app[HttpFactory::class], self::BREACH_CHECK_TIMEOUT_SECONDS)
             : $verifier);
     }
 
