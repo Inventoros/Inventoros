@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createScannerLifecycle, isInterruptedPlay } from '../../resources/js/lib/scanning/lifecycle.js';
+import { createRunGuard, createScannerLifecycle, isInterruptedPlay } from '../../resources/js/lib/scanning/lifecycle.js';
 
 test('an open and a close run the camera once and stop it once', () => {
     const camera = createScannerLifecycle();
@@ -99,6 +99,52 @@ test('a close after that open cancels the restart', () => {
     assert.equal(camera.stopFinished(), false);
 });
 
+test('scans are reported only while the camera is running', () => {
+    const camera = createScannerLifecycle();
+    assert.equal(camera.reportsScans, false);
+
+    camera.begin();
+    assert.equal(camera.reportsScans, false);
+    camera.startSucceeded();
+    assert.equal(camera.reportsScans, true);
+
+    // A frame read before the close that finishes after it is dropped.
+    camera.requestStop();
+    assert.equal(camera.reportsScans, false);
+    camera.stopFinished();
+    assert.equal(camera.reportsScans, false);
+});
+
+test('a scanner closed while starting never reports a scan', () => {
+    const camera = createScannerLifecycle();
+
+    camera.begin();
+    camera.requestStop();
+    camera.startSucceeded();
+    assert.equal(camera.reportsScans, false);
+});
+
+test('a frame loop from before a stop does not carry on', () => {
+    const runs = createRunGuard();
+
+    const first = runs.begin();
+    assert.equal(runs.isCurrent(first), true);
+    runs.end();
+    assert.equal(runs.isCurrent(first), false);
+});
+
+test('closing and reopening leaves only the new frame loop running', () => {
+    const runs = createRunGuard();
+
+    const first = runs.begin();
+    runs.end();
+    const second = runs.begin();
+
+    assert.notEqual(first, second);
+    assert.equal(runs.isCurrent(first), false);
+    assert.equal(runs.isCurrent(second), true);
+});
+
 test('the play() interruption from stopping a starting video is recognised', () => {
     const abort = new Error('The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22');
     abort.name = 'AbortError';
@@ -127,4 +173,7 @@ test('the scanner component starts and stops the camera through the lifecycle', 
     assert.match(source, /\.startSucceeded\(\)/);
     assert.match(source, /\.requestStop\(\)/);
     assert.match(source, /isInterruptedPlay\(/);
+    // Frames are tied to their run, and decoded codes to the running state.
+    assert.match(source, /detectRuns\.isCurrent\(run\)/);
+    assert.match(source, /lifecycle\.reportsScans/);
 });
