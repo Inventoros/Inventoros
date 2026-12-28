@@ -28,7 +28,7 @@ curl -X POST "${APP_URL}/api/v1/login" \
 
 If the account has two-factor authentication turned on, also send `code` (the current authenticator code) or `recovery_code`; without one the login is a `422`. To get a token for another organization you belong to, send its `organization_id` (the default is your home organization).
 
-The response contains the `token` (with `token_type: "Bearer"` and a short `user` object), shown only once. Store it securely. A login token is not limited to a list of abilities: it carries the user's full permissions in the organization it was issued for.
+The response contains the `token` (with `token_type: "Bearer"` and a short `user` object), shown only once. Store it securely. A login token is not limited to a list of abilities: it carries the user's full permissions in the organization it was issued for. It expires after 30 days (`expires_at` in the response); sign in again for a new one. Operators can change the lifetime with `API_LOGIN_TOKEN_DAYS`. Tokens issued before 3.1.5 keep the expiry they had.
 
 You can also create tokens in the app under **Settings > API tokens**. There you name the token and tick the permissions it may use, chosen from the permissions you hold; the token is shown once. **Read-only** ticks every permission that only looks, and a token can expire after 30, 90 or 365 days (never, by default). The same page lists your tokens with when each was last used and when it expires, and revokes them.
 
@@ -37,7 +37,7 @@ Token management endpoints:
 - `POST /api/v1/login`. Issue a new token (rate-limited 5/min/IP). After 20 wrong passwords for one email within an hour, counted together with the web sign-in and whatever the address, login for that email returns `429` with `Retry-After` until the hour is up. A completed password reset or `php artisan inventoros:unlock-sign-in <email>` clears it.
 - `POST /api/v1/logout`. Revoke the current token.
 - `GET /api/v1/user`. Get the authenticated user, their organization, every organization they belong to, and their permissions.
-- `POST /api/v1/tokens`. Create a named token with optional `abilities` (permission names). A new token is never broader than the token creating it or the user's own permissions, and only admins may request the `*` wildcard.
+- `POST /api/v1/tokens`. Create a named token with optional `abilities` (permission names). A new token is never broader than the token creating it or the user's own permissions, and only admins may request the `*` wildcard. Send `expires_in_days` (30, 90 or 365; default 90) to choose when it expires. A new token never outlives the token creating it: if the calling token expires sooner, the new one expires at the same moment. The response includes `expires_at`.
 - `DELETE /api/v1/tokens/{tokenId}`. Revoke one of your tokens by id.
 
 ## Multi-tenancy

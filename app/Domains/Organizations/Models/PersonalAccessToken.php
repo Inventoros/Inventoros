@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domains\Organizations\Models;
 
-use App\Domains\Organizations\Models\Organization;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
 
@@ -21,6 +20,12 @@ use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
  */
 class PersonalAccessToken extends SanctumPersonalAccessToken
 {
+    /** The expiries a user may pick for a new token, in days. */
+    public const EXPIRY_DAYS = [30, 90, 365];
+
+    /** Expiry of a token minted through the API when none is asked for. */
+    public const DEFAULT_MINTED_EXPIRY_DAYS = 90;
+
     protected static function booted(): void
     {
         static::creating(function (self $token): void {

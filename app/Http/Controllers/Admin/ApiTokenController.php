@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\PersonalAccessToken;
 use App\Domains\Organizations\Rules\CurrentPassword;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Settings > API tokens: the signed-in user's personal access tokens.
@@ -25,7 +25,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 class ApiTokenController extends Controller
 {
     /** The expiries offered, in days. No expiry is the default. */
-    private const EXPIRY_DAYS = [30, 90, 365];
+    private const EXPIRY_DAYS = PersonalAccessToken::EXPIRY_DAYS;
 
     public function index(Request $request): Response
     {

@@ -108,7 +108,8 @@ paths:
       security: []
       description: |
         Validate credentials and return a Sanctum personal access token.
-        Rate-limited to 5 requests/minute per IP.
+        Rate-limited to 5 requests/minute per IP. The token expires after
+        30 days (`API_LOGIN_TOKEN_DAYS`); sign in again for a new one.
       requestBody:
         required: true
         content:
@@ -139,6 +140,7 @@ paths:
                       organization_id: { type: integer, nullable: true }
                   token: { type: string, description: "Plain-text Sanctum token. Store this; it cannot be retrieved later." }
                   token_type: { type: string, example: Bearer }
+                  expires_at: { type: string, format: date-time, description: "When the token stops working." }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -199,6 +201,11 @@ paths:
                   type: array
                   description: "Optional list of token ability strings. Must be within what the calling token and the user's permissions allow; `*` only for an admin calling with an unrestricted token. Defaults to everything the caller may grant (['*'] for an unrestricted admin, otherwise an explicit list)."
                   items: { type: string }
+                expires_in_days:
+                  type: integer
+                  enum: [30, 90, 365]
+                  default: 90
+                  description: "Days until the new token expires. It never outlives the calling token: if that expires sooner, the new token expires at the same moment."
       responses:
         '201':
           description: Token created
@@ -213,6 +220,7 @@ paths:
                   abilities:
                     type: array
                     items: { type: string }
+                  expires_at: { type: string, format: date-time, description: "When the token stops working." }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
