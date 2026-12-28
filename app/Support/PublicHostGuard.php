@@ -29,15 +29,20 @@ final class PublicHostGuard
      * server, is a hostname or canonical IP whose every address is public.
      * A host that does not resolve fails closed (UnresolvedHostException):
      * a mail server nobody can look up is never usable.
+     *
+     * Returns the checked addresses. A caller that connects must use one of
+     * them rather than resolve the name again (see OrganizationMailer).
+     *
+     * @return array<int, string>
      */
-    public static function assertPublicHost(string $host): void
+    public static function assertPublicHost(string $host): array
     {
         $host = strtolower(trim($host));
         if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
             $host = substr($host, 1, -1);
         }
 
-        self::checkedAddresses($host, true);
+        return self::checkedAddresses($host, true);
     }
 
     /**

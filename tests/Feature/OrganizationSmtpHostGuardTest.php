@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Mail\TestEmail;
 use App\Models\Auth\Organization;
 use App\Models\Setting;
 use App\Models\System\SystemSetting;
@@ -12,9 +11,13 @@ use App\Models\User;
 use App\Services\OrganizationMailer;
 use App\Support\PublicHostResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Tests\TestCase;
 
 /**
@@ -89,7 +92,8 @@ class OrganizationSmtpHostGuardTest extends TestCase
             ->value('value');
     }
 
-    private function storeSmtpDirectly(Organization $org, string $host): void
+    /** @param array<string, string> $extra */
+    private function storeSmtpDirectly(Organization $org, string $host, array $extra = []): void
     {
         foreach ([
             'email.provider' => 'smtp',
@@ -97,9 +101,139 @@ class OrganizationSmtpHostGuardTest extends TestCase
             'email.from_name' => 'Ops',
             'email.smtp.host' => $host,
             'email.smtp.port' => '25',
+            ...$extra,
         ] as $key => $value) {
             Setting::create(['organization_id' => $org->id, 'key' => $key, 'value' => $value, 'encrypted' => false]);
         }
+    }
+
+    private function transportFor(Organization $org): EsmtpTransport
+    {
+        $name = OrganizationMailer::for($org->id);
+        $this->assertNotNull($name);
+
+        $transport = Mail::mailer($name)->getSymfonyTransport();
+        $this->assertInstanceOf(EsmtpTransport::class, $transport);
+
+        return $transport;
+    }
+
+    /** @return array<string, mixed> */
+    private function tlsOptions(EsmtpTransport $transport): array
+    {
+        $stream = $transport->getStream();
+        $this->assertInstanceOf(SocketStream::class, $stream);
+
+        return $stream->getStreamOptions()['ssl'] ?? [];
+    }
+
+    /**
+     * The name is checked once and the transport connects to the address
+     * that check approved, so a second DNS answer (rebinding to a private
+     * address) is never used.
+     */
+    public function test_a_tenant_mailer_connects_to_the_checked_address(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com', ['email.smtp.port' => '587', 'email.smtp.encryption' => 'tls']);
+        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')
+            ->with('smtp.example.com')
+            ->andReturn(['8.8.8.8'], ['127.0.0.1']);
+
+        $transport = $this->transportFor($this->tenantOrg);
+
+        $this->assertSame('8.8.8.8', Config::get('mail.mailers.organization_'.$this->tenantOrg->id.'.host'));
+        $this->assertSame('8.8.8.8', $transport->getStream()->getHost());
+        $this->assertSame(587, $transport->getStream()->getPort());
+        $this->assertFalse($transport->getStream()->isTLS(), 'Port 587 starts in plain text and upgrades with STARTTLS.');
+    }
+
+    public function test_tls_to_a_pinned_address_still_verifies_the_configured_host_name(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'SMTP.Example.com', ['email.smtp.port' => '587', 'email.smtp.encryption' => 'tls']);
+        $this->dns(['8.8.8.8']);
+
+        $tls = $this->tlsOptions($this->transportFor($this->tenantOrg));
+
+        // PHP checks the certificate against peer_name and sends it as SNI.
+        $this->assertSame('smtp.example.com', $tls['peer_name'] ?? null);
+        $this->assertNotFalse($tls['verify_peer'] ?? true);
+        $this->assertNotFalse($tls['verify_peer_name'] ?? true);
+        $this->assertNotFalse($tls['SNI_enabled'] ?? true);
+    }
+
+    public function test_implicit_tls_to_a_pinned_address_verifies_the_configured_host_name(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com', ['email.smtp.port' => '465', 'email.smtp.encryption' => 'ssl']);
+        $this->dns(['8.8.8.8']);
+
+        $transport = $this->transportFor($this->tenantOrg);
+
+        $this->assertSame('8.8.8.8', $transport->getStream()->getHost());
+        $this->assertTrue($transport->getStream()->isTLS());
+        $this->assertSame('smtp.example.com', $this->tlsOptions($transport)['peer_name'] ?? null);
+    }
+
+    public function test_a_pinned_ipv6_address_is_bracketed_for_the_connection(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com');
+        $this->dns(['2001:4860:4860::8888']);
+
+        $transport = $this->transportFor($this->tenantOrg);
+
+        $this->assertSame('[2001:4860:4860::8888]', $transport->getStream()->getHost());
+        $this->assertSame('smtp.example.com', $this->tlsOptions($transport)['peer_name'] ?? null);
+    }
+
+    public function test_an_ipv4_address_is_preferred_when_the_host_has_both(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com');
+        $this->dns(['2001:4860:4860::8888', '8.8.4.4']);
+
+        $this->assertSame('8.8.4.4', $this->transportFor($this->tenantOrg)->getStream()->getHost());
+    }
+
+    public function test_a_tenant_ip_literal_host_is_used_as_given(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, '8.8.8.8');
+        $this->noDns();
+
+        $transport = $this->transportFor($this->tenantOrg);
+
+        $this->assertSame('8.8.8.8', $transport->getStream()->getHost());
+        $this->assertArrayNotHasKey('peer_name', $this->tlsOptions($transport));
+    }
+
+    public function test_a_tenant_ipv6_literal_host_is_bracketed(): void
+    {
+        foreach (['2001:4860:4860::8888', '[2001:4860:4860::8888]'] as $host) {
+            Setting::withoutGlobalScopes()->where('organization_id', $this->tenantOrg->id)->delete();
+            Cache::flush();
+            $this->storeSmtpDirectly($this->tenantOrg, $host);
+            $this->noDns();
+
+            $this->assertSame('[2001:4860:4860::8888]', $this->transportFor($this->tenantOrg)->getStream()->getHost(), $host);
+        }
+    }
+
+    public function test_the_administrator_organization_connects_to_its_host_name(): void
+    {
+        $this->storeSmtpDirectly($this->adminOrg, 'mail.internal.example', ['email.smtp.port' => '587', 'email.smtp.encryption' => 'tls']);
+        $this->noDns();
+
+        $transport = $this->transportFor($this->adminOrg);
+
+        $this->assertSame('smtp', Config::get('mail.mailers.organization_'.$this->adminOrg->id.'.transport'));
+        $this->assertSame('mail.internal.example', $transport->getStream()->getHost());
+        $this->assertArrayNotHasKey('peer_name', $this->tlsOptions($transport));
+    }
+
+    public function test_an_operator_allowlisted_relay_connects_to_its_host_name(): void
+    {
+        config(['mail.organization_smtp_allowed_hosts' => ['mailpit']]);
+        $this->storeSmtpDirectly($this->tenantOrg, 'mailpit');
+        $this->noDns();
+
+        $this->assertSame('mailpit', $this->transportFor($this->tenantOrg)->getStream()->getHost());
     }
 
     public function test_a_tenant_cannot_save_a_loopback_or_private_smtp_ip(): void

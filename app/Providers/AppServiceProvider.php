@@ -27,6 +27,7 @@ use App\Domains\Organizations\Observers\OrganizationObserver;
 use App\Domains\Organizations\Observers\RoleSecurityObserver;
 use App\Domains\Organizations\Observers\UserSecurityObserver;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Domains\Organizations\Support\OrganizationContext;
 use App\Domains\Platform\Services\DomainHooks;
 use App\Domains\Platform\Services\Marketplace\PluginLicenceService;
@@ -82,6 +83,7 @@ use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\NotPwnedVerifier;
@@ -168,6 +170,10 @@ class AppServiceProvider extends ServiceProvider
         // and admins choose. Escape them so a name written as a Markdown link
         // or HTML stays text instead of becoming a link in the email.
         Markdown::withSecuredEncoding();
+
+        // Organization SMTP connections that go to the address their host
+        // check approved, with TLS still verified against the host name.
+        Mail::extend(OrganizationMailer::PINNED_SMTP_TRANSPORT, OrganizationMailer::pinnedSmtpTransport(...));
 
         // Every new password (sign-up, reset, invitation, account settings,
         // users set by an administrator, the installer's administrator): at
