@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +16,7 @@ class PasswordResetTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        \App\Models\System\SystemSetting::set('installed', true, 'boolean');
+        SystemSetting::set('installed', true, 'boolean');
     }
 
     public function test_reset_password_link_screen_can_be_rendered(): void
@@ -65,8 +66,8 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'a-new-long-passphrase',
+                'password_confirmation' => 'a-new-long-passphrase',
             ]);
 
             $response

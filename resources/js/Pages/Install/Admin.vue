@@ -139,7 +139,7 @@ const createAdmin = async () => {
                                 v-model="form.admin_password"
                                 type="password"
                                 required
-                                minlength="8"
+                                minlength="12"
                                 class="w-full px-4 py-2 border border-border-subtle rounded-lg bg-surface-canvas text-text-primary placeholder:text-text-tertiary focus:ring-2 focus:ring-brand focus:border-transparent"
                                 :placeholder="t('install.admin.passwordHint')"
                             />
@@ -155,7 +155,7 @@ const createAdmin = async () => {
                                 v-model="form.admin_password_confirmation"
                                 type="password"
                                 required
-                                minlength="8"
+                                minlength="12"
                                 class="w-full px-4 py-2 border border-border-subtle rounded-lg bg-surface-canvas text-text-primary placeholder:text-text-tertiary focus:ring-2 focus:ring-brand focus:border-transparent"
                                 :placeholder="t('install.admin.confirmPasswordHint')"
                             />

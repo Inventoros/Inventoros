@@ -12,13 +12,17 @@ use App\Support\AppVersion;
 use App\Support\InstallationState;
 use App\Support\InstallerSetupToken;
 use App\Support\PublicPath;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * Controller for handling application installation.
@@ -69,7 +73,7 @@ class InstallerController extends Controller
     /**
      * Show the installer welcome page.
      *
-     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     * @return Response|RedirectResponse
      */
     public function index()
     {
@@ -90,7 +94,7 @@ class InstallerController extends Controller
     /**
      * Unlock the installer for this session with the setup token.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function unlock(Request $request)
     {
@@ -117,7 +121,7 @@ class InstallerController extends Controller
     /**
      * Check system requirements.
      *
-     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     * @return Response|RedirectResponse
      */
     public function requirements(Request $request)
     {
@@ -133,14 +137,14 @@ class InstallerController extends Controller
 
         return Inertia::render('Install/Requirements', [
             'requirements' => $requirements,
-            'allMet' => !in_array(false, array_column($requirements, 'met')),
+            'allMet' => ! in_array(false, array_column($requirements, 'met')),
         ]);
     }
 
     /**
      * Show database configuration form.
      *
-     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     * @return Response|RedirectResponse
      */
     public function database(Request $request)
     {
@@ -156,7 +160,7 @@ class InstallerController extends Controller
         // page advertises both, the docker-compose ships a `postgres` profile,
         // but the wizard previously hardcoded MySQL everywhere.
         $driver = env('DB_CONNECTION', 'mysql');
-        if (!in_array($driver, ['mysql', 'pgsql'], true)) {
+        if (! in_array($driver, ['mysql', 'pgsql'], true)) {
             $driver = 'mysql';
         }
 
@@ -174,8 +178,8 @@ class InstallerController extends Controller
     /**
      * Test database connection.
      *
-     * @param Request $request The incoming HTTP request containing database credentials
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing database credentials
+     * @return JsonResponse
      */
     public function testDatabase(Request $request)
     {
@@ -208,6 +212,7 @@ class InstallerController extends Controller
                 'database' => $request->database,
                 'error' => $e->getMessage(),
             ]);
+
             return $this->answer(false, 'install.server.connectionFailed', 'Database connection failed. Check the host, port, database name, user and password.', 422);
         }
     }
@@ -236,7 +241,7 @@ class InstallerController extends Controller
      * The answer for an installer step this session has not unlocked, or
      * null when it has.
      */
-    protected function lockedAnswer(Request $request): ?\Illuminate\Http\JsonResponse
+    protected function lockedAnswer(Request $request): ?JsonResponse
     {
         if ($this->setupToken()->isUnlocked($request)) {
             return null;
@@ -275,8 +280,8 @@ class InstallerController extends Controller
      * so the tables that migration created stay behind unrecorded and every
      * retry fails with "Table already exists").
      *
-     * @param Request $request The incoming HTTP request containing database credentials
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing database credentials
+     * @return JsonResponse
      */
     public function installDatabase(Request $request)
     {
@@ -425,7 +430,7 @@ class InstallerController extends Controller
      *
      * @param  array<string, mixed>  $extra
      */
-    protected function answer(bool $success, string $key, string $message, int $status = 200, ?string $error = null, array $extra = []): \Illuminate\Http\JsonResponse
+    protected function answer(bool $success, string $key, string $message, int $status = 200, ?string $error = null, array $extra = []): JsonResponse
     {
         return response()->json(array_merge([
             'success' => $success,
@@ -459,7 +464,7 @@ class InstallerController extends Controller
     /**
      * Show admin account creation form.
      *
-     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     * @return Response|RedirectResponse
      */
     public function admin(Request $request)
     {
@@ -477,8 +482,8 @@ class InstallerController extends Controller
     /**
      * Create admin account and organization.
      *
-     * @param Request $request The incoming HTTP request containing admin account data
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request containing admin account data
+     * @return JsonResponse
      */
     public function createAdmin(Request $request)
     {
@@ -494,7 +499,7 @@ class InstallerController extends Controller
             'organization_name' => 'required|string|max:255',
             'admin_name' => 'required|string|max:255',
             'admin_email' => 'required|string|email|max:255|unique:users,email',
-            'admin_password' => 'required|string|min:8|confirmed',
+            'admin_password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         try {
@@ -556,11 +561,11 @@ class InstallerController extends Controller
     /**
      * Show installation complete page.
      *
-     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
+     * @return Response|RedirectResponse
      */
     public function complete()
     {
-        if (!$this->isInstalled()) {
+        if (! $this->isInstalled()) {
             return redirect()->route('install.index');
         }
 
@@ -569,8 +574,6 @@ class InstallerController extends Controller
 
     /**
      * Check if the application is already installed.
-     *
-     * @return bool
      */
     protected function isInstalled(): bool
     {
@@ -660,8 +663,7 @@ class InstallerController extends Controller
     /**
      * Update .env file with new values.
      *
-     * @param array<string, string|int|float|bool|null> $data The key-value pairs to update
-     * @return void
+     * @param  array<string, string|int|float|bool|null>  $data  The key-value pairs to update
      */
     protected function updateEnvFile(array $data): void
     {
@@ -677,7 +679,7 @@ class InstallerController extends Controller
             // pa"ss broke the line, and # truncated the value at a comment.
             // Values arrive straight from the request: the wizard posts the
             // port as a JSON number, which is an int here.
-            $replacement = "{$key}=" . static::quoteEnvValue((string) $value);
+            $replacement = "{$key}=".static::quoteEnvValue((string) $value);
 
             // Match the key at the start of a line (handles commented and uncommented)
             $pattern = "/^#?\s*{$key}=.*/m";
@@ -687,11 +689,13 @@ class InstallerController extends Controller
             if ($count > 0) {
                 // Replace only the first occurrence, remove subsequent ones
                 $replaced = false;
-                $envContent = preg_replace_callback($pattern, function($matches) use ($replacement, &$replaced) {
-                    if (!$replaced) {
+                $envContent = preg_replace_callback($pattern, function ($matches) use ($replacement, &$replaced) {
+                    if (! $replaced) {
                         $replaced = true;
+
                         return $replacement;
                     }
+
                     return ''; // Remove duplicate entries
                 }, $envContent);
 
@@ -732,6 +736,6 @@ class InstallerController extends Controller
             "\r" => '\\r',
         ]);
 
-        return '"' . $escaped . '"';
+        return '"'.$escaped.'"';
     }
 }
