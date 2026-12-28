@@ -44,6 +44,23 @@ final class AccountLoginLimiter
         return max(1, RateLimiter::availableIn($this->key($email)));
     }
 
+    /**
+     * "Too many sign-in attempts. Try again in 3 minutes.", in the current
+     * language's plural form. For every sign-in lockout, per account or
+     * per address.
+     */
+    public static function lockoutMessage(int $seconds): string
+    {
+        return self::lockoutText((int) ceil(max(1, $seconds) / 60));
+    }
+
+    public static function lockoutText(int $minutes): string
+    {
+        $minutes = max(1, $minutes);
+
+        return trans_choice('Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.', $minutes, ['minutes' => $minutes]);
+    }
+
     private function key(?string $email): string
     {
         return 'login-account:'.sha1(mb_strtolower(trim((string) $email)));

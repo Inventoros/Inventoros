@@ -63,7 +63,7 @@ class AuthController extends Controller
             $seconds = $account->secondsUntilAvailable($email);
 
             throw new ThrottleRequestsException(
-                trans('auth.throttle', ['seconds' => $seconds, 'minutes' => (int) ceil($seconds / 60)]),
+                AccountLoginLimiter::lockoutMessage($seconds),
                 null,
                 ['Retry-After' => $seconds],
             );

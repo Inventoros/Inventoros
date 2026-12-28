@@ -74,9 +74,15 @@ final class PasswordReconfirmation
 
     public function lockoutMessage(User $user): string
     {
-        $seconds = max(1, RateLimiter::availableIn($this->key($user)));
+        return self::lockoutText((int) ceil(max(1, RateLimiter::availableIn($this->key($user))) / 60));
+    }
 
-        return __('Too many attempts. Try again in :minutes minutes.', ['minutes' => (int) ceil($seconds / 60)]);
+    /** "Too many attempts. Try again in 3 minutes.", in the current language's plural form. */
+    public static function lockoutText(int $minutes): string
+    {
+        $minutes = max(1, $minutes);
+
+        return trans_choice('Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.', $minutes, ['minutes' => $minutes]);
     }
 
     /**
