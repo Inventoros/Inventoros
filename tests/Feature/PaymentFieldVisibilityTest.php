@@ -342,6 +342,64 @@ final class PaymentFieldVisibilityTest extends TestCase
         $this->assertStringContainsString('Balance due', $html);
     }
 
+    // ------------------------------------------------------------------
+    // Invoices issued by a plugin renderer get the same two decisions as
+    // trailing arguments of the order_invoice_document filter.
+    // ------------------------------------------------------------------
+
+    /** @var array<int, array<int, mixed>> */
+    private array $pluginInvoiceArguments = [];
+
+    /**
+     * Give the order a plugin-issued invoice whose renderer records the
+     * arguments it gets after the order ($forCustomerPortal, $showPayments).
+     */
+    private function issueThroughPlugin(Order $order): void
+    {
+        $order->forceFill(['metadata' => array_replace($order->metadata ?? [], ['invoice_document_provider' => 'fixture-invoices'])])->save();
+
+        add_filter('order_invoice_document', function ($document, $provider, $renderedOrder, ...$rest) {
+            if ($provider !== 'fixture-invoices') {
+                return $document;
+            }
+            $this->pluginInvoiceArguments[] = $rest;
+
+            return ['view' => 'pdf.invoice', 'data' => app(DocumentPdfService::class)->orderInvoiceViewData($renderedOrder)];
+        });
+    }
+
+    public function test_a_plugin_invoice_renderer_is_told_whether_the_downloader_may_see_payments(): void
+    {
+        $order = $this->paidOrder();
+        $this->issueThroughPlugin($order);
+
+        $this->actingAs($this->clerk)->get(route('orders.invoice.download', $order))->assertOk();
+        $this->actingAs($this->clerk)->get(route('orders.invoice.preview', $order))->assertOk();
+        $this->actingAs($this->viewer)->get(route('orders.invoice.download', $order))->assertOk();
+
+        $this->assertSame([[false, false], [false, false], [false, true]], $this->pluginInvoiceArguments);
+    }
+
+    public function test_a_plugin_invoice_renderer_gets_the_customer_copy_and_the_senders_payment_decision_by_email(): void
+    {
+        Mail::fake();
+        $order = $this->paidOrder();
+        $this->issueThroughPlugin($order);
+
+        $this->actingAs($this->clerk)
+            ->post(route('orders.invoice.email', $order), ['to' => 'clerk@vis.test'])
+            ->assertSessionHas('success');
+        $this->actingAs($this->viewer)
+            ->post(route('orders.invoice.email', $order), ['to' => 'viewer@vis.test'])
+            ->assertSessionHas('success');
+
+        foreach (Mail::queued(OrderInvoiceEmail::class) as $mail) {
+            $mail->build();
+        }
+
+        $this->assertSame([[true, false], [true, true]], $this->pluginInvoiceArguments);
+    }
+
     /**
      * Email the invoice through the REST API with a token holding $abilities
      * and return whether the queued email lists payments.

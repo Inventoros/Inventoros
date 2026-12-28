@@ -581,9 +581,9 @@ final class HookRegistry
                 'example' => "add_filter('scan_lookup.parse', function (\$parsed, \$code, \$organizationId) { return \$parsed; });",
             ],
             'order_invoice_document' => [
-                'description' => 'Render an issued provider-specific invoice snapshot; null means its renderer is unavailable',
-                'parameters' => ['$documentOrNull', '$provider', '$order', '$forCustomerPortal'],
-                'example' => "add_filter('order_invoice_document', function (\$document, \$provider, \$order, \$forCustomerPortal) { return \$document; });",
+                'description' => 'Render an issued provider-specific invoice snapshot; null means its renderer is unavailable. $forCustomerPortal is true for the customer portal and for emailed invoices (leave staff-only payment references off); $showPayments is false when the person downloading or sending may not see payments (leave payments, amount paid and balance due off)',
+                'parameters' => ['$documentOrNull', '$provider', '$order', '$forCustomerPortal', '$showPayments'],
+                'example' => "add_filter('order_invoice_document', function (\$document, \$provider, \$order, \$forCustomerPortal, \$showPayments = true) { return \$document; });",
             ],
             'organization_store_validation_rules' => [
                 'description' => 'Additional rules for plugins.{slug}.* fields on the organization creation form',
