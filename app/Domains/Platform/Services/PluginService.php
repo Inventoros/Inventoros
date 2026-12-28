@@ -640,10 +640,11 @@ final class PluginService
      * another slug is refused.
      *
      * When signatures are required, the upload must also not be older than
-     * the highest version of the plugin ever installed here (deleting a
-     * plugin keeps that record), unless plugins.allow_downgrade is on: the
-     * signature covers only the ZIP's bytes, so an older build the same key
-     * once signed would otherwise verify too.
+     * the highest version of the plugin installed, updated or deleted here
+     * since 3.1.5 (deleting a plugin keeps that record), unless
+     * plugins.allow_downgrade is on: the signature covers only the ZIP's
+     * bytes, so an older build the same key once signed would otherwise
+     * verify too.
      *
      * @throws \RuntimeException When the upload is refused.
      */

@@ -97,9 +97,11 @@ return [
     |
     | A signature covers only the ZIP's bytes, so any older build the key ever
     | signed verifies too. While signatures are required, an upload older
-    | than the highest version of that plugin ever installed here (deleting
-    | the plugin does not reset this) is refused. Set this to true only to
-    | roll a plugin back on purpose, then set it back to false.
+    | than the highest version of that plugin installed, updated or deleted
+    | here since 3.1.5 (deleting the plugin does not reset this) is refused.
+    | Set this to true only to roll a plugin back on purpose, then set it
+    | back to false. Run `php artisan config:cache` (or restart the
+    | container) after each change when the configuration is cached.
     |
     */
 
