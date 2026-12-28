@@ -71,8 +71,35 @@ final class UpdateSecurityEvents
         return $path === null || $path === '' ? null : basename($path);
     }
 
+    /**
+     * An error message as recorded: without the server's install and
+     * storage paths (they read as relative paths, "storage/app/backups/x.zip"),
+     * and cut short. The full message stays in the application log.
+     */
     public static function error(string $message): string
     {
+        // Storage first: it is usually inside the install directory.
+        foreach ([storage_path() => 'storage/', base_path() => ''] as $path => $replacement) {
+            $path = rtrim($path, '/\\');
+            if ($path === '') {
+                continue;
+            }
+
+            foreach (array_unique([$path, str_replace('\\', '/', $path), str_replace('/', '\\', $path)]) as $variant) {
+                $message = str_ireplace([$variant.'/', $variant.'\\'], $replacement, $message);
+                $message = str_ireplace($variant, $replacement === '' ? '.' : rtrim($replacement, '/'), $message);
+            }
+        }
+
         return mb_substr($message, 0, self::ERROR_LENGTH);
+    }
+
+    /**
+     * The short class name of what went wrong: the original failure when
+     * the update wrapped it (rolled back, or the rollback failed too).
+     */
+    public static function errorClass(\Throwable $e): string
+    {
+        return class_basename($e->getPrevious() ?? $e);
     }
 }
