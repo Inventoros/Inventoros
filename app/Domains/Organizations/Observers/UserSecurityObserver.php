@@ -8,16 +8,23 @@ use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Services\UserActivityAlertService;
+use App\Notifications\EmailChangedNotice;
+use App\Notifications\PasswordChangedNotice;
+use Illuminate\Support\Facades\Notification;
 
 /**
- * Records account creation and base-role changes to the security log and
- * triggers the matching admin alerts.
+ * Records account creation, base-role changes, password changes and sign-in
+ * email changes to the security log, triggers the matching admin alerts and
+ * tells the account holder about a changed password or email.
  *
  * Covers every write path (admin users page, organization settings, API,
- * GraphQL) because it listens on the model rather than a controller. Only
- * changes made by an authenticated actor are recorded: installer seeding and
- * self-registration create the organization's first account, which nobody
- * else needs to be told about.
+ * GraphQL) because it listens on the model rather than a controller. Account
+ * creation, role changes and password changes are recorded only when an
+ * authenticated actor made them: installer seeding and self-registration
+ * create the organization's first account, which nobody else needs to be told
+ * about; a password written with nobody signed in is a completed reset (logged
+ * as auth.password_reset) or the hash being upgraded at sign-in, where the
+ * password itself is unchanged.
  */
 final class UserSecurityObserver
 {
@@ -43,15 +50,61 @@ final class UserSecurityObserver
 
     public function updated(User $user): void
     {
-        if (! $user->wasChanged('role')) {
-            return;
-        }
-
         $actor = auth()->user();
-        if (! $actor instanceof User) {
+        $actor = $actor instanceof User ? $actor : null;
+
+        if ($user->wasChanged('email')) {
+            $this->emailChanged($user, $actor);
+        }
+
+        if ($actor !== null && $user->wasChanged('password')) {
+            $this->passwordChanged($user, $actor);
+        }
+
+        if ($actor !== null && $user->wasChanged('role')) {
+            $this->roleChanged($user, $actor);
+        }
+    }
+
+    /**
+     * No password data is recorded or mailed: the event says who set it.
+     */
+    private function passwordChanged(User $user, User $actor): void
+    {
+        $this->logger->record(SecurityEvent::PASSWORD_CHANGED, $user, $actor);
+
+        $user->notify((new PasswordChangedNotice(
+            $actor->is($user) ? null : $actor->name,
+            now(),
+        ))->locale($this->localeFor($user)));
+    }
+
+    /**
+     * The notice goes to the address the account had before, so moving the
+     * account to another mailbox cannot hide the change from its owner.
+     */
+    private function emailChanged(User $user, ?User $actor): void
+    {
+        $previous = (string) $user->getOriginal('email');
+
+        $this->logger->record(SecurityEvent::EMAIL_CHANGED, $user, $actor, [
+            'old_email' => $previous,
+            'new_email' => $user->email,
+        ]);
+
+        if ($previous === '') {
             return;
         }
 
+        Notification::route('mail', $previous)->notify((new EmailChangedNotice(
+            $previous,
+            now(),
+            $actor === null || $actor->is($user) ? null : $actor->name,
+        ))->locale($this->localeFor($user)));
+    }
+
+    private function roleChanged(User $user, User $actor): void
+    {
         $oldRole = $user->getOriginal('role');
         $newRole = $user->role;
 
@@ -63,5 +116,15 @@ final class UserSecurityObserver
         if ($newRole === 'admin' && $oldRole !== 'admin') {
             $this->alerts->notifyPromotedToAdmin($user, $actor);
         }
+    }
+
+    /**
+     * The language the account holder chose, else the application default.
+     */
+    private function localeFor(User $user): string
+    {
+        $language = $user->notification_preferences['preferences']['language'] ?? null;
+
+        return is_string($language) && $language !== '' ? $language : (string) config('app.locale');
     }
 }

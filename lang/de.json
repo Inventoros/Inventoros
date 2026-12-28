@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug gibt in plugin.json keine Versionsnummer an, und Version :highest war hier bereits installiert. Setzen Sie INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, um es trotzdem zu installieren.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version ist älter als Version :highest, die hier bereits installiert war. Setzen Sie INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, um eine ältere Version zu installieren.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Zu viele Versuche. Versuchen Sie es in :minutes Minute erneut.|Zu viele Versuche. Versuchen Sie es in :minutes Minuten erneut.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minute erneut.|Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minuten erneut."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minute erneut.|Zu viele Anmeldeversuche. Versuchen Sie es in :minutes Minuten erneut.",
+    "Your password was changed": "Ihr Passwort wurde geändert",
+    "Hello :name,": "Hallo :name,",
+    "The password for your account :email was changed on :date.": "Das Passwort für Ihr Konto :email wurde am :date geändert.",
+    "It was changed by :name.": "Die Änderung hat :name vorgenommen.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Wenn Sie diese Änderung nicht vorgenommen haben, wählen Sie auf der Anmeldeseite „Passwort vergessen?“, um ein neues Passwort festzulegen, und informieren Sie Ihren Administrator.",
+    "Your sign-in email was changed": "Ihre Anmelde-E-Mail-Adresse wurde geändert",
+    "Hello,": "Hallo,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Die Anmelde-E-Mail-Adresse für Ihr Konto :email wurde am :date geändert. E-Mails für dieses Konto gehen jetzt an die neue Adresse.",
+    "If you did not make this change, contact your administrator straight away.": "Wenn Sie diese Änderung nicht vorgenommen haben, wenden Sie sich umgehend an Ihren Administrator.",
+    "Regards,": "Mit freundlichen Grüßen"
 }

@@ -31,6 +31,8 @@ enum SecurityEvent: string
     case USER_CREATED = 'user.created';
     case USER_ROLE_CHANGED = 'user.role_changed';
     case USER_ROLES_SYNCED = 'user.roles_synced';
+    case PASSWORD_CHANGED = 'user.password_changed';
+    case EMAIL_CHANGED = 'user.email_changed';
     case ROLE_CREATED = 'role.created';
     case ROLE_UPDATED = 'role.updated';
     case ROLE_DELETED = 'role.deleted';
@@ -78,6 +80,8 @@ enum SecurityEvent: string
             self::USER_CREATED => 'User created',
             self::USER_ROLE_CHANGED => 'User role changed',
             self::USER_ROLES_SYNCED => 'User custom roles changed',
+            self::PASSWORD_CHANGED => 'Password changed',
+            self::EMAIL_CHANGED => 'Sign-in email changed',
             self::ROLE_CREATED => 'Role created',
             self::ROLE_UPDATED => 'Role updated',
             self::ROLE_DELETED => 'Role deleted',

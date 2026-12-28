@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug, plugin.json içinde bir sürüm numarası belirtmiyor ve :highest sürümü burada daha önce kurulmuştu. Yine de kurmak için INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true ayarlayın.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version, burada daha önce kurulmuş olan :highest sürümünden daha eski. Daha eski bir sürümü kurmak için INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true ayarlayın.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Çok fazla deneme. :minutes dakika sonra tekrar deneyin.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Çok fazla oturum açma denemesi. :minutes dakika sonra tekrar deneyin."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Çok fazla oturum açma denemesi. :minutes dakika sonra tekrar deneyin.",
+    "Your password was changed": "Şifreniz değiştirildi",
+    "Hello :name,": "Merhaba :name,",
+    "The password for your account :email was changed on :date.": ":email hesabınızın şifresi :date tarihinde değiştirildi.",
+    "It was changed by :name.": "Değişikliği :name yaptı.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Bu değişikliği siz yapmadıysanız, oturum açma sayfasındaki \"Şifrenizi mi unuttunuz?\" bağlantısıyla yeni bir şifre belirleyin ve yöneticinize haber verin.",
+    "Your sign-in email was changed": "Oturum açma e-posta adresiniz değiştirildi",
+    "Hello,": "Merhaba,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": ":email hesabınızın oturum açma e-posta adresi :date tarihinde değiştirildi. Bu hesaba gelen e-postalar artık yeni adrese gidiyor.",
+    "If you did not make this change, contact your administrator straight away.": "Bu değişikliği siz yapmadıysanız hemen yöneticinizle iletişime geçin.",
+    "Regards,": "Saygılarımızla,"
 }

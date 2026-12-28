@@ -2135,7 +2135,9 @@
         "plugin_activated": "プラグインを有効化",
         "plugin_deactivated": "プラグインを無効化",
         "plugin_deleted": "プラグインを削除",
-        "auth_password_check_failed": "本人確認でパスワードが正しくありませんでした"
+        "auth_password_check_failed": "本人確認でパスワードが正しくありませんでした",
+        "user_password_changed": "パスワードを変更",
+        "user_email_changed": "サインイン用メールアドレスを変更"
       },
       "subjects": {
         "Customer": "顧客",

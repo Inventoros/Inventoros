@@ -2135,7 +2135,9 @@
         "plugin_activated": "Plugin attivato",
         "plugin_deactivated": "Plugin disattivato",
         "plugin_deleted": "Plugin eliminato",
-        "auth_password_check_failed": "Password errata durante la conferma dell'identità"
+        "auth_password_check_failed": "Password errata durante la conferma dell'identità",
+        "user_password_changed": "Password cambiata",
+        "user_email_changed": "Email di accesso cambiata"
       },
       "subjects": {
         "Customer": "Cliente",

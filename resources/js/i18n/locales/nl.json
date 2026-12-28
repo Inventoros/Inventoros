@@ -2135,7 +2135,9 @@
         "plugin_activated": "Plug-in geactiveerd",
         "plugin_deactivated": "Plug-in gedeactiveerd",
         "plugin_deleted": "Plug-in verwijderd",
-        "auth_password_check_failed": "Onjuist wachtwoord bij het bevestigen van de identiteit"
+        "auth_password_check_failed": "Onjuist wachtwoord bij het bevestigen van de identiteit",
+        "user_password_changed": "Wachtwoord gewijzigd",
+        "user_email_changed": "Aanmeld-e-mailadres gewijzigd"
       },
       "subjects": {
         "Customer": "Klant",

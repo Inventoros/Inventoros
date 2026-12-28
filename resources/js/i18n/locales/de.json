@@ -2135,7 +2135,9 @@
         "plugin_activated": "Plugin aktiviert",
         "plugin_deactivated": "Plugin deaktiviert",
         "plugin_deleted": "Plugin gelöscht",
-        "auth_password_check_failed": "Falsches Passwort bei der Identitätsbestätigung"
+        "auth_password_check_failed": "Falsches Passwort bei der Identitätsbestätigung",
+        "user_password_changed": "Passwort geändert",
+        "user_email_changed": "Anmelde-E-Mail-Adresse geändert"
       },
       "subjects": {
         "Customer": "Kunde",

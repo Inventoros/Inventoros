@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug geeft in plugin.json geen versienummer op, en versie :highest is hier eerder geïnstalleerd. Stel INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true in om het toch te installeren.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version is ouder dan versie :highest, die hier eerder is geïnstalleerd. Stel INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true in om een oudere versie te installeren.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Te veel pogingen. Probeer het over :minutes minuut opnieuw.|Te veel pogingen. Probeer het over :minutes minuten opnieuw.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Te veel aanmeldpogingen. Probeer het over :minutes minuut opnieuw.|Te veel aanmeldpogingen. Probeer het over :minutes minuten opnieuw."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Te veel aanmeldpogingen. Probeer het over :minutes minuut opnieuw.|Te veel aanmeldpogingen. Probeer het over :minutes minuten opnieuw.",
+    "Your password was changed": "Je wachtwoord is gewijzigd",
+    "Hello :name,": "Hallo :name,",
+    "The password for your account :email was changed on :date.": "Het wachtwoord van je account :email is gewijzigd op :date.",
+    "It was changed by :name.": "De wijziging is gedaan door :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Heb je dit niet zelf gedaan? Kies dan op de aanmeldpagina \"Wachtwoord vergeten?\" om een nieuw wachtwoord in te stellen en laat het je beheerder weten.",
+    "Your sign-in email was changed": "Je aanmeld-e-mailadres is gewijzigd",
+    "Hello,": "Hallo,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Het aanmeld-e-mailadres van je account :email is gewijzigd op :date. E-mail voor dit account gaat nu naar het nieuwe adres.",
+    "If you did not make this change, contact your administrator straight away.": "Heb je dit niet zelf gedaan? Neem dan meteen contact op met je beheerder.",
+    "Regards,": "Met vriendelijke groet,"
 }

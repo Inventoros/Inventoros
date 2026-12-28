@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug 的 plugin.json 中未声明版本号，而此前这里已安装过 :highest 版本。如仍要安装，请设置 INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true。",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version 比此前这里安装过的 :highest 版本更旧。如要安装旧版本，请设置 INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true。",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "尝试次数过多。请在 :minutes 分钟后重试。",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "登录尝试次数过多。请在 :minutes 分钟后重试。"
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "登录尝试次数过多。请在 :minutes 分钟后重试。",
+    "Your password was changed": "您的密码已更改",
+    "Hello :name,": ":name，您好：",
+    "The password for your account :email was changed on :date.": "您的账户 :email 的密码已于 :date 更改。",
+    "It was changed by :name.": "更改人：:name。",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "如果这不是您本人所为，请在登录页面使用“忘记密码？”设置新密码，并告知您的管理员。",
+    "Your sign-in email was changed": "您的登录邮箱已更改",
+    "Hello,": "您好：",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "您的账户 :email 的登录邮箱已于 :date 更改。此账户的邮件今后将发送到新地址。",
+    "If you did not make this change, contact your administrator straight away.": "如果这不是您本人所为，请立即联系您的管理员。",
+    "Regards,": "此致"
 }

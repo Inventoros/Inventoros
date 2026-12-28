@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug non dichiara un numero di versione in plugin.json e la versione :highest è già stata installata qui. Imposta INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true per installarlo comunque.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version è precedente alla versione :highest, già installata qui. Imposta INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true per installare una versione precedente.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Troppi tentativi. Riprova tra :minutes minuto.|Troppi tentativi. Riprova tra :minutes minuti.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Troppi tentativi di accesso. Riprova tra :minutes minuto.|Troppi tentativi di accesso. Riprova tra :minutes minuti."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Troppi tentativi di accesso. Riprova tra :minutes minuto.|Troppi tentativi di accesso. Riprova tra :minutes minuti.",
+    "Your password was changed": "La tua password è stata cambiata",
+    "Hello :name,": "Ciao :name,",
+    "The password for your account :email was changed on :date.": "La password del tuo account :email è stata cambiata il :date.",
+    "It was changed by :name.": "La modifica è stata fatta da :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Se non hai fatto tu questa modifica, usa «Password dimenticata?» nella pagina di accesso per sceglierne una nuova e avvisa il tuo amministratore.",
+    "Your sign-in email was changed": "L'email di accesso è stata cambiata",
+    "Hello,": "Ciao,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "L'email di accesso del tuo account :email è stata cambiata il :date. Le email per questo account ora vanno al nuovo indirizzo.",
+    "If you did not make this change, contact your administrator straight away.": "Se non hai fatto tu questa modifica, contatta subito il tuo amministratore.",
+    "Regards,": "Cordiali saluti,"
 }
