@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Organizations\Services;
+
+use Illuminate\Support\Facades\RateLimiter;
+
+/**
+ * A failed sign-in budget per account (the lowercased email), shared by the
+ * web and API sign-in and independent of the client's address.
+ *
+ * The per-address limits stop one client hammering the sign-in form. This
+ * one stops a client that can change its address (many addresses, or
+ * forwarded headers through a trusted proxy) from guessing one account's
+ * password without limit. Spending it only pauses sign-in for that email
+ * until the window ends; it never locks the account permanently. Unknown
+ * emails are counted the same way, so the limit does not reveal which
+ * emails have accounts.
+ */
+final class AccountLoginLimiter
+{
+    public const MAX_FAILURES = 20;
+
+    public const DECAY_SECONDS = 3600;
+
+    public function tooManyFailures(?string $email): bool
+    {
+        return RateLimiter::tooManyAttempts($this->key($email), self::MAX_FAILURES);
+    }
+
+    public function recordFailure(?string $email): void
+    {
+        RateLimiter::hit($this->key($email), self::DECAY_SECONDS);
+    }
+
+    public function clear(?string $email): void
+    {
+        RateLimiter::clear($this->key($email));
+    }
+
+    public function secondsUntilAvailable(?string $email): int
+    {
+        return max(1, RateLimiter::availableIn($this->key($email)));
+    }
+
+    private function key(?string $email): string
+    {
+        return 'login-account:'.sha1(mb_strtolower(trim((string) $email)));
+    }
+}
