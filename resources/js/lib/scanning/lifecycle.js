@@ -20,6 +20,14 @@ export function createScannerLifecycle() {
         },
 
         /**
+         * Whether a decoded code may be reported. Only while running: never
+         * after a close, even when a frame read before it finishes later.
+         */
+        get reportsScans() {
+            return state === 'running';
+        },
+
+        /**
          * An open. True when the caller should start the camera now; false
          * when one is already starting or running (or stopping, in which
          * case it starts again once stopFinished() says so).
@@ -104,6 +112,32 @@ export function createScannerLifecycle() {
             state = 'idle';
 
             return restart;
+        },
+    };
+}
+
+/**
+ * Tells the frames of one camera run from those of an earlier one. A frame
+ * loop keeps the id begin() gave it and stops as soon as isCurrent() says
+ * no: after the camera stops, a frame still being read neither reports nor
+ * schedules another, and a quick close and reopen never leaves two loops.
+ */
+export function createRunGuard() {
+    let current = 0;
+
+    return {
+        begin() {
+            current += 1;
+
+            return current;
+        },
+
+        isCurrent(run) {
+            return run === current;
+        },
+
+        end() {
+            current += 1;
         },
     };
 }

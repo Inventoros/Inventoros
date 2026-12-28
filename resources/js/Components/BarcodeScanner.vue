@@ -6,7 +6,7 @@ import {
     nativeDetectorFormats,
     videoConstraints,
 } from '@/lib/scanning/camera';
-import { createScannerLifecycle, isInterruptedPlay } from '@/lib/scanning/lifecycle';
+import { createRunGuard, createScannerLifecycle, isInterruptedPlay } from '@/lib/scanning/lifecycle';
 
 // Where the browser has its own BarcodeDetector that reads every symbology
 // the app prints, it reads the full camera frame. Elsewhere html5-qrcode
@@ -46,8 +46,12 @@ let stream = null;
 let detector = null;
 let detectTimer = null;
 const lifecycle = createScannerLifecycle();
+const detectRuns = createRunGuard();
 
 const onDecoded = (decodedText) => {
+    // Nothing is reported once the scanner is closing or closed.
+    if (!lifecycle.reportsScans) return;
+
     const now = Date.now();
     if (now - lastScanTime.value > debounceMs) {
         lastScanTime.value = now;
@@ -68,18 +72,24 @@ const applyFocus = async (capabilities, apply) => {
     }
 };
 
-const detectFrame = async () => {
+const detectFrame = async (run) => {
+    if (!detectRuns.isCurrent(run)) return;
+
     const video = videoElement.value;
+    let code = null;
     if (detector && video && video.readyState >= 2) {
         try {
             const codes = await detector.detect(video);
-            const code = codes.find((c) => c.rawValue);
-            if (code) onDecoded(code.rawValue);
+            code = codes.find((c) => c.rawValue) ?? null;
         } catch {
             // A frame that cannot be read yet; try the next one.
         }
     }
-    if (stream) detectTimer = setTimeout(detectFrame, detectIntervalMs);
+    // The camera stopped (and maybe started again) while this frame was read.
+    if (!detectRuns.isCurrent(run)) return;
+
+    if (code) onDecoded(code.rawValue);
+    detectTimer = setTimeout(() => detectFrame(run), detectIntervalMs);
 };
 
 const startNative = async (formats) => {
@@ -95,10 +105,11 @@ const startNative = async (formats) => {
     if (track?.getCapabilities) {
         await applyFocus(track.getCapabilities(), (constraints) => track.applyConstraints(constraints));
     }
-    detectFrame();
+    detectFrame(detectRuns.begin());
 };
 
 const stopNative = () => {
+    detectRuns.end();
     clearTimeout(detectTimer);
     detectTimer = null;
     stream?.getTracks().forEach((track) => track.stop());
