@@ -59,6 +59,14 @@ trait HasRolesAndPermissions
     private array $guestOrganizationRoles = [];
 
     /**
+     * The slugs of the built-in roles held, per active organization id (0
+     * for none), read once: isAdmin() runs on most permission checks.
+     *
+     * @var array<int, array<int, string>>
+     */
+    private array $heldSystemRoleSlugs = [];
+
+    /**
      * The roles that count for permission checks: those held in the active
      * organization.
      *
@@ -100,7 +108,48 @@ trait HasRolesAndPermissions
      */
     public function holdsSystemRole(array $roleSlugs): bool
     {
-        return $this->roles()->whereIn('slug', $roleSlugs)->systemRole()->exists();
+        $organizationId = (int) ($this->organization_id ?? 0);
+        $held = $this->heldSystemRoleSlugs[$organizationId] ??= $this->readSystemRoleSlugs();
+
+        return array_intersect($roleSlugs, $held) !== [];
+    }
+
+    /**
+     * The slugs of the built-in roles held in the active organization: from
+     * the roles already loaded for it when there are any, else one query.
+     *
+     * @return array<int, string>
+     */
+    private function readSystemRoleSlugs(): array
+    {
+        $isGuest = method_exists($this, 'isInGuestOrganization') && $this->isInGuestOrganization();
+        $loaded = $isGuest
+            ? ($this->guestOrganizationRoles[(int) $this->organization_id] ?? null)
+            : ($this->relationLoaded('roles') ? $this->getRelation('roles') : null);
+
+        if ($loaded !== null) {
+            // The same test as Role::scopeSystemRole().
+            return $loaded
+                ->filter(fn (Role $role) => (bool) $role->is_system && $role->organization_id === null)
+                ->pluck('slug')
+                ->values()
+                ->all();
+        }
+
+        return $this->roles()->systemRole()->pluck('roles.slug')->all();
+    }
+
+    /**
+     * Forget the roles read for this instance, so the next check reads them
+     * again. Done after its roles change through the methods below and when
+     * its active organization changes; call it after writing role_user any
+     * other way (roles()->sync(), for example).
+     */
+    public function forgetRoles(): void
+    {
+        $this->unsetRelation('roles');
+        $this->guestOrganizationRoles = [];
+        $this->heldSystemRoleSlugs = [];
     }
 
     /**
@@ -265,6 +314,8 @@ trait HasRolesAndPermissions
                 $this->roles()->syncWithoutDetaching([$roleModel->id]);
             }
         }
+
+        $this->forgetRoles();
     }
 
     /**
@@ -280,6 +331,8 @@ trait HasRolesAndPermissions
                 $this->roles()->detach($roleModel->id);
             }
         }
+
+        $this->forgetRoles();
     }
 
     /**
@@ -294,5 +347,6 @@ trait HasRolesAndPermissions
         })->filter()->values()->toArray();
 
         $this->roles()->sync($roleIds);
+        $this->forgetRoles();
     }
 }

@@ -6,8 +6,7 @@ namespace App\Domains\Organizations\Models;
 
 use App\Domains\Organizations\Models\Concerns\HasRolesAndPermissions;
 use App\Domains\Organizations\Models\Concerns\InteractsWithWarehouses;
-use App\Domains\Organizations\Models\Organization;
-use App\Domains\Organizations\Models\OrganizationMembership;
+use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Domains\Platform\Concerns\LogsActivity;
 use Database\Factories\UserFactory;
@@ -15,11 +14,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\Contracts\HasAbilities;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\NewAccessToken;
 
@@ -31,9 +31,9 @@ use Laravel\Sanctum\NewAccessToken;
  * @property string $email
  * @property string $password
  * @property int|null $organization_id The ACTIVE organization: the home organization
- *                                    unless the session switched, or the API token is bound,
- *                                    to another one the user is a member of (see
- *                                    App\Domains\Organizations\Services\ActiveOrganization).
+ *                                     unless the session switched, or the API token is bound,
+ *                                     to another one the user is a member of (see
+ *                                     App\Domains\Organizations\Services\ActiveOrganization).
  * @property string|null $role The base role in the active organization.
  * @property array|null $notification_preferences
  * @property Carbon|null $email_verified_at
@@ -283,7 +283,7 @@ class User extends Authenticatable
         // Relations loaded for the previous organization must not answer for
         // this one (roles and warehouses are per organization).
         $this->unsetRelation('organization');
-        $this->unsetRelation('roles');
+        $this->forgetRoles();
         $this->unsetRelation('warehouses');
     }
 
@@ -294,6 +294,9 @@ class User extends Authenticatable
      */
     public function refresh()
     {
+        // Role checks read the assignments again too.
+        $this->forgetRoles();
+
         parent::refresh();
 
         if ($this->homeOrganization !== null) {
@@ -315,7 +318,7 @@ class User extends Authenticatable
      * Set the current access token. A personal access token binds the user to
      * the organization it was created in, for this request.
      *
-     * @param  \Laravel\Sanctum\Contracts\HasAbilities  $accessToken
+     * @param  HasAbilities  $accessToken
      * @return $this
      */
     public function withAccessToken($accessToken)
@@ -323,7 +326,7 @@ class User extends Authenticatable
         $this->sanctumWithAccessToken($accessToken);
 
         if ($accessToken instanceof PersonalAccessToken && $accessToken->exists === true) {
-            app(\App\Domains\Organizations\Services\ActiveOrganization::class)->bindToToken($this, $accessToken);
+            app(ActiveOrganization::class)->bindToToken($this, $accessToken);
         }
 
         return $this;
@@ -354,9 +357,9 @@ class User extends Authenticatable
     /**
      * The user's API tokens bound to the active organization.
      *
-     * @return \Illuminate\Database\Eloquent\Relations\MorphMany<PersonalAccessToken, $this>
+     * @return MorphMany<PersonalAccessToken, $this>
      */
-    public function organizationTokens(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    public function organizationTokens(): MorphMany
     {
         $tokens = $this->tokens();
 

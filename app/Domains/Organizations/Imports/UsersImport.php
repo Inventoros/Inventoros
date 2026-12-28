@@ -208,6 +208,7 @@ final class UsersImport implements ToCollection, WithHeadingRow
                 // form does (the account creation itself is logged by
                 // UserSecurityObserver).
                 $changes = $user->roles()->sync($roleIds);
+                $user->forgetRoles();
                 $names = Role::whereIn('id', $changes['attached'])->pluck('name')->all();
 
                 app(SecurityEventLogger::class)->record(SecurityEvent::USER_ROLES_SYNCED, $user, $this->importer, [

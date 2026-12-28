@@ -43,6 +43,7 @@ final class UserManagementService
             // Assign additional custom roles if provided
             if (! empty($data['role_ids'])) {
                 $this->logRoleSync($newUser, $actor, $newUser->roles()->sync($data['role_ids']));
+                $newUser->forgetRoles();
             }
 
             return $newUser;
@@ -109,6 +110,7 @@ final class UserManagementService
             // Sync roles if provided
             if (isset($data['role_ids'])) {
                 $this->logRoleSync($user, $actor, $user->roles()->sync($data['role_ids']));
+                $user->forgetRoles();
             }
         });
 
