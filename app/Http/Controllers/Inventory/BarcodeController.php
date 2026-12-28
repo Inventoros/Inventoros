@@ -8,7 +8,10 @@ use App\Domains\Catalog\Enums\BarcodeType;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Services\BarcodeService;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 /**
  * Controller for managing product barcodes.
@@ -28,7 +31,7 @@ class BarcodeController extends Controller
     /**
      * Create a new controller instance.
      *
-     * @param BarcodeService $barcodeService The barcode service instance
+     * @param  BarcodeService  $barcodeService  The barcode service instance
      */
     public function __construct(BarcodeService $barcodeService)
     {
@@ -38,9 +41,9 @@ class BarcodeController extends Controller
     /**
      * Generate barcode image for a product.
      *
-     * @param Request $request The incoming HTTP request
-     * @param Product $product The product to generate barcode for
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request
+     * @param  Product  $product  The product to generate barcode for
+     * @return JsonResponse
      */
     public function generate(Request $request, Product $product)
     {
@@ -50,13 +53,19 @@ class BarcodeController extends Controller
         }
 
         $code = (string) $product->barcodeValue();
-        $type = $this->typeForSingleProduct($request, $product, $code);
+        $requested = $this->requestedType($request);
+
+        if ($requested !== null && ! $requested->isValid($code)) {
+            return response()->json(['message' => $this->unprintableMessage($code, $requested)], 422);
+        }
+
+        $type = $requested ?? $product->resolvedBarcodeType($code);
 
         // Generate PNG barcode
         $barcodeImage = $this->barcodeService->generatePNG($code, 2, 50, $type);
 
         return response()->json([
-            'barcode' => 'data:image/png;base64,' . $barcodeImage,
+            'barcode' => 'data:image/png;base64,'.$barcodeImage,
             'code' => $code,
             'type' => $type->value,
             'type_label' => $type->label(),
@@ -66,9 +75,9 @@ class BarcodeController extends Controller
     /**
      * Generate barcode for printing.
      *
-     * @param Request $request The incoming HTTP request
-     * @param Product $product The product to print barcode for
-     * @return \Illuminate\Http\Response
+     * @param  Request  $request  The incoming HTTP request
+     * @param  Product  $product  The product to print barcode for
+     * @return Response|JsonResponse
      */
     public function print(Request $request, Product $product)
     {
@@ -78,7 +87,22 @@ class BarcodeController extends Controller
         }
 
         $code = (string) $product->barcodeValue();
-        $type = $this->typeForSingleProduct($request, $product, $code);
+        $requested = $this->requestedType($request);
+        $error = null;
+
+        if ($requested !== null && ! $requested->isValid($code)) {
+            $error = $this->unprintableMessage($code, $requested);
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $error], 422);
+            }
+
+            // The picker is a plain form, so answer it with the label page in
+            // the product's own type and say why the choice was refused.
+            $requested = null;
+        }
+
+        $type = $requested ?? $product->resolvedBarcodeType($code);
 
         // Generate SVG for better print quality
         $barcodeSVG = $this->barcodeService->generateSVG($code, 3, 80, $type);
@@ -90,18 +114,19 @@ class BarcodeController extends Controller
             'type' => $type,
             'selectedType' => $request->query('type', 'auto'),
             'types' => BarcodeType::cases(),
+            'error' => $error,
         ])->render();
 
-        return response($html, 200)
+        return response($html, $error === null ? 200 : 422)
             ->header('Content-Type', 'text/html');
     }
 
     /**
      * Generate random barcode for a product.
      *
-     * @param Request $request The incoming HTTP request
-     * @param Product $product The product to generate random barcode for
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request
+     * @param  Product  $product  The product to generate random barcode for
+     * @return JsonResponse
      */
     public function generateRandom(Request $request, Product $product)
     {
@@ -125,9 +150,9 @@ class BarcodeController extends Controller
     /**
      * Generate barcode from SKU.
      *
-     * @param Request $request The incoming HTTP request
-     * @param Product $product The product to generate barcode from SKU for
-     * @return \Illuminate\Http\JsonResponse
+     * @param  Request  $request  The incoming HTTP request
+     * @param  Product  $product  The product to generate barcode from SKU for
+     * @return JsonResponse
      */
     public function generateFromSKU(Request $request, Product $product)
     {
@@ -154,8 +179,8 @@ class BarcodeController extends Controller
      * With `type`, every product whose value is valid for that symbology
      * prints in it; the rest keep their own symbology and are flagged.
      *
-     * @param Request $request The incoming HTTP request containing product IDs
-     * @return \Illuminate\View\View
+     * @param  Request  $request  The incoming HTTP request containing product IDs
+     * @return View
      */
     public function bulkPrint(Request $request)
     {
@@ -197,22 +222,15 @@ class BarcodeController extends Controller
     }
 
     /**
-     * The symbology to render one product in: the requested `type` (which
-     * must fit the value, else 422) or the product's own.
+     * Why $code cannot be printed in the chosen symbology.
      */
-    private function typeForSingleProduct(Request $request, Product $product, string $code): BarcodeType
+    private function unprintableMessage(string $code, BarcodeType $type): string
     {
-        $requested = $this->requestedType($request);
-
-        if ($requested === null) {
-            return $product->resolvedBarcodeType($code);
-        }
-
-        if (! $requested->isValid($code)) {
-            abort(422, "'{$code}' cannot be printed as {$requested->label()}. It must be {$requested->requirement()}.");
-        }
-
-        return $requested;
+        return __("':code' cannot be printed as :type. It must be :requirement.", [
+            'code' => $code,
+            'type' => $type->label(),
+            'requirement' => __($type->requirement()),
+        ]);
     }
 
     /**
@@ -230,7 +248,7 @@ class BarcodeController extends Controller
         $type = is_string($value) ? BarcodeType::tryFrom($value) : null;
 
         if ($type === null) {
-            abort(422, 'Unknown barcode type. Use one of: auto, ' . implode(', ', BarcodeType::values()) . '.');
+            abort(422, __('Unknown barcode type. Use one of: auto, :types.', ['types' => implode(', ', BarcodeType::values())]));
         }
 
         return $type;

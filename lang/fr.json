@@ -342,5 +342,12 @@
     "Hello,": "Bonjour,",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "L’adresse e-mail de connexion de votre compte :email a été modifiée le :date. Les e-mails de ce compte sont désormais envoyés à la nouvelle adresse.",
     "If you did not make this change, contact your administrator straight away.": "Si vous n’êtes pas à l’origine de cette modification, contactez immédiatement votre administrateur.",
-    "Regards,": "Cordialement,"
+    "Regards,": "Cordialement,",
+    "':code' cannot be printed as :type. It must be :requirement.": "« :code » ne peut pas être imprimé en :type. Format requis : :requirement.",
+    "Unknown barcode type. Use one of: auto, :types.": "Type de code-barres inconnu. Utilisez l’une de ces valeurs : auto, :types.",
+    "printable ASCII characters (up to 80)": "caractères ASCII imprimables (80 au maximum)",
+    "13 digits with a valid check digit": "13 chiffres avec une clé de contrôle valide",
+    "12 digits with a valid check digit": "12 chiffres avec une clé de contrôle valide",
+    "8 digits with a valid check digit": "8 chiffres avec une clé de contrôle valide",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "lettres majuscules, chiffres, espaces et - . $ / + % (43 au maximum)"
 }

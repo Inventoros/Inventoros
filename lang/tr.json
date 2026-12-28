@@ -342,5 +342,12 @@
     "Hello,": "Merhaba,",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": ":email hesabınızın oturum açma e-posta adresi :date tarihinde değiştirildi. Bu hesaba gelen e-postalar artık yeni adrese gidiyor.",
     "If you did not make this change, contact your administrator straight away.": "Bu değişikliği siz yapmadıysanız hemen yöneticinizle iletişime geçin.",
-    "Regards,": "Saygılarımızla,"
+    "Regards,": "Saygılarımızla,",
+    "':code' cannot be printed as :type. It must be :requirement.": "':code' :type olarak yazdırılamaz. Gereken: :requirement.",
+    "Unknown barcode type. Use one of: auto, :types.": "Bilinmeyen barkod türü. Şunlardan birini kullanın: auto, :types.",
+    "printable ASCII characters (up to 80)": "yazdırılabilir ASCII karakterleri (en fazla 80)",
+    "13 digits with a valid check digit": "geçerli kontrol basamağı olan 13 rakam",
+    "12 digits with a valid check digit": "geçerli kontrol basamağı olan 12 rakam",
+    "8 digits with a valid check digit": "geçerli kontrol basamağı olan 8 rakam",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "büyük harfler, rakamlar, boşluklar ve - . $ / + % (en fazla 43)"
 }

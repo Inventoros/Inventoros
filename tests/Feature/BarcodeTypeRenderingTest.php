@@ -215,4 +215,57 @@ class BarcodeTypeRenderingTest extends TestCase
             'barcode_type' => 'upca',
         ])->assertCreated()->assertJsonPath('data.barcode_type', 'upca');
     }
+
+    public function test_an_unprintable_type_is_refused_with_a_translated_json_message(): void
+    {
+        $product = $this->product(['barcode' => 'ABC-123']);
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+
+        foreach (['products.barcode.print', 'products.barcode.generate'] as $route) {
+            $message = $this->actingAs($this->admin)
+                ->getJson(route($route, [$product, 'type' => 'ean13']))
+                ->assertStatus(422)
+                ->json('message');
+
+            $this->assertStringContainsString('ABC-123', $message);
+            $this->assertStringContainsString('EAN-13', $message);
+            $this->assertStringContainsString('13 Ziffern', $message);
+        }
+    }
+
+    public function test_the_print_page_shows_why_a_type_was_refused_and_keeps_the_picker(): void
+    {
+        $product = $this->product(['barcode' => 'ABC-123']);
+
+        $this->actingAs($this->admin)
+            ->get(route('products.barcode.print', [$product, 'type' => 'ean13']))
+            ->assertStatus(422)
+            ->assertSee('role="alert"', false)
+            ->assertSee('cannot be printed as EAN-13')
+            ->assertSee('id="barcode-type"', false);
+    }
+
+    public function test_print_rules_follow_the_screen_rules_they_override(): void
+    {
+        $product = $this->product(['barcode' => 'ABC-123']);
+
+        $pages = [
+            route('products.barcode.print', $product),
+            route('products.barcode.bulk-print', ['ids' => $product->id]),
+        ];
+
+        foreach ($pages as $url) {
+            $html = $this->actingAs($this->admin)->get($url)->assertOk()->getContent();
+            $print = strpos($html, '@media print');
+            $style = strpos($html, '</style>');
+
+            $this->assertNotFalse($print, $url);
+            // Nothing but the print block sits between it and the end of the sheet.
+            $this->assertMatchesRegularExpression(
+                '/^@media print\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}\s*$/',
+                substr($html, $print, $style - $print),
+                $url
+            );
+        }
+    }
 }

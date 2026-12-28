@@ -342,5 +342,12 @@
     "Hello,": "안녕하세요.",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": ":date에 계정 :email의 로그인 이메일이 변경되었습니다. 이 계정의 메일은 이제 새 주소로 전송됩니다.",
     "If you did not make this change, contact your administrator straight away.": "직접 변경하지 않았다면 즉시 관리자에게 연락하세요.",
-    "Regards,": "감사합니다."
+    "Regards,": "감사합니다.",
+    "':code' cannot be printed as :type. It must be :requirement.": "':code'은(는) :type(으)로 인쇄할 수 없습니다. 필요한 형식: :requirement.",
+    "Unknown barcode type. Use one of: auto, :types.": "알 수 없는 바코드 유형입니다. 다음 중 하나를 사용하세요: auto, :types.",
+    "printable ASCII characters (up to 80)": "인쇄 가능한 ASCII 문자(최대 80자)",
+    "13 digits with a valid check digit": "유효한 검사 숫자가 포함된 13자리 숫자",
+    "12 digits with a valid check digit": "유효한 검사 숫자가 포함된 12자리 숫자",
+    "8 digits with a valid check digit": "유효한 검사 숫자가 포함된 8자리 숫자",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "대문자, 숫자, 공백 및 - . $ / + % (최대 43자)"
 }
