@@ -307,6 +307,32 @@ final class ExchangeRateSettingsTest extends TestCase
         $this->assertSame(['provider_config.acme-fx.account'], $latest->properties['changed']);
     }
 
+    public function test_the_same_settings_in_another_key_order_are_not_a_change(): void
+    {
+        $org = $this->organization();
+        $settings = ExchangeRateSetting::forOrganization($org->id);
+        $settings->update(['provider_config' => [
+            'acme-fx' => ['api_key' => 'k', 'account' => 'A', 'regions' => ['eu' => 1, 'us' => 2]],
+            'other-fx' => ['token' => 't'],
+        ]]);
+
+        $this->actingAs($this->user($org));
+        $settings->refresh()->update(['provider_config' => [
+            'other-fx' => ['token' => 't'],
+            'acme-fx' => ['regions' => ['us' => 2, 'eu' => 1], 'account' => 'A', 'api_key' => 'k'],
+        ]]);
+
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::EXCHANGE_RATE_SETTINGS_CHANGED->value)->count());
+
+        $settings->refresh()->update(['provider_config' => [
+            'other-fx' => ['token' => 't'],
+            'acme-fx' => ['regions' => ['us' => 3, 'eu' => 1], 'account' => 'A', 'api_key' => 'k'],
+        ]]);
+
+        $latest = ActivityLog::where('action', SecurityEvent::EXCHANGE_RATE_SETTINGS_CHANGED->value)->sole();
+        $this->assertSame(['provider_config.acme-fx.regions'], $latest->properties['changed']);
+    }
+
     public function test_refreshing_rates_is_not_a_settings_change(): void
     {
         $org = $this->organization();

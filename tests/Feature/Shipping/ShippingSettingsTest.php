@@ -10,6 +10,7 @@ use App\Models\Auth\Organization;
 use App\Models\Shipping\ShippingSetting;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -165,5 +166,48 @@ class ShippingSettingsTest extends TestCase
         ]))->assertSessionHas('success');
 
         $this->assertSame(1, ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->count());
+    }
+
+    /**
+     * Re-store the address and parcel with their keys in another order, as
+     * MySQL does when it saves a JSON object (it sorts the keys).
+     */
+    private function reorderStoredKeys(): void
+    {
+        $row = DB::table('shipping_settings')->where('organization_id', $this->organization->id);
+        $stored = $row->first();
+
+        $row->update([
+            'from_address' => json_encode(array_reverse(json_decode($stored->from_address, true), true)),
+            'default_parcel' => json_encode(array_reverse(json_decode($stored->default_parcel, true), true)),
+        ]);
+    }
+
+    public function test_the_same_address_and_parcel_stored_in_another_key_order_are_not_a_change(): void
+    {
+        $this->configureEasyPost();
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $this->payload())->assertSessionHas('success');
+        $this->reorderStoredKeys();
+
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $this->payload([
+            'easypost_test_api_key' => '', 'easypost_webhook_secret' => '',
+        ]))->assertSessionHas('success');
+
+        $this->assertSame(1, ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->count());
+    }
+
+    public function test_a_changed_address_field_is_still_recorded_whatever_the_stored_key_order(): void
+    {
+        $this->configureEasyPost();
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $this->payload())->assertSessionHas('success');
+        $this->reorderStoredKeys();
+
+        $payload = $this->payload(['easypost_test_api_key' => '', 'easypost_webhook_secret' => '']);
+        $payload['from_address']['city'] = 'Salem';
+        $this->actingAs($this->admin)->patch(route('settings.shipping.update'), $payload)->assertSessionHas('success');
+
+        $latest = ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->latest('id')->first();
+        $this->assertSame(2, ActivityLog::where('action', SecurityEvent::SHIPPING_SETTINGS_CHANGED->value)->count());
+        $this->assertSame(['from_address'], $latest->properties['changed']);
     }
 }
