@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Warehouses;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Services\PasswordReconfirmation;
 use App\Jobs\RunInventoryReset;
+use App\Models\ActivityLog;
 use App\Models\Inventory\InventoryResetRun;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductBatch;
@@ -73,6 +76,26 @@ final class InventoryResetTest extends TestCase
         $this->assertDatabaseCount('products', 3);
         $this->assertDatabaseHas('activity_logs', ['action' => 'inventory_reset', 'subject_id' => $batch->id, 'subject_type' => $batch->getMorphClass(), 'user_id' => $this->admin->id]);
         $this->assertSame(0, StockAdjustment::where('user_id', '<>', $this->admin->id)->count());
+    }
+
+    public function test_wrong_passwords_count_against_the_shared_re_check_limit(): void
+    {
+        $preview = $this->preview();
+
+        for ($i = 0; $i < PasswordReconfirmation::MAX_FAILURES; $i++) {
+            $this->submit($preview, ['password' => 'wrong-guess-'.$i])->assertSessionHasErrors('password');
+        }
+
+        $this->submit($preview)->assertSessionHasErrors('password');
+
+        $this->assertStringContainsString('Too many attempts', session('errors')->first('password'));
+        $this->assertDatabaseCount('inventory_reset_runs', 0);
+        $this->assertSame(PasswordReconfirmation::MAX_FAILURES, ActivityLog::where('action', SecurityEvent::PASSWORD_CHECK_FAILED->value)
+            ->where('subject_id', $this->admin->id)->count());
+        $this->assertSame(
+            route('products.stock-reset.store', absolute: false),
+            ActivityLog::where('action', SecurityEvent::PASSWORD_CHECK_FAILED->value)->latest('id')->first()->properties['path'],
+        );
     }
 
     public function test_non_admins_cannot_preview_or_submit_even_with_stock_permissions(): void
