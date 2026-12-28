@@ -12,11 +12,11 @@ use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Concerns\BelongsToOrganization;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Concerns\LogsActivity;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Support\SequenceNumber;
 use App\Domains\Platform\Support\SequenceNumberRetry;
-use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Models\Scopes\OrganizationScope;
 use App\Support\Search;
@@ -758,7 +758,8 @@ class PurchaseOrder extends Model
     {
         if ($this->isFullyReceived()) {
             $this->status = self::STATUS_RECEIVED;
-            $this->received_date = now();
+            // A calendar day: the organization's today, not the server's.
+            $this->received_date = OrganizationCalendar::today($this->organization)->toDateString();
         } elseif ($this->isPartiallyReceived()) {
             $this->status = self::STATUS_PARTIAL;
         }

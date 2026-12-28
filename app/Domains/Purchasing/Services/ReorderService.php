@@ -7,12 +7,12 @@ namespace App\Domains\Purchasing\Services;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\PurchaseOrderItem;
 use App\Domains\Purchasing\Models\Supplier;
-use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Domains\Stock\Services\WarehouseStockLevelService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -209,7 +209,10 @@ final class ReorderService
             ? strtoupper(trim((string) $supplier->currency))
             : Organization::currencyFor($organizationId);
 
-        $purchaseOrder = PurchaseOrder::createWithNumber($organizationId, function (string $poNumber) use ($organizationId, $supplierId, $products, $userId, $notes, $activityAction, $activityDescription, $currency) {
+        // The order is dated on the organization's day, not the server's.
+        $orderDate = OrganizationCalendar::today(Organization::find($organizationId))->toDateString();
+
+        $purchaseOrder = PurchaseOrder::createWithNumber($organizationId, function (string $poNumber) use ($organizationId, $supplierId, $products, $userId, $notes, $activityAction, $activityDescription, $currency, $orderDate) {
             $po = PurchaseOrder::create([
                 'organization_id' => $organizationId,
                 'supplier_id' => $supplierId,
@@ -217,7 +220,7 @@ final class ReorderService
                 'po_number' => $poNumber,
                 'status' => PurchaseOrder::STATUS_DRAFT,
                 'currency' => $currency,
-                'order_date' => now(),
+                'order_date' => $orderDate,
                 'subtotal' => 0,
                 'tax' => 0,
                 'shipping' => 0,
