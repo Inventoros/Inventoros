@@ -2134,7 +2134,8 @@
         "plugin_updated": "플러그인 업데이트됨",
         "plugin_activated": "플러그인 활성화됨",
         "plugin_deactivated": "플러그인 비활성화됨",
-        "plugin_deleted": "플러그인 삭제됨"
+        "plugin_deleted": "플러그인 삭제됨",
+        "auth_password_check_failed": "본인 확인 시 잘못된 비밀번호"
       },
       "subjects": {
         "Customer": "고객",

@@ -2134,7 +2134,8 @@
         "plugin_updated": "Zaktualizowano wtyczkę",
         "plugin_activated": "Aktywowano wtyczkę",
         "plugin_deactivated": "Dezaktywowano wtyczkę",
-        "plugin_deleted": "Usunięto wtyczkę"
+        "plugin_deleted": "Usunięto wtyczkę",
+        "auth_password_check_failed": "Błędne hasło przy potwierdzaniu tożsamości"
       },
       "subjects": {
         "Customer": "Klient",

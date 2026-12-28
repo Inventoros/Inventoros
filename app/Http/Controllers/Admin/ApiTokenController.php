@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Rules\CurrentPassword;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -70,7 +71,7 @@ class ApiTokenController extends Controller
             'abilities.*' => ['string', 'distinct', Rule::in($held)],
             'expires_in_days' => ['nullable', 'integer', Rule::in(self::EXPIRY_DAYS)],
             // A token outlives the session, so minting one needs the password.
-            'current_password' => ['required', 'string', 'current_password'],
+            'current_password' => ['required', 'string', new CurrentPassword($request->user())],
         ], [
             'abilities.*.in' => __('You can only grant permissions you hold.'),
         ]);

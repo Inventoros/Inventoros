@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Rules\CurrentPassword;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,7 @@ final class ProfileUpdateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     /**
      * A new address is stored lowercase. An untouched address (ignoring case)
@@ -44,7 +46,7 @@ final class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore($this->user()->id),
             ] : ['required', 'string', 'email', 'max:255'],
             // Changing the sign-in email needs the current password.
-            'current_password' => $this->changesEmail() ? ['required', 'string', 'current_password'] : ['exclude'],
+            'current_password' => $this->changesEmail() ? ['required', 'string', new CurrentPassword($this->user())] : ['exclude'],
         ];
     }
 

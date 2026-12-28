@@ -2030,7 +2030,8 @@
         "plugin_updated": "Plugin updated",
         "plugin_activated": "Plugin activated",
         "plugin_deactivated": "Plugin deactivated",
-        "plugin_deleted": "Plugin deleted"
+        "plugin_deleted": "Plugin deleted",
+        "auth_password_check_failed": "Wrong password when confirming identity"
       },
       "subjects": {
         "Customer": "Customer",

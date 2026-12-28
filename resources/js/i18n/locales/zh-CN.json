@@ -2134,7 +2134,8 @@
         "plugin_updated": "已更新插件",
         "plugin_activated": "已启用插件",
         "plugin_deactivated": "已停用插件",
-        "plugin_deleted": "已删除插件"
+        "plugin_deleted": "已删除插件",
+        "auth_password_check_failed": "确认身份时密码错误"
       },
       "subjects": {
         "Customer": "客户",

@@ -2134,7 +2134,8 @@
         "plugin_updated": "تم تحديث إضافة",
         "plugin_activated": "تم تفعيل إضافة",
         "plugin_deactivated": "تم تعطيل إضافة",
-        "plugin_deleted": "تم حذف إضافة"
+        "plugin_deleted": "تم حذف إضافة",
+        "auth_password_check_failed": "كلمة مرور خاطئة عند تأكيد الهوية"
       },
       "subjects": {
         "Customer": "عميل",

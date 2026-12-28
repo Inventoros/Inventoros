@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Rules\CurrentPassword;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -26,8 +27,7 @@ class ProfileController extends Controller
     /**
      * Display the user's profile form.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
     public function edit(Request $request): Response
     {
@@ -40,8 +40,7 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      *
-     * @param ProfileUpdateRequest $request The validated profile update request
-     * @return RedirectResponse
+     * @param  ProfileUpdateRequest  $request  The validated profile update request
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
@@ -60,13 +59,12 @@ class ProfileController extends Controller
     /**
      * Delete the user's account.
      *
-     * @param Request $request The incoming HTTP request with password confirmation
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request with password confirmation
      */
     public function destroy(Request $request): RedirectResponse
     {
         $request->validate([
-            'password' => ['required', 'current_password'],
+            'password' => ['required', new CurrentPassword($request->user())],
         ]);
 
         $user = $request->user();
