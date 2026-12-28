@@ -35,7 +35,7 @@ actions are hidden for them and answer `403`. Have an administrator do them inst
 Sign-in is now also limited per account: after 20 wrong passwords for one email within
 an hour, counted from any address and for the web and the API together, sign-in for that
 email is refused, even with the right password, until the hour is up. A browser that has
-signed in to the account before (through the sign-in form or its "Remember me" cookie)
+signed in to the account since this update (through the sign-in form or its "Remember me" cookie)
 is not held by this limit; that entry stops working when the password changes, except in
 the browser where users change their own password. API login has no such exemption, so
 give scripts a token from Settings > API tokens rather than having them call
