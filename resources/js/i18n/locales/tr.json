@@ -2920,6 +2920,7 @@
       "inputLabel": "Barkod veya SKU Girin",
       "inputPlaceholder": "Barkod veya SKU girin...",
       "lookup": "Ara",
+      "useCode": "Kodu kullan",
       "lookingUp": "Ürün aranıyor...",
       "notFound": "Ürün bulunamadı",
       "notFoundDesc": "Bu barkod veya SKU ile ürün bulunamadı",

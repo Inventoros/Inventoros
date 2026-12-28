@@ -2791,6 +2791,7 @@
       "inputLabel": "Enter Barcode or SKU",
       "inputPlaceholder": "Enter barcode or SKU...",
       "lookup": "Lookup",
+      "useCode": "Use code",
       "lookingUp": "Looking up product...",
       "notFound": "Product not found",
       "notFoundDesc": "No product found with this barcode or SKU",

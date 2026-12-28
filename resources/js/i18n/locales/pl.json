@@ -2920,6 +2920,7 @@
       "inputLabel": "Wprowadź kod kreskowy lub SKU",
       "inputPlaceholder": "Wprowadź kod kreskowy lub SKU...",
       "lookup": "Wyszukaj",
+      "useCode": "Użyj kodu",
       "lookingUp": "Wyszukiwanie produktu...",
       "notFound": "Produkt nie znaleziony",
       "notFoundDesc": "Nie znaleziono produktu z tym kodem kreskowym lub SKU",
