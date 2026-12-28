@@ -80,7 +80,7 @@ class WebhookAuditTest extends TestCase
         $this->assertSame($this->admin->id, $logs[0]->user_id);
         $this->assertSame($this->organization->id, $logs[0]->organization_id);
         $this->assertSame($webhook->id, $logs[0]->subject_id);
-        $this->assertSame('https://receiver.example.com/orders', $logs[0]->properties['url']);
+        $this->assertSame(self::recorded('https://receiver.example.com', '/orders'), $logs[0]->properties['url']);
         $this->assertEqualsCanonicalizing(['order.created', 'order.updated'], $logs[0]->properties['events']);
         $this->assertArrayNotHasKey('secret', $logs[0]->properties);
         $this->assertSecretNotLogged($webhook->secret);
@@ -101,8 +101,8 @@ class WebhookAuditTest extends TestCase
         $this->assertCount(1, $logs);
         $this->assertSame($this->admin->id, $logs[0]->user_id);
         $this->assertEqualsCanonicalizing(['url', 'events'], $logs[0]->properties['changed']);
-        $this->assertSame('https://elsewhere.example.net/collect', $logs[0]->properties['url']);
-        $this->assertSame('https://example.com/hook', $logs[0]->properties['previous_url']);
+        $this->assertSame(self::recorded('https://elsewhere.example.net', '/collect'), $logs[0]->properties['url']);
+        $this->assertSame(self::recorded('https://example.com', '/hook'), $logs[0]->properties['previous_url']);
         $this->assertEqualsCanonicalizing(['order.created', 'customer.created'], $logs[0]->properties['events']);
         $this->assertSecretNotLogged($webhook->secret);
     }
@@ -145,7 +145,7 @@ class WebhookAuditTest extends TestCase
         $this->assertCount(1, $logs);
         $this->assertSame($this->admin->id, $logs[0]->user_id);
         $this->assertSame($webhook->id, $logs[0]->subject_id);
-        $this->assertSame('https://example.com/hook', $logs[0]->properties['url']);
+        $this->assertSame(self::recorded('https://example.com', '/hook'), $logs[0]->properties['url']);
         $this->assertSame(['order.created'], $logs[0]->properties['events']);
         $this->assertSecretNotLogged($webhook->secret);
     }
@@ -163,15 +163,21 @@ class WebhookAuditTest extends TestCase
         $logs = $this->logs(SecurityEvent::WEBHOOK_CREATED);
         $this->assertCount(1, $logs);
         $this->assertSame($this->admin->id, $logs[0]->user_id);
-        $this->assertSame('https://erp.example.com/hooks', $logs[0]->properties['url']);
+        $this->assertSame(self::recorded('https://erp.example.com', '/hooks'), $logs[0]->properties['url']);
         $this->assertSecretNotLogged($secret);
+    }
+
+    /** The recorded form of a URL: its origin and a hash of its path. */
+    public static function recorded(string $origin, string $path): string
+    {
+        return $origin.'/… #'.substr(hash('sha256', $path), 0, 8);
     }
 
     /**
      * Receivers often carry their credential in the URL: in the userinfo,
-     * the query string or the path. The activity log is readable by roles
-     * that cannot see webhooks, so only the host and the first path
-     * segment are kept.
+     * the query string or the path, even as its only path segment. The
+     * activity log is readable by roles that cannot see webhooks, so only
+     * the origin is kept, with a short hash telling paths apart.
      *
      * @return array<string, array{0: string, 1: string, 2: list<string>}>
      */
@@ -180,18 +186,28 @@ class WebhookAuditTest extends TestCase
         return [
             'userinfo, path and query' => [
                 'https://hookuser:pw-s3cret@receiver.example.test/hook/abc123def?token=q-s3cret&x=1#frag-s3cret',
-                'https://receiver.example.test/hook/…',
+                self::recorded('https://receiver.example.test', '/hook/abc123def'),
                 ['hookuser', 'pw-s3cret', 'abc123def', 'q-s3cret', 'token', 'frag-s3cret'],
             ],
             'chat-style path secret' => [
                 'https://hooks.example.com/services/T0ABCDEF1/B0GHIJKL2/zYxWvUtSrQpOnMlK',
-                'https://hooks.example.com/services/…/…/…',
-                ['T0ABCDEF1', 'B0GHIJKL2', 'zYxWvUtSrQpOnMlK'],
+                self::recorded('https://hooks.example.com', '/services/T0ABCDEF1/B0GHIJKL2/zYxWvUtSrQpOnMlK'),
+                ['T0ABCDEF1', 'B0GHIJKL2', 'zYxWvUtSrQpOnMlK', 'services'],
+            ],
+            'secret as the only path segment' => [
+                'https://relay.example.org/Xk9fQ2vLp7RtZ3wN',
+                self::recorded('https://relay.example.org', '/Xk9fQ2vLp7RtZ3wN'),
+                ['Xk9fQ2vLp7RtZ3wN'],
             ],
             'port kept, query dropped' => [
                 'https://erp.example.com:8443/inbound?code=c0de-s3cret',
-                'https://erp.example.com:8443/inbound',
-                ['c0de-s3cret', 'code'],
+                self::recorded('https://erp.example.com:8443', '/inbound'),
+                ['c0de-s3cret', 'code', 'inbound'],
+            ],
+            'no path' => [
+                'https://bare.example.com?key=k3y-s3cret',
+                'https://bare.example.com',
+                ['k3y-s3cret'],
             ],
         ];
     }

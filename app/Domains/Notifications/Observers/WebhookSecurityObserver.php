@@ -16,9 +16,9 @@ use App\Domains\Organizations\Services\SecurityEventLogger;
  *
  * Receivers often carry a credential in the URL (user:password@, a token
  * in the query string, or a secret path as chat services use), and the
- * activity log is readable by roles that cannot see webhooks. So the URL
- * is recorded redacted (see redactUrl()) and an update says only whether
- * it changed.
+ * activity log is readable by roles that cannot see webhooks. So only
+ * the URL's origin is recorded, with a hash of its path (see redactUrl()),
+ * and an update says whether it changed.
  *
  * Only changes made by a signed-in user (web or API) are recorded, so
  * seeders and imports stay quiet.
@@ -74,12 +74,14 @@ final class WebhookSecurityObserver
     }
 
     /**
-     * Where a URL sends data, without what may authenticate to it: scheme,
-     * host and port, and the path with every segment after the first
-     * replaced by "…". No user name or password, query string or fragment.
+     * Where a URL sends data, without anything that may authenticate to it:
+     * scheme, host and port only. A path, which can be the credential even
+     * as a single segment, is shown as "/…" with the first 8 hex digits of
+     * its SHA-256, so two webhooks on the same host can be told apart. No
+     * user name or password, query string or fragment.
      *
      * "https://u:p@hooks.example.com/services/T1/B2/s3cret?token=x" becomes
-     * "https://hooks.example.com/services/…/…/…".
+     * "https://hooks.example.com/… #" followed by 8 hex digits.
      */
     public static function redactUrl(string $url): string
     {
@@ -91,18 +93,12 @@ final class WebhookSecurityObserver
         $redacted = (isset($parts['scheme']) ? strtolower($parts['scheme']).'://' : '//').strtolower($parts['host'])
             .(isset($parts['port']) ? ':'.$parts['port'] : '');
 
-        $segments = explode('/', ltrim($parts['path'] ?? '', '/'));
-        if ($segments === [''] && ($parts['path'] ?? '') === '') {
-            return $redacted;
+        $path = $parts['path'] ?? '';
+        if ($path === '' || $path === '/') {
+            return $redacted.$path;
         }
 
-        foreach ($segments as $i => $segment) {
-            if ($i > 0 && $segment !== '') {
-                $segments[$i] = '…';
-            }
-        }
-
-        return $redacted.'/'.implode('/', $segments);
+        return $redacted.'/… #'.substr(hash('sha256', $path), 0, 8);
     }
 
     /**
