@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Gerenciar Plugins",
-          "description": "Pode instalar, ativar e excluir plugins"
+          "description": "Pode desativar e excluir plugins. Instalar, atualizar, enviar ou ativar código de plugins também exige um administrador"
         },
         "view_stock_audits": {
           "label": "Ver Auditorias de Estoque",

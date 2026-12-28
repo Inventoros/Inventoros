@@ -261,7 +261,7 @@ enum Permission: string
             self::MANAGE_EXCHANGE_RATES => 'Can choose the exchange rate provider, synchronize rates and enter manual rates',
 
             self::VIEW_PLUGINS => 'Can view installed plugins',
-            self::MANAGE_PLUGINS => 'Can install, activate, and delete plugins',
+            self::MANAGE_PLUGINS => 'Can deactivate and delete plugins. Installing, updating, uploading or activating plugin code also needs an administrator',
 
             self::VIEW_WAREHOUSES => 'Can view warehouse list and details',
             self::CREATE_WAREHOUSES => 'Can create new warehouses',

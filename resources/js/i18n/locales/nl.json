@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Plugins beheren",
-          "description": "Kan plugins installeren, activeren en verwijderen"
+          "description": "Kan plugins deactiveren en verwijderen. Plugincode installeren, bijwerken, uploaden of activeren vereist ook een beheerder"
         },
         "view_stock_audits": {
           "label": "Voorraadcontroles bekijken",

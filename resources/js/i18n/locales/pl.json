@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Zarządzanie wtyczkami",
-          "description": "Może instalować, aktywować i usuwać wtyczki"
+          "description": "Może dezaktywować i usuwać wtyczki. Instalowanie, aktualizowanie, przesyłanie lub aktywowanie kodu wtyczek wymaga też administratora"
         },
         "view_stock_audits": {
           "label": "Przeglądanie inwentaryzacji",
