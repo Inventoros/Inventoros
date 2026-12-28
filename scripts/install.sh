@@ -10,8 +10,8 @@
 #   sudo bash install.sh
 #
 # Re-running it is safe: secrets in an existing .env are kept, and passing
-# --version upgrades (or pins) the release. Run `bash install.sh --help` for
-# every option.
+# --version upgrades (or pins) the release. An upgrade backs up the database
+# first. Run `bash install.sh --help` for every option.
 
 set -Eeuo pipefail
 
@@ -26,6 +26,8 @@ APP_URL_ARG="${INVENTOROS_URL:-}"
 PORT="${INVENTOROS_PORT:-}"
 ASSUME_YES="${INVENTOROS_YES:-false}"
 INSTALL_DOCKER=true
+BACKUP="${INVENTOROS_BACKUP:-true}"
+BACKUP_DIR=""
 HEALTH_TIMEOUT="${INVENTOROS_HEALTH_TIMEOUT:-300}"
 
 LOG_FILE=""
@@ -72,11 +74,12 @@ Options:
                       (default: 8080)
   --yes               Do not ask before installing Docker
   --no-docker-install Fail instead of installing Docker when it is missing
+  --no-backup         Upgrade without backing up the database first
   -h, --help          Show this help
 
 Each option can also be set with an environment variable: INVENTOROS_VERSION,
-INVENTOROS_DIR, INVENTOROS_DOMAIN, INVENTOROS_URL, INVENTOROS_PORT and
-INVENTOROS_YES=true.
+INVENTOROS_DIR, INVENTOROS_DOMAIN, INVENTOROS_URL, INVENTOROS_PORT,
+INVENTOROS_YES=true and INVENTOROS_BACKUP=false.
 
 Examples:
   sudo bash install.sh
@@ -98,6 +101,7 @@ while [ $# -gt 0 ]; do
         --port) need_value "$@"; PORT="$2"; shift 2 ;;
         --yes|-y) ASSUME_YES=true; shift ;;
         --no-docker-install) INSTALL_DOCKER=false; shift ;;
+        --no-backup) BACKUP=false; shift ;;
         -h|--help) usage; exit 0 ;;
         *) die "Unknown option: $1. See --help." ;;
     esac
@@ -111,6 +115,7 @@ VERSION="${VERSION#v}"
 [ -z "$DOMAIN" ] || [ -z "$PORT" ] || die "--port only applies without --domain; HTTPS uses ports 80 and 443."
 [ -z "$DOMAIN" ] || [ -z "$APP_URL_ARG" ] || die "Use either --domain (HTTPS served by Inventoros) or --url (behind your own proxy), not both."
 case "$ASSUME_YES" in true|1|yes) ASSUME_YES=true ;; *) ASSUME_YES=false ;; esac
+case "$BACKUP" in false|0|no) BACKUP=false ;; *) BACKUP=true ;; esac
 
 # --- helpers ----------------------------------------------------------------
 
@@ -160,6 +165,68 @@ port_in_use() {
 }
 
 compose() { (cd "$INSTALL_DIR" && docker compose "$@"); }
+
+# --- backup -----------------------------------------------------------------
+
+# Services this run stopped for the backup, so they can be started again.
+stopped_services=""
+
+restart_previous() {
+    [ -n "$stopped_services" ] || return 0
+    # shellcheck disable=SC2086
+    compose start $stopped_services >> "$LOG_FILE" 2>&1 || warn "Could not start $previous_version again. Run: cd $INSTALL_DIR && docker compose up -d"
+    stopped_services=""
+}
+
+# Dump the database and keep the files that belong to the running release.
+# Called from an `if`, where `set -e` is off, so every step is chained.
+write_backup() {
+    # shellcheck disable=SC2016
+    compose exec -T db sh -c 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /dev/null > "$BACKUP_DIR/database.dump" 2>> "$LOG_FILE" \
+        && compose exec -T db pg_restore --list < "$BACKUP_DIR/database.dump" > /dev/null 2>> "$LOG_FILE" \
+        && cp "$ENV_FILE" "$BACKUP_DIR/.env" \
+        && cp "$INSTALL_DIR/docker-compose.prod.yml" "$INSTALL_DIR/docker-compose.https.yml" "$BACKUP_DIR/" \
+        && chmod 600 "$BACKUP_DIR/database.dump" "$BACKUP_DIR/.env"
+}
+
+backup_before_upgrade() {
+    local running service
+    BACKUP_DIR="$INSTALL_DIR/backups/$(date -u +%Y%m%dT%H%M%SZ)-from-$previous_version"
+    mkdir -p "$BACKUP_DIR"
+    chmod 700 "$INSTALL_DIR/backups" "$BACKUP_DIR"
+
+    running="$(compose ps --status running --services 2>> "$LOG_FILE" || true)"
+    if ! printf '%s\n' "$running" | grep -qx db; then
+        info "Starting the database"
+        compose up -d --no-recreate db >> "$LOG_FILE" 2>&1 || die "Could not start the database to back it up. Nothing was upgraded. Details: $LOG_FILE"
+    fi
+    for _ in $(seq 1 30); do
+        # shellcheck disable=SC2016
+        compose exec -T db sh -c 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /dev/null >> "$LOG_FILE" 2>&1 && break
+        sleep 2
+    done
+
+    # Nothing may write between the dump and the upgrade: a restore would lose it.
+    trap 'restart_previous; exit 130' INT TERM
+    for service in app worker scheduler; do
+        if printf '%s\n' "$running" | grep -qx "$service"; then stopped_services="$stopped_services $service"; fi
+    done
+    if [ -n "$stopped_services" ]; then
+        info "Stopping Inventoros $previous_version (a running import or export finishes first)"
+        # shellcheck disable=SC2086
+        if ! compose stop $stopped_services >> "$LOG_FILE" 2>&1; then
+            restart_previous
+            die "Could not stop Inventoros for the backup. Nothing was upgraded. Details: $LOG_FILE"
+        fi
+    fi
+
+    if ! write_backup; then
+        rm -f "$BACKUP_DIR/database.dump"
+        restart_previous
+        die "The database backup failed, so nothing was upgraded and $previous_version was left in place. Details: $LOG_FILE. If you have your own backup, re-run with --no-backup."
+    fi
+    ok "Backup saved in $BACKUP_DIR"
+}
 
 # --- checks -----------------------------------------------------------------
 
@@ -277,7 +344,9 @@ previous_version="${previous_image##*:}"
 if [ -n "$previous_image" ] && [ "$previous_version" != "$VERSION" ] && [[ "$previous_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ! version_ge "$VERSION" "$previous_version"; then
     die "This server runs $previous_version. Moving back to $VERSION is not supported: database migrations only run forward. Restore a backup to go back."
 fi
+upgrading=false
 if [ -n "$previous_image" ] && [ "$previous_version" != "$VERSION" ]; then
+    upgrading=true
     info "Upgrading from ${previous_version} to $VERSION"
 else
     info "Inventoros $VERSION"
@@ -295,7 +364,6 @@ for file in docker-compose.prod.yml docker-compose.https.yml; do
     else
         fetch "$raw/$file" "$INSTALL_DIR/$file.download" || die "Could not download $file for v$VERSION. Check that the version exists: https://github.com/$REPO/releases"
     fi
-    mv "$INSTALL_DIR/$file.download" "$INSTALL_DIR/$file"
 done
 ok "Got the Compose files for v$VERSION"
 
@@ -350,7 +418,6 @@ else
     env_set APP_URL "$APP_URL"
     env_set COMPOSE_FILE "docker-compose.prod.yml"
 fi
-env_set INVENTOROS_IMAGE "$IMAGE_REPO:$VERSION"
 chmod 600 "$ENV_FILE"
 info "Address: $APP_URL"
 
@@ -358,10 +425,16 @@ info "Address: $APP_URL"
 
 step "Downloading the Inventoros image"
 
+# Pull with the new files while the installed ones, and the running release,
+# stay as they are: a failed download changes nothing.
+pull_files=(-f docker-compose.prod.yml.download)
+[ -z "$DOMAIN" ] || pull_files+=(-f docker-compose.https.yml.download)
+pull_new() { (cd "$INSTALL_DIR" && INVENTOROS_IMAGE="$IMAGE_REPO:$VERSION" docker compose "${pull_files[@]}" pull --quiet); }
+
 if [ "${INVENTOROS_SKIP_PULL:-false}" = true ]; then
     # Testing hook: run an image that is already on this machine.
     docker image inspect "$IMAGE_REPO:$VERSION" >/dev/null 2>&1 || die "INVENTOROS_SKIP_PULL is set but $IMAGE_REPO:$VERSION is not on this server."
-elif ! compose pull --quiet >> "$LOG_FILE" 2>&1; then
+elif ! pull_new >> "$LOG_FILE" 2>&1; then
     if docker image inspect "$IMAGE_REPO:$VERSION" >/dev/null 2>&1; then
         warn "Could not pull images; using $IMAGE_REPO:$VERSION already on this server."
     else
@@ -369,6 +442,22 @@ elif ! compose pull --quiet >> "$LOG_FILE" 2>&1; then
     fi
 fi
 ok "Images ready"
+
+if [ "$upgrading" = true ]; then
+    step "Backing up before the upgrade"
+    if [ "$BACKUP" = true ]; then
+        backup_before_upgrade
+    else
+        warn "Skipping the database backup (--no-backup)."
+    fi
+fi
+
+for file in docker-compose.prod.yml docker-compose.https.yml; do
+    mv "$INSTALL_DIR/$file.download" "$INSTALL_DIR/$file"
+done
+env_set INVENTOROS_IMAGE "$IMAGE_REPO:$VERSION"
+stopped_services=""
+trap - INT TERM
 
 step "Starting Inventoros"
 
@@ -399,6 +488,9 @@ if [ "$state" != "healthy" ]; then
     if [ -n "$DOMAIN" ]; then
         printf 'With --domain, the app stays unhealthy until Lets Encrypt issues a certificate: check that %s points at this server and ports 80 and 443 are open.\n' "$DOMAIN" >&2
     fi
+    if [ -n "$BACKUP_DIR" ]; then
+        printf 'The database from before the upgrade is in %s. To go back: https://inventoros.com/docs/installation-linux#restoring-the-backup\n' "$BACKUP_DIR" >&2
+    fi
     printf 'Common fixes: https://inventoros.com/docs/installation-docker#troubleshooting\n' >&2
     exit 1
 fi
@@ -422,7 +514,8 @@ cat <<EOF
 
   Files:   $INSTALL_DIR  (keep .env safe: APP_KEY encrypts stored secrets)
   Manage:  cd $INSTALL_DIR && docker compose ps | logs -f app | restart
-  Upgrade: sudo bash install.sh --version X.Y.Z   (or re-run for the latest)
+  Upgrade: sudo bash install.sh --version X.Y.Z   (or re-run for the latest;
+           the database is backed up to $INSTALL_DIR/backups first)
   Backups: https://inventoros.com/docs/updates
 EOF
 [ -n "$DOMAIN" ] || printf '\n  %sFor HTTPS, re-run with --domain your.domain, or put a proxy in front and pass --url.%s\n' "$DIM" "$RESET"

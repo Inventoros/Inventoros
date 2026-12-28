@@ -62,8 +62,9 @@ See [Behind a reverse proxy](installation-docker#behind-a-reverse-proxy) for the
 | `--port N` | `8080` | Host port for plain HTTP (not used with `--domain`) |
 | `--yes` | asks | Install Docker without asking (needed when no terminal is attached, such as cloud-init) |
 | `--no-docker-install` | installs | Stop instead of installing Docker when it is missing |
+| `--no-backup` | backs up | Upgrade without backing up the database first |
 
-Every option also has an environment variable: `INVENTOROS_VERSION`, `INVENTOROS_DIR`, `INVENTOROS_DOMAIN`, `INVENTOROS_URL`, `INVENTOROS_PORT` and `INVENTOROS_YES=true`.
+Every option also has an environment variable: `INVENTOROS_VERSION`, `INVENTOROS_DIR`, `INVENTOROS_DOMAIN`, `INVENTOROS_URL`, `INVENTOROS_PORT`, `INVENTOROS_YES=true` and `INVENTOROS_BACKUP=false`.
 
 Server without internet access? New passwords are checked against a list of breached passwords online; turn that off with `PASSWORD_CHECK_BREACHED=false` as described in [Docker configuration](installation-docker#configuration).
 
@@ -85,14 +86,36 @@ sudo docker compose restart worker scheduler
 
 ## Upgrading
 
-Run the installer again. It keeps your secrets and settings, moves the image to the new release and restarts the stack, and the app applies database migrations on start:
+Run the installer again. It keeps your secrets and settings, backs up the database, moves the image to the new release and restarts the stack, and the app applies database migrations on start:
 
 ```bash
 sudo bash install.sh                    # latest release
 sudo bash install.sh --version 3.1.5    # a specific release
 ```
 
-Take a backup first (see [Updates & Backups](updates)). Moving back to an older release is refused, because migrations only run forward; restore a backup instead.
+The new image is downloaded while the old release keeps running. The app is then stopped, and the database, `.env` and Compose files are saved to `/opt/inventoros/backups/<date>-from-<old version>`. If the backup fails, nothing is upgraded and the old release starts again. The backup does not include uploaded files or plugins, which stay in their Docker volumes; see [Updates & Backups](updates) for a full backup.
+
+The installer never deletes these backups. Remove old ones when you no longer need them, and keep them private: they contain your data and `APP_KEY`.
+
+Installers from before this change do not back up. Download `install.sh` again before you upgrade.
+
+Moving back to an older release is refused, because migrations only run forward; restore the backup instead.
+
+### Restoring the backup
+
+This replaces the database with the copy from before the upgrade. Anything entered since then is lost.
+
+```bash
+cd /opt/inventoros
+ls backups
+BACKUP=backups/20270105T090000Z-from-3.1.5    # the one to restore
+
+sudo docker compose stop app worker scheduler
+sudo cp "$BACKUP/.env" "$BACKUP/docker-compose.prod.yml" "$BACKUP/docker-compose.https.yml" .
+sudo docker compose exec -T db sh -c 'dropdb --force -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+sudo cat "$BACKUP/database.dump" | sudo docker compose exec -T db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+sudo docker compose up -d
+```
 
 Do not use the in-app updater on a Docker install. It replaces files inside the running container, and the change is lost when the container is recreated.
 
