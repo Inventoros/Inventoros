@@ -78,20 +78,53 @@ final class UpdateSecurityEvents
      */
     public static function error(string $message): string
     {
-        // Storage first: it is usually inside the install directory.
-        foreach ([storage_path() => 'storage/', base_path() => ''] as $path => $replacement) {
+        return mb_substr(self::withoutServerPaths($message, storage_path(), base_path()), 0, self::ERROR_LENGTH);
+    }
+
+    /**
+     * Cut the storage and install directories where they begin a path in
+     * $message: the storage directory becomes "storage/", the install
+     * directory goes, so "/app/storage/app/b.zip" reads "storage/app/b.zip"
+     * and "/app/public/index.php" reads "public/index.php". A directory
+     * counts only as a whole prefix that is followed by a separator and not
+     * preceded by a name or path character, so "/application" and a class
+     * name such as "Illuminate\Foundation\Application" are left alone.
+     * Either separator matches; a Windows path (drive letter) ignores case.
+     * One pass, longest directory first.
+     */
+    public static function withoutServerPaths(string $message, string $storagePath, string $basePath): string
+    {
+        $prefixes = [];
+        foreach (['storage' => $storagePath, 'install' => $basePath] as $name => $path) {
             $path = rtrim($path, '/\\');
             if ($path === '') {
                 continue;
             }
 
-            foreach (array_unique([$path, str_replace('\\', '/', $path), str_replace('/', '\\', $path)]) as $variant) {
-                $message = str_ireplace([$variant.'/', $variant.'\\'], $replacement, $message);
-                $message = str_ireplace($variant, $replacement === '' ? '.' : rtrim($replacement, '/'), $message);
+            $pattern = implode('[/\\\\]', array_map(
+                fn (string $part) => preg_quote($part, '#'),
+                preg_split('#[/\\\\]+#', $path) ?: [],
+            ));
+            if (preg_match('#^[A-Za-z]:#', $path) === 1) {
+                $pattern = '(?i:'.$pattern.')';
             }
+
+            $prefixes[] = ['length' => strlen($path), 'pattern' => "(?<{$name}>{$pattern})"];
         }
 
-        return mb_substr($message, 0, self::ERROR_LENGTH);
+        if ($prefixes === []) {
+            return $message;
+        }
+
+        usort($prefixes, fn (array $a, array $b) => $b['length'] <=> $a['length']);
+        $regex = '#(?<![\w.\-~/\\\\:])(?:'.implode('|', array_column($prefixes, 'pattern')).')[/\\\\]#';
+
+        return (string) preg_replace_callback(
+            $regex,
+            fn (array $match) => ($match['storage'] ?? null) !== null ? 'storage/' : '',
+            $message,
+            flags: PREG_UNMATCHED_AS_NULL,
+        );
     }
 
     /**
