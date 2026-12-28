@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n';
 import { formatPercent } from '@/lib/reportFormat';
 import { usePermissions } from '@/composables/usePermissions';
 import axios from 'axios';
+import BarcodeField from '@/Components/Products/BarcodeField.vue';
 import ImageUploader from '@/Components/ImageUploader.vue';
 import ProductTaxFields from '@/Components/ProductTaxFields.vue';
 import { formatMoney } from '@/lib/money';
@@ -306,7 +307,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <!-- Barcode -->
                             <div>
                                 <label for="barcode" :class="fieldLabel">{{ t('products.create.barcode') }}</label>
-                                <input id="barcode" v-model="form.barcode" type="text" :class="fieldInput" />
+                                <BarcodeField v-model="form.barcode" :input-class="fieldInput" />
                                 <p v-if="form.errors.barcode" :class="fieldError">{{ form.errors.barcode }}</p>
                             </div>
 
