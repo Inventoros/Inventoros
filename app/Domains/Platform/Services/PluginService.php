@@ -8,15 +8,17 @@ use App\Domains\Organizations\Models\PermissionSet;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Platform\Exceptions\PluginHookFailed;
 use App\Domains\Platform\Models\Plugin;
+use App\Domains\Platform\Services\Plugins\OpcacheResetter;
 use App\Domains\Platform\Services\Plugins\PluginAssetPublisher;
 use App\Domains\Platform\Services\Plugins\PluginDirectoryMover;
-use App\Domains\Platform\Services\Plugins\OpcacheResetter;
 use App\Domains\Platform\Services\Plugins\PluginMainFile;
 use App\Domains\Platform\Services\Plugins\PluginPermissionRegistry;
 use App\Domains\Platform\Services\Plugins\PluginRequirements;
+use App\Domains\Platform\Services\Plugins\PluginVersionMarks;
 use App\Domains\Platform\Support\PluginRouteGuard;
 use App\Domains\Stock\Models\StockReservation;
 use App\Domains\Stock\Services\StockReservationService;
+use App\Support\AppVersion;
 use App\Support\ArtisanProcess;
 use App\Support\ReleaseSignatureVerifier;
 use App\Support\SafeZipExtractor;
@@ -293,6 +295,13 @@ final class PluginService
         if (! $pluginsRoot || ! $resolved
             || ! str_starts_with($resolved.DIRECTORY_SEPARATOR, $pluginsRoot.DIRECTORY_SEPARATOR)) {
             throw new \RuntimeException('Plugin path escapes the plugins directory.');
+        }
+
+        // Remember the version being removed, so a signed upload cannot bring
+        // back an older one afterwards (it may have been copied in by hand).
+        $manifest = $this->readManifest($slug);
+        if ($manifest !== null) {
+            app(PluginVersionMarks::class)->raise($slug, $this->versionOf($manifest));
         }
 
         $plugin = Plugin::where('slug', $slug)->first();
@@ -608,6 +617,8 @@ final class PluginService
         $this->verifyPluginSignature($tempPath, $signature);
 
         try {
+            $this->assertUploadIsAcceptable($tempPath);
+
             $result = $this->installFromZip($tempPath);
         } finally {
             @unlink($tempPath);
@@ -617,6 +628,74 @@ final class PluginService
         Plugin::where('slug', $result['slug'])->update(['source' => null]);
 
         return ['slug' => $result['slug'], 'path' => $result['path']];
+    }
+
+    /**
+     * Checks on an uploaded archive's plugin.json made before anything is
+     * extracted. The folder is the plugin's slug, so a plugin.json that names
+     * another slug is refused.
+     *
+     * When signatures are required, the upload must also not be older than
+     * the highest version of the plugin ever installed here (deleting a
+     * plugin keeps that record), unless plugins.allow_downgrade is on: the
+     * signature covers only the ZIP's bytes, so an older build the same key
+     * once signed would otherwise verify too.
+     *
+     * @throws \RuntimeException When the upload is refused.
+     */
+    private function assertUploadIsAcceptable(string $zipPath): void
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath) !== true) {
+            throw new \RuntimeException('Failed to open ZIP file');
+        }
+
+        try {
+            $slug = $this->validateZipArchive($zip);
+            $raw = $zip->getFromName($slug.'/plugin.json');
+        } finally {
+            $zip->close();
+        }
+
+        $manifest = is_string($raw) ? json_decode($raw, true) : null;
+        if (! is_array($manifest)) {
+            // Extraction reports a missing or invalid plugin.json.
+            return;
+        }
+
+        if (array_key_exists('slug', $manifest) && $manifest['slug'] !== $slug) {
+            throw new \RuntimeException(__('plugin.json names the plugin ":declared", but the package contains ":slug". The folder name is the plugin\'s slug.', [
+                'declared' => is_scalar($manifest['slug']) ? (string) $manifest['slug'] : gettype($manifest['slug']),
+                'slug' => $slug,
+            ]));
+        }
+
+        if (! (bool) config('plugins.signature.required', false) || (bool) config('plugins.allow_downgrade', false)) {
+            return;
+        }
+
+        $highest = app(PluginVersionMarks::class)->highest($slug);
+        $highestNormalised = $highest === null ? null : AppVersion::normalise($highest);
+        if ($highestNormalised === null) {
+            return;
+        }
+
+        $version = is_string($manifest['version'] ?? null) ? AppVersion::normalise($manifest['version']) : null;
+
+        if ($version === null) {
+            throw new \RuntimeException(__(':slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.', [
+                'slug' => $slug,
+                'highest' => $highest,
+            ]));
+        }
+
+        if (version_compare($version, $highestNormalised, '<')) {
+            throw new \RuntimeException(__(':slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.', [
+                'slug' => $slug,
+                'version' => $version,
+                'highest' => $highest,
+            ]));
+        }
     }
 
     /**
@@ -640,6 +719,8 @@ final class PluginService
     public function installFromZip(string $zipPath, ?string $expectedSlug = null, ?string $expectedVersion = null): array
     {
         $installed = $this->extractPluginArchive($zipPath, $this->pluginsPath, $expectedSlug, $expectedVersion);
+
+        app(PluginVersionMarks::class)->raise($installed['slug'], $this->versionOf($installed['manifest']));
 
         $this->resetOpcache();
 
@@ -716,6 +797,8 @@ final class PluginService
                     throw new \RuntimeException("The update was rolled back to the previous version: {$e->getMessage()}", 0, $e);
                 }
             }
+
+            app(PluginVersionMarks::class)->raise($slug, $this->versionOf($staged['manifest']));
 
             return [
                 'slug' => $slug,

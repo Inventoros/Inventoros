@@ -343,6 +343,125 @@ class PluginControllerTest extends TestCase
         $this->assertFalse(File::isDirectory(base_path('plugins/p4-no-key')));
     }
 
+    // ==================== DOWNGRADE PROTECTION ====================
+
+    /**
+     * @param  array<string, mixed>  $manifest
+     */
+    private function versionedPluginZip(string $slug, string $version, array $manifest = []): UploadedFile
+    {
+        return $this->makePluginZip([
+            "{$slug}/plugin.json" => json_encode(array_merge(['name' => 'Versioned', 'version' => $version, 'main_file' => 'P.php'], $manifest)),
+            "{$slug}/P.php" => "<?php\n",
+        ]);
+    }
+
+    /**
+     * Every entry under /plugins, dot-directories (staging) included.
+     *
+     * @return array<int, string>
+     */
+    private function pluginsDirectoryListing(): array
+    {
+        $entries = scandir(base_path('plugins')) ?: [];
+        sort($entries);
+
+        return $entries;
+    }
+
+    public function test_signed_upload_older_than_a_deleted_version_is_refused(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        $this->createdPluginDirs[] = base_path('plugins/p4-downgrade');
+        $service = app(PluginService::class);
+
+        $current = $this->versionedPluginZip('p4-downgrade', '2.0.0');
+        $service->uploadPlugin($current, $sign($current));
+        $service->deletePlugin('p4-downgrade');
+        $this->assertFalse(File::isDirectory(base_path('plugins/p4-downgrade')));
+
+        $before = $this->pluginsDirectoryListing();
+        $older = $this->versionedPluginZip('p4-downgrade', '1.0.0');
+
+        $refused = null;
+        try {
+            $service->uploadPlugin($older, $sign($older));
+        } catch (\RuntimeException $e) {
+            $refused = $e;
+        }
+
+        $this->assertNotNull($refused, 'An older signed version was installed again.');
+        $this->assertStringContainsString('older than version 2.0.0', $refused->getMessage());
+        $this->assertSame($before, $this->pluginsDirectoryListing());
+    }
+
+    public function test_signed_upload_of_the_same_or_a_newer_version_after_deletion_is_accepted(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        $this->createdPluginDirs[] = base_path('plugins/p4-reinstall');
+        $service = app(PluginService::class);
+
+        $first = $this->versionedPluginZip('p4-reinstall', '2.0.0');
+        $service->uploadPlugin($first, $sign($first));
+        $service->deletePlugin('p4-reinstall');
+
+        $same = $this->versionedPluginZip('p4-reinstall', '2.0.0');
+        $service->uploadPlugin($same, $sign($same));
+        $service->deletePlugin('p4-reinstall');
+
+        $newer = $this->versionedPluginZip('p4-reinstall', '2.1.0');
+        $service->uploadPlugin($newer, $sign($newer));
+
+        $this->assertTrue(File::isFile(base_path('plugins/p4-reinstall/plugin.json')));
+    }
+
+    public function test_the_operator_can_allow_a_signed_downgrade(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        config(['plugins.allow_downgrade' => true]);
+        $this->createdPluginDirs[] = base_path('plugins/p4-rollback');
+        $service = app(PluginService::class);
+
+        $current = $this->versionedPluginZip('p4-rollback', '2.0.0');
+        $service->uploadPlugin($current, $sign($current));
+        $service->deletePlugin('p4-rollback');
+
+        $older = $this->versionedPluginZip('p4-rollback', '1.0.0');
+        $service->uploadPlugin($older, $sign($older));
+
+        $this->assertTrue(File::isFile(base_path('plugins/p4-rollback/plugin.json')));
+    }
+
+    public function test_a_hand_installed_version_counts_once_it_is_deleted(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        $slug = $this->makeFixturePlugin(['version' => '3.0.0']);
+        $service = app(PluginService::class);
+
+        $service->deletePlugin($slug);
+
+        $older = $this->versionedPluginZip($slug, '2.9.9');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('older than version 3.0.0');
+
+        $service->uploadPlugin($older, $sign($older));
+    }
+
+    public function test_signed_upload_whose_manifest_names_another_slug_is_refused(): void
+    {
+        $sign = $this->requirePluginSignatures();
+        $this->createdPluginDirs[] = base_path('plugins/p4-renamed');
+
+        $file = $this->versionedPluginZip('p4-renamed', '1.0.0', ['slug' => 'p4-original']);
+
+        $response = $this->actingAs($this->admin)
+            ->post(route('plugins.upload'), ['plugin' => $file, 'signature' => $sign($file)]);
+
+        $response->assertSessionHas('error', fn (string $error) => str_contains($error, 'p4-original'));
+        $this->assertFalse(File::isDirectory(base_path('plugins/p4-renamed')));
+    }
+
     // ==================== LIFECYCLE FEEDBACK ====================
 
     public function test_failed_activation_flashes_the_reason_and_leaves_the_plugin_inactive(): void

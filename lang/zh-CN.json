@@ -326,5 +326,8 @@
     "Variant :variant still holds stock (on hand, in a location or reserved). Bring it to zero with a stock adjustment before removing it or turning variants off.": "变体 :variant 仍有库存（在手、在库位中或已预留）。删除该变体或关闭变体之前，请先通过库存调整将其清零。",
     "This variant holds stock, so it cannot be deleted or deactivated. Move its stock or adjust it to zero first.": "此变体仍有库存，因此无法删除或停用。请先移走其库存，或通过库存调整将其清零。",
     "Not enough free disk space to update safely: about :needed is needed and :free is free. Nothing was changed. Free up space (old backups in storage/app/backups, for example) and try again.": "可用磁盘空间不足，无法安全更新：大约需要 :needed，当前可用 :free。未做任何更改。请释放空间（例如删除 storage/app/backups 中的旧备份）后重试。",
-    "Uploading, installing, updating or activating a plugin needs an administrator, because plugin code runs for every organization on this installation.": "上传、安装、更新或启用插件需要管理员权限，因为插件代码会在此安装中的每个组织中运行。"
+    "Uploading, installing, updating or activating a plugin needs an administrator, because plugin code runs for every organization on this installation.": "上传、安装、更新或启用插件需要管理员权限，因为插件代码会在此安装中的每个组织中运行。",
+    "plugin.json names the plugin \":declared\", but the package contains \":slug\". The folder name is the plugin's slug.": "plugin.json 中的插件名为“:declared”，但安装包中包含的是“:slug”。文件夹名称即插件的 slug。",
+    ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug 的 plugin.json 中未声明版本号，而此前这里已安装过 :highest 版本。如仍要安装，请设置 INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true。",
+    ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version 比此前这里安装过的 :highest 版本更旧。如要安装旧版本，请设置 INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true。"
 }

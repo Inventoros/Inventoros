@@ -85,4 +85,22 @@ return [
         'public_key' => (string) env('INVENTOROS_PLUGIN_PUBLIC_KEY', ''),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Signed plugin downgrades
+    |--------------------------------------------------------------------------
+    |
+    | A signature covers only the ZIP's bytes, so any older build the key ever
+    | signed verifies too. While signatures are required, an upload older
+    | than the highest version of that plugin ever installed here (deleting
+    | the plugin does not reset this) is refused. Set this to true only to
+    | roll a plugin back on purpose, then set it back to false.
+    |
+    */
+
+    'allow_downgrade' => filter_var(
+        env('INVENTOROS_PLUGIN_ALLOW_DOWNGRADE', false),
+        FILTER_VALIDATE_BOOL
+    ),
+
 ];
