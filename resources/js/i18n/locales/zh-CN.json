@@ -2920,6 +2920,7 @@
       "inputLabel": "输入条形码或 SKU",
       "inputPlaceholder": "输入条形码或 SKU...",
       "lookup": "查找",
+      "useCode": "使用此代码",
       "lookingUp": "正在查找产品...",
       "notFound": "未找到产品",
       "notFoundDesc": "未找到使用此条形码或 SKU 的产品",

@@ -2920,6 +2920,7 @@
       "inputLabel": "Voer barcode of SKU in",
       "inputPlaceholder": "Voer barcode of SKU in...",
       "lookup": "Opzoeken",
+      "useCode": "Code gebruiken",
       "lookingUp": "Product opzoeken...",
       "notFound": "Product niet gevonden",
       "notFoundDesc": "Geen product gevonden met deze barcode of SKU",

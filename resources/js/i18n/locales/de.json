@@ -2920,6 +2920,7 @@
       "inputLabel": "Barcode oder SKU eingeben",
       "inputPlaceholder": "Barcode oder SKU eingeben...",
       "lookup": "Nachschlagen",
+      "useCode": "Code übernehmen",
       "lookingUp": "Produkt wird gesucht...",
       "notFound": "Produkt nicht gefunden",
       "notFoundDesc": "Kein Produkt mit diesem Barcode oder SKU gefunden",

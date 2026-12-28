@@ -2920,6 +2920,7 @@
       "inputLabel": "Entrer le code-barres ou le SKU",
       "inputPlaceholder": "Entrer le code-barres ou le SKU...",
       "lookup": "Rechercher",
+      "useCode": "Utiliser le code",
       "lookingUp": "Recherche du produit...",
       "notFound": "Produit non trouvé",
       "notFoundDesc": "Aucun produit trouvé avec ce code-barres ou SKU",

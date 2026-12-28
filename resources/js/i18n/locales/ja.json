@@ -2920,6 +2920,7 @@
       "inputLabel": "バーコードまたはSKUを入力",
       "inputPlaceholder": "バーコードまたはSKUを入力...",
       "lookup": "検索",
+      "useCode": "このコードを使う",
       "lookingUp": "商品を検索中...",
       "notFound": "商品が見つかりません",
       "notFoundDesc": "このバーコードまたはSKUに該当する商品はありません",
