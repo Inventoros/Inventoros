@@ -34,6 +34,8 @@ curl -X POST "${APP_URL}/api/v1/login" \
   -d '{"email":"you@example.com","password":"...","device_name":"Claude Desktop"}'
 ```
 
+A token from login expires after 30 days (`API_LOGIN_TOKEN_DAYS`); for a long-lived connection create one in Settings > API tokens instead.
+
 The token's user provides the **organization scope** (every list/read/write is filtered by `organization_id`) and the **permission set** (each tool checks `hasAnyPermission([...])` before executing).
 
 Requests without a valid token receive `401`. Tools and resources called through an authenticated request but lacking the right permission return an MCP error response with `isError: true`.

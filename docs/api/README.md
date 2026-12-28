@@ -55,7 +55,7 @@ Successful response (`200`):
 }
 ```
 
-Store `token` securely. The plain-text value is shown **only once**.
+Store `token` securely. The plain-text value is shown **only once**. The response also carries `expires_at`: a login token expires after 30 days (set `API_LOGIN_TOKEN_DAYS` to change this). Sign in again for a new one. Tokens issued before 3.1.5 keep the expiry they had.
 
 ### Token management
 
@@ -86,6 +86,8 @@ Every permission string is a case of `App\Enums\Permission` (a test fails if a r
 When a token was created with a list of abilities, the token must also include the permission, so a scoped token can never exceed its abilities even when its user holds more. Tokens with `*` (and older tokens created without abilities) fall back to the user's permissions.
 
 `POST /api/v1/tokens` never mints a token broader than the one calling it: a scoped token can only mint tokens with a subset of its own abilities, only an admin calling with an unrestricted token can mint `*`, and a non-admin's token is always an explicit list of permissions they hold. Leaving `abilities` out grants everything the caller may grant.
+
+A token minted through `POST /api/v1/tokens` always expires. Send `expires_in_days` (`30`, `90` or `365`; default `90`); the new token never outlives the calling token, so if the caller expires sooner the new token expires at the same moment. The response includes `expires_at`.
 
 A request lacking the required permission returns `403 forbidden`.
 

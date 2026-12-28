@@ -43,7 +43,7 @@ curl -X POST "${APP_URL}/api/v1/login" \
   -d '{"email":"you@example.com","password":"...","device_name":"MCP client"}'
 ```
 
-If the account has two-factor authentication on, also send `code` (or a `recovery_code`). Copy the `token` value from the response.
+If the account has two-factor authentication on, also send `code` (or a `recovery_code`). Copy the `token` value from the response. A token from login expires after 30 days; a token created in Settings > API tokens can last longer or never expire.
 
 ### Claude Code
 

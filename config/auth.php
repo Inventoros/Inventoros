@@ -170,4 +170,17 @@ return [
 
     'password_check_breached' => (bool) env('PASSWORD_CHECK_BREACHED', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Sign-in Token Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Days a token issued by POST /api/v1/login stays valid. Sign in again for
+    | a new one. Tokens issued before this setting existed keep their expiry.
+    | Values below 1 are treated as 1.
+    |
+    */
+
+    'api_login_token_days' => (int) env('API_LOGIN_TOKEN_DAYS', 30),
+
 ];

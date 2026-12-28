@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\PersonalAccessToken;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\ActiveOrganization;
@@ -114,8 +115,9 @@ class AuthController extends Controller
 
         event(new Login('sanctum', $user, false));
 
+        // A sign-in token expires; sign in again for a new one.
         $deviceName = $request->device_name ?? 'api-token';
-        $token = $user->createToken($deviceName);
+        $token = $user->createToken($deviceName, ['*'], now()->addDays(max(1, (int) config('auth.api_login_token_days', 30))));
 
         return response()->json([
             'message' => 'Login successful',
@@ -128,6 +130,7 @@ class AuthController extends Controller
             ],
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
+            'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
         ]);
     }
 
@@ -289,6 +292,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'abilities' => ['nullable', 'array'],
             'abilities.*' => ['string', Rule::in($allowedAbilities)],
+            'expires_in_days' => ['nullable', 'integer', Rule::in(PersonalAccessToken::EXPIRY_DAYS)],
         ]);
 
         // A minted token is never broader than the token minting it, nor than
@@ -335,14 +339,34 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken($request->name, $abilities);
+        $token = $user->createToken($request->name, $abilities, $this->mintedTokenExpiry($request));
 
         return response()->json([
             'message' => 'Token created successfully',
             'token' => $token->plainTextToken,
             'name' => $request->name,
             'abilities' => $abilities,
+            'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
         ], 201);
+    }
+
+    /**
+     * When a token minted through the API expires: after the days asked for
+     * (default 90), but never later than the token minting it, so a leaked
+     * token cannot be traded for one that outlives it.
+     */
+    private function mintedTokenExpiry(Request $request): \DateTimeInterface
+    {
+        $expiresAt = now()->addDays((int) $request->input('expires_in_days', PersonalAccessToken::DEFAULT_MINTED_EXPIRY_DAYS));
+
+        $caller = $request->user()->currentAccessToken();
+        $callerExpiry = $caller instanceof PersonalAccessToken ? $caller->expires_at : null;
+
+        if ($callerExpiry instanceof \DateTimeInterface && $callerExpiry < $expiresAt) {
+            return $callerExpiry;
+        }
+
+        return $expiresAt;
     }
 
     /**
