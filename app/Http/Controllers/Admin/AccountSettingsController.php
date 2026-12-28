@@ -118,7 +118,7 @@ class AccountSettingsController extends Controller
 
         $validated = $request->validate([
             'current_password' => ['required', 'string', new CurrentPassword($user, __('auth.password'))],
-            'password' => ['required', 'string', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $user->update([

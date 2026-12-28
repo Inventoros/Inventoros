@@ -59,6 +59,7 @@
 - Staff with `manage_members` can add colleagues, invite people by email and manage roles and warehouse assignments per organization. Members can leave an organization they joined from Account Settings.
 - Role-based access control with 30+ granular permissions
 - Custom roles with reusable permission set templates
+- New passwords (sign-up, reset, invitations, account settings, users set by an administrator and the installer's administrator) need at least 12 characters and must not appear in a known data breach. The breach check sends only the first five characters of the password's SHA-1 hash to Have I Been Pwned; if the service cannot be reached within five seconds the password is accepted, and `PASSWORD_CHECK_BREACHED=false` turns the check off. Existing passwords are not rechecked and keep working until they are changed
 - Two-factor authentication (TOTP with setup wizard, QR code, and recovery codes)
 - Changing your password or sign-in email, creating an API token, turning two-factor on or off, deleting your account, resetting stock to zero and confirming your password ask for the current password. After five wrong passwords these checks pause for 15 minutes for that account (signing in is not affected), and each wrong password is recorded in the activity log as a security event (`auth.password_check_failed`)
 - API token management (create, list, revoke)
