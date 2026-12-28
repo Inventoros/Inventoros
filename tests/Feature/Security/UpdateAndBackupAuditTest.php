@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Update\BackupService;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\UpdateSecurityEvents;
 use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Mockery;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -344,6 +346,27 @@ class UpdateAndBackupAuditTest extends TestCase
         foreach ([base_path(), storage_path()] as $path) {
             $this->assertStringNotContainsString(str_replace('\\', '/', $path), str_replace('\\', '/', $text));
         }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public static function serverPathMessages(): array
+    {
+        return [
+            'docker: a backup under storage' => ['/app', '/app/storage', 'Restore failed: Could not open /app/storage/app/backups/b.zip', 'Restore failed: Could not open storage/app/backups/b.zip'],
+            'docker: a file in the install' => ['/app', '/app/storage', '/app/public/index.php is not writable', 'public/index.php is not writable'],
+            'docker: a class name is left alone' => ['/app', '/app/storage', 'Class Illuminate\\Foundation\\Application could not boot', 'Class Illuminate\\Foundation\\Application could not boot'],
+            'docker: a longer name is not the install' => ['/app', '/app/storage', 'Sent to /application/x and /apps/y, see "/app/vendor/z"', 'Sent to /application/x and /apps/y, see "vendor/z"'],
+            'windows: both separators and drive letter case' => ['C:\\inetpub\\inventoros', 'C:\\inetpub\\inventoros\\storage', 'Cannot write C:\\inetpub\\inventoros\\public\\index.php or c:/inetpub/inventoros/storage/app/temp/x.zip', 'Cannot write public\\index.php or storage/app/temp/x.zip'],
+            'storage outside the install' => ['/var/www/inventoros', '/data/storage', 'Missing /data/storage/app/backups/b.zip for /var/www/inventoros/.env', 'Missing storage/app/backups/b.zip for .env'],
+        ];
+    }
+
+    #[DataProvider('serverPathMessages')]
+    public function test_server_paths_are_cut_only_where_a_path_starts(string $base, string $storage, string $message, string $recorded): void
+    {
+        $this->assertSame($recorded, UpdateSecurityEvents::withoutServerPaths($message, $storage, $base));
     }
 
     public function test_deleting_a_backup_is_recorded(): void
