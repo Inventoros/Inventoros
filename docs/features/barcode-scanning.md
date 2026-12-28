@@ -35,7 +35,7 @@ Orders, shipments and stock audits in a warehouse the user cannot access are ski
 
 ## Scanning on other screens
 
-A scan button opens the camera scanner, which also has a manual entry field. Camera scanning needs the browser's camera permission. Where the browser has a built-in barcode reader that reads every symbology the app prints (Chrome on Android and macOS, for example), the scanner uses it on the whole camera frame. Other browsers decode most of the view with the html5-qrcode library. The built-in reader looks for Code 128, Code 39, Code 93, Codabar, ITF, EAN-13, EAN-8, UPC-A, UPC-E, QR and Data Matrix codes, as far as the browser supports them; html5-qrcode reads every symbology it knows. Either way the scanner asks the camera for continuous autofocus when the camera offers it.
+A scan button opens the camera scanner, which also has a manual entry field. Camera scanning needs the browser's camera permission. When the browser provides a built-in barcode reader that reads every symbology the app prints, the scanner uses it on the whole camera frame. Otherwise it decodes most of the view with the html5-qrcode library. The built-in reader looks for Code 128, Code 39, Code 93, Codabar, ITF, EAN-13, EAN-8, UPC-A, UPC-E, QR and Data Matrix codes, as far as the browser supports them; html5-qrcode reads every symbology it knows. Either way the scanner asks the camera for continuous autofocus when the camera offers it.
 
 - **Product create and edit:** the scan button beside the barcode field puts the scanned or typed code in the field. Nothing is looked up, so it works for codes no product has yet.
 - **Products:** the scan button, or `Ctrl+B` (`Cmd+B` on a Mac), opens the scanner. A product opens its page; a location opens the products stored there.
