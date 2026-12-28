@@ -342,5 +342,12 @@
     "Hello,": "مرحبًا،",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "تم تغيير البريد الإلكتروني لتسجيل الدخول لحسابك :email بتاريخ :date. تصل رسائل هذا الحساب الآن إلى العنوان الجديد.",
     "If you did not make this change, contact your administrator straight away.": "إذا لم تقم بهذا التغيير، فاتصل بالمسؤول على الفور.",
-    "Regards,": "مع التحية،"
+    "Regards,": "مع التحية،",
+    "':code' cannot be printed as :type. It must be :requirement.": "لا يمكن طباعة ':code' بصيغة :type. يجب أن يكون :requirement.",
+    "Unknown barcode type. Use one of: auto, :types.": "نوع باركود غير معروف. استخدم أحد الأنواع التالية: auto, :types.",
+    "printable ASCII characters (up to 80)": "أحرف ASCII قابلة للطباعة (حتى 80)",
+    "13 digits with a valid check digit": "13 رقمًا مع رقم تحقق صحيح",
+    "12 digits with a valid check digit": "12 رقمًا مع رقم تحقق صحيح",
+    "8 digits with a valid check digit": "8 أرقام مع رقم تحقق صحيح",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "أحرف كبيرة وأرقام ومسافات و - . $ / + % (حتى 43)"
 }

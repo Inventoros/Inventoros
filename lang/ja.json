@@ -342,5 +342,12 @@
     "Hello,": "こんにちは。",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "アカウント :email のサインイン用メールアドレスが :date に変更されました。このアカウント宛てのメールは今後、新しいアドレスに届きます。",
     "If you did not make this change, contact your administrator straight away.": "この変更に心当たりがない場合は、すぐに管理者に連絡してください。",
-    "Regards,": "よろしくお願いいたします。"
+    "Regards,": "よろしくお願いいたします。",
+    "':code' cannot be printed as :type. It must be :requirement.": "':code' は :type として印刷できません。:requirement である必要があります。",
+    "Unknown barcode type. Use one of: auto, :types.": "不明なバーコードの種類です。次のいずれかを指定してください: auto, :types。",
+    "printable ASCII characters (up to 80)": "印字可能な ASCII 文字（80 文字まで）",
+    "13 digits with a valid check digit": "正しいチェックディジットを持つ 13 桁の数字",
+    "12 digits with a valid check digit": "正しいチェックディジットを持つ 12 桁の数字",
+    "8 digits with a valid check digit": "正しいチェックディジットを持つ 8 桁の数字",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大文字の英字、数字、スペース、- . $ / + %（43 文字まで）"
 }

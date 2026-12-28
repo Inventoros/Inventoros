@@ -342,5 +342,12 @@
     "Hello,": "您好：",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "您的账户 :email 的登录邮箱已于 :date 更改。此账户的邮件今后将发送到新地址。",
     "If you did not make this change, contact your administrator straight away.": "如果这不是您本人所为，请立即联系您的管理员。",
-    "Regards,": "此致"
+    "Regards,": "此致",
+    "':code' cannot be printed as :type. It must be :requirement.": "“:code”无法打印为 :type。要求：:requirement。",
+    "Unknown barcode type. Use one of: auto, :types.": "未知的条码类型。请使用以下之一：auto, :types。",
+    "printable ASCII characters (up to 80)": "可打印的 ASCII 字符（最多 80 个）",
+    "13 digits with a valid check digit": "带有效校验位的 13 位数字",
+    "12 digits with a valid check digit": "带有效校验位的 12 位数字",
+    "8 digits with a valid check digit": "带有效校验位的 8 位数字",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大写字母、数字、空格以及 - . $ / + %（最多 43 个）"
 }

@@ -5,23 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Print Barcodes ({{ count($barcodes) }} items)</title>
     <style>
-        @media print {
-            @page {
-                size: letter;
-                margin: 0.5in;
-            }
-            body {
-                margin: 0;
-                padding: 0;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .barcode-grid {
-                padding: 0;
-            }
-        }
-
         * {
             box-sizing: border-box;
         }
@@ -180,6 +163,24 @@
             text-align: center;
             padding: 40px;
             color: #666;
+        }
+
+        /* Last, so these win over the screen rules above. */
+        @media print {
+            @page {
+                size: letter;
+                margin: 0.5in;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .barcode-grid {
+                padding: 0;
+            }
         }
     </style>
 </head>

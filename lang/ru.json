@@ -342,5 +342,12 @@
     "Hello,": "Здравствуйте!",
     "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Адрес электронной почты для входа в учётную запись :email был изменён :date. Письма для этой учётной записи теперь приходят на новый адрес.",
     "If you did not make this change, contact your administrator straight away.": "Если вы не вносили это изменение, немедленно свяжитесь с администратором.",
-    "Regards,": "С уважением,"
+    "Regards,": "С уважением,",
+    "':code' cannot be printed as :type. It must be :requirement.": "«:code» нельзя напечатать как :type. Требуется: :requirement.",
+    "Unknown barcode type. Use one of: auto, :types.": "Неизвестный тип штрихкода. Используйте один из: auto, :types.",
+    "printable ASCII characters (up to 80)": "печатные символы ASCII (не более 80)",
+    "13 digits with a valid check digit": "13 цифр с верной контрольной цифрой",
+    "12 digits with a valid check digit": "12 цифр с верной контрольной цифрой",
+    "8 digits with a valid check digit": "8 цифр с верной контрольной цифрой",
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "заглавные латинские буквы, цифры, пробелы и - . $ / + % (не более 43)"
 }
