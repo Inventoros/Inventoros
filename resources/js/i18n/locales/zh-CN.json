@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "管理插件",
-          "description": "可以安装、启用和删除插件"
+          "description": "可以停用和删除插件。安装、更新、上传或启用插件代码还需要管理员权限"
         },
         "view_stock_audits": {
           "label": "查看库存盘点",

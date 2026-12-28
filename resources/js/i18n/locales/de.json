@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Plugins verwalten",
-          "description": "Kann Plugins installieren, aktivieren und löschen"
+          "description": "Kann Plugins deaktivieren und löschen. Installieren, Aktualisieren, Hochladen oder Aktivieren von Plugin-Code erfordert zusätzlich einen Administrator"
         },
         "view_stock_audits": {
           "label": "Inventuren anzeigen",

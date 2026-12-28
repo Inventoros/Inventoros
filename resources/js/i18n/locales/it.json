@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Gestisci plugin",
-          "description": "Può installare, attivare ed eliminare plugin"
+          "description": "Può disattivare ed eliminare plugin. Installare, aggiornare, caricare o attivare codice di plugin richiede anche un amministratore"
         },
         "view_stock_audits": {
           "label": "Visualizza inventari fisici",

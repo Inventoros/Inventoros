@@ -2474,7 +2474,7 @@
         },
         "manage_plugins": {
           "label": "Eklentileri Yönet",
-          "description": "Eklentileri yükleyebilir, etkinleştirebilir ve silebilir"
+          "description": "Eklentileri devre dışı bırakabilir ve silebilir. Eklenti kodunu yüklemek, güncellemek, karşıya yüklemek veya etkinleştirmek ayrıca yönetici gerektirir"
         },
         "view_stock_audits": {
           "label": "Stok Sayımlarını Görüntüle",

@@ -11,9 +11,10 @@ return [
     |
     | Uploading a plugin grants arbitrary PHP execution inside the running
     | application: the ZIP is extracted into /plugins and the manifest's
-    | main_file is require_once'd at activation time. Anyone with the
-    | manage_plugins permission can perform this — meaning an admin
-    | account compromise becomes server RCE.
+    | main_file is require_once'd at activation time. Uploading needs an
+    | administrator with the manage_plugins permission in the plugin
+    | administrator organization (below), so an admin account compromise
+    | becomes server RCE.
     |
     | This flag controls whether the upload endpoint is reachable at all.
     | When false (the default), POST /admin/plugins/upload returns an
@@ -36,6 +37,10 @@ return [
     | upload, activate, deactivate or delete plugins: the organization with
     | this id, or when unset, the first organization created (the one the
     | installer set up). On a single-organization install nothing changes.
+    |
+    | Installing, updating, uploading or activating plugin code also needs
+    | an administrator; manage_plugins alone only allows deactivating and
+    | deleting.
     |
     */
 

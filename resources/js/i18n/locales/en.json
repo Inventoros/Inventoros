@@ -2345,7 +2345,7 @@
         },
         "manage_plugins": {
           "label": "Manage Plugins",
-          "description": "Can install, activate, and delete plugins"
+          "description": "Can deactivate and delete plugins. Installing, updating, uploading or activating plugin code also needs an administrator"
         },
         "view_stock_audits": {
           "label": "View Stock Audits",
