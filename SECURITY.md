@@ -217,6 +217,8 @@ INVENTOROS_ALLOW_PLUGIN_UPLOADS=true
 
 When the flag is unset or `false`, `POST /admin/plugins/upload` returns an error without writing anything. The admin UI displays the disabled state.
 
+Uploading, installing or updating from the marketplace, and activating a plugin, need an administrator of the plugin administrator organization as well as the `manage_plugins` permission. Delegating `manage_plugins` through a custom role lets a non-administrator deactivate and delete plugins, but never add or run plugin code.
+
 When you enable the flag, you accept the residual risk: secure your admin accounts (strong passwords, 2FA, IP allowlist if practical), audit `manage_plugins` permission grants, and consider whether you really need the upload UI versus simply placing trusted plugins into `/plugins/` via deploy automation.
 
 The upload path itself validates ZIP archives against:

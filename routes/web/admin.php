@@ -63,6 +63,7 @@ Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->name('roles.
 
 // Plugins - Permission based. Plugins are installation-wide, so every change
 // also needs the plugin administrator organization (see PluginAdministration).
+// Adding or activating plugin code also needs an administrator.
 Route::prefix('plugins')->name('plugins.')->middleware('permission:view_plugins')->group(function () {
     Route::get('/', [PluginController::class, 'index'])->name('index');
 
@@ -70,18 +71,18 @@ Route::prefix('plugins')->name('plugins.')->middleware('permission:view_plugins'
     Route::get('/marketplace', [PluginMarketplaceController::class, 'index'])->name('marketplace');
 
     Route::middleware(['permission:manage_plugins', EnsurePluginAdministrator::class])->group(function () {
-        Route::post('/upload', [PluginController::class, 'upload'])->name('upload');
+        Route::post('/upload', [PluginController::class, 'upload'])->middleware(EnsurePluginAdministrator::CODE)->name('upload');
 
         Route::prefix('marketplace')->name('marketplace')->group(function () {
             Route::post('/connect', [PluginMarketplaceController::class, 'connect'])->middleware('throttle:10,1')->name('.connect');
             Route::delete('/connect', [PluginMarketplaceController::class, 'disconnect'])->name('.disconnect');
             Route::post('/{slug}/install', [PluginMarketplaceController::class, 'install'])
-                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware('throttle:10,1')->name('.install');
+                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1'])->name('.install');
             Route::post('/{slug}/update', [PluginMarketplaceController::class, 'update'])
-                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware('throttle:10,1')->name('.update');
+                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1'])->name('.update');
         });
 
-        Route::post('/{plugin}/activate', [PluginController::class, 'activate'])->name('activate');
+        Route::post('/{plugin}/activate', [PluginController::class, 'activate'])->middleware(EnsurePluginAdministrator::CODE)->name('activate');
         Route::post('/{plugin}/deactivate', [PluginController::class, 'deactivate'])->name('deactivate');
         Route::delete('/{plugin}', [PluginController::class, 'destroy'])->name('destroy');
     });

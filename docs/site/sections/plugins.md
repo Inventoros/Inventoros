@@ -169,7 +169,7 @@ Components can be placed on the dashboard, the product, order, purchase order, s
 
 ### Who can manage plugins
 
-Plugins are installed for the whole installation and run for every organization. Anyone with the View Plugins permission can browse them. Installing, updating, uploading, activating, deactivating and deleting a plugin needs the Manage Plugins permission in the plugin administrator organization: the organization set by `INVENTOROS_PLUGIN_ADMIN_ORG`, or, when that is not set, the first organization created (the one the installer set up). On a single-organization install this is simply your organization.
+Plugins are installed for the whole installation and run for every organization. Anyone with the View Plugins permission can browse them. Installing, updating, uploading, activating, deactivating and deleting a plugin needs the Manage Plugins permission in the plugin administrator organization: the organization set by `INVENTOROS_PLUGIN_ADMIN_ORG`, or, when that is not set, the first organization created (the one the installer set up). On a single-organization install this is simply your organization. Uploading, installing, updating and activating also need an administrator, because they add or run plugin code. A non-administrator given Manage Plugins through a custom role can deactivate and delete plugins only.
 
 Activate or deactivate a plugin over SSH with `php artisan plugin:activate my-plugin` and `php artisan plugin:deactivate my-plugin`.
 

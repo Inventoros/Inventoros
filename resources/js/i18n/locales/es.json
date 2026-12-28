@@ -1659,6 +1659,7 @@
     "getStarted": "Comienza subiendo tu primer plugin arriba.",
     "uploadsDisabled": "La carga de archivos ZIP está desactivada en esta instancia. Los plugins firmados aún se pueden instalar desde el marketplace.",
     "browseMarketplace": "Explorar el marketplace",
+    "adminRequired": "Subir, instalar, actualizar y activar plugins requiere un administrador. Puede desactivar y eliminar plugins.",
     "managedElsewhere": "Los plugins se comparten entre todas las organizaciones de esta instalación, así que solo la organización administradora de plugins puede instalarlos, actualizarlos o eliminarlos.",
     "tabs": {
       "installed": "Instalados",

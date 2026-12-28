@@ -81,6 +81,7 @@ class PluginMarketplaceController extends Controller
             'uploadsEnabled' => $this->plugins->uploadsEnabled(),
             'activeTab' => 'marketplace',
             'canAdministerPlugins' => PluginAdministration::isAdministratorOrganization($request->user()),
+            'canInstallPlugins' => PluginAdministration::canAddPluginCode($request->user()),
             'marketplace' => [
                 'url' => $origin,
                 'configured' => MarketplaceInstaller::publicKeyConfigured(),
