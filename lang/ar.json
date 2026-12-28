@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": "لا تحدد :slug رقم إصدار في plugin.json، وقد ثُبّت الإصدار :highest هنا من قبل. اضبط INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true لتثبيتها على أي حال.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": "الإصدار :version من :slug أقدم من الإصدار :highest الذي ثُبّت هنا من قبل. اضبط INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true لتثبيت إصدار أقدم.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "محاولات كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات كثيرة جدًا. حاول مرة أخرى بعد دقيقة واحدة.|محاولات كثيرة جدًا. حاول مرة أخرى بعد دقيقتين.|محاولات كثيرة جدًا. حاول مرة أخرى بعد :minutes دقائق.|محاولات كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد دقيقة واحدة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد دقيقتين.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقائق.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد دقيقة واحدة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد دقيقتين.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقائق.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.|محاولات تسجيل دخول كثيرة جدًا. حاول مرة أخرى بعد :minutes دقيقة.",
+    "Your password was changed": "تم تغيير كلمة المرور الخاصة بك",
+    "Hello :name,": "مرحبًا :name،",
+    "The password for your account :email was changed on :date.": "تم تغيير كلمة مرور حسابك :email بتاريخ :date.",
+    "It was changed by :name.": "أجرى التغيير :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "إذا لم تقم بهذا التغيير، فاستخدم \"نسيت كلمة المرور؟\" في صفحة تسجيل الدخول لاختيار كلمة مرور جديدة، وأبلغ المسؤول.",
+    "Your sign-in email was changed": "تم تغيير البريد الإلكتروني لتسجيل الدخول",
+    "Hello,": "مرحبًا،",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "تم تغيير البريد الإلكتروني لتسجيل الدخول لحسابك :email بتاريخ :date. تصل رسائل هذا الحساب الآن إلى العنوان الجديد.",
+    "If you did not make this change, contact your administrator straight away.": "إذا لم تقم بهذا التغيير، فاتصل بالمسؤول على الفور.",
+    "Regards,": "مع التحية،"
 }

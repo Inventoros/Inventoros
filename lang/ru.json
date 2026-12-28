@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": "В plugin.json плагина :slug не указан номер версии, а версия :highest уже была здесь установлена. Задайте INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, чтобы всё равно установить его.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version старше версии :highest, которая уже была здесь установлена. Задайте INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true, чтобы установить более старую версию.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Слишком много попыток. Повторите через :minutes минуту.|Слишком много попыток. Повторите через :minutes минуты.|Слишком много попыток. Повторите через :minutes минут.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Слишком много попыток входа. Повторите через :minutes минуту.|Слишком много попыток входа. Повторите через :minutes минуты.|Слишком много попыток входа. Повторите через :minutes минут."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Слишком много попыток входа. Повторите через :minutes минуту.|Слишком много попыток входа. Повторите через :minutes минуты.|Слишком много попыток входа. Повторите через :minutes минут.",
+    "Your password was changed": "Ваш пароль изменён",
+    "Hello :name,": "Здравствуйте, :name!",
+    "The password for your account :email was changed on :date.": "Пароль вашей учётной записи :email был изменён :date.",
+    "It was changed by :name.": "Изменение внёс(ла) :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Если вы не меняли пароль, нажмите «Забыли пароль?» на странице входа, чтобы задать новый, и сообщите администратору.",
+    "Your sign-in email was changed": "Ваш адрес электронной почты для входа изменён",
+    "Hello,": "Здравствуйте!",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "Адрес электронной почты для входа в учётную запись :email был изменён :date. Письма для этой учётной записи теперь приходят на новый адрес.",
+    "If you did not make this change, contact your administrator straight away.": "Если вы не вносили это изменение, немедленно свяжитесь с администратором.",
+    "Regards,": "С уважением,"
 }

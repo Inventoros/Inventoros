@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug ne déclare aucun numéro de version dans plugin.json, et la version :highest a déjà été installée ici. Définissez INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true pour l’installer quand même.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version est plus ancienne que la version :highest, déjà installée ici. Définissez INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true pour installer une version plus ancienne.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Trop de tentatives. Réessayez dans :minutes minute.|Trop de tentatives. Réessayez dans :minutes minutes.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Trop de tentatives de connexion. Réessayez dans :minutes minute.|Trop de tentatives de connexion. Réessayez dans :minutes minutes."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Trop de tentatives de connexion. Réessayez dans :minutes minute.|Trop de tentatives de connexion. Réessayez dans :minutes minutes.",
+    "Your password was changed": "Votre mot de passe a été modifié",
+    "Hello :name,": "Bonjour :name,",
+    "The password for your account :email was changed on :date.": "Le mot de passe de votre compte :email a été modifié le :date.",
+    "It was changed by :name.": "La modification a été faite par :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Si vous n’êtes pas à l’origine de cette modification, utilisez « Mot de passe oublié ? » sur la page de connexion pour choisir un nouveau mot de passe, et prévenez votre administrateur.",
+    "Your sign-in email was changed": "Votre adresse e-mail de connexion a été modifiée",
+    "Hello,": "Bonjour,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "L’adresse e-mail de connexion de votre compte :email a été modifiée le :date. Les e-mails de ce compte sont désormais envoyés à la nouvelle adresse.",
+    "If you did not make this change, contact your administrator straight away.": "Si vous n’êtes pas à l’origine de cette modification, contactez immédiatement votre administrateur.",
+    "Regards,": "Cordialement,"
 }

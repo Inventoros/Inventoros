@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug の plugin.json にバージョン番号がありません。また、ここには以前バージョン :highest がインストールされていました。それでもインストールするには INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true を設定してください。",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version は、以前ここにインストールされていたバージョン :highest より古いバージョンです。古いバージョンをインストールするには INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true を設定してください。",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "試行回数が多すぎます。:minutes 分後にもう一度お試しください。",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "サインインの試行回数が多すぎます。:minutes 分後にもう一度お試しください。"
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "サインインの試行回数が多すぎます。:minutes 分後にもう一度お試しください。",
+    "Your password was changed": "パスワードが変更されました",
+    "Hello :name,": ":name 様",
+    "The password for your account :email was changed on :date.": "アカウント :email のパスワードが :date に変更されました。",
+    "It was changed by :name.": "変更したのは :name です。",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "この変更に心当たりがない場合は、サインインページの「パスワードをお忘れですか？」から新しいパスワードを設定し、管理者に知らせてください。",
+    "Your sign-in email was changed": "サインイン用メールアドレスが変更されました",
+    "Hello,": "こんにちは。",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "アカウント :email のサインイン用メールアドレスが :date に変更されました。このアカウント宛てのメールは今後、新しいアドレスに届きます。",
+    "If you did not make this change, contact your administrator straight away.": "この変更に心当たりがない場合は、すぐに管理者に連絡してください。",
+    "Regards,": "よろしくお願いいたします。"
 }

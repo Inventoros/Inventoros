@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug não declara um número de versão no plugin.json, e a versão :highest já foi instalada aqui antes. Defina INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true para instalá-lo mesmo assim.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version é mais antiga que a versão :highest, que já foi instalada aqui antes. Defina INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true para instalar uma versão mais antiga.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "{1} Muitas tentativas. Tente novamente em :minutes minuto.|[2,*] Muitas tentativas. Tente novamente em :minutes minutos.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "{1} Muitas tentativas de login. Tente novamente em :minutes minuto.|[2,*] Muitas tentativas de login. Tente novamente em :minutes minutos."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "{1} Muitas tentativas de login. Tente novamente em :minutes minuto.|[2,*] Muitas tentativas de login. Tente novamente em :minutes minutos.",
+    "Your password was changed": "Sua senha foi alterada",
+    "Hello :name,": "Olá, :name,",
+    "The password for your account :email was changed on :date.": "A senha da sua conta :email foi alterada em :date.",
+    "It was changed by :name.": "A alteração foi feita por :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "Se você não fez essa alteração, use \"Esqueceu sua senha?\" na página de login para escolher uma nova senha e avise o seu administrador.",
+    "Your sign-in email was changed": "Seu e-mail de login foi alterado",
+    "Hello,": "Olá,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "O e-mail de login da sua conta :email foi alterado em :date. Os e-mails desta conta agora vão para o novo endereço.",
+    "If you did not make this change, contact your administrator straight away.": "Se você não fez essa alteração, entre em contato com o seu administrador imediatamente.",
+    "Regards,": "Atenciosamente,"
 }

@@ -331,5 +331,15 @@
     ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.": ":slug does not declare a version number in plugin.json, and version :highest was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install it anyway.",
     ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.": ":slug :version is older than version :highest, which was installed here before. Set INVENTOROS_PLUGIN_ALLOW_DOWNGRADE=true to install an older version.",
     "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.": "Too many attempts. Try again in :minutes minute.|Too many attempts. Try again in :minutes minutes.",
-    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes."
+    "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.": "Too many sign-in attempts. Try again in :minutes minute.|Too many sign-in attempts. Try again in :minutes minutes.",
+    "Your password was changed": "Your password was changed",
+    "Hello :name,": "Hello :name,",
+    "The password for your account :email was changed on :date.": "The password for your account :email was changed on :date.",
+    "It was changed by :name.": "It was changed by :name.",
+    "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.": "If you did not make this change, use \"Forgot your password?\" on the sign-in page to choose a new password, and tell your administrator.",
+    "Your sign-in email was changed": "Your sign-in email was changed",
+    "Hello,": "Hello,",
+    "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.": "The sign-in email for your account :email was changed on :date. Mail for this account now goes to the new address.",
+    "If you did not make this change, contact your administrator straight away.": "If you did not make this change, contact your administrator straight away.",
+    "Regards,": "Regards,"
 }

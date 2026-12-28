@@ -2031,7 +2031,9 @@
         "plugin_activated": "Plugin activated",
         "plugin_deactivated": "Plugin deactivated",
         "plugin_deleted": "Plugin deleted",
-        "auth_password_check_failed": "Wrong password when confirming identity"
+        "auth_password_check_failed": "Wrong password when confirming identity",
+        "user_password_changed": "Password changed",
+        "user_email_changed": "Sign-in email changed"
       },
       "subjects": {
         "Customer": "Customer",

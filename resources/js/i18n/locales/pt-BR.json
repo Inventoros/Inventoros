@@ -2135,7 +2135,9 @@
         "plugin_activated": "Plugin ativado",
         "plugin_deactivated": "Plugin desativado",
         "plugin_deleted": "Plugin excluído",
-        "auth_password_check_failed": "Senha incorreta ao confirmar a identidade"
+        "auth_password_check_failed": "Senha incorreta ao confirmar a identidade",
+        "user_password_changed": "Senha alterada",
+        "user_email_changed": "E-mail de login alterado"
       },
       "subjects": {
         "Customer": "Cliente",

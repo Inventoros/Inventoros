@@ -2135,7 +2135,9 @@
         "plugin_activated": "Плагин активирован",
         "plugin_deactivated": "Плагин деактивирован",
         "plugin_deleted": "Плагин удалён",
-        "auth_password_check_failed": "Неверный пароль при подтверждении личности"
+        "auth_password_check_failed": "Неверный пароль при подтверждении личности",
+        "user_password_changed": "Пароль изменён",
+        "user_email_changed": "Адрес почты для входа изменён"
       },
       "subjects": {
         "Customer": "Клиент",

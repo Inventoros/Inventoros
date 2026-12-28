@@ -46,6 +46,8 @@ export const ACTION_KEYS = [
     'plugin.deactivated',
     'plugin.deleted',
     'auth.password_check_failed',
+    'user.password_changed',
+    'user.email_changed',
 ];
 
 // Model basenames that appear as activity subjects.

@@ -2135,7 +2135,9 @@
         "plugin_activated": "Aktywowano wtyczkę",
         "plugin_deactivated": "Dezaktywowano wtyczkę",
         "plugin_deleted": "Usunięto wtyczkę",
-        "auth_password_check_failed": "Błędne hasło przy potwierdzaniu tożsamości"
+        "auth_password_check_failed": "Błędne hasło przy potwierdzaniu tożsamości",
+        "user_password_changed": "Zmieniono hasło",
+        "user_email_changed": "Zmieniono adres e-mail do logowania"
       },
       "subjects": {
         "Customer": "Klient",
