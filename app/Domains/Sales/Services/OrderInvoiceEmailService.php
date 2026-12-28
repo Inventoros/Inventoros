@@ -9,7 +9,7 @@ use App\Domains\Documents\Services\DocumentEmailThrottle;
 use App\Domains\Documents\Services\DocumentRecipients;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Sales\Models\Order;
-use App\Domains\Sales\Services\OrderInvoiceNumberService;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\Mail\OrderInvoiceEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -58,9 +58,13 @@ class OrderInvoiceEmailService
 
         $sentAt = now();
 
+        // The PDF lists payments only for a sender who may see them, so the
+        // email cannot be used to read payment data the app otherwise hides.
+        $showPayments = PaymentVisibility::allows($actor);
+
         try {
             // Queue push last, so a failure to queue rolls back the stamp and the log.
-            DB::transaction(function () use ($order, $actor, $recipient, $cc, $message, $sentAt, $invoiceNumber) {
+            DB::transaction(function () use ($order, $actor, $recipient, $cc, $message, $sentAt, $invoiceNumber, $showPayments) {
                 $order->invoice_queued_at = $sentAt;
                 $order->invoice_sent_to = $recipient;
                 $order->save();
@@ -75,7 +79,7 @@ class OrderInvoiceEmailService
                     $sentAt,
                 );
 
-                Mail::to($recipient)->cc($cc)->queue(new OrderInvoiceEmail($order, $message));
+                Mail::to($recipient)->cc($cc)->queue(new OrderInvoiceEmail($order, $message, $showPayments));
             });
         } catch (Throwable $e) {
             $order->refresh();

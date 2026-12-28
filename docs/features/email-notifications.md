@@ -42,6 +42,8 @@ Your organization's provider sends its notifications and documents (alerts, orde
 
 Emailing purchase orders and invoices is rate limited per user and per organization; see `document_emails` in `config/limits.php`.
 
+An emailed invoice is the customer's copy, the same as the customer portal PDF: it never shows payment references. It lists payments, amount paid and balance due only when the person sending it holds `view_payments` (and, over the API, the token allows it).
+
 ### Provider Options
 
 #### SMTP
