@@ -4,12 +4,14 @@ namespace Tests\Feature\Security;
 
 use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\PasswordReconfirmation;
+use App\Domains\Organizations\Services\TwoFactorVerifier;
 use App\Models\Auth\Organization;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -71,6 +73,25 @@ class LockoutMessageTest extends TestCase
             ->postJson('/api/v1/login', ['email' => 'owner@example.com', 'password' => 'password'])
             ->assertStatus(429)
             ->assertJsonPath('message', 'Too many sign-in attempts. Try again in 60 minutes.');
+    }
+
+    public function test_the_two_factor_lockout_is_in_minutes(): void
+    {
+        $this->user->forceFill([
+            'two_factor_enabled' => true,
+            'two_factor_secret' => encrypt((new Google2FA)->generateSecretKey()),
+        ])->save();
+        $verifier = app(TwoFactorVerifier::class);
+        for ($i = 0; $i < TwoFactorVerifier::MAX_FAILURES; $i++) {
+            $verifier->recordFailure($this->user);
+        }
+
+        $this->actingAs($this->user)->from('/two-factor-challenge')
+            ->post('/two-factor-challenge', ['code' => '000000'])
+            ->assertSessionHasErrors(['code' => 'Too many sign-in attempts. Try again in 15 minutes.']);
+
+        $this->travel(TwoFactorVerifier::DECAY_SECONDS - 30)->seconds();
+        $this->assertSame('Too many sign-in attempts. Try again in 1 minute.', $verifier->lockoutMessage($this->user));
     }
 
     public function test_the_per_address_sign_in_lock_is_in_minutes(): void

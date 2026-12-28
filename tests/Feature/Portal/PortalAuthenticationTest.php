@@ -137,7 +137,7 @@ class PortalAuthenticationTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('email');
-        $this->assertStringContainsString('Too many', session('errors')->first('email'));
+        $this->assertSame('Too many sign-in attempts. Try again in 1 minute.', session('errors')->first('email'));
         $this->assertGuest('customer');
     }
 

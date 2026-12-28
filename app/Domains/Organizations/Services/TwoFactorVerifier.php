@@ -47,9 +47,8 @@ final class TwoFactorVerifier
 
     public function lockoutMessage(User $user): string
     {
-        $seconds = $this->secondsUntilUnlocked($user);
-
-        return trans('auth.throttle', ['seconds' => $seconds, 'minutes' => (int) ceil($seconds / 60)]);
+        // The second factor is part of signing in, so it uses the sign-in wording.
+        return AccountLoginLimiter::lockoutMessage($this->secondsUntilUnlocked($user));
     }
 
     public function recordFailure(User $user): void

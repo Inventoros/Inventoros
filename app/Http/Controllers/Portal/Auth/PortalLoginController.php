@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Auth;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\CustomerContact;
@@ -61,7 +62,7 @@ class PortalLoginController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.throttle', ['seconds' => $seconds, 'minutes' => (int) ceil($seconds / 60)]),
+                'email' => AccountLoginLimiter::lockoutMessage($seconds),
             ]);
         }
 
