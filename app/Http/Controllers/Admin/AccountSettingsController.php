@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Rules\CurrentPassword;
+use App\Domains\Organizations\Services\KnownSignInDevice;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SetLocale;
@@ -124,6 +125,10 @@ class AccountSettingsController extends Controller
         $user->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // This browser stays known for the per-account sign-in limit; the
+        // entries other browsers hold were for the old password.
+        app(KnownSignInDevice::class)->markKnown($user, $request);
 
         return redirect()->back()->with('success', __('Password updated successfully.'));
     }
