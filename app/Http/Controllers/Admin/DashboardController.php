@@ -27,6 +27,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -128,10 +129,15 @@ class DashboardController extends Controller
         };
 
         if ($canViewReports) {
-            $money('totalValue', Product::where('organization_id', $orgId)
+            // Each product's value is worked out in a subquery and summed
+            // outside it. Summing the correlated variant subqueries inside a
+            // grouped query fails on some MariaDB releases.
+            $productValues = Product::where('organization_id', $orgId)
                 ->where('is_active', true)
+                ->selectRaw('currency, '.Product::stockValueSql('price').' as stock_value');
+            $money('totalValue', DB::query()->fromSub($productValues->toBase(), 'product_values')
                 ->groupBy('currency')
-                ->selectRaw('currency, COALESCE(SUM('.Product::stockValueSql('price').'), 0) as amount')
+                ->selectRaw('currency, COALESCE(SUM(stock_value), 0) as amount')
                 ->pluck('amount', 'currency'));
 
             // Cancelled orders are not sales (as in reports.sales-analysis).
@@ -240,14 +246,20 @@ class DashboardController extends Controller
         // join keeps uncategorized stock in the breakdown, excludes deleted
         // products through the model scope, and prevents another tenant's
         // category name from entering the payload through a legacy bad link.
-        $stockByCategory = ! $canViewReports ? collect() : Product::where('products.organization_id', $orgId)
-            ->where('products.is_active', true)
-            ->leftJoin('product_categories', function ($join) use ($orgId) {
-                $join->on('products.category_id', '=', 'product_categories.id')
-                    ->where('product_categories.organization_id', $orgId);
-            })
-            ->selectRaw('product_categories.name, product_categories.id, products.currency, COALESCE(SUM('.Product::stockValueSql('price').'), 0) as value, COUNT(products.id) as count')
-            ->groupBy('product_categories.id', 'product_categories.name', 'products.currency')
+        // Values are summed outside the per-product query, as for the tile.
+        $stockByCategory = ! $canViewReports ? collect() : DB::query()->fromSub(
+            Product::where('products.organization_id', $orgId)
+                ->where('products.is_active', true)
+                ->leftJoin('product_categories', function ($join) use ($orgId) {
+                    $join->on('products.category_id', '=', 'product_categories.id')
+                        ->where('product_categories.organization_id', $orgId);
+                })
+                ->selectRaw('product_categories.id as category_id, product_categories.name as category_name, products.currency as currency, '.Product::stockValueSql('price').' as stock_value')
+                ->toBase(),
+            'product_values'
+        )
+            ->selectRaw('category_name as name, category_id as id, currency, COALESCE(SUM(stock_value), 0) as value, COUNT(*) as count')
+            ->groupBy('category_id', 'category_name', 'currency')
             ->get()
             // One row per category. Its value is in the organization's
             // currency; `values` lists every currency's own total (the
@@ -257,7 +269,7 @@ class DashboardController extends Controller
                 $values = CurrencyTotals::list($rows->pluck('value', 'currency'), $currency);
 
                 return [
-                    'id' => $rows->first()->id,
+                    'id' => $rows->first()->id === null ? null : (int) $rows->first()->id,
                     'name' => $rows->first()->name,
                     'value' => $values[0]['amount'],
                     'values' => $values,

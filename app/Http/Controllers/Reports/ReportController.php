@@ -84,16 +84,23 @@ class ReportController extends Controller
         // currencies: the headline figures are the organization's currency,
         // by_currency lists every currency (that one first).
         $currency = Organization::currencyFor($organizationId);
+        // Each product's stock and values are worked out in a subquery and
+        // summed outside it: summing the correlated variant subqueries inside
+        // a grouped query fails on some MariaDB releases. A product sold by
+        // variant counts its active variants, each at its own price and cost.
         $byCurrency = CurrencyTotals::breakdown(
-            // A product sold by variant counts its active variants, each at
-            // its own price and cost.
-            $base()->groupBy('currency')->selectRaw('
+            DB::query()->fromSub($base()->selectRaw('
+                products.currency as currency,
+                '.Product::effectiveStockSql().' as stock,
+                '.Product::stockValueSql('price').' as stock_value,
+                '.Product::stockValueSql('purchase_price').' as cost_value
+            '), 'product_values')->groupBy('currency')->selectRaw('
                 currency,
                 COUNT(*) as items,
-                COALESCE(SUM('.Product::effectiveStockSql().'), 0) as quantity,
-                COALESCE(SUM('.Product::stockValueSql('price').'), 0) as stock_value,
-                COALESCE(SUM('.Product::stockValueSql('purchase_price').'), 0) as cost_value,
-                COALESCE(SUM('.Product::stockValueSql('price').' - '.Product::stockValueSql('purchase_price').'), 0) as profit_potential
+                COALESCE(SUM(stock), 0) as quantity,
+                COALESCE(SUM(stock_value), 0) as stock_value,
+                COALESCE(SUM(cost_value), 0) as cost_value,
+                COALESCE(SUM(stock_value - cost_value), 0) as profit_potential
             ')->get(),
             $currency,
             ['stock_value', 'cost_value', 'profit_potential'],
@@ -151,16 +158,23 @@ class ReportController extends Controller
         // One row per category and product currency (exports list these
         // as they are); the page gets one row per category whose value is in
         // the organization's currency, with every currency under `values`.
-        $categoryCurrencyRows = $base()
+        $categoryCurrencyRows = DB::query()->fromSub($base()
             ->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id')
-            ->groupBy('products.category_id', 'product_categories.name', 'products.currency')
             ->selectRaw('
                 products.category_id as category_id,
                 product_categories.name as category,
                 products.currency as currency,
+                '.Product::effectiveStockSql().' as stock,
+                '.Product::stockValueSql('price').' as stock_value
+            '), 'product_values')
+            ->groupBy('category_id', 'category', 'currency')
+            ->selectRaw('
+                category_id,
+                category,
+                currency,
                 COUNT(*) as items,
-                COALESCE(SUM('.Product::effectiveStockSql().'), 0) as quantity,
-                COALESCE(SUM('.Product::stockValueSql('price').'), 0) as value
+                COALESCE(SUM(stock), 0) as quantity,
+                COALESCE(SUM(stock_value), 0) as value
             ')
             ->get()
             ->map(fn ($row) => [
@@ -731,20 +745,31 @@ class ReportController extends Controller
         // added across currencies: each category's total_value (and its
         // average per product) is in the organization's currency, with every
         // currency under `values`; the export lists the rows as they are.
-        $currencyRows = DB::table('products')
+        // Per-product figures are summed outside the query that computes
+        // them, which some MariaDB releases need (see inventoryValuation).
+        $productFigures = DB::table('products')
             ->leftJoin('product_categories', 'product_categories.id', '=', 'products.category_id')
             ->where('products.organization_id', $organizationId)
             ->whereNull('products.deleted_at')
             ->where('products.is_active', true)
-            ->groupBy('products.category_id', 'product_categories.name', 'products.currency')
             ->selectRaw('
                 products.category_id as category_id,
                 product_categories.name as category_name,
                 products.currency as currency,
+                '.Product::effectiveStockSql().' as stock,
+                '.Product::stockValueSql('price').' as stock_value,
+                CASE WHEN '.Product::lowStockSql().' THEN 1 ELSE 0 END as is_low_stock
+            ');
+        $currencyRows = DB::query()->fromSub($productFigures, 'product_figures')
+            ->groupBy('category_id', 'category_name', 'currency')
+            ->selectRaw('
+                category_id,
+                category_name,
+                currency,
                 COUNT(*) as product_count,
-                COALESCE(SUM('.Product::effectiveStockSql().'), 0) as total_stock,
-                COALESCE(SUM('.Product::stockValueSql('price').'), 0) as total_value,
-                SUM(CASE WHEN '.Product::lowStockSql().' THEN 1 ELSE 0 END) as low_stock_items
+                COALESCE(SUM(stock), 0) as total_stock,
+                COALESCE(SUM(stock_value), 0) as total_value,
+                SUM(is_low_stock) as low_stock_items
             ')
             ->get()
             ->map(fn ($row) => [
