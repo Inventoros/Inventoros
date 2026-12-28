@@ -121,6 +121,22 @@ class WebhookAuditTest extends TestCase
         $this->assertCount(0, $this->logs(SecurityEvent::WEBHOOK_UPDATED));
     }
 
+    public function test_the_same_events_in_another_order_are_not_a_change(): void
+    {
+        $webhook = $this->webhook();
+        $webhook->update(['events' => ['order.created', 'order.updated']]);
+        $this->actingAs($this->admin);
+        $webhook->refresh()->update(['events' => ['order.updated', 'order.created']]);
+
+        $this->assertCount(0, $this->logs(SecurityEvent::WEBHOOK_UPDATED));
+
+        $webhook->refresh()->update(['events' => ['order.updated']]);
+
+        $logs = $this->logs(SecurityEvent::WEBHOOK_UPDATED);
+        $this->assertCount(1, $logs);
+        $this->assertSame(['events'], $logs[0]->properties['changed']);
+    }
+
     public function test_regenerating_the_secret_is_recorded_without_it(): void
     {
         $webhook = $this->webhook();

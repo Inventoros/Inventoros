@@ -8,6 +8,7 @@ use App\Domains\Notifications\Models\Webhook;
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Support\CanonicalJson;
 
 /**
  * Records who created, changed or deleted a webhook, with where it sends
@@ -37,7 +38,13 @@ final class WebhookSecurityObserver
 
     public function updated(Webhook $webhook): void
     {
-        $changed = array_values(array_diff(array_keys($webhook->getChanges()), self::IGNORED));
+        $changed = array_values(array_filter(
+            array_diff(array_keys($webhook->getChanges()), self::IGNORED),
+            // The events are a set stored as JSON: the same events in another
+            // order are not a change.
+            fn (string $column) => $column !== 'events'
+                || ! CanonicalJson::equals(self::sortedEvents($webhook->getOriginal('events')), self::sortedEvents($webhook->events)),
+        ));
         if ($changed === []) {
             return;
         }
@@ -58,6 +65,17 @@ final class WebhookSecurityObserver
     public function deleted(Webhook $webhook): void
     {
         $this->log(SecurityEvent::WEBHOOK_DELETED, $webhook, $this->describe($webhook));
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function sortedEvents(mixed $events): array
+    {
+        $events = array_values((array) $events);
+        sort($events);
+
+        return $events;
     }
 
     /**

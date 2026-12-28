@@ -8,6 +8,7 @@ use App\Domains\Currency\Models\ExchangeRateSetting;
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Support\CanonicalJson;
 
 /**
  * Records who changed an organization's exchange rate settings: the
@@ -44,8 +45,9 @@ final class ExchangeRateSettingSecurityObserver
         $changed = [];
         foreach (array_diff(array_keys($settings->getChanges()), self::IGNORED) as $column) {
             // A row created earlier in the same request has no original for
-            // a column it left at its default.
-            if ($settings->getOriginal($column) === null && $settings->getAttribute($column) === null) {
+            // a column it left at its default. The JSON columns are compared
+            // by content: the same data in another key order is not a change.
+            if (CanonicalJson::equals($settings->getOriginal($column), $settings->getAttribute($column))) {
                 continue;
             }
 
@@ -86,7 +88,7 @@ final class ExchangeRateSettingSecurityObserver
             $new = is_array($after[$provider] ?? null) ? $after[$provider] : [];
 
             foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $key) {
-                if (! array_key_exists($key, $old) || ! array_key_exists($key, $new) || $old[$key] !== $new[$key]) {
+                if (! array_key_exists($key, $old) || ! array_key_exists($key, $new) || ! CanonicalJson::equals($old[$key], $new[$key])) {
                     $changed[] = 'provider_config.'.$provider.'.'.$key;
                 }
             }
