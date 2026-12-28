@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Services;
 
 use App\Domains\Organizations\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie as CookieJar;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
@@ -62,6 +65,21 @@ final class KnownSignInDevice
             false,
             'lax',
         );
+    }
+
+    /**
+     * Listens for sign-ins: a browser signed in by its remember-me cookie
+     * becomes known like one that used the sign-in form. The remember-me
+     * cookie only works while the password it was issued under is current,
+     * so the browser has signed in with the current password before.
+     */
+    public function handleLogin(Login $event): void
+    {
+        if ($event->guard !== 'web' || ! $event->user instanceof User || ! Auth::guard('web')->viaRemember()) {
+            return;
+        }
+
+        CookieJar::queue($this->cookieFor($event->user, request()));
     }
 
     /**

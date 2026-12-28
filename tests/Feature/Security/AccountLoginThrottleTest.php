@@ -201,6 +201,9 @@ class AccountLoginThrottleTest extends TestCase
             fn (string $name) => str_starts_with($name, 'known_device'),
         )), 'One known-devices cookie, never one per account.');
         auth()->logout();
+        // The test application outlives the request: drop what it queued so
+        // a later response does not send this browser's cookie again.
+        app('cookie')->flushQueuedCookies();
 
         return (string) $set->getValue();
     }
@@ -263,6 +266,30 @@ class AccountLoginThrottleTest extends TestCase
 
         $this->webLoginWithDeviceCookie('owner@example.com', 'password', $device)->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_signing_in_through_remember_me_makes_the_browser_known(): void
+    {
+        $this->user->forceFill(['remember_token' => 'remembered-browser-token'])->save();
+        $recaller = $this->user->id.'|remembered-browser-token|'.$this->user->getAuthPassword();
+
+        $response = $this->fromNewAddress()->withCookie(auth()->guard('web')->getRecallerName(), $recaller)->get('/dashboard');
+
+        $this->assertAuthenticatedAs($this->user);
+        $this->assertTrue(auth()->guard('web')->viaRemember());
+        $device = $response->getCookie(KnownSignInDevice::COOKIE)?->getValue();
+        $this->assertNotNull($device, 'A remember-me sign-in sets the known-devices cookie.');
+
+        auth()->logout();
+        $this->lockOut();
+
+        $this->webLoginWithDeviceCookie('owner@example.com', 'password', (string) $device)->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->user);
+    }
+
+    public function test_a_request_in_a_signed_in_session_does_not_set_the_cookie(): void
+    {
+        $this->actingAs($this->user)->get('/dashboard')->assertCookieMissing(KnownSignInDevice::COOKIE);
     }
 
     public function test_the_api_is_still_limited_with_a_device_cookie(): void
