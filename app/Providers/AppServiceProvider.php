@@ -83,7 +83,6 @@ use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\NotPwnedVerifier;
@@ -173,7 +172,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Organization SMTP connections that go to the address their host
         // check approved, with TLS still verified against the host name.
-        Mail::extend(OrganizationMailer::PINNED_SMTP_TRANSPORT, OrganizationMailer::pinnedSmtpTransport(...));
+        // Added whenever a mail manager is built, so a request that sends no
+        // mail does not load one and a rebuilt manager still has it.
+        $this->callAfterResolving('mail.manager', static function ($mail): void {
+            $mail->extend(OrganizationMailer::PINNED_SMTP_TRANSPORT, OrganizationMailer::pinnedSmtpTransport(...));
+        });
 
         // Every new password (sign-up, reset, invitation, account settings,
         // users set by an administrator, the installer's administrator): at

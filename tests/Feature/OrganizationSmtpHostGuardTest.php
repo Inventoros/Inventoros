@@ -173,6 +173,27 @@ class OrganizationSmtpHostGuardTest extends TestCase
         $this->assertSame('smtp.example.com', $this->tlsOptions($transport)['peer_name'] ?? null);
     }
 
+    public function test_booting_the_application_does_not_load_the_mail_manager(): void
+    {
+        $this->refreshApplication();
+
+        $this->assertFalse($this->app->resolved('mail.manager'));
+    }
+
+    public function test_a_rebuilt_mail_manager_still_builds_the_pinned_transport(): void
+    {
+        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com');
+        $this->dns(['8.8.8.8']);
+        $this->transportFor($this->tenantOrg);
+
+        $this->app->forgetInstance('mail.manager');
+        Mail::clearResolvedInstance('mail.manager');
+
+        $transport = $this->transportFor($this->tenantOrg);
+        $this->assertSame('8.8.8.8', $transport->getStream()->getHost());
+        $this->assertSame('smtp.example.com', $this->tlsOptions($transport)['peer_name'] ?? null);
+    }
+
     public function test_a_pinned_ipv6_address_is_bracketed_for_the_connection(): void
     {
         $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com');
