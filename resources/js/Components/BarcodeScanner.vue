@@ -6,7 +6,13 @@ import {
     nativeDetectorFormats,
     videoConstraints,
 } from '@/lib/scanning/camera';
-import { createRunGuard, createScannerLifecycle, fallbackStopSteps, isInterruptedPlay } from '@/lib/scanning/lifecycle';
+import {
+    createRunGuard,
+    createScannerLifecycle,
+    fallbackStopSteps,
+    isInterruptedPlay,
+    playbackStarted,
+} from '@/lib/scanning/lifecycle';
 
 // Where the browser has its own BarcodeDetector that reads every symbology
 // the app prints, it reads the full camera frame. Elsewhere html5-qrcode
@@ -154,21 +160,6 @@ const startFallback = async () => {
         // No running track to ask; scanning works without it.
     }
 };
-
-// Resolves once $video plays, fails to, or $ms pass, whichever is first.
-const playbackStarted = (video, ms) => new Promise((resolve) => {
-    if (!video) {
-        resolve();
-        return;
-    }
-    const done = () => {
-        clearTimeout(timer);
-        ['playing', 'error', 'abort', 'emptied'].forEach((name) => video.removeEventListener(name, done));
-        resolve();
-    };
-    const timer = setTimeout(done, ms);
-    ['playing', 'error', 'abort', 'emptied'].forEach((name) => video.addEventListener(name, done));
-});
 
 // Stop whichever camera is open, including one whose start failed part way.
 const closeCamera = async () => {
