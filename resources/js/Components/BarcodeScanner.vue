@@ -1,12 +1,19 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
+import {
+    fallbackFormats,
+    fallbackRegion,
+    focusConstraints,
+    nativeDetectorFormats,
+    videoConstraints,
+} from '@/lib/scanning/camera';
 
-// html5-qrcode is ~200 KB minified. It only runs when the user
-// actually opens the scanner modal, so the import is deferred to
-// startScanner() — keeps it out of the initial page bundle on every
-// page that mounts this component (Products/Index,
-// PurchaseOrders/Create, PurchaseOrders/Receive,
-// StockAdjustments/Create).
+// Where the browser has its own BarcodeDetector that reads every symbology
+// the app prints, it reads the full camera frame. Elsewhere html5-qrcode
+// decodes most of the view. html5-qrcode is ~200 KB minified and only runs
+// when the user opens the scanner, so its import is deferred to
+// startFallback(): it stays out of the bundle of every page that mounts
+// this component, and out of the download entirely with the detector.
 
 const props = defineProps({
     enabled: {
@@ -28,53 +35,138 @@ const emit = defineEmits(['scan', 'error', 'started', 'stopped']);
 const scannerElementId = 'barcode-scanner-' + Math.random().toString(36).substring(7);
 const html5QrCode = ref(null);
 const isScanning = ref(false);
+// 'native' (BarcodeDetector) or 'fallback' (html5-qrcode) while running.
+const mode = ref(null);
+const videoElement = ref(null);
 const lastScanTime = ref(0);
 const debounceMs = 1500; // Prevent duplicate scans
+const detectIntervalMs = 100;
+
+let stream = null;
+let detector = null;
+let detectTimer = null;
+
+const onDecoded = (decodedText) => {
+    const now = Date.now();
+    if (now - lastScanTime.value > debounceMs) {
+        lastScanTime.value = now;
+        emit('scan', decodedText);
+    }
+};
+
+// Continuous autofocus keeps a label sharp as the phone moves closer.
+// Cameras without it keep their own focus.
+const applyFocus = async (capabilities, apply) => {
+    const constraints = focusConstraints(capabilities);
+    if (!constraints) return;
+
+    try {
+        await apply(constraints);
+    } catch {
+        // The camera turned the request down; scanning works without it.
+    }
+};
+
+const detectFrame = async () => {
+    const video = videoElement.value;
+    if (detector && video && video.readyState >= 2) {
+        try {
+            const codes = await detector.detect(video);
+            const code = codes.find((c) => c.rawValue);
+            if (code) onDecoded(code.rawValue);
+        } catch {
+            // A frame that cannot be read yet; try the next one.
+        }
+    }
+    if (stream) detectTimer = setTimeout(detectFrame, detectIntervalMs);
+};
+
+const startNative = async (formats) => {
+    detector = new window.BarcodeDetector({ formats });
+    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(true), audio: false });
+    mode.value = 'native';
+
+    const video = videoElement.value;
+    video.srcObject = stream;
+    await video.play();
+
+    const track = stream.getVideoTracks()[0];
+    if (track?.getCapabilities) {
+        await applyFocus(track.getCapabilities(), (constraints) => track.applyConstraints(constraints));
+    }
+    detectFrame();
+};
+
+const stopNative = () => {
+    clearTimeout(detectTimer);
+    detectTimer = null;
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = null;
+    detector = null;
+    if (videoElement.value) videoElement.value.srcObject = null;
+};
+
+const startFallback = async () => {
+    const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import('html5-qrcode');
+    html5QrCode.value = new Html5Qrcode(scannerElementId, {
+        formatsToSupport: fallbackFormats(Html5QrcodeSupportedFormats),
+        verbose: false,
+    });
+
+    await html5QrCode.value.start(
+        { facingMode: 'environment' },
+        {
+            fps: 10,
+            qrbox: fallbackRegion,
+            aspectRatio: props.width / props.height,
+            videoConstraints: videoConstraints(false),
+        },
+        onDecoded,
+        () => {
+            // No code in this frame - ignore
+        }
+    );
+    mode.value = 'fallback';
+
+    const scanner = html5QrCode.value;
+    try {
+        await applyFocus(scanner.getRunningTrackCapabilities(), (constraints) => scanner.applyVideoConstraints(constraints));
+    } catch {
+        // No running track to ask; scanning works without it.
+    }
+};
 
 const startScanner = async () => {
     if (isScanning.value || !props.enabled) return;
 
     try {
-        // Lazy-load html5-qrcode on first scanner start. Vite emits a
-        // separate chunk that only downloads when the user opens the
-        // camera, not when any page that mounts this component renders.
-        const { Html5Qrcode } = await import('html5-qrcode');
-        html5QrCode.value = new Html5Qrcode(scannerElementId);
-
-        const config = {
-            fps: 10,
-            qrbox: { width: Math.min(250, props.width - 50), height: Math.min(150, props.height - 50) },
-            aspectRatio: props.width / props.height,
-        };
-
-        await html5QrCode.value.start(
-            { facingMode: 'environment' },
-            config,
-            (decodedText) => {
-                const now = Date.now();
-                if (now - lastScanTime.value > debounceMs) {
-                    lastScanTime.value = now;
-                    emit('scan', decodedText);
-                }
-            },
-            () => {
-                // QR code scanning in progress - ignore errors
-            }
-        );
+        const formats = await nativeDetectorFormats(window);
+        if (formats) {
+            await startNative(formats);
+        } else {
+            await startFallback();
+        }
 
         isScanning.value = true;
         emit('started');
     } catch (err) {
-        emit('error', err.message || 'Failed to start scanner');
+        stopNative();
+        mode.value = null;
+        emit('error', err?.message || 'Failed to start scanner');
     }
 };
 
 const stopScanner = async () => {
-    if (!isScanning.value || !html5QrCode.value) return;
+    if (!isScanning.value) return;
 
     try {
-        await html5QrCode.value.stop();
-        html5QrCode.value.clear();
+        if (mode.value === 'native') {
+            stopNative();
+        } else if (html5QrCode.value) {
+            await html5QrCode.value.stop();
+            html5QrCode.value.clear();
+        }
+        mode.value = null;
         isScanning.value = false;
         emit('stopped');
     } catch (err) {
@@ -109,11 +201,21 @@ defineExpose({
 
 <template>
     <div class="barcode-scanner">
+        <!-- html5-qrcode fills this element itself, so Vue renders nothing in it. -->
         <div
+            v-show="mode !== 'native'"
             :id="scannerElementId"
             :style="{ width: width + 'px', height: height + 'px' }"
             class="scanner-container"
         ></div>
+        <video
+            v-show="mode === 'native'"
+            ref="videoElement"
+            :style="{ width: width + 'px', height: height + 'px' }"
+            class="scanner-container scanner-video"
+            muted
+            playsinline
+        ></video>
     </div>
 </template>
 
@@ -136,5 +238,9 @@ defineExpose({
 
 :deep(video) {
     border-radius: 8px;
+}
+
+.scanner-video {
+    object-fit: cover;
 }
 </style>
