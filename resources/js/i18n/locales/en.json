@@ -2044,7 +2044,9 @@
         "backup_deleted": "Backup deleted",
         "webhook_created": "Webhook created",
         "webhook_updated": "Webhook changed",
-        "webhook_deleted": "Webhook deleted"
+        "webhook_deleted": "Webhook deleted",
+        "settings_shipping_changed": "Shipping settings changed",
+        "settings_exchange_rates_changed": "Exchange rate settings changed"
       },
       "subjects": {
         "Customer": "Customer",
@@ -2067,6 +2069,8 @@
         "OrganizationInvitation": "Organization invitation",
         "Plugin": "Plugin",
         "Webhook": "Webhook",
+        "ShippingSetting": "Shipping settings",
+        "ExchangeRateSetting": "Exchange rate settings",
         "Organization": "Organization"
       },
       "description": "Audit trail of every change across your workspace.",

@@ -2148,7 +2148,9 @@
         "backup_deleted": "已删除备份",
         "webhook_created": "已创建 Webhook",
         "webhook_updated": "已更改 Webhook",
-        "webhook_deleted": "已删除 Webhook"
+        "webhook_deleted": "已删除 Webhook",
+        "settings_shipping_changed": "已更改配送设置",
+        "settings_exchange_rates_changed": "已更改汇率设置"
       },
       "subjects": {
         "Customer": "客户",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "组织邀请",
         "Plugin": "插件",
         "Webhook": "Webhook",
+        "ShippingSetting": "配送设置",
+        "ExchangeRateSetting": "汇率设置",
         "Organization": "组织"
       },
       "title": "活动日志",

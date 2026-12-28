@@ -2148,7 +2148,9 @@
         "backup_deleted": "Sauvegarde supprimée",
         "webhook_created": "Webhook créé",
         "webhook_updated": "Webhook modifié",
-        "webhook_deleted": "Webhook supprimé"
+        "webhook_deleted": "Webhook supprimé",
+        "settings_shipping_changed": "Paramètres d’expédition modifiés",
+        "settings_exchange_rates_changed": "Paramètres des taux de change modifiés"
       },
       "subjects": {
         "Customer": "Client",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Invitation à rejoindre une organisation",
         "Plugin": "Plugin",
         "Webhook": "Webhook",
+        "ShippingSetting": "Paramètres d’expédition",
+        "ExchangeRateSetting": "Paramètres des taux de change",
         "Organization": "Organisation"
       },
       "title": "Journal d'activité",

@@ -13,8 +13,12 @@ use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Observers\ProductCategoryObserver;
 use App\Domains\Catalog\Observers\ProductObserver;
 use App\Domains\Catalog\Observers\ProductVariantObserver;
+use App\Domains\Currency\Models\ExchangeRateSetting;
+use App\Domains\Currency\Observers\ExchangeRateSettingSecurityObserver;
 use App\Domains\Currency\Services\ExchangeRateProviderRegistry;
 use App\Domains\Documents\Listeners\DocumentEmailDelivered;
+use App\Domains\Fulfillment\Models\ShippingSetting;
+use App\Domains\Fulfillment\Observers\ShippingSettingSecurityObserver;
 use App\Domains\Manufacturing\Models\WorkOrder;
 use App\Domains\Manufacturing\Observers\WorkOrderObserver;
 use App\Domains\Notifications\Listeners\WebhookEventSubscriber;
@@ -259,12 +263,15 @@ class AppServiceProvider extends ServiceProvider
             fn ($token, bool $isValid): bool => app(ActiveOrganization::class)->tokenIsUsable($token, $isValid)
         );
 
-        // Security audit trail: sign-ins, 2FA, API tokens, account, role and webhook changes
+        // Security audit trail: sign-ins, 2FA, API tokens, account, role, webhook
+        // and integration settings changes
         Event::subscribe(SecurityEventSubscriber::class);
         User::observe(UserSecurityObserver::class);
         Organization::observe(OrganizationObserver::class);
         Role::observe(RoleSecurityObserver::class);
         Webhook::observe(WebhookSecurityObserver::class);
+        ShippingSetting::observe(ShippingSettingSecurityObserver::class);
+        ExchangeRateSetting::observe(ExchangeRateSettingSecurityObserver::class);
 
         // A purchase order, invoice or shipment email is "sent" when it is
         // delivered, not when it is queued.

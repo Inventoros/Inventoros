@@ -2148,7 +2148,9 @@
         "backup_deleted": "Yedek silindi",
         "webhook_created": "Webhook oluşturuldu",
         "webhook_updated": "Webhook değiştirildi",
-        "webhook_deleted": "Webhook silindi"
+        "webhook_deleted": "Webhook silindi",
+        "settings_shipping_changed": "Gönderim ayarları değiştirildi",
+        "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Kuruluş daveti",
         "Plugin": "Eklenti",
         "Webhook": "Webhook",
+        "ShippingSetting": "Gönderim ayarları",
+        "ExchangeRateSetting": "Döviz kuru ayarları",
         "Organization": "Organizasyon"
       },
       "title": "Etkinlik Günlüğü",

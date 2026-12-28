@@ -58,12 +58,15 @@ export const ACTION_KEYS = [
     'webhook.created',
     'webhook.updated',
     'webhook.deleted',
+    'settings.shipping_changed',
+    'settings.exchange_rates_changed',
 ];
 
 // Model basenames that appear as activity subjects.
 export const SUBJECT_KEYS = [
     'Customer',
     'CycleCountSchedule',
+    'ExchangeRateSetting',
     'Order',
     'Organization',
     'OrganizationInvitation',
@@ -76,6 +79,7 @@ export const SUBJECT_KEYS = [
     'ReturnOrder',
     'Role',
     'Setting',
+    'ShippingSetting',
     'StockAdjustmentRequest',
     'StockAudit',
     'StockTransfer',

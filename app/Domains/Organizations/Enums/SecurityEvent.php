@@ -67,6 +67,8 @@ enum SecurityEvent: string
     case WEBHOOK_CREATED = 'webhook.created';
     case WEBHOOK_UPDATED = 'webhook.updated';
     case WEBHOOK_DELETED = 'webhook.deleted';
+    case SHIPPING_SETTINGS_CHANGED = 'settings.shipping_changed';
+    case EXCHANGE_RATE_SETTINGS_CHANGED = 'settings.exchange_rates_changed';
 
     /**
      * Human-readable label for display.
@@ -126,6 +128,8 @@ enum SecurityEvent: string
             self::WEBHOOK_CREATED => 'Webhook created',
             self::WEBHOOK_UPDATED => 'Webhook changed',
             self::WEBHOOK_DELETED => 'Webhook deleted',
+            self::SHIPPING_SETTINGS_CHANGED => 'Shipping settings changed',
+            self::EXCHANGE_RATE_SETTINGS_CHANGED => 'Exchange rate settings changed',
         };
     }
 

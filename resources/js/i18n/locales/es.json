@@ -2148,7 +2148,9 @@
         "backup_deleted": "Copia de seguridad eliminada",
         "webhook_created": "Webhook creado",
         "webhook_updated": "Webhook modificado",
-        "webhook_deleted": "Webhook eliminado"
+        "webhook_deleted": "Webhook eliminado",
+        "settings_shipping_changed": "Ajustes de envío modificados",
+        "settings_exchange_rates_changed": "Ajustes de tipos de cambio modificados"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Invitación a la organización",
         "Plugin": "Plugin",
         "Webhook": "Webhook",
+        "ShippingSetting": "Ajustes de envío",
+        "ExchangeRateSetting": "Ajustes de tipos de cambio",
         "Organization": "Organización"
       },
       "title": "Registro de actividad",

@@ -2148,7 +2148,9 @@
         "backup_deleted": "Back-up verwijderd",
         "webhook_created": "Webhook aangemaakt",
         "webhook_updated": "Webhook gewijzigd",
-        "webhook_deleted": "Webhook verwijderd"
+        "webhook_deleted": "Webhook verwijderd",
+        "settings_shipping_changed": "Verzendinstellingen gewijzigd",
+        "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd"
       },
       "subjects": {
         "Customer": "Klant",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Uitnodiging voor organisatie",
         "Plugin": "Plug-in",
         "Webhook": "Webhook",
+        "ShippingSetting": "Verzendinstellingen",
+        "ExchangeRateSetting": "Wisselkoersinstellingen",
         "Organization": "Organisatie"
       },
       "title": "Activiteitenlogboek",

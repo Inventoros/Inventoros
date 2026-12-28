@@ -2148,7 +2148,9 @@
         "backup_deleted": "Резервная копия удалена",
         "webhook_created": "Webhook создан",
         "webhook_updated": "Webhook изменён",
-        "webhook_deleted": "Webhook удалён"
+        "webhook_deleted": "Webhook удалён",
+        "settings_shipping_changed": "Настройки доставки изменены",
+        "settings_exchange_rates_changed": "Настройки курсов валют изменены"
       },
       "subjects": {
         "Customer": "Клиент",
@@ -2171,6 +2173,8 @@
         "OrganizationInvitation": "Приглашение в организацию",
         "Plugin": "Плагин",
         "Webhook": "Webhook",
+        "ShippingSetting": "Настройки доставки",
+        "ExchangeRateSetting": "Настройки курсов валют",
         "Organization": "Организация"
       },
       "title": "Журнал активности",
