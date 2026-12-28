@@ -21,7 +21,7 @@ Who can see and act on which warehouse is decided in one place, `App\Services\Wa
 | No assignments, organization setting off (the default) | All of them (the behaviour before assignments were enforced) |
 | No assignments, organization setting on | None |
 
-The organization setting is "Restrict users to their assigned warehouses" on the Warehouses page (`manage_warehouse_users`). It is off by default so upgrading never locks anyone out; only an explicit assignment narrows what a user sees.
+The organization setting is "Restrict users to their assigned warehouses" on the Warehouses page. Changing it needs `manage_warehouse_users` and access to every warehouse (an admin, or a role with `access_all_warehouses`), because it decides what every unassigned member can see. A user limited to some warehouses gets a 403. Each change is recorded in the activity log as the security event `warehouse.access_policy_changed`, with the old and new value. It is off by default so upgrading never locks anyone out; only an explicit assignment narrows what a user sees.
 
 `access_all_warehouses` is granted to the Administrator role (all permissions), the Manager system role, and the Inventory Manager and Read-Only Auditor permission set templates. An upgrade migration adds it to existing copies of those roles.
 

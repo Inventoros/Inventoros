@@ -2126,7 +2126,8 @@
         "invitation_sent": "Einladung zur Organisation gesendet",
         "invitation_accepted": "Einladung zur Organisation angenommen",
         "invitation_revoked": "Einladung zur Organisation widerrufen",
-        "user_roles_synced": "Benutzerdefinierte Rollen des Benutzers geändert"
+        "user_roles_synced": "Benutzerdefinierte Rollen des Benutzers geändert",
+        "warehouse_access_policy_changed": "Lagerzugriffsrichtlinie geändert"
       },
       "subjects": {
         "Customer": "Kunde",

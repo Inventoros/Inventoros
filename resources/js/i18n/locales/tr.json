@@ -2126,7 +2126,8 @@
         "invitation_sent": "Kuruluş daveti gönderildi",
         "invitation_accepted": "Kuruluş daveti kabul edildi",
         "invitation_revoked": "Kuruluş daveti iptal edildi",
-        "user_roles_synced": "Kullanıcının özel rolleri değiştirildi"
+        "user_roles_synced": "Kullanıcının özel rolleri değiştirildi",
+        "warehouse_access_policy_changed": "Depo erişim politikası değiştirildi"
       },
       "subjects": {
         "Customer": "Müşteri",

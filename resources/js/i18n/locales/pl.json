@@ -2126,7 +2126,8 @@
         "invitation_sent": "Wysłano zaproszenie do organizacji",
         "invitation_accepted": "Przyjęto zaproszenie do organizacji",
         "invitation_revoked": "Cofnięto zaproszenie do organizacji",
-        "user_roles_synced": "Zmieniono role niestandardowe użytkownika"
+        "user_roles_synced": "Zmieniono role niestandardowe użytkownika",
+        "warehouse_access_policy_changed": "Zmieniono zasady dostępu do magazynów"
       },
       "subjects": {
         "Customer": "Klient",

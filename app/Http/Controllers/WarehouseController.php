@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Rules\OrganizationMember;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -61,24 +63,58 @@ class WarehouseController extends Controller
                 'search' => $request->input('search', ''),
             ],
             'restrictToAssigned' => $this->warehouseAccess->organizationRestrictsToAssigned((int) $organizationId),
+            'canChangeAccessPolicy' => $this->canChangeAccessPolicy($request->user()),
         ]);
+    }
+
+    /**
+     * Whether $user may turn the "restrict to assigned warehouses" policy on
+     * or off: they manage warehouse users and see every warehouse (an admin
+     * or a holder of access_all_warehouses).
+     */
+    private function canChangeAccessPolicy(User $user): bool
+    {
+        return $user->hasPermission(Permission::MANAGE_WAREHOUSE_USERS)
+            && ! $this->warehouseAccess->isRestricted($user);
     }
 
     /**
      * Turn the organization's "restrict users to assigned warehouses" policy
      * on or off. When on, users with no warehouse assignment (and without
      * access_all_warehouses) see no warehouse-bound stock at all.
+     *
+     * Only a user who already sees every warehouse may change it: the switch
+     * changes what "no assignments" means for every member at once, so a
+     * restricted user could otherwise give unassigned accounts access to
+     * warehouses they cannot see themselves.
      */
     public function updateAccessPolicy(Request $request)
     {
+        $actor = $request->user();
+        abort_unless($this->canChangeAccessPolicy($actor), 403);
+
         $validated = $request->validate([
             'restrict_to_assigned' => ['required', 'boolean'],
         ]);
 
-        $this->warehouseAccess->setOrganizationRestrictsToAssigned(
-            (int) $request->user()->organization_id,
-            (bool) $validated['restrict_to_assigned'],
-        );
+        $organizationId = (int) $actor->organization_id;
+        $from = $this->warehouseAccess->organizationRestrictsToAssigned($organizationId);
+        $to = (bool) $validated['restrict_to_assigned'];
+
+        if ($from !== $to) {
+            $this->warehouseAccess->setOrganizationRestrictsToAssigned($organizationId, $to);
+
+            $organization = Organization::find($organizationId);
+            if ($organization) {
+                app(SecurityEventLogger::class)->record(
+                    SecurityEvent::WAREHOUSE_ACCESS_POLICY_CHANGED,
+                    $organization,
+                    $actor,
+                    ['from' => $from, 'to' => $to],
+                    organizationId: $organizationId,
+                );
+            }
+        }
 
         return redirect()->back()->with('success', __('Warehouse access policy updated.'));
     }

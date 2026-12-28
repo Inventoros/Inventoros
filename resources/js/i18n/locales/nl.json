@@ -2126,7 +2126,8 @@
         "invitation_sent": "Uitnodiging voor organisatie verstuurd",
         "invitation_accepted": "Uitnodiging voor organisatie geaccepteerd",
         "invitation_revoked": "Uitnodiging voor organisatie ingetrokken",
-        "user_roles_synced": "Aangepaste rollen van gebruiker gewijzigd"
+        "user_roles_synced": "Aangepaste rollen van gebruiker gewijzigd",
+        "warehouse_access_policy_changed": "Toegangsbeleid voor magazijnen gewijzigd"
       },
       "subjects": {
         "Customer": "Klant",

@@ -2126,7 +2126,8 @@
         "invitation_sent": "تم إرسال دعوة للانضمام إلى المؤسسة",
         "invitation_accepted": "تم قبول دعوة الانضمام إلى المؤسسة",
         "invitation_revoked": "تم إلغاء دعوة الانضمام إلى المؤسسة",
-        "user_roles_synced": "تغيرت الأدوار المخصصة للمستخدم"
+        "user_roles_synced": "تغيرت الأدوار المخصصة للمستخدم",
+        "warehouse_access_policy_changed": "تغيرت سياسة الوصول إلى المستودعات"
       },
       "subjects": {
         "Customer": "عميل",
