@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Changed
+
+- **The Linux installer backs up before it upgrades.** `install.sh` now downloads the new image first, stops the app, and saves the database, `.env` and Compose files to `backups/` in the installation directory. If the download or the backup fails, nothing is upgraded and the old release keeps running. `--no-backup` skips it. The guide has the [steps to restore one](docs/site/sections/installation-linux.md#restoring-the-backup).
+
 ## [3.1.5] - 2026-12-28
 
 Two migrations: a table that records the highest version of each plugin installed, and an index on orders by customer where the database has none. No new permissions. New settings: `PASSWORD_CHECK_BREACHED`, `API_LOGIN_TOKEN_DAYS` and `INVENTOROS_PLUGIN_ALLOW_DOWNGRADE`; `SESSION_ENCRYPT` now defaults to on. New command: `inventoros:unlock-sign-in`. Read [UPGRADE.md](UPGRADE.md) before updating.
