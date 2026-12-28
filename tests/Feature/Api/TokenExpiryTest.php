@@ -117,6 +117,29 @@ class TokenExpiryTest extends TestCase
         $this->assertEquals(now()->addDays(90), $this->tokenRow($child)->expires_at);
     }
 
+    public function test_an_empty_or_missing_expiry_gets_the_default_expiry(): void
+    {
+        $this->freezeSecond();
+        $parent = $this->admin->createToken('old')->plainTextToken;
+
+        foreach ([['expires_in_days' => null], ['expires_in_days' => ''], []] as $expiry) {
+            $response = $this->mint($parent, ['name' => 'sync'] + $expiry)->assertCreated();
+
+            $this->assertEquals(now()->addDays(90), $this->tokenRow($response->json('token'))->expires_at, json_encode($expiry));
+            $response->assertJsonPath('expires_at', now()->addDays(90)->toIso8601String());
+        }
+    }
+
+    public function test_an_expiry_outside_the_list_is_refused_and_mints_nothing(): void
+    {
+        $parent = $this->admin->createToken('old')->plainTextToken;
+
+        $this->mint($parent, ['name' => 'sync', 'expires_in_days' => 60])
+            ->assertStatus(422)->assertJsonValidationErrors(['expires_in_days']);
+
+        $this->assertSame(1, $this->admin->tokens()->count());
+    }
+
     public function test_only_the_offered_expiries_are_accepted(): void
     {
         $parent = $this->admin->createToken('old')->plainTextToken;
