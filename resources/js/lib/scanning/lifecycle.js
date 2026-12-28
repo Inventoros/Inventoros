@@ -169,3 +169,34 @@ export function fallbackStopSteps(state, playing) {
 
     return { waitForPlayback: running && !playing, stop: running };
 }
+
+// Events after which a video's play() has settled. A video removed before
+// it starts playing (the scanner closing during its leave transition)
+// fires only pause, so pause ends the wait too.
+const PLAYBACK_SETTLED_EVENTS = ['playing', 'pause', 'error', 'abort', 'emptied'];
+
+/**
+ * Resolves once the video plays, is paused or removed, fails to play, or
+ * $ms pass, whichever is first. Used to let html5-qrcode's play() settle
+ * before stopping it.
+ *
+ * @param {EventTarget|null|undefined} video the scanner's video element
+ * @param {number} ms the longest wait
+ * @returns {Promise<void>}
+ */
+export function playbackStarted(video, ms) {
+    return new Promise((resolve) => {
+        if (!video) {
+            resolve();
+
+            return;
+        }
+        const done = () => {
+            clearTimeout(timer);
+            PLAYBACK_SETTLED_EVENTS.forEach((name) => video.removeEventListener(name, done));
+            resolve();
+        };
+        const timer = setTimeout(done, ms);
+        PLAYBACK_SETTLED_EVENTS.forEach((name) => video.addEventListener(name, done));
+    });
+}

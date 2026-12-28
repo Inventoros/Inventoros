@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createRunGuard, createScannerLifecycle, fallbackStopSteps, isInterruptedPlay } from '../../resources/js/lib/scanning/lifecycle.js';
+import { createRunGuard, createScannerLifecycle, fallbackStopSteps, isInterruptedPlay, playbackStarted } from '../../resources/js/lib/scanning/lifecycle.js';
 
 test('an open and a close run the camera once and stop it once', () => {
     const camera = createScannerLifecycle();
@@ -181,6 +181,68 @@ test('a fallback scanner whose video has not started playing is let start before
     assert.deepEqual(fallbackStopSteps(3, true), { waitForPlayback: false, stop: true });
 });
 
+/** A video stand-in that records its listeners and can fire an event. */
+function fakeVideo() {
+    const listeners = new Map();
+
+    return {
+        listeners,
+        addEventListener(name, listener) {
+            listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+        },
+        removeEventListener(name, listener) {
+            const left = (listeners.get(name) ?? []).filter((l) => l !== listener);
+            if (left.length) listeners.set(name, left);
+            else listeners.delete(name);
+        },
+        fire(name) {
+            [...(listeners.get(name) ?? [])].forEach((listener) => listener());
+        },
+    };
+}
+
+/** 'settled' when the promise resolves before the next turn of the event loop. */
+const settledNow = (promise) => Promise.race([
+    promise.then(() => 'settled'),
+    new Promise((resolve) => setImmediate(() => resolve('pending'))),
+]);
+
+test('the wait for the fallback video ends when the video is removed before it plays', async () => {
+    // A closing modal removes the video, which fires only pause and rejects
+    // play(); playing, error, abort and emptied never come.
+    const video = fakeVideo();
+    const wait = playbackStarted(video, 1000);
+
+    video.fire('pause');
+
+    assert.equal(await settledNow(wait), 'settled');
+    assert.equal(video.listeners.size, 0);
+});
+
+test('the wait for the fallback video ends when it plays, fails or is emptied', async () => {
+    for (const name of ['playing', 'error', 'abort', 'emptied']) {
+        const video = fakeVideo();
+        const wait = playbackStarted(video, 1000);
+
+        video.fire(name);
+
+        assert.equal(await settledNow(wait), 'settled', name);
+        assert.equal(video.listeners.size, 0, name);
+    }
+});
+
+test('the wait for the fallback video gives up after its time limit', async () => {
+    const video = fakeVideo();
+
+    await playbackStarted(video, 5);
+
+    assert.equal(video.listeners.size, 0);
+});
+
+test('there is nothing to wait for without a video', async () => {
+    assert.equal(await settledNow(playbackStarted(null, 1000)), 'settled');
+});
+
 test('a fallback scanner that never started is only cleared', () => {
     assert.deepEqual(fallbackStopSteps(1, false), { waitForPlayback: false, stop: false });
     assert.deepEqual(fallbackStopSteps(0, false), { waitForPlayback: false, stop: false });
@@ -193,6 +255,9 @@ test('the scanner component starts and stops the camera through the lifecycle', 
     assert.match(source, /\.startSucceeded\(\)/);
     assert.match(source, /\.requestStop\(\)/);
     assert.match(source, /fallbackStopSteps\(/);
+    // The wait before stopping the fallback is the tested one, not a copy.
+    assert.match(source, /await playbackStarted\(/);
+    assert.doesNotMatch(source, /const playbackStarted\s*=/);
     // Frames are tied to their run, and decoded codes to the running state.
     assert.match(source, /detectRuns\.isCurrent\(run\)/);
     assert.match(source, /lifecycle\.reportsScans/);
