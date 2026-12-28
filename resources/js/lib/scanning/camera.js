@@ -1,34 +1,27 @@
 /**
  * Choices the camera scanner (Components/BarcodeScanner.vue) makes before it
- * opens the camera: which symbologies to look for, whether the browser's own
- * BarcodeDetector can do the job, how much of the frame the fallback decoder
- * reads, and whether to ask the camera for continuous focus.
+ * opens the camera: which symbologies the browser's own BarcodeDetector looks
+ * for, whether it can do the job, how much of the frame the fallback decoder
+ * (html5-qrcode, which reads every symbology it knows) reads, and whether to
+ * ask the camera for continuous focus.
  */
 
 /**
- * Symbologies the scanner looks for, in BarcodeDetector's names: every one
- * a label from this app prints, plus UPC-E and Data Matrix found on bought-in
- * stock. Reading fewer symbologies is faster and gives fewer misreads.
+ * Symbologies the browser's detector is asked for, in its names: every one
+ * a label from this app prints, plus the retail, carton and 2D codes found
+ * on bought-in stock (UPC-E, Code 93, Codabar, ITF-14, Data Matrix). Asking
+ * for fewer symbologies is faster and gives fewer misreads.
  */
-export const SCAN_FORMATS = ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix'];
+export const SCAN_FORMATS = [
+    'code_128', 'code_39', 'code_93', 'codabar', 'itf',
+    'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix',
+];
 
 /**
  * What the app itself prints: the product barcode types and the QR labels.
  * The browser's detector is only used when it reads all of them.
  */
 export const PRINTED_FORMATS = ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'qr_code'];
-
-/** html5-qrcode's names for the same symbologies. */
-const FALLBACK_NAMES = {
-    code_128: 'CODE_128',
-    code_39: 'CODE_39',
-    ean_13: 'EAN_13',
-    ean_8: 'EAN_8',
-    upc_a: 'UPC_A',
-    upc_e: 'UPC_E',
-    qr_code: 'QR_CODE',
-    data_matrix: 'DATA_MATRIX',
-};
 
 /** The fallback decoder refuses a scan box smaller than this, in pixels. */
 export const MIN_REGION = 50;
@@ -69,18 +62,6 @@ export async function nativeDetectorFormats(scope = globalThis) {
     const formats = detectorFormats(supported);
 
     return PRINTED_FORMATS.every((format) => formats.includes(format)) ? formats : null;
-}
-
-/**
- * The scanner's formats as html5-qrcode format numbers.
- *
- * @param {Record<string, number>} supportedFormats html5-qrcode's Html5QrcodeSupportedFormats
- * @returns {number[]}
- */
-export function fallbackFormats(supportedFormats) {
-    return SCAN_FORMATS
-        .map((format) => supportedFormats?.[FALLBACK_NAMES[format]])
-        .filter((value) => Number.isInteger(value));
 }
 
 /**

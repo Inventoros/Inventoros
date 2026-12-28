@@ -1,7 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import {
-    fallbackFormats,
     fallbackRegion,
     focusConstraints,
     nativeDetectorFormats,
@@ -109,11 +108,10 @@ const stopNative = () => {
 };
 
 const startFallback = async () => {
-    const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import('html5-qrcode');
-    html5QrCode.value = new Html5Qrcode(scannerElementId, {
-        formatsToSupport: fallbackFormats(Html5QrcodeSupportedFormats),
-        verbose: false,
-    });
+    const { Html5Qrcode } = await import('html5-qrcode');
+    // Every symbology html5-qrcode reads, as before: it is the only reader
+    // on these browsers, so it must not skip carton codes such as ITF-14.
+    html5QrCode.value = new Html5Qrcode(scannerElementId, { verbose: false });
 
     await html5QrCode.value.start(
         { facingMode: 'environment' },

@@ -35,7 +35,7 @@ Orders, shipments and stock audits in a warehouse the user cannot access are ski
 
 ## Scanning on other screens
 
-A scan button opens the camera scanner, which also has a manual entry field. Camera scanning needs the browser's camera permission. Where the browser has a built-in barcode reader that reads every symbology the app prints (Chrome on Android and macOS, for example), the scanner uses it on the whole camera frame. Other browsers decode most of the view with the html5-qrcode library. Either way it looks for Code 128, Code 39, EAN-13, EAN-8, UPC-A, UPC-E, QR and Data Matrix codes, and asks the camera for continuous autofocus when the camera offers it.
+A scan button opens the camera scanner, which also has a manual entry field. Camera scanning needs the browser's camera permission. Where the browser has a built-in barcode reader that reads every symbology the app prints (Chrome on Android and macOS, for example), the scanner uses it on the whole camera frame. Other browsers decode most of the view with the html5-qrcode library. The built-in reader looks for Code 128, Code 39, Code 93, Codabar, ITF, EAN-13, EAN-8, UPC-A, UPC-E, QR and Data Matrix codes, as far as the browser supports them; html5-qrcode reads every symbology it knows. Either way the scanner asks the camera for continuous autofocus when the camera offers it.
 
 - **Product create and edit:** the scan button beside the barcode field puts the scanned or typed code in the field. Nothing is looked up, so it works for codes no product has yet.
 - **Products:** the scan button, or `Ctrl+B` (`Cmd+B` on a Mac), opens the scanner. A product opens its page; a location opens the products stored there.
@@ -191,7 +191,7 @@ The filter runs only when nothing else matched, so it never changes what an exis
 ## Troubleshooting
 
 - **The camera does not start:** allow camera access in the browser settings, or use manual entry.
-- **A long 1D barcode does not read:** hold the phone so the label fills most of the width of the view, in good light. Other symbologies, such as ITF or Codabar, are not read by the camera; type the code instead.
+- **A long 1D barcode does not read:** hold the phone so the label fills most of the width of the view, in good light.
 - **A code is not found:** check that the barcode, SKU, batch or serial number is on the product and that the product is not deleted. A batch number shared by several products is not matched outside a pick or verify session.
 - **A workflow is missing from the menu:** the user lacks one of the permissions in the table above.
 - **A pick scan is refused with "needs permission to edit products":** the scanned serial or batch is not the one core assigned. Scan an assigned unit, or ask a user with `edit_products` to pick it.

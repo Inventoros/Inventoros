@@ -1,12 +1,12 @@
 // Runs with Node's built-in test runner: `npm run test:js`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     MIN_REGION,
     PRINTED_FORMATS,
     SCAN_FORMATS,
     detectorFormats,
-    fallbackFormats,
     fallbackRegion,
     focusConstraints,
     nativeDetectorFormats,
@@ -22,8 +22,11 @@ const detector = (supported) => {
 
 const everything = ['aztec', 'codabar', 'code_128', 'code_39', 'code_93', 'data_matrix', 'ean_13', 'ean_8', 'itf', 'pdf417', 'qr_code', 'upc_a', 'upc_e'];
 
-test('the scanner looks for the printed symbologies plus the other retail and 2D codes', () => {
-    assert.deepEqual(SCAN_FORMATS, ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix']);
+test('the detector looks for the printed symbologies plus the other retail, carton and 2D codes', () => {
+    assert.deepEqual(SCAN_FORMATS, [
+        'code_128', 'code_39', 'code_93', 'codabar', 'itf',
+        'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code', 'data_matrix',
+    ]);
     for (const format of PRINTED_FORMATS) {
         assert.ok(SCAN_FORMATS.includes(format), format);
     }
@@ -32,13 +35,16 @@ test('the scanner looks for the printed symbologies plus the other retail and 2D
 test('only the scanner formats the detector supports are requested', () => {
     assert.deepEqual(detectorFormats(everything), SCAN_FORMATS);
     assert.deepEqual(detectorFormats(['qr_code', 'pdf417', 'ean_13']), ['ean_13', 'qr_code']);
+    // ITF-14 carton codes, Code 93 and Codabar are asked for where supported.
+    assert.deepEqual(detectorFormats(['itf', 'codabar', 'code_93', 'aztec']), ['code_93', 'codabar', 'itf']);
     assert.deepEqual(detectorFormats(undefined), []);
 });
 
 test('the browser detector is used when it reads every printed symbology', async () => {
     assert.deepEqual(await nativeDetectorFormats(detector(everything)), SCAN_FORMATS);
-    // Data Matrix and UPC-E are extras: their absence does not rule it out.
-    const withoutExtras = everything.filter((f) => f !== 'data_matrix' && f !== 'upc_e');
+    // The extras are not needed: their absence does not rule it out.
+    const extras = ['code_93', 'codabar', 'itf', 'upc_e', 'data_matrix'];
+    const withoutExtras = everything.filter((f) => !extras.includes(f));
     assert.deepEqual(await nativeDetectorFormats(detector(withoutExtras)), PRINTED_FORMATS);
 });
 
@@ -60,13 +66,11 @@ test('the fallback decoder is used without a usable detector', async () => {
     assert.equal(await nativeDetectorFormats({ BarcodeDetector: Failing }), null);
 });
 
-test('the fallback decoder gets the same formats by its own numbers', () => {
-    // Html5QrcodeSupportedFormats, where QR_CODE is 0.
-    const numbers = { QR_CODE: 0, CODE_39: 3, CODE_128: 5, DATA_MATRIX: 6, EAN_13: 9, EAN_8: 10, PDF_417: 11, UPC_A: 14, UPC_E: 15 };
-
-    assert.deepEqual(fallbackFormats(numbers), [5, 3, 9, 10, 14, 15, 0, 6]);
-    assert.deepEqual(fallbackFormats({ QR_CODE: 0 }), [0]);
-    assert.deepEqual(fallbackFormats(undefined), []);
+test('the fallback decoder is not limited to some symbologies', () => {
+    // It is the only reader on its browsers: ITF-14, PDF417, Aztec and the
+    // rest must stay readable, so the scanner gives it no format list.
+    const source = readFileSync(new URL('../../resources/js/Components/BarcodeScanner.vue', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /formatsToSupport/);
 });
 
 test('the fallback decoder reads most of the view, more than the old 250 x 150 box', () => {
