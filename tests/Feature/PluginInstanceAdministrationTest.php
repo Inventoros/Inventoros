@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Auth\Organization;
 use App\Models\Plugin;
+use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use App\Services\PluginService;
@@ -116,5 +117,71 @@ final class PluginInstanceAdministrationTest extends TestCase
         $this->actingAs($this->tenantAdmin)->get(route('plugins.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('canAdministerPlugins', false));
+    }
+
+    /**
+     * A member of the plugin administrator organization who was given
+     * manage_plugins through a custom role but is not an administrator.
+     */
+    private function pluginManager(): User
+    {
+        $role = Role::create([
+            'name' => 'Plugin Manager', 'slug' => 'plugin-manager', 'organization_id' => $this->home->id,
+            'is_system' => false, 'permissions' => ['view_plugins', 'manage_plugins'],
+        ]);
+        $manager = User::create([
+            'name' => 'Plugin Manager', 'email' => 'plugins@home.test', 'password' => bcrypt('password'),
+            'organization_id' => $this->home->id, 'role' => 'member',
+        ]);
+        $manager->roles()->attach($role->id);
+
+        return $manager;
+    }
+
+    public function test_adding_or_activating_plugin_code_needs_an_administrator(): void
+    {
+        config(['plugins.upload_enabled' => true]);
+        $inactive = $this->makeFixturePlugin();
+        $installed = $this->makeFixturePlugin();
+
+        $this->actingAs($this->pluginManager());
+
+        $this->post(route('plugins.upload'), ['plugin' => UploadedFile::fake()->create('code.zip', 1, 'application/zip')])->assertForbidden();
+        $this->post(route('plugins.activate', $inactive))->assertForbidden();
+        $this->post(route('plugins.marketplace.install', 'some-plugin'))->assertForbidden();
+        $this->post(route('plugins.marketplace.update', $installed))->assertForbidden();
+
+        $this->assertFalse((bool) Plugin::where('slug', $inactive)->value('is_active'));
+        Http::assertNothingSent();
+    }
+
+    public function test_a_non_administrator_plugin_manager_can_still_deactivate_and_delete(): void
+    {
+        $active = $this->makeFixturePlugin();
+        $inactive = $this->makeFixturePlugin();
+        app(PluginService::class)->activatePlugin($active);
+
+        $this->actingAs($this->pluginManager());
+
+        $this->post(route('plugins.deactivate', $active))->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->delete(route('plugins.destroy', $inactive))->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertFalse((bool) Plugin::where('slug', $active)->value('is_active'));
+        $this->assertFileDoesNotExist(base_path("plugins/{$inactive}/plugin.json"));
+    }
+
+    public function test_the_plugins_page_says_whether_the_user_may_add_plugin_code(): void
+    {
+        $this->actingAs($this->homeAdmin)->get(route('plugins.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('canInstallPlugins', true));
+
+        $this->actingAs($this->pluginManager())->get(route('plugins.marketplace'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('canAdministerPlugins', true)->where('canInstallPlugins', false));
+
+        $this->actingAs($this->tenantAdmin)->get(route('plugins.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('canInstallPlugins', false));
     }
 }

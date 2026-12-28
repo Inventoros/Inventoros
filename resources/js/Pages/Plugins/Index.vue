@@ -19,6 +19,7 @@ const props = defineProps({
     activeTab: { type: String, default: 'installed' },
     marketplace: { type: Object, default: null },
     canAdministerPlugins: { type: Boolean, default: false },
+    canInstallPlugins: { type: Boolean, default: false },
 });
 
 const { hasPermission } = usePermissions();
@@ -27,6 +28,10 @@ const hasManagePermission = hasPermission('manage_plugins');
 // plugin administrator organization.
 const canManage = hasManagePermission && props.canAdministerPlugins;
 const managedElsewhere = hasManagePermission && !props.canAdministerPlugins;
+// Uploading, installing, updating and activating plugin code also needs an
+// administrator; a delegated manager can still deactivate and delete.
+const canInstall = canManage && props.canInstallPlugins;
+const needsAdmin = canManage && !props.canInstallPlugins;
 
 // Only http(s) links from a plugin's manifest become clickable.
 const isWebUrl = (url) => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -184,6 +189,7 @@ const deletePlugin = (slug, name) => {
 
             <p v-if="managedElsewhere" class="mt-4 text-sm text-text-tertiary">{{ t('plugins.managedElsewhere') }}</p>
             <p v-else-if="!canManage" class="mt-4 text-sm text-text-tertiary">{{ t('plugins.marketplace.readOnly') }}</p>
+            <p v-else-if="needsAdmin" class="mt-4 text-sm text-text-tertiary">{{ t('plugins.adminRequired') }}</p>
 
             <!-- Account connection -->
             <Card v-if="canManage" class="mt-4">
@@ -257,7 +263,7 @@ const deletePlugin = (slug, name) => {
                                 </p>
                             </div>
                         </div>
-                        <div v-if="canManage && marketplace.configured && item.has_access" class="flex shrink-0 flex-col gap-2 sm:flex-row">
+                        <div v-if="canInstall && marketplace.configured && item.has_access" class="flex shrink-0 flex-col gap-2 sm:flex-row">
                             <template v-if="!item.installed_version">
                                 <Button size="sm" :loading="busySlug === item.slug" :disabled="busySlug !== null" @click="installFromMarketplace(item.slug, true)">
                                     {{ t('plugins.marketplace.installAndActivate') }}
@@ -291,6 +297,9 @@ const deletePlugin = (slug, name) => {
         <div v-else>
         <Card v-if="managedElsewhere" class="mt-6">
             <p class="text-sm text-text-secondary">{{ t('plugins.managedElsewhere') }}</p>
+        </Card>
+        <Card v-else-if="needsAdmin" class="mt-6">
+            <p class="text-sm text-text-secondary">{{ t('plugins.adminRequired') }}</p>
         </Card>
         <Card v-else-if="canManage && !uploadsEnabled" class="mt-6">
             <div class="flex items-start gap-2 text-sm text-text-secondary">
@@ -380,7 +389,7 @@ const deletePlugin = (slug, name) => {
                     </div>
                     <div v-if="canManage" class="flex shrink-0 flex-wrap gap-2">
                         <Button
-                            v-if="!plugin.is_active"
+                            v-if="!plugin.is_active && canInstall"
                             variant="default"
                             size="sm"
                             @click="activatePlugin(plugin.slug)"
@@ -388,7 +397,7 @@ const deletePlugin = (slug, name) => {
                             {{ t('plugins.activate') }}
                         </Button>
                         <Button
-                            v-else
+                            v-else-if="plugin.is_active"
                             variant="secondary"
                             size="sm"
                             @click="deactivatePlugin(plugin.slug)"

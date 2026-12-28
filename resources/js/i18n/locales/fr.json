@@ -1659,6 +1659,7 @@
     "getStarted": "Commencez par téléverser votre premier plugin ci-dessus.",
     "uploadsDisabled": "Les envois de ZIP sont désactivés sur cette instance. Les plugins signés peuvent toujours être installés depuis la marketplace.",
     "browseMarketplace": "Parcourir la marketplace",
+    "adminRequired": "Le téléversement, l’installation, la mise à jour et l’activation de plugins nécessitent un administrateur. Vous pouvez désactiver et supprimer des plugins.",
     "managedElsewhere": "Les plugins sont partagés par toutes les organisations de cette installation : seule l'organisation administratrice des plugins peut les installer, les mettre à jour ou les supprimer.",
     "tabs": {
       "installed": "Installés",

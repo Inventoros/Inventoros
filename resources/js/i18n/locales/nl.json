@@ -1659,6 +1659,7 @@
     "getStarted": "Begin door hierboven uw eerste plugin te uploaden.",
     "uploadsDisabled": "ZIP-uploads zijn uitgeschakeld op deze installatie. Ondertekende plugins kunnen nog steeds vanuit de marktplaats worden geïnstalleerd.",
     "browseMarketplace": "Marktplaats bekijken",
+    "adminRequired": "Voor het uploaden, installeren, bijwerken en activeren van plug-ins is een beheerder nodig. U kunt plug-ins deactiveren en verwijderen.",
     "managedElsewhere": "Plug-ins worden gedeeld door alle organisaties in deze installatie, dus alleen de plug-inbeheerorganisatie kan ze installeren, bijwerken of verwijderen.",
     "tabs": {
       "installed": "Geïnstalleerd",

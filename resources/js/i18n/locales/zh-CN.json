@@ -1659,6 +1659,7 @@
     "getStarted": "在上方上传第一个插件开始使用。",
     "uploadsDisabled": "此实例已关闭 ZIP 上传。仍可从插件市场安装已签名的插件。",
     "browseMarketplace": "浏览插件市场",
+    "adminRequired": "上传、安装、更新和启用插件需要管理员权限。你可以停用和删除插件。",
     "managedElsewhere": "插件由此安装中的所有组织共享，因此只有插件管理组织可以安装、更新或删除插件。",
     "tabs": {
       "installed": "已安装",

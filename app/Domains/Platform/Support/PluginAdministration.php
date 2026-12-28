@@ -23,6 +23,12 @@ use App\Domains\Organizations\Models\User;
  *
  * Its users still need manage_plugins. Everyone else can browse plugins but
  * not install, update, activate, deactivate, upload or delete them.
+ *
+ * Adding or running new plugin code (upload, marketplace install and update,
+ * activate) also needs an administrator, the same as updates and backups:
+ * manage_plugins can be delegated through a custom role, and plugin code
+ * runs for every organization. Deactivating and deleting stay open to
+ * manage_plugins, so a delegated manager can still switch a plugin off.
  */
 final class PluginAdministration
 {
@@ -51,5 +57,15 @@ final class PluginAdministration
             && $organizationId !== null
             && $user->organization_id !== null
             && (int) $user->organization_id === $organizationId;
+    }
+
+    /**
+     * Whether the user may upload, install, update or activate plugin code:
+     * an administrator of the plugin administrator organization. The
+     * manage_plugins permission is checked separately.
+     */
+    public static function canAddPluginCode(?User $user): bool
+    {
+        return self::isAdministratorOrganization($user) && $user->isAdmin();
     }
 }

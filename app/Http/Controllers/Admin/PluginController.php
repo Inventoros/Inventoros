@@ -49,6 +49,7 @@ class PluginController extends Controller
             'activeTab' => 'installed',
             'marketplace' => null,
             'canAdministerPlugins' => PluginAdministration::isAdministratorOrganization(request()->user()),
+            'canInstallPlugins' => PluginAdministration::canAddPluginCode(request()->user()),
         ]);
     }
 
