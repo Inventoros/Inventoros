@@ -21,7 +21,8 @@ use Symfony\Component\HttpFoundation\Cookie;
  * of the user id and the stored password hash under the application key,
  * so it is worthless for any other account and stops working as soon as
  * the password changes (a password changed after a leak also drops every
- * browser the old password reached).
+ * browser the old password reached; the browser where users change their
+ * own password gets a new entry, see markKnown()).
  *
  * The cookie keeps the MAX_ACCOUNTS accounts that signed in most recently,
  * newest first, so a shared station used by many people keeps one small
@@ -79,7 +80,18 @@ final class KnownSignInDevice
             return;
         }
 
-        CookieJar::queue($this->cookieFor($event->user, request()));
+        $this->markKnown($event->user, request());
+    }
+
+    /**
+     * Sends $request's browser its known-devices cookie with a token for
+     * $user's current password: after a sign-in, or after the user changed
+     * their own password there (which leaves every other browser's entry
+     * for the account invalid).
+     */
+    public function markKnown(User $user, Request $request): void
+    {
+        CookieJar::queue($this->cookieFor($user, $request));
     }
 
     /**

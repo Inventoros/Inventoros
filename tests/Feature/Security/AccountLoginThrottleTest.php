@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -290,6 +291,40 @@ class AccountLoginThrottleTest extends TestCase
     public function test_a_request_in_a_signed_in_session_does_not_set_the_cookie(): void
     {
         $this->actingAs($this->user)->get('/dashboard')->assertCookieMissing(KnownSignInDevice::COOKIE);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function ownPasswordChanges(): iterable
+    {
+        yield 'account settings' => ['patch', 'settings.account.update.password'];
+        yield 'profile' => ['put', 'password.update'];
+    }
+
+    #[DataProvider('ownPasswordChanges')]
+    public function test_changing_your_own_password_keeps_only_this_browser_known(string $method, string $route): void
+    {
+        config(['auth.password_check_breached' => false]);
+        $otherBrowser = $this->deviceCookieAfterSigningIn('owner@example.com');
+
+        $response = $this->actingAs($this->user)->from('/settings')->{$method}(route($route), [
+            'current_password' => 'password',
+            'password' => 'a-new-long-passphrase',
+            'password_confirmation' => 'a-new-long-passphrase',
+        ])->assertSessionHasNoErrors();
+
+        $device = $response->getCookie(KnownSignInDevice::COOKIE)?->getValue();
+        $this->assertNotNull($device, 'The browser that changed the password stays known.');
+        auth()->logout();
+        $this->lockOut();
+
+        // Another browser's entry was for the old password.
+        $this->webLoginWithDeviceCookie('owner@example.com', 'a-new-long-passphrase', $otherBrowser)->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->webLoginWithDeviceCookie('owner@example.com', 'a-new-long-passphrase', (string) $device)->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->user);
     }
 
     public function test_the_api_is_still_limited_with_a_device_cookie(): void
