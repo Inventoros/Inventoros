@@ -61,6 +61,25 @@ final class DockerDeploymentDefaultsTest extends TestCase
         $this->assertSame('${SESSION_SECURE_COOKIE:-null}', $env['SESSION_SECURE_COOKIE']);
     }
 
+    public function test_sessions_are_encrypted_by_default_and_the_operator_can_turn_it_off(): void
+    {
+        $this->assertStringContainsString('SESSION_ENCRYPT=true', file_get_contents(base_path('Dockerfile')));
+
+        foreach ($this->compose('docker-compose.prod.yml')['services'] as $name => $service) {
+            if (! str_contains((string) ($service['image'] ?? ''), 'inventoros/inventoros')) {
+                continue;
+            }
+            $this->assertSame('${SESSION_ENCRYPT:-true}', $service['environment']['SESSION_ENCRYPT'] ?? null, $name);
+        }
+
+        foreach ($this->compose('deploy/coolify/docker-compose.yml')['services'] as $name => $service) {
+            if (! str_contains((string) ($service['image'] ?? ''), 'inventoros/inventoros')) {
+                continue;
+            }
+            $this->assertContains('SESSION_ENCRYPT=${SESSION_ENCRYPT:-true}', $service['environment'], $name);
+        }
+    }
+
     public function test_both_stacks_trust_proxies_on_private_networks_by_default(): void
     {
         foreach (['docker-compose.yml', 'docker-compose.prod.yml'] as $file) {
