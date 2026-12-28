@@ -357,7 +357,12 @@ class AuthController extends Controller
      */
     private function mintedTokenExpiry(Request $request): \DateTimeInterface
     {
-        $expiresAt = now()->addDays((int) $request->input('expires_in_days', PersonalAccessToken::DEFAULT_MINTED_EXPIRY_DAYS));
+        // Missing, null and "" all mean the default; validation already
+        // refused anything outside the allowlist.
+        $days = $request->filled('expires_in_days')
+            ? (int) $request->input('expires_in_days')
+            : PersonalAccessToken::DEFAULT_MINTED_EXPIRY_DAYS;
+        $expiresAt = now()->addDays($days);
 
         $caller = $request->user()->currentAccessToken();
         $callerExpiry = $caller instanceof PersonalAccessToken ? $caller->expires_at : null;
