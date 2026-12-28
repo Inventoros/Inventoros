@@ -298,6 +298,54 @@ class UpdateAndBackupAuditTest extends TestCase
         $this->assertSame('update', $logs[0]->properties['recovered_operation']);
     }
 
+    public function test_a_failure_is_recorded_without_server_paths(): void
+    {
+        [$service, $backups, $files] = $this->service();
+        $this->expectPackage($files);
+        $backupPath = storage_path('app/backups/backup_before_update.zip');
+        $backups->shouldReceive('createBackup')->andReturn($backupPath);
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('sqlite-snapshot');
+        $files->shouldReceive('installRelease')->andThrow(new \RuntimeException('Could not write '.base_path('public/index.php')));
+        $service->shouldReceive('restoreFromBackup')->once()->andReturn(['success' => false, 'message' => 'Restore failed: Could not open '.$backupPath]);
+
+        $this->actingAs($this->admin);
+        $service->update(self::DOWNLOAD);
+
+        $failed = $this->logs(SecurityEvent::UPDATE_FAILED)->first();
+        $this->assertNotNull($failed);
+        $this->assertSame('RuntimeException', $failed->properties['error_class']);
+        $this->assertStringContainsString('public', $failed->properties['error']);
+        $this->assertStringContainsString('backup_before_update.zip', $failed->properties['error']);
+        $this->assertServerPathsAbsent($failed->properties);
+    }
+
+    public function test_a_failed_restore_is_recorded_without_server_paths(): void
+    {
+        [$service] = $this->service();
+        $path = storage_path('app/backups/backup_broken.zip');
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => false, 'message' => 'Restore failed: Could not open '.$path, 'error' => 'Could not open '.$path]);
+
+        $this->actingAs($this->admin);
+        $service->restoreFromBackup($path);
+
+        $logged = $this->logs(SecurityEvent::BACKUP_RESTORE_FAILED)->first();
+        $this->assertNotNull($logged);
+        $this->assertStringContainsString('backup_broken.zip', $logged->properties['error']);
+        $this->assertServerPathsAbsent($logged->properties);
+    }
+
+    /**
+     * @param  array<string, mixed>  $properties
+     */
+    private function assertServerPathsAbsent(array $properties): void
+    {
+        $text = implode("\n", array_map(fn ($value) => is_scalar($value) ? (string) $value : (string) json_encode($value), $properties));
+
+        foreach ([base_path(), storage_path()] as $path) {
+            $this->assertStringNotContainsString(str_replace('\\', '/', $path), str_replace('\\', '/', $text));
+        }
+    }
+
     public function test_deleting_a_backup_is_recorded(): void
     {
         $name = 'backup_audit_delete_'.uniqid().'.zip';

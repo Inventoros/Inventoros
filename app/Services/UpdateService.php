@@ -460,7 +460,7 @@ class UpdateService
                 'free_bytes' => $e->freeBytes,
             ]);
             $this->log($progressCallback, $e->getMessage());
-            $this->recordUpdateFailure($started, $newVersion, $e->getMessage(), false);
+            $this->recordUpdateFailure($started, $newVersion, $e, $e->getMessage(), false);
 
             return [
                 'success' => false,
@@ -479,7 +479,7 @@ class UpdateService
                 : 'Update failed: '.$e->getMessage();
 
             $this->log($progressCallback, $message);
-            $this->recordUpdateFailure($started, $newVersion, $message, $rolledBack);
+            $this->recordUpdateFailure($started, $newVersion, $e, $message, $rolledBack);
 
             return [
                 'success' => false,
@@ -838,9 +838,10 @@ class UpdateService
 
     /**
      * Record a failed update in the security log, once it got past the
-     * checks that refuse to start one.
+     * checks that refuse to start one. The message is recorded without
+     * server paths; the full one is in the application log.
      */
-    private function recordUpdateFailure(bool $started, ?string $newVersion, string $message, bool $rolledBack): void
+    private function recordUpdateFailure(bool $started, ?string $newVersion, \Throwable $e, string $message, bool $rolledBack): void
     {
         if (! $started) {
             return;
@@ -850,6 +851,7 @@ class UpdateService
             'from_version' => $this->currentVersion,
             'to_version' => $newVersion,
             'rolled_back' => $rolledBack,
+            'error_class' => UpdateSecurityEvents::errorClass($e),
             'error' => UpdateSecurityEvents::error($message),
         ]);
     }
