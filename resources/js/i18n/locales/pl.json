@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Powód zwrotu lub wymiany...",
       "notesOptional": "Notatki (opcjonalnie)",
       "notesPlaceholder": "Dodatkowe notatki...",
+      "notesVisibleHint": "Widoczne dla klienta w portalu.",
+      "internalNotes": "Notatki wewnętrzne (opcjonalnie)",
+      "internalNotesHint": "Widzą je tylko pracownicy.",
       "selectItems": "Wybierz pozycje do zwrotu",
       "ordered": "Zamówiono: {count}",
       "alreadyReturned": "(już zwrócono: {count})",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Odrzucenie zamyka ten zwrot. Tej operacji nie można cofnąć.",
       "rejectReason": "Powód odrzucenia",
       "rejectPlaceholder": "Dlaczego ten zwrot jest odrzucany?",
+      "customerNotes": "Notatki widoczne dla klienta",
+      "internalNotes": "Notatki wewnętrzne (tylko pracownicy)",
+      "rejectReasonHint": "Klient widzi ten powód w portalu.",
       "rejecting": "Odrzucanie..."
     }
   },

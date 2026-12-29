@@ -270,8 +270,12 @@ const thClass = 'px-4 py-2.5 text-xs font-medium tracking-tight text-text-second
                                 <dd class="mt-1 text-sm text-text-primary">{{ returnOrder.reason }}</dd>
                             </div>
                             <div v-if="returnOrder.notes">
-                                <dt class="text-xs text-text-tertiary">{{ t('common.notes') }}</dt>
+                                <dt class="text-xs text-text-tertiary">{{ t('returns.show.customerNotes') }}</dt>
                                 <dd class="mt-1 whitespace-pre-line text-sm text-text-secondary">{{ returnOrder.notes }}</dd>
+                            </div>
+                            <div v-if="returnOrder.internal_notes">
+                                <dt class="text-xs text-text-tertiary">{{ t('returns.show.internalNotes') }}</dt>
+                                <dd class="mt-1 whitespace-pre-line text-sm text-text-secondary">{{ returnOrder.internal_notes }}</dd>
                             </div>
                             <div v-if="returnOrder.order">
                                 <dt class="text-xs text-text-tertiary">{{ t('returns.show.forOrder') }}</dt>
@@ -418,7 +422,9 @@ const thClass = 'px-4 py-2.5 text-xs font-medium tracking-tight text-text-second
                             rows="3"
                             class="w-full rounded-md border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring"
                             :placeholder="t('returns.show.rejectPlaceholder')"
+                            :aria-describedby="fieldIdPrefix + '-1-hint'"
                         ></textarea>
+                        <p :id="fieldIdPrefix + '-1-hint'" class="mt-1 text-xs text-text-tertiary">{{ t('returns.show.rejectReasonHint') }}</p>
                     </div>
 
                     <div class="flex justify-end gap-3">

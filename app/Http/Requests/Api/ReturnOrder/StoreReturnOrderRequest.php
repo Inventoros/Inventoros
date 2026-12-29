@@ -28,6 +28,7 @@ final class StoreReturnOrderRequest extends FormRequest
             'type' => ['required', 'in:return,exchange'],
             'reason' => ['required', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'internal_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.order_item_id' => ['required', 'integer', 'distinct', Rule::exists('order_items', 'id')->where('order_id', (int) $this->input('order_id'))],
             'items.*.quantity' => ['required', 'integer', 'min:1'],

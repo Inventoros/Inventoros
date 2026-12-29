@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "İade veya değişim sebebi...",
       "notesOptional": "Notlar (isteğe bağlı)",
       "notesPlaceholder": "Ek notlar...",
+      "notesVisibleHint": "Portalda müşteriye gösterilir.",
+      "internalNotes": "Dahili notlar (isteğe bağlı)",
+      "internalNotesHint": "Yalnızca personel görebilir.",
       "selectItems": "İade Edilecek Kalemleri Seçin",
       "ordered": "Sipariş edilen: {count}",
       "alreadyReturned": "({count} adet zaten iade edildi)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Reddetmek bu iadeyi kapatır. Bu işlem geri alınamaz.",
       "rejectReason": "Ret sebebi",
       "rejectPlaceholder": "Bu iade neden reddediliyor?",
+      "customerNotes": "Müşteriye gösterilen notlar",
+      "internalNotes": "Dahili notlar (yalnızca personel)",
+      "rejectReasonHint": "Müşteri bu nedeni portalda görür.",
       "rejecting": "Reddediliyor..."
     }
   },

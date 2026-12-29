@@ -36,7 +36,8 @@ class CreateReturnOrderMutation extends Mutation
             'order_id' => ['type' => Type::nonNull(Type::int()), 'description' => 'The order being returned against'],
             'type' => ['type' => Type::nonNull(Type::string()), 'description' => 'return or exchange'],
             'reason' => ['type' => Type::nonNull(Type::string()), 'description' => 'Reason for the return'],
-            'notes' => ['type' => Type::string(), 'description' => 'Notes'],
+            'notes' => ['type' => Type::string(), 'description' => 'Notes shown to the customer in the portal'],
+            'internal_notes' => ['type' => Type::string(), 'description' => 'Staff-only notes, never shown to the customer'],
             'items' => ['type' => Type::nonNull(Type::listOf(Type::nonNull(GraphQL::type('ReturnOrderItemInput')))), 'description' => 'Lines to return'],
         ];
     }
@@ -48,6 +49,7 @@ class CreateReturnOrderMutation extends Mutation
             'type' => ['required', 'in:return,exchange'],
             'reason' => ['required', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'internal_notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.order_item_id' => ['required', 'integer', 'distinct', Rule::exists('order_items', 'id')->where('order_id', (int) ($args['order_id'] ?? 0))],
             'items.*.restock' => ['required', 'boolean'],

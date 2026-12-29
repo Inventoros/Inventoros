@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Motivo de la devolución o el cambio...",
       "notesOptional": "Notas (opcional)",
       "notesPlaceholder": "Notas adicionales...",
+      "notesVisibleHint": "Se muestra al cliente en el portal.",
+      "internalNotes": "Notas internas (opcional)",
+      "internalNotesHint": "Solo el personal puede verlas.",
       "selectItems": "Selecciona los artículos a devolver",
       "ordered": "Pedido: {count}",
       "alreadyReturned": "({count} ya devueltos)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Al rechazarla, esta devolución se cierra. No se puede deshacer.",
       "rejectReason": "Motivo del rechazo",
       "rejectPlaceholder": "¿Por qué se rechaza esta devolución?",
+      "customerNotes": "Notas visibles para el cliente",
+      "internalNotes": "Notas internas (solo personal)",
+      "rejectReasonHint": "El cliente ve este motivo en el portal.",
       "rejecting": "Rechazando..."
     }
   },

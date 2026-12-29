@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Motivo da devolução ou troca...",
       "notesOptional": "Observações (opcional)",
       "notesPlaceholder": "Observações adicionais...",
+      "notesVisibleHint": "Exibido ao cliente no portal.",
+      "internalNotes": "Notas internas (opcional)",
+      "internalNotesHint": "Somente a equipe pode vê-las.",
       "selectItems": "Selecione os Itens a Devolver",
       "ordered": "Pedido: {count}",
       "alreadyReturned": "({count} já devolvido(s))",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Rejeitar encerra esta devolução. Isso não pode ser desfeito.",
       "rejectReason": "Motivo da rejeição",
       "rejectPlaceholder": "Por que esta devolução está sendo rejeitada?",
+      "customerNotes": "Notas visíveis para o cliente",
+      "internalNotes": "Notas internas (somente equipe)",
+      "rejectReasonHint": "O cliente vê este motivo no portal.",
       "rejecting": "Rejeitando..."
     }
   },

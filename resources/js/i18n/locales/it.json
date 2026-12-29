@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Motivo del reso o del cambio...",
       "notesOptional": "Note (facoltativo)",
       "notesPlaceholder": "Note aggiuntive...",
+      "notesVisibleHint": "Visibile al cliente nel portale.",
+      "internalNotes": "Note interne (facoltative)",
+      "internalNotesHint": "Solo il personale può vederle.",
       "selectItems": "Seleziona gli articoli da rendere",
       "ordered": "Ordinati: {count}",
       "alreadyReturned": "({count} già resi)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Il rifiuto chiude questo reso. L'operazione non può essere annullata.",
       "rejectReason": "Motivo del rifiuto",
       "rejectPlaceholder": "Perché questo reso viene rifiutato?",
+      "customerNotes": "Note visibili al cliente",
+      "internalNotes": "Note interne (solo personale)",
+      "rejectReasonHint": "Il cliente vede questo motivo nel portale.",
       "rejecting": "Rifiuto in corso..."
     }
   },

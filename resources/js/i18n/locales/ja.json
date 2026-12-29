@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "返品または交換の理由...",
       "notesOptional": "メモ（任意）",
       "notesPlaceholder": "追加メモ...",
+      "notesVisibleHint": "ポータルでお客様に表示されます。",
+      "internalNotes": "社内メモ（任意）",
+      "internalNotesHint": "スタッフのみが閲覧できます。",
       "selectItems": "返品する商品を選択",
       "ordered": "注文数: {count}",
       "alreadyReturned": "（{count}件は返品済み）",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "却下するとこの返品は終了します。この操作は元に戻せません。",
       "rejectReason": "却下の理由",
       "rejectPlaceholder": "この返品を却下する理由は何ですか？",
+      "customerNotes": "お客様に表示されるメモ",
+      "internalNotes": "社内メモ（スタッフ専用）",
+      "rejectReasonHint": "この理由はポータルでお客様に表示されます。",
       "rejecting": "却下中..."
     }
   },

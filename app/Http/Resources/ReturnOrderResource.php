@@ -27,7 +27,10 @@ class ReturnOrderResource extends JsonResource
             'type' => $this->type,
             'status' => $this->status,
             'reason' => $this->reason,
+            // `notes` is what the customer portal shows; `internal_notes`
+            // is for staff only.
             'notes' => $this->notes,
+            'internal_notes' => $this->internal_notes,
             'refund_amount' => $this->refund_amount,
             'processed_by' => $this->processed_by,
             'completed_at' => $this->completed_at?->toIso8601String(),

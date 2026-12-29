@@ -285,7 +285,7 @@ final class ReturnOrderService
     /**
      * Create a pending return against an order.
      *
-     * @param  array{order_id: int, type: string, reason: string, notes?: string|null, items: array<int, array{order_item_id: int, quantity: int, condition: string, restock: bool}>}  $data
+     * @param  array{order_id: int, type: string, reason: string, notes?: string|null, internal_notes?: string|null, items: array<int, array{order_item_id: int, quantity: int, condition: string, restock: bool}>}  $data
      * @param  User|null  $actor  The staff user raising it, whose warehouse access is enforced;
      *                            null for a customer's own request from the customer portal,
      *                            which staff warehouse restrictions do not apply to (staff
@@ -401,6 +401,7 @@ final class ReturnOrderService
                 'status' => 'pending',
                 'reason' => $data['reason'],
                 'notes' => $data['notes'] ?? null,
+                'internal_notes' => $data['internal_notes'] ?? null,
                 'refund_amount' => $refundAmount,
             ]);
 

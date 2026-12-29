@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Reason for return or exchange...",
       "notesOptional": "Notes (optional)",
       "notesPlaceholder": "Additional notes...",
+      "notesVisibleHint": "Shown to the customer in the portal.",
+      "internalNotes": "Internal notes (optional)",
+      "internalNotesHint": "Only staff can see these.",
       "selectItems": "Select Items to Return",
       "ordered": "Ordered: {count}",
       "alreadyReturned": "({count} already returned)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Rejecting closes this return. This cannot be undone.",
       "rejectReason": "Reason for rejection",
       "rejectPlaceholder": "Why is this return being rejected?",
+      "customerNotes": "Notes shown to the customer",
+      "internalNotes": "Internal notes (staff only)",
+      "rejectReasonHint": "The customer sees this reason in the portal.",
       "rejecting": "Rejecting..."
     }
   },

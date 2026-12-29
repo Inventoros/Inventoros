@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "سبب الإرجاع أو الاستبدال...",
       "notesOptional": "ملاحظات (اختياري)",
       "notesPlaceholder": "ملاحظات إضافية...",
+      "notesVisibleHint": "تظهر للعميل في البوابة.",
+      "internalNotes": "ملاحظات داخلية (اختياري)",
+      "internalNotesHint": "لا يراها سوى الموظفين.",
       "selectItems": "اختر الأصناف المراد إرجاعها",
       "ordered": "المطلوب: {count}",
       "alreadyReturned": "(تم إرجاع {count} مسبقاً)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "يؤدي الرفض إلى إغلاق هذا المرتجع. لا يمكن التراجع عن ذلك.",
       "rejectReason": "سبب الرفض",
       "rejectPlaceholder": "لماذا يتم رفض هذا المرتجع؟",
+      "customerNotes": "ملاحظات تظهر للعميل",
+      "internalNotes": "ملاحظات داخلية (للموظفين فقط)",
+      "rejectReasonHint": "يرى العميل هذا السبب في البوابة.",
       "rejecting": "جارٍ الرفض..."
     }
   },

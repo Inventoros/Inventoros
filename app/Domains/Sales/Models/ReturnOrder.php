@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $type
  * @property string $status
  * @property string $reason
- * @property string|null $notes
+ * @property string|null $notes Shown to the customer in the portal
+ * @property string|null $internal_notes Staff only, never shown to the customer
  * @property string $refund_amount
  * @property int|null $processed_by
  * @property \Illuminate\Support\Carbon|null $completed_at
@@ -42,6 +43,7 @@ class ReturnOrder extends Model
         'status',
         'reason',
         'notes',
+        'internal_notes',
         'refund_amount',
         'processed_by',
         'completed_at',
