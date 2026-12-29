@@ -21,8 +21,12 @@ use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\Organizations\InterCompanyTransferService;
 use App\Services\TrackedStockReconciliationService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Organizations\Concerns\BuildsOrganizations;
 use Tests\TestCase;
@@ -428,6 +432,143 @@ final class InterCompanyTrackedTransferTest extends TestCase
 
         $betaLot = ProductBatch::withoutGlobalScope(OrganizationScope::class)->where('organization_id', $this->beta->id)->sole();
         $this->assertSame(['LOT-A', 3, '2027-01-31'], [$betaLot->batch_number, $betaLot->quantity, $betaLot->expiry_date->toDateString()]);
+    }
+
+    /**
+     * Compare lot numbers the way a case-insensitive MySQL collation does.
+     * MySQL folds case already; on SQLite the column is rebuilt with NOCASE
+     * so these tests reach the same path; PostgreSQL does not fold, and the
+     * tests then check its outcome instead. No test assumes either: each asks
+     * the database whether the two numbers match.
+     */
+    private function foldLotNumberCase(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table('product_batches', fn (Blueprint $table) => $table->string('batch_number')->collation('NOCASE')->change());
+        }
+    }
+
+    private function databaseMatches(Product $product, string $number): bool
+    {
+        return ProductBatch::withoutGlobalScope(OrganizationScope::class)
+            ->where('product_id', $product->id)
+            ->where('batch_number', $number)
+            ->exists();
+    }
+
+    /**
+     * @return Collection<int, ProductBatch>
+     */
+    private function lotsOf(Product $product): Collection
+    {
+        return ProductBatch::withoutGlobalScope(OrganizationScope::class)->where('product_id', $product->id)->orderBy('id')->get();
+    }
+
+    public function test_a_lot_the_database_matches_only_by_case_tops_up_the_destination_lot(): void
+    {
+        $this->foldLotNumberCase();
+        $betaLot = $this->batch($this->betaMilk, 'lot-a', 3, '2027-01-31');
+        $lotA = $this->batch($this->alphaMilk, 'LOT-A', 10, '2027-01-31');
+        $folds = $this->databaseMatches($this->betaMilk, 'LOT-A');
+
+        $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotA->id, 'quantity' => 2]]),
+        ]);
+
+        $lots = $this->lotsOf($this->betaMilk);
+        $this->assertSame(5, (int) $lots->sum('quantity'));
+        // One lot by the database's comparison, whichever way it compares.
+        $this->assertSame(1, ProductBatch::withoutGlobalScope(OrganizationScope::class)
+            ->where('product_id', $this->betaMilk->id)->where('batch_number', 'LOT-A')->count());
+
+        if ($folds) {
+            $this->assertSame([$betaLot->id], $lots->pluck('id')->all());
+            $this->assertSame(5, $betaLot->fresh()->quantity);
+        } else {
+            $this->assertCount(2, $lots);
+        }
+
+        $this->assertSame(8, $lotA->fresh()->quantity);
+    }
+
+    public function test_a_lot_the_database_matches_only_by_case_with_another_expiry_is_refused(): void
+    {
+        $this->foldLotNumberCase();
+        $clash = $this->batch($this->betaMilk, 'lot-a', 3, '2027-02-28');
+        $lotA = $this->batch($this->alphaMilk, 'LOT-A', 10, '2027-01-31');
+        $transfer = fn () => $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotA->id, 'quantity' => 2]]),
+        ]);
+
+        if (! $this->databaseMatches($this->betaMilk, 'LOT-A')) {
+            $transfer();
+            $this->assertCount(2, $this->lotsOf($this->betaMilk));
+
+            return;
+        }
+
+        $this->assertRefused($transfer, ValidationException::class, 'lines.0.batches.0.batch_id');
+        $this->assertSame([10, 3], [$lotA->fresh()->quantity, $clash->fresh()->quantity]);
+    }
+
+    public function test_two_lots_the_database_matches_only_by_case_land_in_one_lot(): void
+    {
+        $this->foldLotNumberCase();
+        $otherAlphaMilk = $this->product($this->alpha, 'MILK-2', ['tracking_type' => 'batch', 'stock' => 5]);
+        $lotB = $this->batch($this->alphaMilk, 'LOT-B', 10, '2027-01-31');
+        $otherLotB = $this->batch($otherAlphaMilk, 'lot-b', 5, '2027-01-31');
+        $folds = $this->databaseMatches($otherAlphaMilk, 'LOT-B');
+
+        $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotB->id, 'quantity' => 2]]),
+            $this->batchLine([['batch_id' => $otherLotB->id, 'quantity' => 1]], ['from_product_id' => $otherAlphaMilk->id]),
+        ]);
+
+        $lots = $this->lotsOf($this->betaMilk);
+        $this->assertSame(3, (int) $lots->sum('quantity'));
+        $this->assertCount($folds ? 1 : 2, $lots);
+    }
+
+    public function test_two_lots_the_database_matches_only_by_case_with_two_expiry_dates_are_refused(): void
+    {
+        $this->foldLotNumberCase();
+        $otherAlphaMilk = $this->product($this->alpha, 'MILK-2', ['tracking_type' => 'batch', 'stock' => 5]);
+        $lotB = $this->batch($this->alphaMilk, 'LOT-B', 10, '2027-01-31');
+        $otherLotB = $this->batch($otherAlphaMilk, 'lot-b', 5, '2027-03-31');
+        $transfer = fn () => $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotB->id, 'quantity' => 2]]),
+            $this->batchLine([['batch_id' => $otherLotB->id, 'quantity' => 1]], ['from_product_id' => $otherAlphaMilk->id]),
+        ]);
+
+        if (! $this->databaseMatches($otherAlphaMilk, 'LOT-B')) {
+            $transfer();
+            $this->assertCount(2, $this->lotsOf($this->betaMilk));
+
+            return;
+        }
+
+        $this->assertRefused($transfer, ValidationException::class, 'lines.1.batches.0.batch_id');
+        $this->assertSame([10, 5], [$lotB->fresh()->quantity, $otherLotB->fresh()->quantity]);
+        $this->assertCount(0, $this->lotsOf($this->betaMilk));
+    }
+
+    public function test_a_destination_lot_created_meanwhile_is_a_refusal_not_a_server_error(): void
+    {
+        $lotA = $this->batch($this->alphaMilk, 'LOT-A', 10, '2027-01-31');
+
+        // A concurrent request adds the same lot on the destination product
+        // after the transfer looked, so the insert hits the unique index.
+        ProductBatch::creating(function (ProductBatch $batch) {
+            if ((int) $batch->organization_id === $this->beta->id) {
+                ProductBatch::withoutEvents(fn () => ProductBatch::withoutGlobalScope(OrganizationScope::class)->create($batch->getAttributes()));
+            }
+        });
+
+        $this->assertRefused(fn () => $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotA->id, 'quantity' => 2]]),
+        ]), ValidationException::class, 'lines.0.batches.0.batch_id');
+
+        $this->assertSame(10, $lotA->fresh()->quantity);
     }
 
     // ---- Kits ---------------------------------------------------------------
