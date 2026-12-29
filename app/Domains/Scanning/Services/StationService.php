@@ -846,7 +846,7 @@ class StationService
             $foreign = ! $extra && $orderId !== null && ! $this->trackedUnits->allocatedToOrder($orderId, $serial, $batch);
 
             if (! $extra && ! $foreign && $serial !== null && $session->reference_type === 'shipment') {
-                $elsewhere = $this->trackedUnits->pickedShipmentFor($session, $serial);
+                $elsewhere = $this->trackedUnits->pickedShipmentFor($session, $serial, $orderId);
             }
         }
 
