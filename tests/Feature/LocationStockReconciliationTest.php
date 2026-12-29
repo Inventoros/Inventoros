@@ -156,7 +156,7 @@ class LocationStockReconciliationTest extends TestCase
 
         $this->artisan('inventory:reconcile-location-stock --fix')
             ->expectsOutputToContain('Skipped NOHOME: no primary location')
-            ->expectsOutputToContain('Set a primary location on the product or move the units with a stock transfer')
+            ->expectsOutputToContain('Set a usable primary location on the product, then re-run.')
             ->expectsOutputToContain('Reconciled 0 product(s)')
             ->assertExitCode(0);
     }

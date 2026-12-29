@@ -95,6 +95,6 @@ class ReconcileLocationStockCommand extends Command
             $this->warn("Skipped {$row['product']->sku}: {$row['reason']}");
         }
 
-        $this->line('Set a primary location on the product or move the units with a stock transfer, then re-run.');
+        $this->line('Set a usable primary location on the product, then re-run.');
     }
 }
