@@ -112,13 +112,8 @@ class OrganizationSmtpHostGuardTest extends TestCase
         }
     }
 
-    /** @param array<int, string>|null $onlyAddress replace DNS with this single answer first */
-    private function transportFor(Organization $org, ?array $onlyAddress = null): EsmtpTransport
+    private function transportFor(Organization $org): EsmtpTransport
     {
-        if ($onlyAddress !== null) {
-            $this->dns($onlyAddress);
-        }
-
         $name = OrganizationMailer::for($org->id);
         $this->assertNotNull($name);
 
@@ -339,27 +334,40 @@ class OrganizationSmtpHostGuardTest extends TestCase
     }
 
     /**
-     * Each checked address gets a short timeout, so a relay whose addresses
-     * are all dead holds a queue worker for a bounded time.
+     * Pinning changes where the connection goes, not how long the server may
+     * take to answer: with no mail timeout configured, PHP's
+     * default_socket_timeout applies as it does for any other mailer.
      */
-    public function test_every_pinned_address_has_a_short_timeout_and_the_host_name_for_tls(): void
+    public function test_every_pinned_address_keeps_the_mail_timeout_and_the_host_name_for_tls(): void
     {
-        $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com', ['email.smtp.port' => '587', 'email.smtp.encryption' => 'tls']);
-        $this->dns(['8.8.4.4', '8.8.8.8']);
+        $previous = ini_set('default_socket_timeout', '45');
 
-        $transport = Mail::mailer(OrganizationMailer::for($this->tenantOrg->id))->getSymfonyTransport();
-        $this->assertInstanceOf(PinnedSmtpTransport::class, $transport);
+        try {
+            $this->storeSmtpDirectly($this->tenantOrg, 'smtp.example.com', ['email.smtp.port' => '587', 'email.smtp.encryption' => 'tls']);
+            $this->dns(['8.8.4.4', '8.8.8.8']);
 
-        foreach ($transport->transports() as $address) {
-            $stream = $address->getStream();
-            $this->assertInstanceOf(SocketStream::class, $stream);
-            $this->assertSame((float) OrganizationMailer::PINNED_SMTP_TIMEOUT, $stream->getTimeout());
-            $this->assertSame(587, $stream->getPort());
-            $this->assertSame('smtp.example.com', $stream->getStreamOptions()['ssl']['peer_name'] ?? null);
-            $this->assertTrue($address->isTlsRequired());
+            $transport = Mail::mailer(OrganizationMailer::for($this->tenantOrg->id))->getSymfonyTransport();
+            $this->assertInstanceOf(PinnedSmtpTransport::class, $transport);
+
+            foreach ($transport->transports() as $address) {
+                $stream = $address->getStream();
+                $this->assertInstanceOf(SocketStream::class, $stream);
+                $this->assertSame(45.0, $stream->getTimeout());
+                $this->assertSame(587, $stream->getPort());
+                $this->assertSame('smtp.example.com', $stream->getStreamOptions()['ssl']['peer_name'] ?? null);
+                $this->assertTrue($address->isTlsRequired());
+            }
+
+            $this->dns(['8.8.8.8']);
+            $this->assertSame(45.0, $this->transportFor($this->tenantOrg)->getStream()->getTimeout());
+        } finally {
+            ini_set('default_socket_timeout', (string) $previous);
         }
 
-        $this->assertSame((float) OrganizationMailer::PINNED_SMTP_TIMEOUT, $this->transportFor($this->tenantOrg, ['8.8.8.8'])->getStream()->getTimeout());
+        // A configured timeout is kept.
+        $stream = OrganizationMailer::pinnedSmtpAddressTransport(['scheme' => 'smtp', 'host' => '8.8.8.8', 'port' => 587, 'timeout' => 7])->getStream();
+        $this->assertInstanceOf(SocketStream::class, $stream);
+        $this->assertSame(7.0, $stream->getTimeout());
     }
 
     /**
