@@ -55,7 +55,7 @@ final class LoginRequest extends FormRequest
      */
     public function authenticate(): void
     {
-        $this->ensureIsNotRateLimited();
+        $this->countAttemptWithinLimits();
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             throw ValidationException::withMessages([
@@ -83,14 +83,21 @@ final class LoginRequest extends FormRequest
      *
      * @throws ValidationException
      */
-    public function ensureIsNotRateLimited(): void
+    private function countAttemptWithinLimits(): void
     {
         $account = app(AccountLoginLimiter::class);
+        $device = app(KnownSignInDevice::class);
         $email = $this->string('email')->value();
 
         if (RateLimiter::hit($this->throttleKey()) > self::MAX_LOGIN_ATTEMPTS) {
             $seconds = RateLimiter::availableIn($this->throttleKey());
-        } elseif (! $account->countAttempt($email) && ! app(KnownSignInDevice::class)->recognises($this, $email)) {
+
+            // When the account is held as well, give the longer wait, so
+            // nobody retries after a minute only to be told an hour.
+            if ($account->isSpent($email) && ! $device->recognises($this, $email)) {
+                $seconds = max($seconds, $account->secondsUntilAvailable($email));
+            }
+        } elseif (! $account->countAttempt($email) && ! $device->recognises($this, $email)) {
             // A browser that signed in to this account before is exempt, so
             // someone spending the budget cannot keep the owner out.
             $seconds = $account->secondsUntilAvailable($email);

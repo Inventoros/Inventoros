@@ -133,7 +133,8 @@ class SignInAttemptCountingTest extends TestCase
     {
         $this->apiLogin('wrong')->assertStatus(422);
 
-        $this->assertSame(1, $this->hasher->checked[0]['account'] ?? null);
+        $this->assertCount(1, $this->hasher->checked);
+        $this->assertSame(1, $this->hasher->checked[0]['account']);
         $this->assertSame(1, RateLimiter::attempts($this->accountKey()));
     }
 
@@ -179,6 +180,18 @@ class SignInAttemptCountingTest extends TestCase
         $this->apiLogin('password')->assertOk()->assertJsonPath('token_type', 'Bearer');
 
         $this->assertSame(0, RateLimiter::attempts($this->accountKey()), 'A successful sign-in clears the count.');
+    }
+
+    public function test_a_locked_account_shows_its_own_wait_when_the_address_limit_also_refuses(): void
+    {
+        $this->spendBudget(AccountLoginLimiter::MAX_FAILURES);
+
+        for ($i = 0; $i < 6; $i++) {
+            $this->webLogin('password')
+                ->assertSessionHasErrors(['email' => AccountLoginLimiter::lockoutMessage(AccountLoginLimiter::DECAY_SECONDS)]);
+        }
+
+        $this->assertGuest();
     }
 
     public function test_the_per_address_limit_also_refuses_without_checking_the_password(): void
