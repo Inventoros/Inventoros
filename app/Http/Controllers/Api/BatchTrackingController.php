@@ -86,7 +86,7 @@ class BatchTrackingController extends Controller
             } catch (QueryException $e) {
                 if ($supplied !== null && SequenceNumberRetry::isUniqueConstraintViolation($e)) {
                     throw ValidationException::withMessages([
-                        'batch_number' => [__('validation.unique', ['attribute' => 'batch number'])],
+                        'batch_number' => [__('validation.unique', ['attribute' => __('batch number')])],
                     ]);
                 }
 
