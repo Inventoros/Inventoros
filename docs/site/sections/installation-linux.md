@@ -31,7 +31,7 @@ sudo grep DB_PASSWORD /opt/inventoros/.env
 
 Then create your organization and the administrator account.
 
-`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.2.1/install.sh`.
+`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.2.2/install.sh`.
 
 ## HTTPS with your own domain
 
@@ -90,7 +90,7 @@ Run the installer again. It keeps your secrets and settings, backs up the databa
 
 ```bash
 sudo bash install.sh                    # latest release
-sudo bash install.sh --version 3.2.1    # a specific release
+sudo bash install.sh --version 3.2.2    # a specific release
 ```
 
 The new image is downloaded while the old release keeps running. The app is then stopped, and the database, `.env` and Compose files are saved to `/opt/inventoros/backups/<date>-from-<old version>`. If the backup fails, nothing is upgraded and the old release starts again. The backup does not include uploaded files or plugins, which stay in their Docker volumes; see [Updates & Backups](updates) for a full backup.

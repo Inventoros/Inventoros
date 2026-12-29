@@ -6,6 +6,26 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-29
+
+One migration: a unique index on batch numbers per product, skipped on installs that already have duplicate numbers. New REST endpoint: `PUT /api/v1/products/{product}/batches/{batch}`. New command: `inventoros:batches:ensure-unique-index`. No new permissions or settings. Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Added
+
+- **Rename a batch.** `PUT /api/v1/products/{product}/batches/{batch}` changes a batch's number or notes. It needs `edit_products`, and the new number must not be used by another batch of the same product.
+- **Untracked units are shown.** A serial- or batch-tracked product whose stock is higher than its serial or batch records says how many units have no record. Creating such a product with opening stock, on the form or by import, warns that the units have no serial or batch records yet; it is not refused, as receiving a purchase order works the same way.
+
+### Changed
+
+- **The tracking type cannot change while a product holds units.** Editing a product on the web, through `PUT /api/v1/products/{id}` or the GraphQL `updateProduct` mutation now refuses to change its tracking type while the product (or one of its variants) has stock or serial or batch records, the same rule the product import has applied since 3.2.1. Sending the tracking type it already has still saves. An explicit `"tracking_type": null` is refused with a validation error instead of a server error.
+- **Tracked-stock reconcile only lowers stock when asked.** `inventory:reconcile-tracked-stock --fix` still raises stock to match serial and batch records, but now lowers it only with `--allow-decrease`, and otherwise lists the products it would have lowered. Before, it booked a tracked product's opening stock down to zero.
+- **Report money columns use each row's currency.** In the report builder, order, purchase order and product amounts are shown in the currency of their own row, not the organization's. Exports with such a column gain a **Currency** column at the end. A purchase order's converted total is still in the organization's currency.
+- **Batch numbers are unique per product.** A product cannot have two batches with the same number; adding a duplicate is refused. Generated numbers (`BATCH-YYYYMMDD-0001`) count up correctly past `-9999`, are retried if two are taken at the same moment, and ignore numbers typed with the day's prefix but another ending. Another product may still use the same number.
+- **Inter-company transfers match lots the way the database does.** An incoming lot number that matches a destination lot as the database compares them (on MySQL, ignoring case) tops up that lot instead of failing.
+- **Partial transfers keep the primary location.** Completing a transfer moves a product's primary location only when the transfer empties it: the source was the primary location and holds none of the product afterwards. Before, any transfer of the product moved it.
+- **Location reconcile reports what it skipped.** `inventory:reconcile-location-stock --fix` counts a product as fixed only when it booked something, lists products it skipped (for example, no primary location) with the reason, and carries on past a product that fails.
+- **Products marked as having variants but with none are sold by the product.** A product with "has variants" on and no variants (active or inactive) can be ordered, bought, reserved, planned, transferred and used in kits as a plain product. A product with any variant still needs one on each line.
+
 ## [3.2.1] - 2026-12-29
 
 No migrations, permissions or settings. The product CSV gains two columns, and approval answers on REST, GraphQL and MCP gain `transfer_status`. Read [UPGRADE.md](UPGRADE.md) before updating.
