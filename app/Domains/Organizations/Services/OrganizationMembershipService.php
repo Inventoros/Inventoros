@@ -359,11 +359,14 @@ final class OrganizationMembershipService
                 ->whereIn('warehouse_id', DB::table('warehouses')->select('id')->where('organization_id', $organizationId))
                 ->delete();
 
-            PersonalAccessToken::query()
+            // Minted tokens first, deepest first: a long mint chain must
+            // not lean on the foreign key cascade (MySQL stops at 15 levels).
+            PersonalAccessToken::revokeWithMinted(PersonalAccessToken::query()
                 ->where('tokenable_type', (new User)->getMorphClass())
                 ->where('tokenable_id', $user->getKey())
                 ->where('organization_id', $organizationId)
-                ->delete();
+                ->pluck('id')
+                ->all());
 
             $this->revokePendingInvitations($organizationId, $user, $actor);
 

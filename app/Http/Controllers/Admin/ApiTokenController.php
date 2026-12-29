@@ -24,7 +24,7 @@ use Inertia\Response;
  */
 class ApiTokenController extends Controller
 {
-    /** The expiries offered, in days. No expiry is the default. */
+    /** The expiries offered, in days. The form preselects 90; a request that leaves expires_in_days out gets a token that never expires. */
     private const EXPIRY_DAYS = PersonalAccessToken::EXPIRY_DAYS;
 
     public function index(Request $request): Response
