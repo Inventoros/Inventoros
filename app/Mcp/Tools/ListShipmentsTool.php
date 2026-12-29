@@ -18,7 +18,7 @@ class ListShipmentsTool extends McpTool
 {
     protected string $name = 'list_shipments';
 
-    protected string $description = 'List shipments (carrier, tracking number and link, status, packed lines), optionally for one order or status. Returns paginated results, newest first.';
+    protected string $description = 'List shipments (carrier, tracking number and link, status, packed lines), optionally for one order or status. Returns paginated results, newest first. A user limited to some warehouses sees only shipments from those warehouses.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -43,6 +43,8 @@ class ListShipmentsTool extends McpTool
             ->when($request->get('order_id'), fn ($q, $id) => $q->where('order_id', $id))
             ->when($request->get('status'), fn ($q, $status) => $q->where('status', $status))
             ->latest('id');
+        // Only shipments from the caller's warehouses, as on the REST list.
+        $this->warehouseAccess()->scopeWarehouses($query, $this->user(), 'shipments.warehouse_id');
 
         return $this->paginated($this->paginate($query, $request), fn (Shipment $s) => ShipmentPayload::from($s));
     }

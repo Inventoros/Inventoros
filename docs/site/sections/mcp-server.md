@@ -133,7 +133,7 @@ Sales:
 - `plan_order_fulfillment` (`create_orders` and `view_products`). Compare the warehouses you can access for an order before creating it, with shortages, incoming transfers and suggested bin transfers. Kit lines are planned through their components. Reserves and changes nothing.
 - `email_order_invoice` (`edit_orders`). Email the order's invoice PDF to the customer, with optional CC and message. `to` and CC must be addresses on file for the order's customer or users of the organization; pass a customer contact as `to` to reach someone else at the customer, and use the web UI for anyone else. Destructive.
 - `record_payment` (`record_payments`). Record a payment against an order. Partial payments are fine; a payment above the balance due needs `allow_overpayment`; cancelled orders are refused. Destructive.
-- `list_shipments` (`view_shipments`). Paginated shipments with carrier, tracking and status; filter by order or status.
+- `list_shipments` (`view_shipments`). Paginated shipments with carrier, tracking and status; filter by order or status. A user limited to some warehouses sees only shipments from those warehouses.
 - `create_shipment` (`create_shipments`). Record a shipment with manual tracking, optionally marking it shipped. A `tracking_url` must be on a known carrier's site, and the customer is emailed only at an address on file. Destructive.
 
 Purchasing:

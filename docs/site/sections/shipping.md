@@ -69,6 +69,8 @@ The shipment email goes to the order's customer email once, when the shipment fi
 
 Administrators have both. Upgrading grants both to the Manager role and the Order Processor and Warehouse Staff templates, and `view_shipments` to the Read-Only Auditor template.
 
+A user limited to some warehouses can only create and act on shipments from those warehouses. Over REST, GraphQL and MCP they also only see shipments from those warehouses: lists leave the others out, and `GET /shipments/{id}` for another warehouse's shipment returns 403. A shipment with no warehouse counts as outside every assignment. The order page is organization-wide and lists all of the order's shipments.
+
 ## REST API
 
 All paths are relative to `/api/v1` and need a Sanctum token.

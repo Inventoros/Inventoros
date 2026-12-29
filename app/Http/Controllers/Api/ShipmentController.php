@@ -34,6 +34,9 @@ class ShipmentController extends Controller
 
     /**
      * List shipments.
+     *
+     * A user limited to some warehouses gets only shipments from those
+     * warehouses.
      */
     #[QueryParameter('status', description: 'Filter by status', type: 'string', enum: ['pending', 'label_created', 'shipped', 'in_transit', 'delivered', 'exception', 'cancelled'])]
     #[QueryParameter('order_id', description: 'Filter by order ID', type: 'integer')]
@@ -47,20 +50,26 @@ class ShipmentController extends Controller
             ->when($request->input('order_id'), fn ($q, $orderId) => $q->where('order_id', $orderId))
             ->when($request->input('carrier'), fn ($q, $carrier) => $q->where('carrier', $carrier))
             ->latest('id');
+        app(WarehouseAccessService::class)->scopeWarehouses($query, $request->user(), 'shipments.warehouse_id');
 
         return $this->paginated($query->paginate(min(max((int) $request->input('per_page', 15), 1), 100)));
     }
 
     /**
      * List an order's shipments.
+     *
+     * A user limited to some warehouses gets only shipments from those
+     * warehouses.
      */
     public function forOrder(Request $request, Order $order): JsonResponse
     {
         $this->assertOwned($request, $order->organization_id);
 
-        $shipments = Shipment::where('order_id', $order->id)
+        $query = Shipment::where('order_id', $order->id)
             ->with('items.orderItem', 'warehouse')
-            ->latest('id')
+            ->latest('id');
+        $shipments = app(WarehouseAccessService::class)
+            ->scopeWarehouses($query, $request->user(), 'shipments.warehouse_id')
             ->get();
 
         return response()->json(['data' => $shipments->map(fn (Shipment $s) => $s->toPublicArray())->all()]);
@@ -68,10 +77,13 @@ class ShipmentController extends Controller
 
     /**
      * Get a shipment.
+     *
+     * Refused (403) for a user limited to some warehouses when the shipment
+     * ships from another warehouse or from none.
      */
     public function show(Request $request, Shipment $shipment): JsonResponse
     {
-        $this->assertOwned($request, $shipment->organization_id);
+        $this->assertShipmentAccess($request, $shipment);
 
         return response()->json(['data' => $shipment->toPublicArray()]);
     }
