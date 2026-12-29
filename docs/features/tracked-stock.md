@@ -36,3 +36,31 @@ nothing.
 - `--org=<id>` limits the run to one organization, and `--user=<id>` sets who
   the adjustments are attributed to (the organization's first user by
   default).
+
+## Batch numbers
+
+A batch number names one lot of one product. A product cannot have two
+batches with the same number: adding one on the product page or through
+`POST /api/v1/products/{id}/batches` is refused with a validation error.
+Another product may use the same number, so a supplier lot code can appear on
+several products, and an inter-company transfer keeps the source lot number on
+the destination product.
+
+When no number is entered, one is generated: `BATCH-YYYYMMDD-0001`, then
+`-0002` and so on through the day for the whole organization. Past `-9999` the
+counter carries on to `-10000`. Work orders that produce a batch-tracked
+product generate a number the same way when none is given.
+
+The database enforces this with a unique index on (organization, product,
+batch number). An install that already had duplicate numbers on a product
+when it upgraded to 3.2.2 keeps working: the upgrade skips the index, renames
+nothing, and writes a warning to the log that lists each duplicate
+(organization, product and batch number). New duplicates are still refused.
+To add the index:
+
+1. Rename the duplicate batches so each number is used once per product.
+2. Run `php artisan inventoros:batches:ensure-unique-index`.
+
+The command lists any duplicates that remain and exits with an error until
+there are none. Then it adds the index. Running it again when the index
+exists changes nothing.

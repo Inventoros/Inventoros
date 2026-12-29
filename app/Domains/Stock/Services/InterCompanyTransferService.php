@@ -443,6 +443,10 @@ final class InterCompanyTransferService
                 ->get();
             $byId = $batches->keyBy('id');
             $demand = [];
+            // Lots this transfer creates on a destination product, with their
+            // expiry: a lot number names one lot of a product, so the same
+            // number from two source batches must agree on the date.
+            $arriving = [];
 
             foreach ($lines as $position => $line) {
                 foreach ($line['batches'] ?? [] as $k => ['batch_id' => $batchId, 'quantity' => $quantity]) {
@@ -461,6 +465,16 @@ final class InterCompanyTransferService
 
                     if ($match === null && $sameLot->isNotEmpty()) {
                         throw ValidationException::withMessages([$field => "Lot {$batch->batch_number} already exists on the destination product with another expiry date."]);
+                    }
+
+                    if ($match === null) {
+                        $lot = $line['to_product_id'].'|'.$batch->batch_number;
+
+                        if (array_key_exists($lot, $arriving) && $arriving[$lot] !== $expiry) {
+                            throw ValidationException::withMessages([$field => "Lot {$batch->batch_number} arrives on the destination product with two expiry dates."]);
+                        }
+
+                        $arriving[$lot] = $expiry;
                     }
 
                     $demand[$batchId] = ($demand[$batchId] ?? 0) + $quantity;

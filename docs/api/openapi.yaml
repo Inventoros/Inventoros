@@ -538,7 +538,7 @@ paths:
               type: object
               required: [quantity]
               properties:
-                batch_number: { type: string, maxLength: 255, description: "Auto-generated if omitted." }
+                batch_number: { type: string, maxLength: 255, description: "Auto-generated if omitted (BATCH-YYYYMMDD-0001, ...). Unique on the product: a number the product already has is refused with 422; another product may use the same number." }
                 quantity: { type: integer, minimum: 0 }
                 manufactured_date: { type: string, format: date }
                 expiry_date: { type: string, format: date }

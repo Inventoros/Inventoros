@@ -8,6 +8,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Organizations\Models\Concerns\BelongsToOrganization;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Support\OrganizationCalendar;
+use App\Domains\Platform\Support\SequenceNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -107,27 +108,16 @@ class ProductBatch extends Model
     }
 
     /**
-     * Generate a batch number automatically.
+     * The next generated batch number of the day: BATCH-YYYYMMDD-0001, ...
      *
-     * Format: BATCH-YYYYMMDD-XXXX
+     * One sequence per organization, across all its products. The numeric
+     * maximum wins (-10000 follows -9999). The read is
+     * not atomic: callers insert inside a transaction that
+     * SequenceNumberRetry owns, and the unique index on (organization,
+     * product, batch_number) turns a collision into a retry.
      */
     public static function generateBatchNumber(int $organizationId): string
     {
-        $date = now()->format('Ymd');
-        $prefix = "BATCH-{$date}-";
-
-        $lastBatch = static::where('organization_id', $organizationId)
-            ->where('batch_number', 'like', "{$prefix}%")
-            ->orderBy('batch_number', 'desc')
-            ->first();
-
-        if ($lastBatch) {
-            $lastNumber = (int) substr($lastBatch->batch_number, strlen($prefix));
-            $nextNumber = $lastNumber + 1;
-        } else {
-            $nextNumber = 1;
-        }
-
-        return $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+        return SequenceNumber::next(static::class, 'batch_number', 'BATCH-'.now()->format('Ymd').'-', $organizationId);
     }
 }
