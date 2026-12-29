@@ -131,6 +131,11 @@ class ImportExportController extends Controller
             // Currency of supplier_cost; blank keeps the link's currency
             // (the supplier's for a new link).
             'supplier_cost_currency',
+            // none, batch or serial (blank: none for a new product, unchanged
+            // for an existing one).
+            'tracking_type',
+            // For a serial product: required (blank means the same) or optional.
+            'verify_serial_scan',
         ];
 
         // One price column per additional currency the organization uses.
@@ -165,6 +170,8 @@ class ImportExportController extends Controller
                 'EX-SUP-001',
                 '45.00',
                 '',
+                '',
+                'none',
                 '',
                 ...array_fill(0, count($currencies), ''),
             ], escape: '');

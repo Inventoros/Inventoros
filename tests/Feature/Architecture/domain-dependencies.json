@@ -52,6 +52,8 @@
         "App\\Domains\\Catalog\\Services\\KitSaleService uses App\\Domains\\Sales\\Services\\OrderService"
     ],
     "Catalog -> Stock": [
+        "App\\Domains\\Catalog\\Exports\\ProductsExport uses App\\Domains\\Stock\\Enums\\TrackingType",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Enums\\TrackingType",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\ProductLocation",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\StockAdjustment",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\ProductLocationStockService",

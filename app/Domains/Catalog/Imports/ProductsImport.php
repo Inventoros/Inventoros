@@ -14,6 +14,7 @@ use App\Domains\Catalog\Support\ProductSpreadsheetValueBinder;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\ProductLocationStockService;
@@ -529,6 +530,8 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
             }
         }
 
+        $productData += $this->trackingData($row, $product);
+
         // A file without a tax_rate column leaves the rate alone (files made
         // before the column existed); a blank cell clears it.
         if ($row->has('tax_rate')) {
@@ -697,6 +700,58 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
     /**
      * Add a non-fatal warning for a row, merging with any it already has.
      */
+    /**
+     * The row's tracking_type and verify_serial_scan. A missing column or a
+     * blank cell keeps the product's value (none and unset for a new one);
+     * any value other than the allowed ones fails the row, never guessed.
+     * The tracking type cannot change once the product has stock or serial
+     * or batch records, as those were booked under the old type.
+     *
+     * @param  Collection<string, mixed>  $row
+     * @return array<string, string|null>
+     */
+    private function trackingData(Collection $row, ?Product $product): array
+    {
+        $data = [];
+
+        $type = strtolower(trim((string) $row->get('tracking_type', '')));
+        if ($type !== '') {
+            // "lot" is what several other systems call a batch.
+            $type = $type === 'lot' ? TrackingType::BATCH->value : $type;
+            if (TrackingType::tryFrom($type) === null) {
+                throw new InvalidArgumentException('Tracking type must be none, batch or serial.');
+            }
+
+            $current = $product?->tracking_type?->value ?? TrackingType::NONE->value;
+            if ($product !== null && $type !== $current && $this->hasTrackedHistory($product)) {
+                throw new InvalidArgumentException("The tracking type cannot change from {$current} to {$type} while the product has stock or serial or batch records; the row was skipped.");
+            }
+            $data['tracking_type'] = $type;
+        }
+
+        $scan = strtolower(trim((string) $row->get('verify_serial_scan', '')));
+        if ($scan !== '') {
+            if (! in_array($scan, [Product::VERIFY_SERIAL_REQUIRED, Product::VERIFY_SERIAL_OPTIONAL], true)) {
+                throw new InvalidArgumentException('Verify serial scan must be required or optional.');
+            }
+            // An export writes "required" for an unset product; reading it
+            // back keeps it unset, as both mean the same.
+            $unchanged = $scan === Product::VERIFY_SERIAL_REQUIRED && $product !== null && $product->verify_serial_scan === null;
+            if (! $unchanged) {
+                $data['verify_serial_scan'] = $scan;
+            }
+        }
+
+        return $data;
+    }
+
+    private function hasTrackedHistory(Product $product): bool
+    {
+        return (int) $product->stock !== 0
+            || $product->serials()->exists()
+            || $product->batches()->exists();
+    }
+
     protected function warn(int $rowNumber, string $message): void
     {
         foreach ($this->warnings as $index => $warning) {
