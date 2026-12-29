@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook gewijzigd",
         "webhook_deleted": "Webhook verwijderd",
         "settings_shipping_changed": "Verzendinstellingen gewijzigd",
-        "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd"
+        "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd",
+        "serial_unreadable": "Gecontroleerd zonder serienummer (onleesbaar)"
       },
       "subjects": {
         "Customer": "Klant",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Verzendinstellingen",
         "ExchangeRateSetting": "Wisselkoersinstellingen",
-        "Organization": "Organisatie"
+        "Organization": "Organisatie",
+        "ScanSession": "Scansessie"
       },
       "title": "Activiteitenlogboek",
       "searchPlaceholder": "Activiteitsbeschrijvingen zoeken...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Voorraadoverboekingen goedkeuren",
           "description": "Kan voorraadoverboekingen goedkeuren of afwijzen die goedkeuring nodig hebben voordat ze worden verzonden"
+        },
+        "verify_without_serial": {
+          "label": "Controleren zonder serienummer",
+          "description": "Kan aan het scanstation een eenheid van een product met serienummers controleren als het serienummer onleesbaar is"
         },
         "view_warehouses": {
           "label": "Magazijnen bekijken",
@@ -4542,11 +4548,13 @@
       "cancelled": "Geannuleerd.",
       "sessionCancelled": "Sessie geannuleerd. Er is niets overgedragen.",
       "abandon": "Verwerpen",
+      "unreadable": "Onleesbaar",
       "abandonArmed": "Scan Verwerpen nog eens om deze sessie en de {units} gescande eenheden te verwerpen. Elke andere scan behoudt ze.",
       "heldPickHint": "Scan Verwerpen om deze verzameling te verwerpen en de eenheden vrij te geven.",
       "abandonKept": "Behouden.",
       "nothingToCancel": "Niets te annuleren. Gebruik Verwerpen om deze sessie te verwerpen.",
       "nothingToAbandon": "Er is geen open sessie om te verwerpen.",
+      "nothingUnreadable": "Niets om zonder serienummer te controleren. Gebruik Onleesbaar direct nadat de controle om een serienummer vraagt.",
       "expected": "Verwacht",
       "scanned": "Gescand",
       "picked": "Verzameld",
@@ -4646,6 +4654,7 @@
         "quantities": "Hoeveelheden",
         "adjust": "Aanpassingen",
         "count": "Tellen",
+        "verify": "Controleren",
         "modes": "Workflows"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Voorraad toevoegen",
         "REMOVE": "Voorraad verwijderen",
         "RECOUNT": "Volgende artikel opnieuw tellen vanaf nul",
+        "UNREADABLE": "Onleesbaar: controleren zonder serienummer",
         "QTY": "Hoeveelheid {qty}",
         "REASON": "Reden: {reason}",
         "MODE": "{workflow}"

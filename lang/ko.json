@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item의 일부가 스캔 스테이션 밖에서 출고되어 할당된 단위만 피킹할 수 있습니다: :units.",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "스캔한 일부 단위를 더 이상 피킹할 수 없습니다. 취소 후 다시 스캔하세요: :units",
     "Scan the serial number of :item.": ":item의 일련번호를 스캔하세요.",
+    ":item verified without its serial (unreadable).": ":item을(를) 일련번호 없이 검증했습니다(판독 불가).",
+    "You may not verify without the serial.": "일련번호 없이 검증할 권한이 없습니다.",
     "Scan serials one at a time.": "일련번호는 하나씩 스캔하세요.",
     "Scan the batch number of :item.": ":item의 배치 번호를 스캔하세요.",
     "Picked :item serial :serial from :location for :order.": ":item 일련번호 :serial을(를) :location에서 :order용으로 피킹했습니다.",

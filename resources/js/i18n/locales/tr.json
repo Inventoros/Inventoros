@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook değiştirildi",
         "webhook_deleted": "Webhook silindi",
         "settings_shipping_changed": "Gönderim ayarları değiştirildi",
-        "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi"
+        "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi",
+        "serial_unreadable": "Seri numarası olmadan doğrulandı (okunamıyor)"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Gönderim ayarları",
         "ExchangeRateSetting": "Döviz kuru ayarları",
-        "Organization": "Organizasyon"
+        "Organization": "Organizasyon",
+        "ScanSession": "Tarama oturumu"
       },
       "title": "Etkinlik Günlüğü",
       "searchPlaceholder": "Etkinlik açıklamalarında ara...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Stok Transferlerini Onayla",
           "description": "Sevk edilmeden önce onay gerektiren stok transferlerini onaylayabilir veya reddedebilir"
+        },
+        "verify_without_serial": {
+          "label": "Seri numarası olmadan doğrula",
+          "description": "Seri numarası okunamadığında tarama istasyonunda seri numarasıyla izlenen bir ürünün birimini doğrulayabilir"
         },
         "view_warehouses": {
           "label": "Depoları Görüntüle",
@@ -4542,11 +4548,13 @@
       "cancelled": "İptal edildi.",
       "sessionCancelled": "Oturum iptal edildi. Hiçbir şey teslim edilmedi.",
       "abandon": "Vazgeç ve at",
+      "unreadable": "Okunamıyor",
       "abandonArmed": "Bu oturumu ve taranan {units} birimi atmak için Vazgeç ve at kodunu bir kez daha tarayın. Başka herhangi bir tarama oturumu korur.",
       "heldPickHint": "Bu toplamayı atıp birimlerini serbest bırakmak için Vazgeç ve at kodunu tarayın.",
       "abandonKept": "Korundu.",
       "nothingToCancel": "İptal edilecek bir şey yok. Bu oturumu atmak için Vazgeç ve at'ı kullanın.",
       "nothingToAbandon": "Atılacak açık bir oturum yok.",
+      "nothingUnreadable": "Seri numarası olmadan doğrulanacak bir şey yok. Doğrulama bir seri numarası istedikten hemen sonra Okunamıyor seçeneğini kullanın.",
       "expected": "Beklenen",
       "scanned": "Taranan",
       "picked": "Toplanan",
@@ -4646,6 +4654,7 @@
         "quantities": "Miktarlar",
         "adjust": "Düzeltmeler",
         "count": "Sayım",
+        "verify": "Doğrulama",
         "modes": "İş akışları"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Stok ekle",
         "REMOVE": "Stok çıkar",
         "RECOUNT": "Sonraki ürünü sıfırdan yeniden say",
+        "UNREADABLE": "Okunamıyor: seri numarası olmadan doğrula",
         "QTY": "Miktar {qty}",
         "REASON": "Sebep: {reason}",
         "MODE": "{workflow}"

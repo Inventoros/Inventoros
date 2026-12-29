@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item の一部はスキャンステーション以外で出荷されたため、割り当て済みユニットのみピッキングできます: :units。",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "スキャンした一部のユニットはピッキングできなくなりました。取り消して再スキャンしてください: :units",
     "Scan the serial number of :item.": ":item のシリアル番号をスキャンしてください。",
+    ":item verified without its serial (unreadable).": ":item をシリアル番号なしで検証しました（読み取り不可）。",
+    "You may not verify without the serial.": "シリアル番号なしで検証する権限がありません。",
     "Scan serials one at a time.": "シリアル番号は1つずつスキャンしてください。",
     "Scan the batch number of :item.": ":item のロット番号をスキャンしてください。",
     "Picked :item serial :serial from :location for :order.": ":item (シリアル番号 :serial) を :location から :order 用にピッキングしました。",

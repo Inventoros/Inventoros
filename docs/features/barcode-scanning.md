@@ -51,7 +51,7 @@ Choose a workflow by scanning its mode barcode (`CMD:MODE:PICK`, for example) or
 
 ### Workflows and permissions
 
-The station grants nothing of its own. Resolving a scan needs `view_products`, and each workflow needs the core permissions that guard the same change on the other screens:
+The workflows grant nothing of their own. Resolving a scan needs `view_products`, and each workflow needs the core permissions that guard the same change on the other screens. The one permission that only the station uses is `verify_without_serial` (see [Verifying](#verifying)):
 
 | Workflow | What it does | Permissions |
 |---|---|---|
@@ -97,9 +97,10 @@ Each change goes through the core service that owns it, so approvals, ledger row
 | | `CMD:ADD`, `CMD:REMOVE` | Set the direction of an adjustment |
 | | `CMD:REASON:<type>` | Set the adjustment type: `MANUAL`, `RECOUNT`, `DAMAGE`, `LOSS`, `RETURN` or `CORRECTION` |
 | | `CMD:RECOUNT` | Start the next counted line again from zero |
+| | `CMD:UNREADABLE` | Right after Verify asks for a serial: verify that unit without it. Needs `verify_without_serial` |
 | | `CMD:MODE:<workflow>` | Switch workflow |
 
-**Command barcodes** (`/scan/commands`) prints every command as a Code 128 barcode, to keep at the station. `CMD:QTY:<n>` accepts 1 to 9999; the sheet prints the common quantities.
+**Command barcodes** (`/scan/commands`) prints every command as a Code 128 barcode, to keep at the station. `CMD:QTY:<n>` accepts 1 to 9999; the sheet prints the common quantities. A sheet printed before `CMD:UNREADABLE` was added does not have it: print the sheet again to scan it.
 
 Each scan carries its own id. If the scanner sends a code twice or the network retries a request, the scan is applied once and the second request gets the first result.
 
@@ -131,6 +132,8 @@ For a shipment created by a station pick, the batches that pick recorded are the
 When verifying a shipment, a serial of the order is a mismatch if a station pick put it into another shipment of the same order that is not cancelled; the result names that shipment. Any other serial allocated to the order is accepted. A shipment created outside the station does not record its serials: a serial that left in one passes when it is scanned for another shipment of the order, and a serial scanned for one passes unless a station pick put it into another shipment. Verifying an order checks serials against the whole order, as before.
 
 On a line of the order or shipment for a serial-tracked product, Verify asks for each unit's serial: scanning the product's own barcode is refused with "Scan the serial number of ...". To accept the plain barcode for a product, set **Serial scan at Verify** to Optional on the product (shown when its tracking is serial numbers; `verify_serial_scan` in the API). Variant lines, and products that are not on the document, are verified by barcode as before. The refused scan carries `refusal_code: "serial_required"` in the station's JSON.
+
+When a unit's serial label cannot be read, a user with `verify_without_serial` (the built-in Administrator and Manager roles have it) can verify that unit without its serial: after the refusal, press **Unreadable** or scan `CMD:UNREADABLE`. The station sends the refused scan again with `serial_unreadable: true`, under a new client id (a resend under the refused scan's id gets the same refusal back). The unit is counted on its line at product level, with no serial attached, and the message says ":item verified without its serial (unreadable)." Each such scan writes a `serial_unreadable` entry to the activity log naming the session, the document, the product and the user. The button is shown only right after a `serial_required` refusal, and only to users with the permission; anyone else who sends the flag is refused with "You may not verify without the serial." The flag changes nothing when the scan names a serial or the product does not ask for one. An Unreadable scan is undone like any other verify scan; its activity log entry stays.
 
 ## Serial and lot capture at pick
 

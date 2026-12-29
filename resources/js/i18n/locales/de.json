@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook geändert",
         "webhook_deleted": "Webhook gelöscht",
         "settings_shipping_changed": "Versandeinstellungen geändert",
-        "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert"
+        "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert",
+        "serial_unreadable": "Ohne Seriennummer geprüft (unlesbar)"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Versandeinstellungen",
         "ExchangeRateSetting": "Wechselkurseinstellungen",
-        "Organization": "Organisation"
+        "Organization": "Organisation",
+        "ScanSession": "Scan-Sitzung"
       },
       "title": "Aktivitätsprotokoll",
       "searchPlaceholder": "Aktivitätsbeschreibungen durchsuchen...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Umlagerungen genehmigen",
           "description": "Kann genehmigungspflichtige Umlagerungen vor dem Versand genehmigen oder ablehnen"
+        },
+        "verify_without_serial": {
+          "label": "Ohne Seriennummer prüfen",
+          "description": "Kann an der Scanstation eine Einheit eines seriennummerngeführten Artikels prüfen, wenn ihre Seriennummer nicht lesbar ist"
         },
         "view_warehouses": {
           "label": "Lager anzeigen",
@@ -4542,11 +4548,13 @@
       "cancelled": "Abgebrochen.",
       "sessionCancelled": "Sitzung abgebrochen. Es wurde nichts übergeben.",
       "abandon": "Verwerfen",
+      "unreadable": "Unlesbar",
       "abandonArmed": "Scannen Sie Verwerfen erneut, um diese Sitzung und ihre {units} gescannten Einheiten zu verwerfen. Jeder andere Scan behält sie.",
       "heldPickHint": "Scannen Sie Verwerfen, um diese Kommissionierung zu verwerfen und ihre Einheiten freizugeben.",
       "abandonKept": "Beibehalten.",
       "nothingToCancel": "Nichts abzubrechen. Um diese Sitzung zu verwerfen, nutzen Sie Verwerfen.",
       "nothingToAbandon": "Es gibt keine offene Sitzung zum Verwerfen.",
+      "nothingUnreadable": "Nichts ohne Seriennummer zu prüfen. Verwenden Sie „Unlesbar“ direkt, nachdem beim Prüfen eine Seriennummer verlangt wurde.",
       "expected": "Erwartet",
       "scanned": "Gescannt",
       "picked": "Kommissioniert",
@@ -4646,6 +4654,7 @@
         "quantities": "Mengen",
         "adjust": "Korrekturen",
         "count": "Zählen",
+        "verify": "Prüfen",
         "modes": "Workflows"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Bestand hinzufügen",
         "REMOVE": "Bestand entfernen",
         "RECOUNT": "Nächsten Artikel neu von null zählen",
+        "UNREADABLE": "Unlesbar: ohne Seriennummer prüfen",
         "QTY": "Menge {qty}",
         "REASON": "Grund: {reason}",
         "MODE": "{workflow}"

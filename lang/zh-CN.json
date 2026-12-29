@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": ":item 的一部分已在扫描站之外发货，因此只能拣选其已分配单元：:units。",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "部分已扫描单元已无法拣货。请撤销并重新扫描：:units",
     "Scan the serial number of :item.": "请扫描 :item 的序列号。",
+    ":item verified without its serial (unreadable).": ":item 已在无序列号的情况下核验（无法读取）。",
+    "You may not verify without the serial.": "你无权在无序列号的情况下核验。",
     "Scan serials one at a time.": "请逐个扫描序列号。",
     "Scan the batch number of :item.": "请扫描 :item 的批次号。",
     "Picked :item serial :serial from :location for :order.": "已从 :location 为 :order 拣选 :item，序列号 :serial。",

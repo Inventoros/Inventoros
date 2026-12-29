@@ -143,6 +143,7 @@ final class StationController extends Controller
             'type' => ['nullable', 'string', 'in:'.implode(',', Commands::REASONS)],
             'reason' => ['nullable', 'string', 'max:255'],
             'reset' => ['nullable', 'boolean'],
+            'serial_unreadable' => ['nullable', 'boolean'],
         ]);
 
         try {

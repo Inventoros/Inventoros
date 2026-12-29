@@ -4,7 +4,7 @@
 
 export const REASONS = ['manual', 'recount', 'damage', 'loss', 'return', 'correction'];
 export const WORKFLOWS = ['receive', 'identify', 'locate', 'move', 'adjust', 'pick', 'verify', 'count'];
-export const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'ADD', 'REMOVE', 'RECOUNT', 'HOME'];
+export const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'ADD', 'REMOVE', 'RECOUNT', 'UNREADABLE', 'HOME'];
 const MAX_QUANTITY = 99999;
 
 export function isCommand(code) {

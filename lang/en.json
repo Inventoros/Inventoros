@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "Some scanned units can no longer be picked. Undo and rescan: :units",
     "Scan the serial number of :item.": "Scan the serial number of :item.",
+    ":item verified without its serial (unreadable).": ":item verified without its serial (unreadable).",
+    "You may not verify without the serial.": "You may not verify without the serial.",
     "Scan serials one at a time.": "Scan serials one at a time.",
     "Scan the batch number of :item.": "Scan the batch number of :item.",
     "Picked :item serial :serial from :location for :order.": "Picked :item serial :serial from :location for :order.",

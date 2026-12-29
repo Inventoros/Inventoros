@@ -56,6 +56,10 @@ class RoleSeeder extends Seeder
                     Permission::APPROVE_STOCK_ADJUSTMENTS->value,
                     Permission::APPROVE_STOCK_TRANSFERS->value,
 
+                    // Managers may verify a unit at the scan station when
+                    // its serial label cannot be read.
+                    Permission::VERIFY_WITHOUT_SERIAL->value,
+
                     Permission::VIEW_PAYMENTS->value,
                     Permission::RECORD_PAYMENTS->value,
 

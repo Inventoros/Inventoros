@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Часть :item отправлена не через станцию сканирования, поэтому можно собирать только назначенные единицы: :units.",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "Некоторые отсканированные единицы больше нельзя собрать. Отмените и отсканируйте заново: :units",
     "Scan the serial number of :item.": "Отсканируйте серийный номер :item.",
+    ":item verified without its serial (unreadable).": ":item проверен без серийного номера (не читается).",
+    "You may not verify without the serial.": "Вы не можете проверять без серийного номера.",
     "Scan serials one at a time.": "Сканируйте серийные номера по одному.",
     "Scan the batch number of :item.": "Отсканируйте номер партии :item.",
     "Picked :item serial :serial from :location for :order.": "Собран :item с серийным номером :serial из :location для :order.",

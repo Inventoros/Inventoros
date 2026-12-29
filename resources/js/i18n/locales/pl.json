@@ -2154,7 +2154,8 @@
         "webhook_updated": "Zmieniono webhook",
         "webhook_deleted": "Usunięto webhook",
         "settings_shipping_changed": "Zmieniono ustawienia wysyłki",
-        "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut"
+        "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut",
+        "serial_unreadable": "Zweryfikowano bez numeru seryjnego (nieczytelny)"
       },
       "subjects": {
         "Customer": "Klient",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Ustawienia wysyłki",
         "ExchangeRateSetting": "Ustawienia kursów walut",
-        "Organization": "Organizacja"
+        "Organization": "Organizacja",
+        "ScanSession": "Sesja skanowania"
       },
       "title": "Dziennik aktywności",
       "searchPlaceholder": "Szukaj w opisach aktywności...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Zatwierdzanie przesunięć magazynowych",
           "description": "Może zatwierdzać lub odrzucać przesunięcia magazynowe wymagające zatwierdzenia przed wysyłką"
+        },
+        "verify_without_serial": {
+          "label": "Weryfikacja bez numeru seryjnego",
+          "description": "Może zweryfikować na stanowisku skanowania sztukę towaru śledzonego po numerze seryjnym, gdy jej numeru seryjnego nie da się odczytać"
         },
         "view_warehouses": {
           "label": "Przeglądanie magazynów",
@@ -4542,11 +4548,13 @@
       "cancelled": "Anulowano.",
       "sessionCancelled": "Sesja anulowana. Nic nie zostało przekazane.",
       "abandon": "Porzuć",
+      "unreadable": "Nieczytelny",
       "abandonArmed": "Zeskanuj Porzuć ponownie, aby odrzucić tę sesję i jej {units} zeskanowanych sztuk. Każde inne skanowanie ją zachowa.",
       "heldPickHint": "Zeskanuj Porzuć, aby odrzucić tę kompletację i zwolnić jej sztuki.",
       "abandonKept": "Zachowano.",
       "nothingToCancel": "Nie ma czego anulować. Aby odrzucić tę sesję, użyj Porzuć.",
       "nothingToAbandon": "Brak otwartej sesji do porzucenia.",
+      "nothingUnreadable": "Nie ma czego weryfikować bez numeru seryjnego. Użyj opcji Nieczytelny zaraz po tym, jak weryfikacja poprosi o numer seryjny.",
       "expected": "Oczekiwane",
       "scanned": "Zeskanowane",
       "picked": "Skompletowane",
@@ -4646,6 +4654,7 @@
         "quantities": "Ilości",
         "adjust": "Korekty",
         "count": "Liczenie",
+        "verify": "Weryfikacja",
         "modes": "Przepływy pracy"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Dodaj zapas",
         "REMOVE": "Usuń zapas",
         "RECOUNT": "Przelicz następny towar od zera",
+        "UNREADABLE": "Nieczytelny: zweryfikuj bez numeru seryjnego",
         "QTY": "Ilość {qty}",
         "REASON": "Powód: {reason}",
         "MODE": "{workflow}"

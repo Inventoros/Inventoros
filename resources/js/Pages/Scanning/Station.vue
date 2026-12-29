@@ -17,13 +17,14 @@ import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Camera, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
+import { Camera, EyeOff, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
 import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
 import { openedFeedback } from '@/lib/scanning/opened';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { pickUnit } from '@/lib/scanning/pickUnit';
 import { createSender } from '@/lib/scanning/sender';
+import { offersUnreadable, unreadableRequest, unreadableRetry } from '@/lib/scanning/unreadable';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
 
 const BarcodeScannerModal = defineAsyncComponent(() => import('@/Components/BarcodeScannerModal.vue'));
@@ -34,6 +35,7 @@ const props = defineProps({
     workflows: { type: Array, default: () => [] },
     canReceiveBlind: { type: Boolean, default: false },
     canReceivePo: { type: Boolean, default: false },
+    canVerifyWithoutSerial: { type: Boolean, default: false },
     reasons: { type: Array, default: () => [] },
     urls: { type: Object, required: true },
 });
@@ -58,6 +60,9 @@ const sound = ref(soundEnabled());
 const camera = ref(false);
 // The session id Abandon is armed for: a second Abandon discards it, anything else disarms.
 const abandonArmed = ref(null);
+// The verify scan refused for want of its serial, as { url, payload }: Unreadable
+// sends it again with serial_unreadable. Anything else scanned clears it.
+const unreadable = ref(null);
 const status = reactive({ kind: 'info', text: '' });
 
 const blank = () => ({
@@ -299,6 +304,10 @@ async function handle(text) {
     if (parsed?.name !== 'abandon' && parsed?.name !== 'cancel') {
         abandonArmed.value = null;
     }
+    // Unreadable only follows the refusal it answers.
+    if (parsed?.name !== 'unreadable') {
+        unreadable.value = null;
+    }
 
     if (text === '') {
         return confirm();
@@ -343,6 +352,8 @@ async function runCommand(command) {
             return done();
         case 'abandon':
             return abandon();
+        case 'unreadable':
+            return verifyUnreadable();
         case 'home':
             return goHome();
         case 'mode':
@@ -379,6 +390,7 @@ function goHome(announce = true) {
     workflow.value = null;
     session.value = null;
     abandonArmed.value = null;
+    unreadable.value = null;
     history.value = [];
     poLines.value = [];
     audit.value = null;
@@ -584,6 +596,7 @@ async function commit() {
     rescan.value = [];
     applyState(data);
     announce(data);
+    unreadable.value = workflow.value === 'verify' ? unreadableRetry(data.scan, url, payload) : null;
 
     // The location stays for the next item (receiving into one bin, picking
     // from one bin); everything item-specific is cleared.
@@ -669,6 +682,24 @@ async function abandon() {
     applyState(data);
     session.value = null;
     return say('info', t('scanStation.station.sessionCancelled'));
+}
+
+// Verify the unit whose serial was just asked for without it: the refused
+// scan goes out again with serial_unreadable. The flag changes the sender's
+// key, so it carries a new client id (the refused id keeps its refusal).
+// The server checks verify_without_serial.
+async function verifyUnreadable() {
+    if (!unreadable.value) {
+        return say('error', t('scanStation.station.nothingUnreadable'));
+    }
+
+    const { url, payload } = unreadableRequest(unreadable.value);
+    const data = await sender.send(JSON.stringify([url, payload]), (clientId) => axios.post(url, { ...payload, client_id: clientId }).then((r) => r.data));
+    // Kept until the resend gets an answer, so a retry after a network
+    // error reuses the same client id.
+    unreadable.value = null;
+    applyState(data);
+    announce(data);
 }
 
 async function undoLast() {
@@ -1033,6 +1064,18 @@ const tool = 'min-h-11';
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-lg font-bold text-text-primary">{{ t('scanStation.station.history') }}</h2>
                     <div class="flex flex-wrap gap-2">
+                        <Button
+                            v-if="workflow === 'verify' && offersUnreadable(unreadable, canVerifyWithoutSerial)"
+                            variant="secondary"
+                            size="sm"
+                            :class="tool"
+                            tabindex="-1"
+                            data-testid="unreadable"
+                            @click="enqueue('CMD:UNREADABLE', false)"
+                        >
+                            <EyeOff :size="16" aria-hidden="true" />
+                            {{ t('scanStation.station.unreadable') }}
+                        </Button>
                         <Button variant="secondary" size="sm" :class="tool" tabindex="-1" @click="enqueue('CMD:UNDO', false)">
                             <Undo2 :size="16" aria-hidden="true" />
                             {{ t('scanStation.station.undoLast') }}

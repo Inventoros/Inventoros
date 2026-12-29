@@ -98,6 +98,8 @@ final class StationPagesTest extends TestCase
                 ->has('groups.actions', 6)
                 ->has('groups.quantities', 12)
                 ->has('groups.modes', 8)
+                ->has('groups.verify', 1)
+                ->where('groups.verify.0.code', 'CMD:UNREADABLE')
                 ->where('groups.actions.0.code', 'CMD:CONFIRM')
                 ->where('groups.actions.0.image', fn (string $image) => str_starts_with($image, 'data:image/svg+xml;base64,'))
                 ->where('stationUrl', route('scan.station')));

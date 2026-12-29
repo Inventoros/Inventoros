@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Scanning;
 
 use App\Domains\Catalog\Services\BarcodeService;
+use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
@@ -38,6 +39,7 @@ final class StationPageController extends Controller
             'workflows' => StationPermissions::workflowsFor($user),
             'canReceiveBlind' => StationPermissions::allows($user, 'receive'),
             'canReceivePo' => StationPermissions::allows($user, 'receive', 'purchase_order'),
+            'canVerifyWithoutSerial' => $user->hasPermission(Permission::VERIFY_WITHOUT_SERIAL),
             'reasons' => Commands::REASONS,
             'urls' => [
                 'resolve' => route('scan.resolve'),

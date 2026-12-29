@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook modificado",
         "webhook_deleted": "Webhook eliminado",
         "settings_shipping_changed": "Ajustes de envío modificados",
-        "settings_exchange_rates_changed": "Ajustes de tipos de cambio modificados"
+        "settings_exchange_rates_changed": "Ajustes de tipos de cambio modificados",
+        "serial_unreadable": "Verificado sin número de serie (ilegible)"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Ajustes de envío",
         "ExchangeRateSetting": "Ajustes de tipos de cambio",
-        "Organization": "Organización"
+        "Organization": "Organización",
+        "ScanSession": "Sesión de escaneo"
       },
       "title": "Registro de actividad",
       "searchPlaceholder": "Buscar descripciones de actividad...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Aprobar transferencias de stock",
           "description": "Puede aprobar o rechazar transferencias de stock que requieren aprobación antes de enviarse"
+        },
+        "verify_without_serial": {
+          "label": "Verificar sin número de serie",
+          "description": "Puede verificar una unidad de un producto con seguimiento por número de serie en la estación de escaneo cuando su número de serie no se puede leer"
         },
         "view_warehouses": {
           "label": "Ver almacenes",
@@ -4542,11 +4548,13 @@
       "cancelled": "Cancelado.",
       "sessionCancelled": "Sesión cancelada. No se entregó nada.",
       "abandon": "Descartar",
+      "unreadable": "Ilegible",
       "abandonArmed": "Escanea Descartar otra vez para descartar esta sesión y sus {units} unidades escaneadas. Cualquier otro escaneo la conserva.",
       "heldPickHint": "Escanea Descartar para descartar esta preparación y liberar sus unidades.",
       "abandonKept": "Conservada.",
       "nothingToCancel": "Nada que cancelar. Para descartar esta sesión, usa Descartar.",
       "nothingToAbandon": "No hay ninguna sesión abierta que descartar.",
+      "nothingUnreadable": "No hay nada que verificar sin su número de serie. Usa Ilegible justo después de que la verificación pida un número de serie.",
       "expected": "Esperado",
       "scanned": "Escaneado",
       "picked": "Preparado",
@@ -4646,6 +4654,7 @@
         "quantities": "Cantidades",
         "adjust": "Ajustes",
         "count": "Conteo",
+        "verify": "Verificación",
         "modes": "Flujos de trabajo"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Añadir stock",
         "REMOVE": "Retirar stock",
         "RECOUNT": "Recontar el próximo artículo desde cero",
+        "UNREADABLE": "Ilegible: verificar sin el número de serie",
         "QTY": "Cantidad {qty}",
         "REASON": "Motivo: {reason}",
         "MODE": "{workflow}"
