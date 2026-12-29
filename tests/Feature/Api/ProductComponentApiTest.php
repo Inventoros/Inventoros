@@ -7,6 +7,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\ProductComponent;
 use App\Models\Inventory\ProductLocation;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -189,6 +190,29 @@ class ProductComponentApiTest extends TestCase
         ]);
     }
 
+    public function test_can_add_a_product_flagged_with_variants_but_holding_none_as_a_component(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        // With no variant the product keeps its stock on itself.
+        $flagged = Product::create([
+            'organization_id' => $this->organization->id,
+            'type' => 'standard', 'sku' => 'FLAG-COMP-1', 'name' => 'Flagged Component',
+            'price' => 5, 'currency' => 'USD', 'stock' => 4, 'min_stock' => 0,
+            'has_variants' => true,
+        ]);
+
+        $this->postJson("/api/v1/products/{$this->kitProduct->id}/components", [
+            'component_product_id' => $flagged->id,
+            'quantity' => 1,
+        ])->assertStatus(201);
+
+        $this->assertDatabaseHas('product_components', [
+            'parent_product_id' => $this->kitProduct->id,
+            'component_product_id' => $flagged->id,
+        ]);
+    }
+
     public function test_cannot_add_a_variant_tracked_product_as_a_component(): void
     {
         Sanctum::actingAs($this->admin);
@@ -196,11 +220,17 @@ class ProductComponentApiTest extends TestCase
         // A variant-tracked product keeps its stock on ProductVariant; used as a
         // component, work-order consumption would decrement the parent's unused
         // stock (driving it negative) while the variant stock is never touched.
+        // One variant, even an inactive one, makes it variant-tracked.
         $variantProduct = Product::create([
             'organization_id' => $this->organization->id,
             'type' => 'standard', 'sku' => 'VAR-COMP-1', 'name' => 'Variant Component',
             'price' => 5, 'currency' => 'USD', 'stock' => 0, 'min_stock' => 0,
             'has_variants' => true,
+        ]);
+        ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $variantProduct->id,
+            'sku' => 'VAR-COMP-1-OLD', 'title' => 'Old', 'option_values' => ['Size' => 'Old'],
+            'stock' => 0, 'is_active' => false,
         ]);
 
         $response = $this->postJson("/api/v1/products/{$this->kitProduct->id}/components", [

@@ -7,6 +7,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\ProductComponent;
 use App\Models\Inventory\ProductLocation;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -124,6 +125,48 @@ class ProductComponentTest extends TestCase
             'parent_product_id' => $kit->id,
             'component_product_id' => $component->id,
             'quantity' => '2.00',
+        ]);
+    }
+
+    public function test_can_add_a_product_flagged_with_variants_but_holding_none_as_a_component(): void
+    {
+        $kit = $this->createProduct(['name' => 'Kit Product', 'type' => 'kit']);
+        $flagged = $this->createProduct(['name' => 'Flagged', 'has_variants' => true]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('products.components.store', $kit), [
+                'component_product_id' => $flagged->id,
+                'quantity' => 1,
+            ])
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('product_components', [
+            'parent_product_id' => $kit->id,
+            'component_product_id' => $flagged->id,
+        ]);
+    }
+
+    public function test_cannot_add_a_product_with_a_variant_as_a_component_even_inactive(): void
+    {
+        $kit = $this->createProduct(['name' => 'Kit Product', 'type' => 'kit']);
+        $shirt = $this->createProduct(['name' => 'Shirt', 'has_variants' => true]);
+        ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $shirt->id,
+            'sku' => 'SHIRT-OLD', 'title' => 'Old', 'option_values' => ['Size' => 'Old'],
+            'stock' => 0, 'is_active' => false,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('products.components.store', $kit), [
+                'component_product_id' => $shirt->id,
+                'quantity' => 1,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['component_product_id']);
+
+        $this->assertDatabaseMissing('product_components', [
+            'parent_product_id' => $kit->id,
+            'component_product_id' => $shirt->id,
         ]);
     }
 
