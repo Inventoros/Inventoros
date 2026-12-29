@@ -2689,7 +2689,7 @@ components:
         category_id: { type: integer }
         location_id: { type: integer }
         is_active: { type: boolean }
-        tracking_type: { type: string, enum: [none, batch, serial] }
+        tracking_type: { type: string, enum: [none, batch, serial], description: "On update: cannot change while the product has stock (its own or on a variant) or serial or batch records (422 on tracking_type). The current value is accepted; null is a 422." }
         verify_serial_scan: { type: string, enum: [required, optional], nullable: true, description: "For a serial-tracked product: whether Verify at the scan station asks for the serial (required, also when null) or also accepts the plain barcode (optional)." }
         metadata: { type: object, additionalProperties: true }
 

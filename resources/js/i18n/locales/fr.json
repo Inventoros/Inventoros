@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Laissez vide pour désactiver",
       "inventoryTracking": "Suivi de l'inventaire",
       "inventoryTrackingHint": "Choisissez comment suivre les unités individuelles de ce produit.",
+      "inventoryTrackingLocked": "Le type de suivi ne peut pas être modifié tant que ce produit a du stock ou des enregistrements de numéros de série ou de lots.",
       "verifySerialScan": "Scan du numéro de série à la vérification",
       "verifySerialScanRequired": "Obligatoire (par défaut)",
       "verifySerialScanOptional": "Facultatif",

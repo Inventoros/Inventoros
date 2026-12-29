@@ -55,8 +55,10 @@ stock), since those were booked under the old type: the row fails and the
 product is left as it was. Nor can a row switch a product to `serial` or
 `batch` while it books stock: import the change with stock 0, then add the
 stock with its serial or batch records. The same value is accepted. A
-spreadsheet TRUE or FALSE in either column fails the row. This rule applies to
-imports only; the product form and the APIs do not check it. The
+spreadsheet TRUE or FALSE in either column fails the row. The product form,
+the REST API and GraphQL apply the same rule to the tracking type (see
+[Changing the tracking type](../api/README.md#changing-the-tracking-type));
+the rule on rows that book stock is the import's own. The serial scan
 setting can change at any time. Exports write both as **Tracking Type** and
 **Verify Serial Scan**, with `required` for a serial product that has no
 setting; importing that back leaves the setting unset.

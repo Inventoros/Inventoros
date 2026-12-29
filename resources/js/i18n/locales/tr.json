@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Devre dışı bırakmak için boş bırakın",
       "inventoryTracking": "Envanter Takibi",
       "inventoryTrackingHint": "Bu ürünün tekil birimlerinin nasıl takip edileceğini seçin.",
+      "inventoryTrackingLocked": "Bu ürünün stoku veya seri numarası ya da parti kayıtları varken takip türü değiştirilemez.",
       "verifySerialScan": "Doğrulamada seri numarası taraması",
       "verifySerialScanRequired": "Zorunlu (varsayılan)",
       "verifySerialScanOptional": "İsteğe bağlı",

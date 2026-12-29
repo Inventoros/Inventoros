@@ -163,7 +163,8 @@ class ProductController extends Controller
             $product = $this->productService->update($product, $validated);
         } catch (InvalidStateException $e) {
             // The change would hide stock (variants on or off, or a stocked
-            // variant removed), reported on the field that changed.
+            // variant removed) or change the tracking type of a product
+            // holding units, reported on the field that changed.
             $field = ProductService::variantModeErrorField($e, $wasFlagged, $validated);
 
             throw ValidationException::withMessages([$field => $e->getMessage()]);

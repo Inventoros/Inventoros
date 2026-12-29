@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Pozostaw puste, aby wyłączyć",
       "inventoryTracking": "Śledzenie zapasów",
       "inventoryTrackingHint": "Wybierz sposób śledzenia poszczególnych sztuk tego produktu.",
+      "inventoryTrackingLocked": "Nie można zmienić sposobu śledzenia, dopóki ten produkt ma stan magazynowy lub rekordy numerów seryjnych albo partii.",
       "verifySerialScan": "Skan numeru seryjnego przy weryfikacji",
       "verifySerialScanRequired": "Wymagany (domyślnie)",
       "verifySerialScanOptional": "Opcjonalny",

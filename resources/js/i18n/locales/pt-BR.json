@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Deixe em branco para desativar",
       "inventoryTracking": "Rastreamento de Estoque",
       "inventoryTrackingHint": "Escolha como rastrear as unidades individuais deste produto.",
+      "inventoryTrackingLocked": "O tipo de rastreamento não pode ser alterado enquanto este produto tiver estoque ou registros de números de série ou de lotes.",
       "verifySerialScan": "Leitura do número de série na verificação",
       "verifySerialScanRequired": "Obrigatória (padrão)",
       "verifySerialScanOptional": "Opcional",

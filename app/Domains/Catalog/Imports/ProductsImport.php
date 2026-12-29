@@ -730,7 +730,7 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
             }
 
             $current = $product?->tracking_type?->value ?? TrackingType::NONE->value;
-            if ($product !== null && $type !== $current && $this->hasTrackedHistory($product)) {
+            if ($product !== null && $type !== $current && $product->holdsTrackedUnits()) {
                 throw new InvalidArgumentException("The tracking type cannot change from {$current} to {$type} while the product has stock or serial or batch records; the row was skipped.");
             }
             if ($product !== null && $type !== $current && $type !== TrackingType::NONE->value && (int) $row['stock'] !== 0) {
@@ -770,15 +770,6 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
         }
 
         return (string) $value;
-    }
-
-    private function hasTrackedHistory(Product $product): bool
-    {
-        // A product sold by variant keeps its units on the variants.
-        return (int) $product->stock !== 0
-            || $product->variants()->where('stock', '!=', 0)->exists()
-            || $product->serials()->exists()
-            || $product->batches()->exists();
     }
 
     /**

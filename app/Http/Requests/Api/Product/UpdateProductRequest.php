@@ -53,7 +53,7 @@ final class UpdateProductRequest extends FormRequest
             'is_active' => ['nullable', 'boolean'],
             'allow_backorder' => ['sometimes', 'boolean'],
             'release_date' => ['sometimes', 'nullable', 'date'],
-            'tracking_type' => ['nullable', 'string', 'in:none,batch,serial'],
+            'tracking_type' => ['sometimes', 'required', 'string', 'in:none,batch,serial'],
             'verify_serial_scan' => ['nullable', 'string', 'in:required,optional'],
             'metadata' => ['nullable', 'array'],
 

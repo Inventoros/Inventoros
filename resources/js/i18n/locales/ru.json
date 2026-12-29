@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Оставьте пустым, чтобы отключить",
       "inventoryTracking": "Учёт запасов",
       "inventoryTrackingHint": "Выберите способ учёта отдельных единиц этого товара.",
+      "inventoryTrackingLocked": "Способ учёта нельзя изменить, пока у этого товара есть остаток или записи серийных номеров либо партий.",
       "verifySerialScan": "Сканирование серийного номера при проверке",
       "verifySerialScanRequired": "Обязательно (по умолчанию)",
       "verifySerialScanOptional": "Необязательно",

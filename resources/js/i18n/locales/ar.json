@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "اتركه فارغاً للتعطيل",
       "inventoryTracking": "تتبع المخزون",
       "inventoryTrackingHint": "اختر طريقة تتبع الوحدات الفردية لهذا المنتج.",
+      "inventoryTrackingLocked": "لا يمكن تغيير طريقة التتبع ما دام لهذا المنتج مخزون أو سجلات أرقام تسلسلية أو دفعات.",
       "verifySerialScan": "مسح الرقم التسلسلي عند التحقّق",
       "verifySerialScanRequired": "مطلوب (افتراضي)",
       "verifySerialScanOptional": "اختياري",
