@@ -97,7 +97,7 @@ final class LocationStockReconciliationService
                     }
 
                     if ($difference > 0) {
-                        if ($bins->receive($product, $difference) === 0) {
+                        if ($bins->receiveCounted($product, $difference) === 0) {
                             return 'no primary location';
                         }
                     } else {
