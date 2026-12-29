@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook 변경됨",
         "webhook_deleted": "Webhook 삭제됨",
         "settings_shipping_changed": "배송 설정 변경됨",
-        "settings_exchange_rates_changed": "환율 설정 변경됨"
+        "settings_exchange_rates_changed": "환율 설정 변경됨",
+        "serial_unreadable": "일련번호 없이 검증됨(판독 불가)"
       },
       "subjects": {
         "Customer": "고객",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "배송 설정",
         "ExchangeRateSetting": "환율 설정",
-        "Organization": "조직"
+        "Organization": "조직",
+        "ScanSession": "스캔 세션"
       },
       "title": "활동 로그",
       "searchPlaceholder": "활동 설명 검색...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "재고 이동 승인",
           "description": "출고 전 승인이 필요한 재고 이동을 승인하거나 거부할 수 있습니다"
+        },
+        "verify_without_serial": {
+          "label": "일련번호 없이 검증",
+          "description": "일련번호를 읽을 수 없을 때 스캔 스테이션에서 일련번호로 추적되는 제품의 단위를 검증할 수 있습니다"
         },
         "view_warehouses": {
           "label": "창고 보기",
@@ -4542,11 +4548,13 @@
       "cancelled": "취소되었습니다.",
       "sessionCancelled": "세션이 취소되었습니다. 전달된 내용이 없습니다.",
       "abandon": "폐기",
+      "unreadable": "판독 불가",
       "abandonArmed": "이 세션과 스캔한 {units}개를 폐기하려면 폐기를 한 번 더 스캔하세요. 다른 스캔을 하면 유지됩니다.",
       "heldPickHint": "이 피킹을 폐기하고 피킹한 수량을 해제하려면 폐기를 스캔하세요.",
       "abandonKept": "유지했습니다.",
       "nothingToCancel": "취소할 항목이 없습니다. 이 세션을 폐기하려면 폐기를 사용하세요.",
       "nothingToAbandon": "폐기할 열린 세션이 없습니다.",
+      "nothingUnreadable": "일련번호 없이 검증할 항목이 없습니다. 검증에서 일련번호를 요청한 직후에 판독 불가를 사용하세요.",
       "expected": "예상",
       "scanned": "스캔됨",
       "picked": "피킹됨",
@@ -4646,6 +4654,7 @@
         "quantities": "수량",
         "adjust": "조정",
         "count": "집계",
+        "verify": "검증",
         "modes": "워크플로"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "재고 추가",
         "REMOVE": "재고 제거",
         "RECOUNT": "다음 품목을 0부터 재계산",
+        "UNREADABLE": "판독 불가: 일련번호 없이 검증",
         "QTY": "수량 {qty}",
         "REASON": "이유: {reason}",
         "MODE": "{workflow}"

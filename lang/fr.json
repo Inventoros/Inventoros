@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "Une partie de :item a été expédiée hors de la station de scan, seules ses unités attribuées peuvent donc être prélevées : :units.",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "Certaines unités scannées ne peuvent plus être prélevées. Annulez et scannez à nouveau : :units",
     "Scan the serial number of :item.": "Scannez le numéro de série de :item.",
+    ":item verified without its serial (unreadable).": ":item vérifié sans son numéro de série (illisible).",
+    "You may not verify without the serial.": "Vous ne pouvez pas vérifier sans le numéro de série.",
     "Scan serials one at a time.": "Scannez les numéros de série un par un.",
     "Scan the batch number of :item.": "Scannez le numéro de lot de :item.",
     "Picked :item serial :serial from :location for :order.": ":item numéro de série :serial prélevé dans :location pour :order.",

@@ -4,7 +4,7 @@ The scan field keeps focus, so a scanner can type a code and press Enter at any 
 
 ## Workflows and permissions
 
-The station has no permissions of its own. Resolving a scan needs `view_products`, and each workflow needs the core permissions that guard the same change on the other screens. The menu shows only the workflows you may run, and the server checks again on every request.
+The workflows have no permissions of their own (the station's only one is `verify_without_serial`, below). Resolving a scan needs `view_products`, and each workflow needs the core permissions that guard the same change on the other screens. The menu shows only the workflows you may run, and the server checks again on every request.
 
 | Workflow | What it does | Permissions |
 |---|---|---|
@@ -29,6 +29,7 @@ Every change goes through the same core service as the other screens, so approva
 - Type `x12` or `*12`, or scan `CMD:QTY:12`, to set the quantity. When adjusting, `+5` and `-3` set the quantity and direction, and `CMD:ADD` and `CMD:REMOVE` set the direction.
 - `CMD:REASON:DAMAGE` sets the adjustment type. The types are `MANUAL`, `RECOUNT`, `DAMAGE`, `LOSS`, `RETURN` and `CORRECTION`.
 - `CMD:RECOUNT` starts the next counted line again from zero.
+- `CMD:UNREADABLE`, right after Verify asks for a serial, verifies that unit without it (needs `verify_without_serial`). Print the command sheet again if yours does not have it.
 
 **Command barcodes** (`/scan/commands`) prints every command as a barcode to keep at the station.
 
@@ -58,6 +59,8 @@ A scanned serial must be available and not held by a reservation. A scanned batc
 The same serial cannot be picked in two open sessions for the same order. If any unit fails the final check, nothing is written, no shipment is created, and the station lists the units to undo and scan again.
 
 Verify asks for the serial too. On a line of the order or shipment for a serial-tracked product, scanning the product's own barcode is refused with "Scan the serial number of ...". To accept the plain barcode for a product, set **Serial scan at Verify** to Optional on the product (shown when its tracking is serial numbers). Variant lines, and products that are not on the document, are verified by barcode as before.
+
+If a unit's serial label cannot be read, a user with `verify_without_serial` (Administrators and Managers have it) can press **Unreadable** or scan `CMD:UNREADABLE` right after the refusal. The unit is verified without its serial, and the activity log records who did it, in which session and for which product. Others are refused with "You may not verify without the serial."
 
 ## Lookups outside the station
 

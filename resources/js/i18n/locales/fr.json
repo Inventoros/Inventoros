@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook modifié",
         "webhook_deleted": "Webhook supprimé",
         "settings_shipping_changed": "Paramètres d’expédition modifiés",
-        "settings_exchange_rates_changed": "Paramètres des taux de change modifiés"
+        "settings_exchange_rates_changed": "Paramètres des taux de change modifiés",
+        "serial_unreadable": "Vérifié sans numéro de série (illisible)"
       },
       "subjects": {
         "Customer": "Client",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Paramètres d’expédition",
         "ExchangeRateSetting": "Paramètres des taux de change",
-        "Organization": "Organisation"
+        "Organization": "Organisation",
+        "ScanSession": "Session de scan"
       },
       "title": "Journal d'activité",
       "searchPlaceholder": "Rechercher dans les descriptions d'activité...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Approuver les transferts de stock",
           "description": "Peut approuver ou rejeter les transferts de stock qui doivent être approuvés avant leur expédition"
+        },
+        "verify_without_serial": {
+          "label": "Vérifier sans numéro de série",
+          "description": "Peut vérifier une unité d’un produit suivi par numéro de série au poste de scan quand son numéro de série est illisible"
         },
         "view_warehouses": {
           "label": "Voir les entrepôts",
@@ -4542,11 +4548,13 @@
       "cancelled": "Annulé.",
       "sessionCancelled": "Session annulée. Rien n'a été transmis.",
       "abandon": "Abandonner",
+      "unreadable": "Illisible",
       "abandonArmed": "Scannez Abandonner une seconde fois pour supprimer cette session et ses {units} unités scannées. Tout autre scan la conserve.",
       "heldPickHint": "Scannez Abandonner pour supprimer ce prélèvement et libérer ses unités.",
       "abandonKept": "Conservée.",
       "nothingToCancel": "Rien à annuler. Pour supprimer cette session, utilisez Abandonner.",
       "nothingToAbandon": "Aucune session ouverte à abandonner.",
+      "nothingUnreadable": "Rien à vérifier sans son numéro de série. Utilisez Illisible juste après que la vérification demande un numéro de série.",
       "expected": "Attendu",
       "scanned": "Scanné",
       "picked": "Prélevé",
@@ -4646,6 +4654,7 @@
         "quantities": "Quantités",
         "adjust": "Ajustements",
         "count": "Comptage",
+        "verify": "Vérification",
         "modes": "Workflows"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Ajouter du stock",
         "REMOVE": "Retirer du stock",
         "RECOUNT": "Recompter le prochain article à partir de zéro",
+        "UNREADABLE": "Illisible : vérifier sans le numéro de série",
         "QTY": "Quantité {qty}",
         "REASON": "Motif : {reason}",
         "MODE": "{workflow}"

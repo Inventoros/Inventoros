@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhookを変更",
         "webhook_deleted": "Webhookを削除",
         "settings_shipping_changed": "配送設定を変更",
-        "settings_exchange_rates_changed": "為替レート設定を変更"
+        "settings_exchange_rates_changed": "為替レート設定を変更",
+        "serial_unreadable": "シリアル番号なしで検証（読み取り不可）"
       },
       "subjects": {
         "Customer": "顧客",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "配送設定",
         "ExchangeRateSetting": "為替レート設定",
-        "Organization": "組織"
+        "Organization": "組織",
+        "ScanSession": "スキャンセッション"
       },
       "title": "アクティビティログ",
       "searchPlaceholder": "アクティビティの説明を検索...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "在庫移動を承認",
           "description": "出荷前に承認が必要な在庫移動を承認または却下できます"
+        },
+        "verify_without_serial": {
+          "label": "シリアル番号なしで検証",
+          "description": "シリアル番号が読み取れないとき、スキャンステーションでシリアル番号管理の商品の1点を検証できます"
         },
         "view_warehouses": {
           "label": "倉庫を表示",
@@ -4542,11 +4548,13 @@
       "cancelled": "キャンセルしました。",
       "sessionCancelled": "セッションをキャンセルしました。何も引き渡されていません。",
       "abandon": "破棄",
+      "unreadable": "読み取り不可",
       "abandonArmed": "このセッションとスキャン済みの{units}個を破棄するには、もう一度「破棄」をスキャンしてください。他のスキャンを行うと保持されます。",
       "heldPickHint": "このピッキングを破棄してユニットを解放するには、「破棄」をスキャンしてください。",
       "abandonKept": "保持しました。",
       "nothingToCancel": "取り消すものはありません。このセッションを破棄するには「破棄」を使ってください。",
       "nothingToAbandon": "破棄できる開いたセッションがありません。",
+      "nothingUnreadable": "シリアル番号なしで検証するものはありません。検証でシリアル番号を求められた直後に「読み取り不可」を使ってください。",
       "expected": "予定",
       "scanned": "スキャン済み",
       "picked": "ピッキング済み",
@@ -4646,6 +4654,7 @@
         "quantities": "数量",
         "adjust": "調整",
         "count": "カウント",
+        "verify": "検証",
         "modes": "ワークフロー"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "在庫を追加",
         "REMOVE": "在庫を減らす",
         "RECOUNT": "次の商品をゼロから再カウント",
+        "UNREADABLE": "読み取り不可：シリアル番号なしで検証",
         "QTY": "数量 {qty}",
         "REASON": "理由: {reason}",
         "MODE": "{workflow}"

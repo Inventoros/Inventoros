@@ -89,6 +89,9 @@ enum Permission: string
     case APPROVE_STOCK_ADJUSTMENTS = 'approve_stock_adjustments';
     case APPROVE_STOCK_TRANSFERS = 'approve_stock_transfers';
 
+    // Scan station
+    case VERIFY_WITHOUT_SERIAL = 'verify_without_serial';
+
     // Warehouse Management
     case VIEW_WAREHOUSES = 'view_warehouses';
     case CREATE_WAREHOUSES = 'create_warehouses';
@@ -168,6 +171,7 @@ enum Permission: string
             self::MANAGE_STOCK_AUDITS => 'Manage Stock Audits',
             self::APPROVE_STOCK_ADJUSTMENTS => 'Approve Stock Adjustments',
             self::APPROVE_STOCK_TRANSFERS => 'Approve Stock Transfers',
+            self::VERIFY_WITHOUT_SERIAL => 'Verify Without Serial',
 
             self::VIEW_SETTINGS => 'View Settings',
             self::EDIT_SETTINGS => 'Edit Settings',
@@ -254,6 +258,7 @@ enum Permission: string
             self::MANAGE_STOCK_AUDITS => 'Can manage stock audits, start, complete, and adjust counts',
             self::APPROVE_STOCK_ADJUSTMENTS => 'Can approve or reject stock adjustments that need approval before stock changes',
             self::APPROVE_STOCK_TRANSFERS => 'Can approve or reject stock transfers that need approval before they ship',
+            self::VERIFY_WITHOUT_SERIAL => 'Can verify a unit of a serial-tracked product at the scan station when its serial cannot be read',
 
             self::VIEW_SETTINGS => 'Can view system settings',
             self::EDIT_SETTINGS => 'Can modify system settings',
@@ -293,7 +298,8 @@ enum Permission: string
             self::VIEW_PRODUCTS, self::CREATE_PRODUCTS, self::EDIT_PRODUCTS, self::DELETE_PRODUCTS,
             self::MANAGE_STOCK, self::TRANSFER_STOCK, self::MANAGE_CATEGORIES, self::MANAGE_LOCATIONS,
             self::VIEW_STOCK_AUDITS, self::CREATE_STOCK_AUDITS, self::MANAGE_STOCK_AUDITS,
-            self::APPROVE_STOCK_ADJUSTMENTS, self::APPROVE_STOCK_TRANSFERS => 'Inventory Management',
+            self::APPROVE_STOCK_ADJUSTMENTS, self::APPROVE_STOCK_TRANSFERS,
+            self::VERIFY_WITHOUT_SERIAL => 'Inventory Management',
             self::VIEW_CUSTOMERS, self::CREATE_CUSTOMERS, self::EDIT_CUSTOMERS, self::DELETE_CUSTOMERS => 'Customer Management',
             self::VIEW_SUPPLIERS, self::CREATE_SUPPLIERS, self::EDIT_SUPPLIERS, self::DELETE_SUPPLIERS => 'Supplier Management',
             self::VIEW_PURCHASE_ORDERS, self::CREATE_PURCHASE_ORDERS, self::EDIT_PURCHASE_ORDERS,

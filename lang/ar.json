@@ -318,6 +318,8 @@
     "Part of :item was shipped outside the scan station, so only its assigned units can be picked: :units.": "شُحن جزء من :item خارج محطة المسح، لذا لا يمكن انتقاء إلا وحداته المخصصة: :units.",
     "Some scanned units can no longer be picked. Undo and rescan: :units": "لم يعد بالإمكان انتقاء بعض الوحدات الممسوحة. تراجع وأعد المسح: :units",
     "Scan the serial number of :item.": "امسح الرقم التسلسلي لـ :item.",
+    ":item verified without its serial (unreadable).": "تم التحقّق من :item دون رقمه التسلسلي (غير مقروء).",
+    "You may not verify without the serial.": "لا يحق لك التحقّق دون الرقم التسلسلي.",
     "Scan serials one at a time.": "امسح الأرقام التسلسلية واحدًا تلو الآخر.",
     "Scan the batch number of :item.": "امسح رقم الدفعة لـ :item.",
     "Picked :item serial :serial from :location for :order.": "تم انتقاء :item بالرقم التسلسلي :serial من :location للطلب :order.",

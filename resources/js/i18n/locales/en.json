@@ -2050,7 +2050,8 @@
         "webhook_updated": "Webhook changed",
         "webhook_deleted": "Webhook deleted",
         "settings_shipping_changed": "Shipping settings changed",
-        "settings_exchange_rates_changed": "Exchange rate settings changed"
+        "settings_exchange_rates_changed": "Exchange rate settings changed",
+        "serial_unreadable": "Verified without serial (unreadable)"
       },
       "subjects": {
         "Customer": "Customer",
@@ -2075,7 +2076,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Shipping settings",
         "ExchangeRateSetting": "Exchange rate settings",
-        "Organization": "Organization"
+        "Organization": "Organization",
+        "ScanSession": "Scan session"
       },
       "description": "Audit trail of every change across your workspace.",
       "exportCsv": "Export CSV",
@@ -2370,6 +2372,10 @@
         "approve_stock_transfers": {
           "label": "Approve Stock Transfers",
           "description": "Can approve or reject stock transfers that need approval before they ship"
+        },
+        "verify_without_serial": {
+          "label": "Verify Without Serial",
+          "description": "Can verify a unit of a serial-tracked product at the scan station when its serial cannot be read"
         },
         "view_warehouses": {
           "label": "View Warehouses",
@@ -4542,11 +4548,13 @@
       "cancelled": "Cancelled.",
       "sessionCancelled": "Session cancelled. Nothing was handed off.",
       "abandon": "Abandon",
+      "unreadable": "Unreadable",
       "abandonArmed": "Scan Abandon again to discard this session and its {units} scanned units. Any other scan keeps it.",
       "heldPickHint": "Scan Abandon to discard this pick and release its units.",
       "abandonKept": "Kept.",
       "nothingToCancel": "Nothing to cancel. To discard this session, use Abandon.",
       "nothingToAbandon": "There is no open session to abandon.",
+      "nothingUnreadable": "Nothing to verify without its serial. Use Unreadable right after Verify asks for a serial.",
       "expected": "Expected",
       "scanned": "Scanned",
       "picked": "Picked",
@@ -4646,6 +4654,7 @@
         "quantities": "Quantities",
         "adjust": "Adjustments",
         "count": "Counting",
+        "verify": "Verifying",
         "modes": "Workflows"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Add stock",
         "REMOVE": "Remove stock",
         "RECOUNT": "Recount the next item from zero",
+        "UNREADABLE": "Unreadable: verify without the serial",
         "QTY": "Quantity {qty}",
         "REASON": "Reason: {reason}",
         "MODE": "{workflow}"

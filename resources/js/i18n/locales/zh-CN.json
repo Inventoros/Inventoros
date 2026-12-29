@@ -2154,7 +2154,8 @@
         "webhook_updated": "已更改 Webhook",
         "webhook_deleted": "已删除 Webhook",
         "settings_shipping_changed": "已更改配送设置",
-        "settings_exchange_rates_changed": "已更改汇率设置"
+        "settings_exchange_rates_changed": "已更改汇率设置",
+        "serial_unreadable": "已在无序列号的情况下核验（无法读取）"
       },
       "subjects": {
         "Customer": "客户",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "配送设置",
         "ExchangeRateSetting": "汇率设置",
-        "Organization": "组织"
+        "Organization": "组织",
+        "ScanSession": "扫描会话"
       },
       "title": "活动日志",
       "searchPlaceholder": "搜索活动描述...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "审批库存调拨",
           "description": "可以批准或拒绝发运前需要审批的库存调拨"
+        },
+        "verify_without_serial": {
+          "label": "无序列号核验",
+          "description": "在序列号无法读取时，可在扫描工作站核验一件按序列号跟踪的商品"
         },
         "view_warehouses": {
           "label": "查看仓库",
@@ -4542,11 +4548,13 @@
       "cancelled": "已取消。",
       "sessionCancelled": "会话已取消。未交接任何内容。",
       "abandon": "放弃",
+      "unreadable": "无法读取",
       "abandonArmed": "再次扫描“放弃”以丢弃此会话及其已扫描的 {units} 件。扫描其他任何内容则保留。",
       "heldPickHint": "扫描“放弃”以丢弃此次拣货并释放已拣的货品。",
       "abandonKept": "已保留。",
       "nothingToCancel": "没有可取消的内容。要丢弃此会话，请使用“放弃”。",
       "nothingToAbandon": "没有可放弃的未完成会话。",
+      "nothingUnreadable": "没有可在无序列号情况下核验的内容。请在核验要求扫描序列号后立即使用“无法读取”。",
       "expected": "预期",
       "scanned": "已扫描",
       "picked": "已拣货",
@@ -4646,6 +4654,7 @@
         "quantities": "数量",
         "adjust": "调整",
         "count": "盘点",
+        "verify": "核验",
         "modes": "工作流"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "增加库存",
         "REMOVE": "减少库存",
         "RECOUNT": "将下一件商品从零重新盘点",
+        "UNREADABLE": "无法读取：不扫序列号直接核验",
         "QTY": "数量 {qty}",
         "REASON": "原因：{reason}",
         "MODE": "{workflow}"

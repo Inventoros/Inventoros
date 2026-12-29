@@ -2154,7 +2154,8 @@
         "webhook_updated": "Webhook modificato",
         "webhook_deleted": "Webhook eliminato",
         "settings_shipping_changed": "Impostazioni di spedizione modificate",
-        "settings_exchange_rates_changed": "Impostazioni dei tassi di cambio modificate"
+        "settings_exchange_rates_changed": "Impostazioni dei tassi di cambio modificate",
+        "serial_unreadable": "Verificato senza numero di serie (illeggibile)"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -2179,7 +2180,8 @@
         "Webhook": "Webhook",
         "ShippingSetting": "Impostazioni di spedizione",
         "ExchangeRateSetting": "Impostazioni dei tassi di cambio",
-        "Organization": "Organizzazione"
+        "Organization": "Organizzazione",
+        "ScanSession": "Sessione di scansione"
       },
       "title": "Registro attività",
       "searchPlaceholder": "Cerca nelle descrizioni delle attività...",
@@ -2499,6 +2501,10 @@
         "approve_stock_transfers": {
           "label": "Approva trasferimenti di scorte",
           "description": "Può approvare o rifiutare i trasferimenti di scorte che richiedono approvazione prima della spedizione"
+        },
+        "verify_without_serial": {
+          "label": "Verifica senza numero di serie",
+          "description": "Può verificare un’unità di un prodotto tracciato per numero di serie alla postazione di scansione quando il numero di serie non è leggibile"
         },
         "view_warehouses": {
           "label": "Visualizza magazzini",
@@ -4542,11 +4548,13 @@
       "cancelled": "Annullato.",
       "sessionCancelled": "Sessione annullata. Non è stato consegnato nulla.",
       "abandon": "Abbandona",
+      "unreadable": "Illeggibile",
       "abandonArmed": "Scansiona di nuovo Abbandona per scartare questa sessione e le sue {units} unità scansionate. Qualsiasi altra scansione la mantiene.",
       "heldPickHint": "Scansiona Abbandona per scartare questo prelievo e liberarne le unità.",
       "abandonKept": "Mantenuta.",
       "nothingToCancel": "Niente da annullare. Per scartare questa sessione, usa Abbandona.",
       "nothingToAbandon": "Non c'è nessuna sessione aperta da abbandonare.",
+      "nothingUnreadable": "Niente da verificare senza il numero di serie. Usa Illeggibile subito dopo che la verifica chiede un numero di serie.",
       "expected": "Previsto",
       "scanned": "Scansionato",
       "picked": "Prelevato",
@@ -4646,6 +4654,7 @@
         "quantities": "Quantità",
         "adjust": "Rettifiche",
         "count": "Conteggio",
+        "verify": "Verifica",
         "modes": "Flussi di lavoro"
       },
       "labels": {
@@ -4658,6 +4667,7 @@
         "ADD": "Aggiungi stock",
         "REMOVE": "Rimuovi stock",
         "RECOUNT": "Riconta il prossimo articolo da zero",
+        "UNREADABLE": "Illeggibile: verifica senza il numero di serie",
         "QTY": "Quantità {qty}",
         "REASON": "Motivo: {reason}",
         "MODE": "{workflow}"

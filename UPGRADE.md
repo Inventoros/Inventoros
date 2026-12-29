@@ -10,6 +10,12 @@ as before. To keep accepting a product's plain barcode at Verify, edit the produ
 set "Serial scan at Verify" to Optional (or send `"verify_serial_scan": "optional"` to
 the product API).
 
+When a unit's serial cannot be read, a user with the new `verify_without_serial`
+permission can verify it without the serial (**Unreadable**, or `CMD:UNREADABLE`).
+A migration grants it to the built-in Administrator and Manager roles; add it to custom
+roles that verify at the station. Print the command barcode sheet again to get
+`CMD:UNREADABLE`.
+
 ## Upgrading from v3.1.4 to v3.1.5
 
 API tokens now expire. A token from `POST /api/v1/login` stops working after 30 days;

@@ -15,6 +15,7 @@ namespace App\Domains\Scanning\Support;
  *   CMD:QTY:<n>          set the quantity of the pending scan (1 to 9999)
  *   CMD:ADD / CMD:REMOVE set the direction of an adjustment
  *   CMD:RECOUNT          start the current audit line again from zero
+ *   CMD:UNREADABLE       after Verify asked for a serial: verify the unit without it (needs verify_without_serial)
  *   CMD:REASON:<type>    set the adjustment type (core types)
  *   CMD:MODE:<workflow>  switch workflow
  *   CMD:HOME             back to the workflow menu
@@ -27,7 +28,7 @@ final class Commands
 {
     public const PREFIX = 'CMD:';
 
-    public const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'ADD', 'REMOVE', 'RECOUNT', 'HOME'];
+    public const SIMPLE = ['CONFIRM', 'CANCEL', 'UNDO', 'DONE', 'ABANDON', 'ADD', 'REMOVE', 'RECOUNT', 'UNREADABLE', 'HOME'];
 
     /** Core manual adjustment types (StoreStockAdjustmentRequest). */
     public const REASONS = ['manual', 'recount', 'damage', 'loss', 'return', 'correction'];
@@ -89,6 +90,7 @@ final class Commands
                 ...array_map(fn (string $r) => self::PREFIX.'REASON:'.strtoupper($r), self::REASONS),
             ],
             'count' => [self::PREFIX.'RECOUNT'],
+            'verify' => [self::PREFIX.'UNREADABLE'],
             'modes' => array_map(fn (string $w) => self::PREFIX.'MODE:'.strtoupper($w), self::WORKFLOWS),
         ];
     }

@@ -13,8 +13,10 @@ use App\Domains\Fulfillment\Exceptions\ShippingException;
 use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\PurchaseOrderItem;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
@@ -815,8 +817,20 @@ class StationService
             ->orderBy('id')
             ->get();
 
+        // A unit whose serial label cannot be read: a user with
+        // verify_without_serial sends the refused scan again with
+        // serial_unreadable, and it is verified at product level.
+        $unreadable = false;
         if ($serial === null && $this->verifyNeedsSerial($product, $variant, $lines)) {
-            throw StationRefusal::coded(StationRefusal::SERIAL_REQUIRED, 'Scan the serial number of :item.', ['item' => $this->label($product, $variant)]);
+            if (! filter_var($input['serial_unreadable'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                throw StationRefusal::coded(StationRefusal::SERIAL_REQUIRED, 'Scan the serial number of :item.', ['item' => $this->label($product, $variant)]);
+            }
+
+            if (! $user->hasPermission(Permission::VERIFY_WITHOUT_SERIAL)) {
+                throw StationRefusal::because('You may not verify without the serial.');
+            }
+
+            $unreadable = true;
         }
 
         $extra = $lines->isEmpty();
@@ -872,8 +886,41 @@ class StationService
                 $foreign => __('Batch :batch is not allocated to :document.', ['batch' => $batch->batch_number, 'document' => $session->reference_label]),
                 $elsewhere !== null => __('Serial :serial belongs to :shipment, not :document.', ['serial' => $serial->serial_number, 'shipment' => $elsewhere['number'], 'document' => $session->reference_label]),
                 $over => __('Too many: :item scanned :scanned, expected :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
+                $unreadable => __(':item verified without its serial (unreadable).', ['item' => $item]),
                 default => __(':item: :scanned of :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
             },
+        ]);
+
+        if ($unreadable) {
+            $this->logSerialUnreadable($user, $session, $scan, $product, $item, $quantity);
+        }
+    }
+
+    /**
+     * Record in the activity log who verified a unit without its serial, in
+     * which session and of which product. Written in the scan's transaction,
+     * so a scan that is rolled back leaves no entry; undoing the scan later
+     * keeps it (the scan history shows the undo).
+     */
+    private function logSerialUnreadable(User $user, ScanSession $session, Scan $scan, Product $product, string $item, int $quantity): void
+    {
+        ActivityLog::create([
+            'organization_id' => $session->organization_id,
+            'user_id' => $user->id,
+            'subject_type' => $session->getMorphClass(),
+            'subject_id' => $session->getKey(),
+            'action' => 'serial_unreadable',
+            'description' => "Verified {$item} without its serial (unreadable) in scan session #{$session->id} for {$session->reference_label}",
+            'properties' => [
+                'scan_id' => $scan->id,
+                'scan_session_id' => $session->id,
+                'document' => $session->reference_label,
+                'product_id' => $product->id,
+                'product' => $item,
+                'quantity' => $quantity,
+            ],
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent(),
         ]);
     }
 
