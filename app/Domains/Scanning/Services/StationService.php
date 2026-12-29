@@ -884,7 +884,7 @@ class StationService
             'product_id' => $product->id,
             'product_variant_id' => $variant?->id,
             'quantity' => $quantity,
-            'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity], 'units' => $units],
+            'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity], 'units' => $units] + ($unreadable ? ['unreadable' => true] : []),
             'message' => match (true) {
                 $extra => __(':item is not on :document.', ['item' => $item, 'document' => $session->reference_label]),
                 $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label]),
@@ -1267,7 +1267,46 @@ class StationService
             'over' => $over,
             'extra' => $extra,
             'mismatched_units' => $mismatched,
+            'without_serial' => $this->verifiedWithoutSerial($session),
         ];
+    }
+
+    /**
+     * Units verified without their serial (unreadable) and not undone, per
+     * line. They do not make the session a mismatch, but the summary names
+     * them so the result does not read as if every serial was checked.
+     *
+     * @return list<array{label: string, count: int}>
+     */
+    private function verifiedWithoutSerial(ScanSession $session): array
+    {
+        $counts = [];
+        $scans = Scan::where('scan_session_id', $session->id)
+            ->where('action', 'verify')
+            ->where('outcome', Scan::RECORDED)
+            ->whereNull('undone_at')
+            ->orderBy('id')
+            ->get(['id', 'undo_data']);
+
+        foreach ($scans as $scan) {
+            if (! ($scan->undo_data['unreadable'] ?? false)) {
+                continue;
+            }
+            foreach ($scan->undo_data['lines'] ?? [] as $key => $quantity) {
+                $counts[$key] = ($counts[$key] ?? 0) + (int) $quantity;
+            }
+        }
+
+        if ($counts === []) {
+            return [];
+        }
+
+        $rows = [];
+        foreach (ScanSessionLine::where('scan_session_id', $session->id)->whereIn('line_key', array_keys($counts))->orderBy('id')->get() as $line) {
+            $rows[] = ['label' => $line->label, 'count' => $counts[$line->line_key]];
+        }
+
+        return $rows;
     }
 
     // ==================== HELPERS ====================

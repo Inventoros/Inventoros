@@ -4592,6 +4592,7 @@
       "short": "不足",
       "over": "過剰",
       "extra": "予定外",
+      "withoutSerial": "シリアル番号なしで検証",
       "serial": "シリアル番号 {serial} ({status})",
       "batch": "バッチ {batch}",
       "notAllocated": "この注文に割り当てられていません",

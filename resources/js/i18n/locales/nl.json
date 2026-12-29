@@ -4592,6 +4592,7 @@
       "short": "Te weinig",
       "over": "Te veel",
       "extra": "Niet verwacht",
+      "withoutSerial": "Gecontroleerd zonder serienummer",
       "serial": "Serienummer {serial} ({status})",
       "batch": "Batch {batch}",
       "notAllocated": "Niet toegewezen aan deze order",

@@ -4592,6 +4592,7 @@
       "short": "부족",
       "over": "과다",
       "extra": "예상되지 않음",
+      "withoutSerial": "일련번호 없이 검증됨",
       "serial": "일련번호 {serial} ({status})",
       "batch": "배치 {batch}",
       "notAllocated": "이 주문에 할당되지 않음",

@@ -4592,6 +4592,7 @@
       "short": "نقص",
       "over": "زيادة",
       "extra": "غير متوقَّع",
+      "withoutSerial": "تم التحقّق دون رقم تسلسلي",
       "serial": "الرقم التسلسلي {serial} ({status})",
       "batch": "الدُفعة {batch}",
       "notAllocated": "غير مخصص لهذا الطلب",
