@@ -906,12 +906,6 @@ class StationService
     }
 
     /**
-     * Record in the activity log who verified a unit without its serial, in
-     * which session and of which product. Written in the scan's transaction,
-     * so a scan that is rolled back leaves no entry; undoing the scan later
-     * keeps it and writes its own (logSerialUnreadableUndone).
-     */
-    /**
      * Record that a unit verified without its serial was undone. A new entry
      * pointing at the override's own, which is never changed, so the log
      * shows both who verified it without the serial and who took it back.
@@ -956,6 +950,12 @@ class StationService
         ]);
     }
 
+    /**
+     * Record in the activity log who verified a unit without its serial, in
+     * which session and of which product. Written in the scan's transaction,
+     * so a scan that is rolled back leaves no entry; undoing the scan later
+     * keeps it and writes its own (logSerialUnreadableUndone).
+     */
     private function logSerialUnreadable(User $user, ScanSession $session, Scan $scan, Product $product, string $item, int $quantity): void
     {
         ActivityLog::create([
