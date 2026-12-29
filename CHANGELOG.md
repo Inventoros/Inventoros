@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Fixed
+
+- **PostgreSQL: permanently deleting an organization.** The security log entry for the deletion was refused by the database and cancelled the rest of the transaction. The entry is now written separately, so the rest of the work is kept.
+
 ## [3.3.0] - 2026-12-31
 
 Updates that survive a cut-off request, a failed jobs page, review-after approval for scan station moves, and a release pipeline that waits for green tests. Two migrations. Read [UPGRADE.md](UPGRADE.md) before updating: updates can now run from the scheduler and wait for running background jobs.
