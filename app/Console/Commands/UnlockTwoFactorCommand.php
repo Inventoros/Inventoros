@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Services\TwoFactorVerifier;
 use Illuminate\Console\Command;
 
@@ -18,7 +20,7 @@ class UnlockTwoFactorCommand extends Command
 
     protected $description = 'Clear a user\'s two-factor failure lockout';
 
-    public function handle(TwoFactorVerifier $verifier): int
+    public function handle(TwoFactorVerifier $verifier, SecurityEventLogger $security): int
     {
         $user = User::where('email', (string) $this->argument('email'))->first();
 
@@ -29,6 +31,7 @@ class UnlockTwoFactorCommand extends Command
         }
 
         $verifier->clearFailures($user);
+        $security->record(SecurityEvent::TWO_FACTOR_UNLOCKED, $user, null, ['email' => $user->email]);
         $this->info('Two-factor lockout cleared for '.$user->email.'.');
 
         return self::SUCCESS;

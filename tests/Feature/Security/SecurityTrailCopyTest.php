@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\SecurityEventLogger;
 use App\Services\Update\UpdateSecurityEvents;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -129,6 +130,31 @@ class SecurityTrailCopyTest extends TestCase
         $properties = ActivityLog::where('action', SecurityEvent::LOGIN->value)->sole()->properties;
         $this->assertArrayNotHasKey('os_user', $properties);
         $this->assertArrayNotHasKey('host', $properties);
+    }
+
+    public function test_console_details_that_cannot_be_read_do_not_stop_the_action(): void
+    {
+        $request = Request::create('/');
+        $request->setRouteResolver(fn () => throw new \Error('disabled function'));
+        app()->instance('request', $request);
+
+        app(SecurityEventLogger::class)->record(SecurityEvent::PASSWORD_CHANGED, $this->user, $this->user);
+
+        $properties = ActivityLog::where('action', SecurityEvent::PASSWORD_CHANGED->value)->sole()->properties;
+        $this->assertSame('jo@example.com', $properties['actor_email']);
+    }
+
+    public function test_an_actor_that_cannot_be_described_does_not_stop_the_action(): void
+    {
+        $actor = new class extends User
+        {
+            public function getNameAttribute(): string
+            {
+                throw new \Error('unreadable');
+            }
+        };
+
+        $this->assertNull(app(SecurityEventLogger::class)->record(SecurityEvent::PASSWORD_CHANGED, $this->user, $actor));
     }
 
     public function test_an_event_the_activity_log_cannot_take_is_still_copied(): void

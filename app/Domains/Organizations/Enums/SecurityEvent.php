@@ -26,6 +26,8 @@ enum SecurityEvent: string
     case TWO_FACTOR_ENABLED = 'two_factor.enabled';
     case TWO_FACTOR_DISABLED = 'two_factor.disabled';
     case TWO_FACTOR_FAILED = 'two_factor.failed';
+    case SIGN_IN_UNLOCKED = 'auth.sign_in_unlocked';
+    case TWO_FACTOR_UNLOCKED = 'auth.2fa_unlocked';
     case API_TOKEN_CREATED = 'api_token.created';
     case API_TOKEN_REVOKED = 'api_token.revoked';
     case PERMISSION_DENIED = 'authz.denied';
@@ -90,6 +92,8 @@ enum SecurityEvent: string
             self::TWO_FACTOR_ENABLED => 'Two-factor enabled',
             self::TWO_FACTOR_DISABLED => 'Two-factor disabled',
             self::TWO_FACTOR_FAILED => 'Two-factor challenge failed',
+            self::SIGN_IN_UNLOCKED => 'Sign-in limit cleared',
+            self::TWO_FACTOR_UNLOCKED => 'Two-factor lockout cleared',
             self::API_TOKEN_CREATED => 'API token created',
             self::API_TOKEN_REVOKED => 'API token revoked',
             self::PERMISSION_DENIED => 'Permission denied',

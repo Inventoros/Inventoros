@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { ACTION_KEYS, actionMessageKey } from '../../resources/js/lib/activityLabels.js';
 
 const source = readFileSync(new URL('../../resources/js/Pages/Admin/ActivityLog/Index.vue', import.meta.url), 'utf8');
 const body = /const securityDetails = (\(activity\) => \{[\s\S]*?\r?\n\});/.exec(source)[1];
@@ -30,5 +31,18 @@ test('every locale labels the actor and console fields', () => {
         for (const field of ['actor_email', 'actor_name', 'os_user', 'host']) {
             assert.ok(labels[field], `${file}: ${field}`);
         }
+    }
+});
+
+test('every locale labels the unlock events', () => {
+    const locales = new URL('../../resources/js/i18n/locales/', import.meta.url);
+    const events = ['auth.sign_in_unlocked', 'auth.2fa_unlocked', 'portal.sign_in_unlocked'];
+
+    for (const event of events) assert.ok(ACTION_KEYS.includes(event), event);
+
+    for (const file of readdirSync(locales).filter((name) => name.endsWith('.json'))) {
+        const labels = JSON.parse(readFileSync(new URL(file, locales), 'utf8')).admin.activityLog.actions;
+
+        for (const event of events) assert.ok(labels[actionMessageKey(event)], `${file}: ${event}`);
     }
 });
