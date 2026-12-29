@@ -1,5 +1,37 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.1 to v3.2.2
+
+One migration adds a unique index on batch numbers per product. After updating, run
+once:
+
+```
+php artisan inventoros:batches:ensure-unique-index
+```
+
+If it reports no duplicates, the index is in place and there is nothing else to do. If
+some product already had two batches with the same number, the update still completes:
+it skips the index, renames nothing, and the command (and the log) list each duplicate
+with its batch ids. Rename all but one batch in each group with
+`PUT /api/v1/products/{product}/batches/{batch}` and a new `batch_number`, then run the
+command again. [Tracked stock](docs/features/tracked-stock.md#batch-numbers) has the
+steps. New duplicate numbers are refused either way.
+
+Other changes existing users and integrations may notice:
+
+- Changing a product's tracking type is refused on the web, REST and GraphQL while the
+  product or its variants hold stock or serial or batch records (`422` on
+  `tracking_type`). An explicit `"tracking_type": null` is now a `422`, not a `500`.
+- `inventory:reconcile-tracked-stock --fix` no longer lowers stock unless you add
+  `--allow-decrease`. `TrackedStockReconciliationService::reconcile()` takes an
+  `allowDecrease` argument that defaults to `false`; a plugin that called it to lower
+  stock must pass `true`.
+- Report builder exports that include an order, purchase order or product amount gain
+  a **Currency** column at the end. Existing columns keep their order.
+- Completing a partial transfer no longer moves the product's primary location.
+- A product marked "has variants" with no variants is ordered, bought and reserved as
+  the product itself, so lines for it no longer ask for a variant.
+
 ## Upgrading from v3.2.0 to v3.2.1
 
 No migrations. Two things existing integrations may notice:
