@@ -350,7 +350,7 @@ class PortalAccountSignInLimitTest extends TestCase
 
     // ── Leaving a trace, and operator resets ─────────────────────────
 
-    public function test_a_lockout_is_logged_once_per_window_and_refused_attempts_are_still_recorded(): void
+    public function test_a_lockout_is_logged_once_per_window_and_refused_attempts_add_no_rows(): void
     {
         $this->lockOut();
         $this->assertSame(0, ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->count());
@@ -365,9 +365,10 @@ class PortalAccountSignInLimitTest extends TestCase
         $this->assertSame(CustomerContact::class, $lockouts[0]->subject_type);
         $this->assertSame($this->contact->id, $lockouts[0]->subject_id);
 
-        // Every refused guess is still a failed portal sign-in in the log.
+        // Refused attempts write no row of their own, like staff sign-in: the
+        // lockout row is the trace, so guessing cannot grow the log without limit.
         $this->assertSame(
-            AccountLoginLimiter::MAX_FAILURES + 3,
+            AccountLoginLimiter::MAX_FAILURES,
             ActivityLog::where('action', SecurityEvent::PORTAL_LOGIN_FAILED->value)->where('subject_id', $this->contact->id)->count(),
         );
 
@@ -451,5 +452,37 @@ class PortalAccountSignInLimitTest extends TestCase
             ->assertFailed();
 
         $this->assertLockedOut($this->portalLogin('secret-password'));
+    }
+
+    public function test_a_numeric_organization_that_is_also_another_organizations_slug_is_refused(): void
+    {
+        $other = $this->makeOrganization('Numbered Co');
+        $other->forceFill(['slug' => (string) $this->org->id])->save();
+        $this->lockOut();
+
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true, '--organization' => (string) $this->org->id])
+            ->expectsOutputToContain('ambiguous')
+            ->expectsOutputToContain('Acme Wholesale')
+            ->expectsOutputToContain('Numbered Co')
+            ->assertFailed();
+
+        $this->assertLockedOut($this->portalLogin('secret-password'));
+
+        // The slug alone still works.
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true, '--organization' => $this->org->slug])
+            ->assertSuccessful();
+        $this->portalLogin('secret-password')->assertSessionHasNoErrors();
+    }
+
+    public function test_an_all_digit_slug_with_no_such_id_resolves_by_slug(): void
+    {
+        $this->org->forceFill(['slug' => '987654'])->save();
+        $this->lockOut();
+
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true, '--organization' => '987654'])
+            ->expectsOutputToContain('Acme Wholesale')
+            ->assertSuccessful();
+
+        $this->portalLogin('secret-password')->assertSessionHasNoErrors();
     }
 }

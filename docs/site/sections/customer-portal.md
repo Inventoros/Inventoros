@@ -50,8 +50,8 @@ A portal return request is created as a pending return, exactly like one entered
   php artisan inventoros:unlock-sign-in contact@example.com --portal --organization=your-organization-slug
   ```
 
-  `--organization` takes the organization's slug or id. Without `--portal` the command clears the staff account with that email instead; the two limits never clear each other.
-- Portal sign-ins, failed sign-ins for known contacts (including attempts refused by the limit), sign-in lockouts (`portal.lockout`, once per contact every five minutes), invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
+  `--organization` takes the organization's slug or id. A number is read as an id; if it is also a different organization's slug, the command refuses and names both, so use the slug of the one you mean. Without `--portal` the command clears the staff account with that email instead; the two limits never clear each other.
+- Portal sign-ins, failed sign-ins for known contacts, sign-in lockouts (`portal.lockout`, once per contact every five minutes; attempts refused by the limit add no row of their own), invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
 
 ## Not included yet
 
