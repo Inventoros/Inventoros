@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'ilość ponownego zamówienia',
         'stock'                    => 'stan magazynowy',
         'tracking_type'            => 'typ śledzenia',
+        'batch_number'             => 'numer partii',
         'reference'                => 'referencja',
         'notes'                    => 'notatki',
         'variants.*.sku'           => 'SKU wariantu',

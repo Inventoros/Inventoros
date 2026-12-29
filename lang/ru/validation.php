@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'количество дозаказа',
         'stock'                    => 'запас',
         'tracking_type'            => 'тип отслеживания',
+        'batch_number'             => 'номер партии',
         'reference'                => 'номер ссылки',
         'notes'                    => 'примечания',
         'variants.*.sku'           => 'артикул варианта',

@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => '発注数量',
         'stock'                    => '在庫',
         'tracking_type'            => '追跡の種類',
+        'batch_number'             => 'ロット番号',
         'reference'                => '参照番号',
         'notes'                    => 'メモ',
         'variants.*.sku'           => 'バリエーションのSKU',

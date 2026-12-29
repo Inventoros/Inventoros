@@ -40,6 +40,7 @@ return [
         'reorder_quantity'               => 'reorder quantity',
         'stock'                          => 'stock',
         'tracking_type'                  => 'tracking type',
+        'batch_number'                   => 'batch number',
         'reference'                      => 'reference',
         'notes'                          => 'notes',
         'variants.*.sku'                 => 'variant SKU',

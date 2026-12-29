@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'quantidade de reposição',
         'stock'                    => 'estoque',
         'tracking_type'            => 'tipo de rastreamento',
+        'batch_number'             => 'número do lote',
         'reference'                => 'referência',
         'notes'                    => 'observações',
         'variants.*.sku'           => 'SKU da variante',

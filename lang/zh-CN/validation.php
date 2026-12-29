@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => '再订货数量',
         'stock'                    => '库存',
         'tracking_type'            => '追踪类型',
+        'batch_number'             => '批次号',
         'reference'                => '参考号',
         'notes'                    => '备注',
         'variants.*.sku'           => '变体 SKU',
