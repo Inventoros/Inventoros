@@ -56,10 +56,12 @@ class AuthController extends Controller
 
         // Besides the per-address route limit, wrong passwords are limited per
         // account (shared with the web sign-in), whatever the client address.
+        // The attempt is counted before the password is checked, so requests
+        // sent in parallel cannot all pass the check; success clears it.
         $account = app(AccountLoginLimiter::class);
         $email = (string) $request->input('email');
 
-        if ($account->tooManyFailures($email)) {
+        if (! $account->countAttempt($email)) {
             event(new Lockout($request));
             $seconds = $account->secondsUntilAvailable($email);
 
@@ -83,7 +85,6 @@ class AuthController extends Controller
             // Same event the web guard fires, so API sign-in failures reach the
             // security log and failed-login alerts. Only the email is passed.
             event(new Failed('sanctum', $user, ['email' => (string) $request->email]));
-            $account->recordFailure($email);
 
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],

@@ -24,14 +24,18 @@ final class AccountLoginLimiter
 
     public const DECAY_SECONDS = 3600;
 
-    public function tooManyFailures(?string $email): bool
+    /**
+     * Count one sign-in attempt for $email, before its password is checked,
+     * and say whether it is still within the budget. Counting first means
+     * requests sent in parallel cannot all pass the check before the first
+     * failure is recorded (the increment is atomic on the database and
+     * Redis cache stores). A successful sign-in clears the count, so only
+     * failures use the budget up. Attempts over the budget are counted too,
+     * but they never extend the window.
+     */
+    public function countAttempt(?string $email): bool
     {
-        return RateLimiter::tooManyAttempts($this->key($email), self::MAX_FAILURES);
-    }
-
-    public function recordFailure(?string $email): void
-    {
-        RateLimiter::hit($this->key($email), self::DECAY_SECONDS);
+        return RateLimiter::hit($this->key($email), self::DECAY_SECONDS) <= self::MAX_FAILURES;
     }
 
     public function clear(?string $email): void
