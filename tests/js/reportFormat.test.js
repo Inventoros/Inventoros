@@ -3,7 +3,7 @@ process.env.TZ = 'America/Los_Angeles';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatCurrency, formatDay, formatTimestampDate, otherCurrencyTotals } from '../../resources/js/lib/reportFormat.js';
+import { formatCurrency, formatDay, formatReportMoney, formatTimestampDate, otherCurrencyTotals } from '../../resources/js/lib/reportFormat.js';
 
 test('formatDay shows a calendar-day value (e.g. MAX(order_date)) on its own day', () => {
     assert.equal(formatDay('2026-08-18 00:00:00'), 'Aug 18, 2026');
@@ -65,4 +65,15 @@ test('report dates honour the organization date format', async () => {
     } finally {
         applyFormatSettings({ locale: 'en', dateFormat: null });
     }
+});
+
+test('formatReportMoney uses the row currency of a column that names one', () => {
+    const total = { type: 'currency', currency_column: 'currency' };
+
+    assert.equal(formatReportMoney('1000', { currency: 'EUR' }, total, 'en-US'), '€1,000.00');
+    assert.equal(formatReportMoney('1000', { currency: 'CAD' }, total, 'en-US'), 'CA$1,000.00');
+});
+
+test('formatReportMoney keeps the organization currency for a plain currency column', () => {
+    assert.equal(formatReportMoney('1000', { currency: 'EUR' }, { type: 'currency' }, 'en-US'), '$1,000.00');
 });

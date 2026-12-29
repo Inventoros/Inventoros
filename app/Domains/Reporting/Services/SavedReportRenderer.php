@@ -6,7 +6,6 @@ namespace App\Domains\Reporting\Services;
 
 use App\Domains\Organizations\Models\User;
 use App\Domains\Reporting\Models\SavedReport;
-use App\Domains\Reporting\Services\ReportDataService;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
@@ -38,15 +37,19 @@ class SavedReportRenderer
 
         $source = $this->reportData->getAvailableDataSources()[$report->data_source] ?? ['label' => $report->data_source, 'columns' => []];
 
+        // A file has no currency symbols, so the currency of per-row amounts
+        // goes in its own column, after the saved ones so theirs do not move.
+        $columns = [...$report->columns, ...$this->reportData->rowCurrencyColumns($report->data_source, $report->columns)];
+
         $headers = [];
-        foreach ($report->columns as $column) {
+        foreach ($columns as $column) {
             $headers[] = $source['columns'][$column]['label'] ?? $column;
         }
 
         $rows = [];
         foreach ($data as $row) {
             $cells = [];
-            foreach ($report->columns as $column) {
+            foreach ($columns as $column) {
                 $cells[] = $this->cell($row->$column ?? null, $source['columns'][$column]['type'] ?? 'string');
             }
             $rows[] = $cells;

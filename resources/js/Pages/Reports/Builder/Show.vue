@@ -11,7 +11,7 @@ import ReportSchedules from '@/Components/Reports/ReportSchedules.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { formatDateValue } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatReportMoney } from '@/lib/reportFormat';
 import { ArrowLeft, Pencil, Trash2, Database, Columns3, Rows3, FileSpreadsheet } from '@lucide/vue';
 
 const { t } = useI18n();
@@ -36,12 +36,13 @@ const deleteReport = () => {
     }
 };
 
-const formatValue = (value, col) => {
+const formatValue = (row, col) => {
+    const value = row[col];
     if (value === null || value === undefined) return '-';
     const sourceConfig = props.dataSources?.[props.report.data_source]?.columns?.[col];
     if (!sourceConfig) return value;
     if (sourceConfig.type === 'currency' && !isNaN(value)) {
-        return formatMoney(Number(value));
+        return formatReportMoney(value, row, sourceConfig);
     }
     if (sourceConfig.type === 'boolean') {
         return value ? t('common.yes') : t('common.no');
@@ -181,7 +182,7 @@ const formatValue = (value, col) => {
                                     :key="col"
                                     class="whitespace-nowrap px-4 py-3 text-sm text-text-primary"
                                 >
-                                    {{ formatValue(row[col], col) }}
+                                    {{ formatValue(row, col) }}
                                 </td>
                             </tr>
                         </tbody>

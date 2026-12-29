@@ -403,6 +403,8 @@ A filter callback receives the value first, then the listed context, and must re
 | `webhook_delivery_request` | `$request`, `$delivery`, `$webhook` | The outbound request before it is signed: `[body, headers, timeout]`. Core signs the body you return and keeps the URL and its private-address checks. |
 | `webhook_delivery_retry_policy` | `$policy`, `$delivery`, `$webhook` | Tries and back-off for a delivery when it is queued: `[tries, backoff]`. |
 
+A source column of `type` `currency` is in the organization's currency. When the amounts differ in currency from row to row, add `'currency_column' => 'currency'` naming another column of the source that holds each row's ISO code. The query handler is then asked for that column even if the report did not select it, the report page formats each amount with it, and exports add it after the selected columns.
+
 A `user_permissions` filter is deliberately not offered: letting plugins rewrite a user's permissions would be a privilege-escalation path.
 
 ### Holding a stock audit

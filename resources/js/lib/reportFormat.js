@@ -9,6 +9,11 @@ import { formatMoney, formatNumber as formatPlainNumber } from './money.js';
 
 export const formatCurrency = (value, currency = undefined) => formatMoney(value, currency);
 
+// A report builder money cell: a column naming a `currency_column` is in that
+// row's currency, any other is in the organization's.
+export const formatReportMoney = (value, row, column, locale = undefined) =>
+    formatMoney(value, column?.currency_column ? row?.[column.currency_column] : undefined, locale);
+
 // "Plus EUR 10.00, USD 50.00": the totals in currencies other than `base`,
 // listed beside a headline figure instead of being added into it.
 export const otherCurrencyTotals = (values, base) =>
