@@ -62,12 +62,12 @@ Store `token` securely. The plain-text value is shown **only once**. The respons
 | Endpoint                              | Purpose                                            |
 | ------------------------------------- | -------------------------------------------------- |
 | `POST   /api/v1/login`                | Issue a new token (rate-limited 5/min/IP).         |
-| `POST   /api/v1/logout`               | Revoke the current token.                          |
+| `POST   /api/v1/logout`               | Revoke the current token and the tokens minted from it. |
 | `GET    /api/v1/user`                 | Get the authenticated user + permissions.          |
 | `POST   /api/v1/tokens`               | Create a named token with optional ability scopes. |
-| `DELETE /api/v1/tokens/{tokenId}`     | Revoke a specific token by id.                     |
+| `DELETE /api/v1/tokens/{tokenId}`     | Revoke a specific token by id, and the tokens minted from it. |
 
-Users can also manage their own tokens in the app under **Settings > API tokens**: list them (name, abilities, last used, created), create one with abilities picked from the permissions they hold (the plaintext is shown once), and revoke them.
+Users can also manage their own tokens in the app under **Settings > API tokens**: list them (name, abilities, last used, created, and the token a minted one was created from), create one with abilities picked from the permissions they hold (the plaintext is shown once), and revoke them. Before revoking, the page says how many tokens minted from it will be revoked too.
 
 Login is also limited per account: after 20 wrong passwords for one email within an hour (web and API together, from any address), `POST /api/v1/login` for that email returns `429` until the hour is up, even with the right password. A completed password reset or `php artisan inventoros:unlock-sign-in <email>` clears it. The web sign-in exempts a browser that has signed in to the account since 3.1.5; API login has no such exemption, so anyone who knows an account's email can stop `/login` from issuing tokens for it. Scripts and integrations should use a long-lived token from **Settings > API tokens** rather than calling `/login` repeatedly.
 
@@ -90,6 +90,8 @@ When a token was created with a list of abilities, the token must also include t
 `POST /api/v1/tokens` never mints a token broader than the one calling it: a scoped token can only mint tokens with a subset of its own abilities, only an admin calling with an unrestricted token can mint `*`, and a non-admin's token is always an explicit list of permissions they hold. Leaving `abilities` out grants everything the caller may grant.
 
 A token minted through `POST /api/v1/tokens` always expires. Send `expires_in_days` (`30`, `90` or `365`; default `90`); the new token never outlives the calling token, so if the caller expires sooner the new token expires at the same moment. The response includes `expires_at`.
+
+A token minted through `POST /api/v1/tokens` with a token remembers the token that minted it. Revoking that token, with `DELETE /api/v1/tokens/{tokenId}`, `POST /api/v1/logout` or from **Settings > API tokens**, revokes every token minted from it as well, including tokens minted from those. Other tokens of the same user are not affected. Tokens created in **Settings > API tokens** (signed in through the browser) and tokens created before 3.2.3 have no parent and are never revoked this way. To give an integration a token that outlives the token you used to set it up, create it in **Settings > API tokens** rather than minting it from a token you will revoke.
 
 A request lacking the required permission returns `403 forbidden`.
 

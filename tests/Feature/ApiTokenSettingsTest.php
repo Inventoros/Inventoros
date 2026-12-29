@@ -155,6 +155,24 @@ class ApiTokenSettingsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('mcpUrl', url('/mcp'))->where('expiryDays', [30, 90, 365]));
     }
 
+    public function test_the_form_preselects_ninety_days(): void
+    {
+        $this->actingAs($this->member)->get(route('settings.api-tokens.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('defaultExpiryDays', 90));
+    }
+
+    public function test_the_reveal_says_when_the_new_token_expires(): void
+    {
+        $this->freezeSecond();
+        $this->create(['expires_in_days' => 90])
+            ->assertSessionHas('newApiTokenExpiresAt', now()->addDays(90)->toIso8601String());
+
+        $this->actingAs($this->member)->get(route('settings.api-tokens.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('flash.newApiTokenExpiresAt', now()->addDays(90)->toIso8601String()));
+
+        $this->create(['expires_in_days' => null])->assertSessionHas('newApiToken')->assertSessionMissing('newApiTokenExpiresAt');
+    }
+
     public function test_the_read_only_preset_offers_only_permissions_that_change_nothing(): void
     {
         $member = $this->makeMember($this->org, ['view_products', 'view_orders', 'manage_stock', 'create_orders', 'export_data']);

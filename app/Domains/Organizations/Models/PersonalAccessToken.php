@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
 
 /**
@@ -15,8 +16,14 @@ use Laravel\Sanctum\PersonalAccessToken as SanctumPersonalAccessToken;
  * whatever the user later switches to in the browser. A token whose user is
  * no longer a member of its organization stops authenticating.
  *
+ * A token minted through POST /api/v1/tokens records the token that minted
+ * it (parent_token_id). Deleting a token deletes every token minted from it,
+ * at any depth, so revoking a leaked token takes what it minted along.
+ *
  * @property int|null $organization_id
+ * @property int|null $parent_token_id
  * @property-read Organization|null $organization
+ * @property-read PersonalAccessToken|null $parentToken
  */
 class PersonalAccessToken extends SanctumPersonalAccessToken
 {
@@ -36,6 +43,16 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
                 $token->organization_id = User::query()->whereKey($token->tokenable_id)->value('organization_id');
             }
         });
+
+        // The foreign key cascades too, but SQLite installs may run without
+        // foreign keys enforced, so the minted tokens are deleted here first.
+        static::deleting(function (self $token): void {
+            $minted = $token->mintedTokenIds();
+
+            if ($minted !== []) {
+                static::query()->whereKey($minted)->delete();
+            }
+        });
     }
 
     /**
@@ -44,5 +61,54 @@ class PersonalAccessToken extends SanctumPersonalAccessToken
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * The token this one was minted from, if any.
+     *
+     * @return BelongsTo<PersonalAccessToken, $this>
+     */
+    public function parentToken(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_token_id');
+    }
+
+    /**
+     * Tokens minted directly from this one.
+     *
+     * @return HasMany<PersonalAccessToken, $this>
+     */
+    public function mintedTokens(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_token_id');
+    }
+
+    /**
+     * Ids of every token minted from this one, directly or through another
+     * minted token: the tokens revoked along with it.
+     *
+     * @return list<int>
+     */
+    public function mintedTokenIds(): array
+    {
+        $found = [];
+        $frontier = [(int) $this->getKey()];
+
+        while ($frontier !== []) {
+            $next = static::query()
+                ->whereIn('parent_token_id', $frontier)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->reject(fn (int $id) => isset($found[$id]) || $id === (int) $this->getKey())
+                ->all();
+
+            foreach ($next as $id) {
+                $found[$id] = true;
+            }
+
+            $frontier = array_values($next);
+        }
+
+        return array_keys($found);
     }
 }

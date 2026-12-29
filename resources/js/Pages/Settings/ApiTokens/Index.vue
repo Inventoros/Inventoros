@@ -17,6 +17,7 @@ const props = defineProps({
     availableAbilities: { type: Object, default: () => ({}) },
     readOnlyAbilities: { type: Array, default: () => [] },
     expiryDays: { type: Array, default: () => [] },
+    defaultExpiryDays: { type: Number, default: null },
     mcpUrl: { type: String, required: true },
 });
 
@@ -26,6 +27,7 @@ const page = usePage();
 // One-time reveal of a newly created token. It arrives once via a flash and
 // is never part of a normal page load.
 const revealedToken = computed(() => page.props.flash?.newApiToken ?? null);
+const revealedExpiresAt = computed(() => page.props.flash?.newApiTokenExpiresAt ?? null);
 const copied = ref(false);
 const copyToken = async () => {
     if (!revealedToken.value) return;
@@ -51,7 +53,7 @@ const showCreateModal = ref(false);
 const form = useForm({
     name: '',
     abilities: [],
-    expires_in_days: null,
+    expires_in_days: props.defaultExpiryDays,
     current_password: '',
 });
 
@@ -103,8 +105,15 @@ const abilityErrors = computed(() =>
         .map(([, message]) => message),
 );
 
+// Tokens minted from this one through the API are revoked with it.
+const revokeMessage = (token) => {
+    const message = t('settings.apiTokens.revokeConfirm', { name: token.name });
+    const minted = token.minted_count ?? 0;
+    return minted > 0 ? `${message} ${t('settings.apiTokens.revokeMinted', { count: minted }, minted)}` : message;
+};
+
 const revoke = (token) => {
-    if (confirm(t('settings.apiTokens.revokeConfirm', { name: token.name }))) {
+    if (confirm(revokeMessage(token))) {
         router.delete(route('settings.api-tokens.destroy', token.id), { preserveScroll: true });
     }
 };
@@ -160,6 +169,9 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                 <div class="min-w-0 flex-1">
                     <h3 class="text-sm font-medium text-text-primary">{{ t('settings.apiTokens.newTokenTitle') }}</h3>
                     <p class="mt-1 text-sm text-text-secondary">{{ t('settings.apiTokens.newTokenHint') }}</p>
+                    <p class="mt-1 text-sm text-text-secondary">
+                        {{ revealedExpiresAt ? t('settings.apiTokens.newTokenExpires', { date: displayDateTime(revealedExpiresAt) }) : t('settings.apiTokens.newTokenNeverExpires') }}
+                    </p>
                     <div class="mt-2 flex items-center gap-3">
                         <code class="min-w-0 flex-1 break-all rounded-md border border-border-subtle bg-surface-canvas p-3 font-mono text-xs text-text-primary">{{ revealedToken }}</code>
                         <button type="button" class="shrink-0 rounded-md text-xs text-brand hover:underline ds-focus-ring" @click="copyToken">
@@ -201,7 +213,10 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             :key="token.id"
                             class="border-b border-border-subtle transition-colors last:border-b-0 hover:bg-surface-overlay"
                         >
-                            <td class="px-4 py-3 font-medium text-text-primary">{{ token.name }}</td>
+                            <td class="px-4 py-3">
+                                <span class="font-medium text-text-primary">{{ token.name }}</span>
+                                <span v-if="token.minted_from" class="block text-xs text-text-tertiary">{{ t('settings.apiTokens.mintedFrom', { name: token.minted_from }) }}</span>
+                            </td>
                             <td class="px-4 py-3">
                                 <Badge variant="brand" size="sm" :title="(token.abilities || []).join(', ')">{{ abilitySummary(token) }}</Badge>
                             </td>
@@ -315,8 +330,8 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <div>
                                 <label for="api-token-expiry" :class="fieldLabel">{{ t('settings.apiTokens.expires') }}</label>
                                 <select id="api-token-expiry" v-model="form.expires_in_days" :class="fieldInput">
-                                    <option :value="null">{{ t('settings.apiTokens.never') }}</option>
                                     <option v-for="days in expiryDays" :key="days" :value="days">{{ t('settings.apiTokens.expiresInDays', { days }) }}</option>
+                                    <option :value="null">{{ t('settings.apiTokens.never') }}</option>
                                 </select>
                                 <p v-if="form.errors.expires_in_days" :class="fieldError">{{ form.errors.expires_in_days }}</p>
                             </div>

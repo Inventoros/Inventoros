@@ -341,7 +341,21 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken($request->name, $abilities, $this->mintedTokenExpiry($request));
+        // The minted token remembers the token that minted it (never a value
+        // from the request), so revoking that token revokes this one too.
+        // A session caller (the browser) has no token, so no parent.
+        $caller = $user->currentAccessToken();
+        $parentId = $caller instanceof PersonalAccessToken && $caller->exists ? (int) $caller->getKey() : null;
+
+        $token = DB::transaction(function () use ($user, $request, $abilities, $parentId) {
+            $token = $user->createToken($request->name, $abilities, $this->mintedTokenExpiry($request));
+
+            if ($parentId !== null) {
+                $token->accessToken->forceFill(['parent_token_id' => $parentId])->save();
+            }
+
+            return $token;
+        });
 
         return response()->json([
             'message' => 'Token created successfully',
