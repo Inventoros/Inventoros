@@ -58,8 +58,15 @@ class DecideApprovalTool extends McpTool
             return Response::error($e->getMessage());
         }
 
+        $message = match (true) {
+            $validated['decision'] !== 'approve' => 'Request rejected.',
+            // Say so plainly, so the caller does not try to complete it too.
+            ApprovalService::bookedOnApproval($subject) => "Request approved and completed: transfer {$subject->transfer_number} is booked and its stock has moved.",
+            default => 'Request approved.',
+        };
+
         return $this->json([
-            'message' => 'Request '.($validated['decision'] === 'approve' ? 'approved' : 'rejected').'.',
+            'message' => $message,
             'item' => $this->approval($approvals->describe($validated['type'], $subject)),
         ]);
     }

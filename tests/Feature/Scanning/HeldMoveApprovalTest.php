@@ -14,6 +14,8 @@ use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockTransfer;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Mail\ApprovalEmail;
+use App\Mcp\Servers\InventorosServer;
+use App\Mcp\Tools\DecideApprovalTool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -109,6 +111,73 @@ final class HeldMoveApprovalTest extends TestCase
             ->post(route('approvals.approve', ['type' => 'stock_transfer', 'id' => $transfer->id]))
             ->assertSessionHas('success', 'Request approved and completed.');
         $this->assertSame('completed', $transfer->fresh()->status);
+    }
+
+    public function test_the_api_says_the_move_was_approved_and_completed(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+        $token = $this->approver->createToken('approve', ['*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->postJson("/api/v1/approvals/stock_transfer/{$transfer->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('message', 'Request approved and completed')
+            ->assertJsonPath('data.status', 'approved')
+            ->assertJsonPath('data.complete_on_approval', true)
+            ->assertJsonPath('data.transfer_status', 'completed');
+    }
+
+    public function test_the_mcp_tool_says_the_move_was_booked(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+        $this->app['auth']->forgetGuards();
+
+        InventorosServer::actingAs($this->approver)
+            ->tool(DecideApprovalTool::class, ['type' => 'stock_transfer', 'id' => $transfer->id, 'decision' => 'approve'])
+            ->assertOk()
+            ->assertSee("Request approved and completed: transfer {$transfer->transfer_number} is booked and its stock has moved.")
+            ->assertSee('"transfer_status":"completed"');
+        $this->assertSame('completed', $transfer->fresh()->status);
+    }
+
+    public function test_graphql_returns_the_transfer_status_after_approval(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+        $token = $this->approver->createToken('approve', ['*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->postJson('/graphql', [
+            'query' => "mutation { decideApproval(type: \"stock_transfer\", id: {$transfer->id}, decision: \"approve\") { status complete_on_approval transfer_status } }",
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.decideApproval.status', 'approved')
+            ->assertJsonPath('data.decideApproval.transfer_status', 'completed');
+    }
+
+    public function test_an_ordinary_transfer_is_approved_without_being_completed(): void
+    {
+        $transfer = StockTransfer::create([
+            'organization_id' => $this->organization->id,
+            'transfer_number' => 'TR-PLAIN',
+            'from_location_id' => $this->binA->id,
+            'to_location_id' => $this->binB->id,
+            'status' => 'pending',
+            'approval_status' => StockTransfer::APPROVAL_PENDING,
+            'transferred_by' => $this->worker(['view_products', 'transfer_stock'])->id,
+        ]);
+        $token = $this->approver->createToken('approve', ['*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->postJson("/api/v1/approvals/stock_transfer/{$transfer->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('message', 'Request approved')
+            ->assertJsonPath('data.complete_on_approval', false)
+            ->assertJsonPath('data.transfer_status', 'pending');
+
+        $this->assertSame('pending', $transfer->fresh()->status);
     }
 
     public function test_approval_is_refused_when_the_approver_cannot_complete_the_move(): void

@@ -1176,7 +1176,7 @@ paths:
     get:
       tags: [Approvals]
       summary: List the requests waiting for the current user's decision
-      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes."
+      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes, and `transfer_status`, the transfer's own status (null for other types)."
       responses: { '200': { description: Pending approval requests } }
 
   /approvals/mine:
@@ -1201,7 +1201,7 @@ paths:
               properties:
                 notes: { type: string }
       responses:
-        '200': { description: "Approved. `data` is the approval item, with `complete_on_approval`." }
+        '200': { description: "Approved. `data` is the approval item, with `complete_on_approval` and, for a stock transfer, `transfer_status` (`completed` when approving it also booked it). `message` is `Request approved and completed` for such a move, otherwise `Request approved`." }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { description: "`invalid_state`: not pending, or a scan station transfer that could not be completed (the message says why)" }

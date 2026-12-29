@@ -35,6 +35,7 @@ class ApprovalItemType extends GraphQLType
             'notes' => ['type' => Type::string(), 'description' => 'Decision notes or rejection reason'],
             'url' => ['type' => Type::string(), 'description' => 'Where to see it in the web app'],
             'complete_on_approval' => ['type' => Type::boolean(), 'description' => 'True for a scan station move: approving it also completes the transfer'],
+            'transfer_status' => ['type' => Type::string(), 'description' => 'For a stock transfer, its own status (pending, completed, cancelled); null for other types'],
         ];
     }
 }

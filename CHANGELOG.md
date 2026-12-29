@@ -8,6 +8,7 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ### Changed
 
+- **The API and MCP say when approving booked a move.** Approving a scan station move through REST now answers `Request approved and completed`, and the MCP tool says the transfer is booked and its stock has moved, as the web page already did. Approval items on REST, GraphQL and MCP gain `transfer_status`, the transfer's own status, so a client can see the transfer was completed without reading the message.
 - **Undoing an Unreadable scan is logged.** Undoing a unit verified without its serial writes a `serial_unreadable_undone` activity entry naming who undid it, the scan, the `serial_unreadable` entry it reverses and who made the override. The original entry is not changed.
 
 ## [3.2.0] - 2026-12-28
