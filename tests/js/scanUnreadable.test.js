@@ -23,6 +23,11 @@ test('only a serial_required refusal leaves a scan to resend', () => {
     assert.equal(unreadableRetry(undefined, url, payload), null);
 });
 
+test('a refused scan of more than one unit is not offered (one unit per override)', () => {
+    assert.equal(unreadableRetry(refused, url, { ...payload, quantity: 2 }), null);
+    assert.deepEqual(unreadableRetry(refused, url, { ...payload, quantity: undefined }), { url, payload: { ...payload, quantity: undefined } });
+});
+
 test('Unreadable is offered only after that refusal, to a user who may use it', () => {
     const retry = unreadableRetry(refused, url, payload);
     assert.equal(offersUnreadable(retry, true), true);

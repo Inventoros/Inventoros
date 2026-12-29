@@ -830,6 +830,11 @@ class StationService
                 throw StationRefusal::because('You may not verify without the serial.');
             }
 
+            // One unit per override, as serials are scanned one at a time.
+            if ($quantity !== 1) {
+                throw StationRefusal::because('Scan serials one at a time.');
+            }
+
             $unreadable = true;
         }
 

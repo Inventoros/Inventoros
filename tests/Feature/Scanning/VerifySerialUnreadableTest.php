@@ -100,6 +100,29 @@ final class VerifySerialUnreadableTest extends TestCase
         $this->complete($user, $session)->assertOk()->assertJsonPath('session.summary.result', 'match');
     }
 
+    public function test_the_override_covers_one_unit_at_a_time(): void
+    {
+        [$product] = $this->serialProduct('CAM', 3);
+        $order = $this->order([[$product, 3]]);
+        $user = $this->workerFor('verify', ['verify_without_serial']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+
+        $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 2, 'serial_unreadable' => true], 'unreadable-2')
+            ->assertStatus(422)
+            ->assertJsonPath('scan.outcome', 'refused')
+            ->assertJsonPath('scan.message', 'Scan serials one at a time.')
+            ->assertJsonPath('session.lines.0.quantity', 0);
+
+        $this->assertSame(0, ScanSessionUnit::count());
+        $this->assertFalse(ActivityLog::where('action', 'serial_unreadable')->exists());
+
+        $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 1, 'serial_unreadable' => true], 'unreadable-1')
+            ->assertOk()
+            ->assertJsonPath('scan.message', 'CAM verified without its serial (unreadable).')
+            ->assertJsonPath('session.lines.0.quantity', 1);
+        $this->assertSame(1, ActivityLog::where('action', 'serial_unreadable')->count());
+    }
+
     public function test_without_the_permission_the_flag_is_refused(): void
     {
         [$product] = $this->serialProduct('CAM', 3);
