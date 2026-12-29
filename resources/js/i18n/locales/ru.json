@@ -3710,6 +3710,7 @@
       "required": "Требуется утверждение"
     },
     "requestedBy": "Запросил: {name}",
+    "completesOnApproval": "Перемещение на станции сканирования: утверждение проводит перемещение.",
     "decidedBy": {
       "approved": "Утвердил: {name}",
       "rejected": "Отклонил: {name}"

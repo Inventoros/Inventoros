@@ -34,6 +34,7 @@ class ApprovalItemType extends GraphQLType
             'approved_at' => ['type' => Type::string(), 'description' => 'When it was decided (ISO 8601)'],
             'notes' => ['type' => Type::string(), 'description' => 'Decision notes or rejection reason'],
             'url' => ['type' => Type::string(), 'description' => 'Where to see it in the web app'],
+            'complete_on_approval' => ['type' => Type::boolean(), 'description' => 'True for a scan station move: approving it also completes the transfer'],
         ];
     }
 }

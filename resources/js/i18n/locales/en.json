@@ -3581,6 +3581,7 @@
       "required": "Approval required"
     },
     "requestedBy": "Requested by {name}",
+    "completesOnApproval": "Scan station move: approving it books the transfer.",
     "decidedBy": {
       "approved": "Approved by {name}",
       "rejected": "Rejected by {name}"

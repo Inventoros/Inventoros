@@ -3710,6 +3710,7 @@
       "required": "需要审批"
     },
     "requestedBy": "申请人：{name}",
+    "completesOnApproval": "扫描站移库：批准后即记账该调拨。",
     "decidedBy": {
       "approved": "由 {name} 批准",
       "rejected": "由 {name} 拒绝"

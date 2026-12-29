@@ -3710,6 +3710,7 @@
       "required": "Aprovação necessária"
     },
     "requestedBy": "Solicitado por {name}",
+    "completesOnApproval": "Movimentação da estação de leitura: aprovar registra a transferência.",
     "decidedBy": {
       "approved": "Aprovado por {name}",
       "rejected": "Rejeitado por {name}"

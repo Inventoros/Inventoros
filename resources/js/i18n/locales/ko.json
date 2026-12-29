@@ -3710,6 +3710,7 @@
       "required": "승인 필요"
     },
     "requestedBy": "요청자: {name}",
+    "completesOnApproval": "스캔 스테이션 이동: 승인하면 이동이 기록됩니다.",
     "decidedBy": {
       "approved": "승인자: {name}",
       "rejected": "거부자: {name}"

@@ -3710,6 +3710,7 @@
       "required": "Onay gerekli"
     },
     "requestedBy": "Talep eden: {name}",
+    "completesOnApproval": "Tarama istasyonu taşıması: onaylamak transferi kaydeder.",
     "decidedBy": {
       "approved": "Onaylayan: {name}",
       "rejected": "Reddeden: {name}"

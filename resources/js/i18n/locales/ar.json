@@ -3710,6 +3710,7 @@
       "required": "الموافقة مطلوبة"
     },
     "requestedBy": "طلبه {name}",
+    "completesOnApproval": "تحريك من محطة المسح: الموافقة عليه تقيّده في المخزون.",
     "decidedBy": {
       "approved": "وافق عليه {name}",
       "rejected": "رفضه {name}"

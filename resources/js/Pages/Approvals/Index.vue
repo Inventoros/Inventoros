@@ -117,6 +117,7 @@ const decide = (item) => {
                                 <Badge :variant="statusVariant(item.status)" size="sm" dot>{{ t(`approvals.status.${item.status}`) }}</Badge>
                             </div>
                             <p class="mt-1 wrap-break-word text-sm text-text-secondary">{{ item.summary }}</p>
+                            <p v-if="item.complete_on_approval && item.status === 'pending'" class="mt-1 text-xs font-medium text-text-primary" data-testid="completes-on-approval">{{ t('approvals.completesOnApproval') }}</p>
                             <p class="mt-1 text-xs text-text-tertiary">
                                 <span v-if="item.requester">{{ t('approvals.requestedBy', { name: item.requester }) }}</span>
                                 <span v-if="item.requested_at"> · {{ formatDate(item.requested_at) }}</span>
