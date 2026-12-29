@@ -442,13 +442,18 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
         // the SKU unique index counts them, so a plain lookup would miss
         // a trashed product and then collide on create. Restore + update
         // instead.
-        // Locked for the row's transaction, so the tracking check below and
-        // the stock it reads cannot change before the row is saved.
         $product = Product::withTrashed()
             ->where('sku', $row['sku'])
             ->where('organization_id', $this->organizationId)
-            ->lockForUpdate()
             ->first();
+
+        // Locked for the row's transaction, so the tracking check below and
+        // the stock it reads cannot change before the row is saved. Locked
+        // by id, once found: locking a SKU that does not exist would take a
+        // gap lock on MySQL and hold up other imports and product creation.
+        if ($product !== null) {
+            $product = Product::withTrashed()->whereKey($product->id)->lockForUpdate()->first() ?? $product;
+        }
 
         // Updating from a file that leaves a column out keeps that field: a
         // sku,name,price,stock sheet must not blank every product's
