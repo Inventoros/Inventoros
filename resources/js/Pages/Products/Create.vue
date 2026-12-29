@@ -13,7 +13,7 @@ import ProductSupplierManager from '@/Components/ProductSupplierManager.vue';
 import QuickAddModal from '@/Components/QuickAddModal.vue';
 import SKUGeneratorModal from '@/Components/SKUGeneratorModal.vue';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatPercent } from '@/lib/reportFormat';
 import axios from 'axios';
@@ -67,6 +67,13 @@ const form = useForm({
     options: [],
     variants: [],
     suppliers: [],
+});
+
+// The setting only applies to serial-tracked products.
+watch(() => form.tracking_type, (type) => {
+    if (type !== 'serial') {
+        form.verify_serial_scan = '';
+    }
 });
 
 // Variant management

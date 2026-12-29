@@ -68,6 +68,10 @@ final class ProductVerifySerialScanTest extends TestCase
         $this->assertFalse($this->product(['sku' => 'C', 'verify_serial_scan' => 'optional'])->requiresSerialAtVerify());
         $this->assertFalse($this->product(['sku' => 'D', 'tracking_type' => 'batch'])->requiresSerialAtVerify());
         $this->assertFalse($this->product(['sku' => 'E', 'tracking_type' => 'none', 'verify_serial_scan' => 'required'])->requiresSerialAtVerify());
+        // Kits never ask for the serial at Verify.
+        $kit = $this->product(['sku' => 'F', 'type' => 'kit', 'verify_serial_scan' => 'required']);
+        $this->assertTrue($kit->isKit());
+        $this->assertFalse($kit->requiresSerialAtVerify());
     }
 
     public function test_the_web_form_saves_and_clears_the_setting(): void
