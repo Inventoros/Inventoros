@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Motif du retour ou de l'échange...",
       "notesOptional": "Notes (facultatif)",
       "notesPlaceholder": "Notes supplémentaires...",
+      "notesVisibleHint": "Affiché au client dans le portail.",
+      "internalNotes": "Notes internes (facultatif)",
+      "internalNotesHint": "Seul le personnel peut les voir.",
       "selectItems": "Sélectionner les articles à retourner",
       "ordered": "Commandé : {count}",
       "alreadyReturned": "({count} déjà retourné(s))",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Le rejet clôture ce retour. Cette action est irréversible.",
       "rejectReason": "Motif du rejet",
       "rejectPlaceholder": "Pourquoi ce retour est-il rejeté ?",
+      "customerNotes": "Notes visibles par le client",
+      "internalNotes": "Notes internes (personnel uniquement)",
+      "rejectReasonHint": "Le client voit ce motif dans le portail.",
       "rejecting": "Rejet..."
     }
   },

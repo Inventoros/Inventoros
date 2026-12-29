@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Reden voor retour of omruiling...",
       "notesOptional": "Notities (optioneel)",
       "notesPlaceholder": "Aanvullende notities...",
+      "notesVisibleHint": "Wordt aan de klant getoond in het portaal.",
+      "internalNotes": "Interne notities (optioneel)",
+      "internalNotesHint": "Alleen medewerkers kunnen deze zien.",
       "selectItems": "Te retourneren artikelen selecteren",
       "ordered": "Besteld: {count}",
       "alreadyReturned": "({count} al geretourneerd)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Afwijzen sluit deze retour. Dit kan niet ongedaan worden gemaakt.",
       "rejectReason": "Reden voor afwijzing",
       "rejectPlaceholder": "Waarom wordt deze retour afgewezen?",
+      "customerNotes": "Notities zichtbaar voor de klant",
+      "internalNotes": "Interne notities (alleen medewerkers)",
+      "rejectReasonHint": "De klant ziet deze reden in het portaal.",
       "rejecting": "Afwijzen..."
     }
   },

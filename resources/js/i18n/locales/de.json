@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "Grund für Rückgabe oder Umtausch...",
       "notesOptional": "Notizen (optional)",
       "notesPlaceholder": "Zusätzliche Notizen...",
+      "notesVisibleHint": "Wird dem Kunden im Portal angezeigt.",
+      "internalNotes": "Interne Notizen (optional)",
+      "internalNotesHint": "Nur Mitarbeiter können diese sehen.",
       "selectItems": "Zurückzugebende Artikel auswählen",
       "ordered": "Bestellt: {count}",
       "alreadyReturned": "({count} bereits zurückgegeben)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "Durch das Ablehnen wird diese Retoure geschlossen. Dies kann nicht rückgängig gemacht werden.",
       "rejectReason": "Ablehnungsgrund",
       "rejectPlaceholder": "Warum wird diese Retoure abgelehnt?",
+      "customerNotes": "Für den Kunden sichtbare Notizen",
+      "internalNotes": "Interne Notizen (nur Mitarbeiter)",
+      "rejectReasonHint": "Der Kunde sieht diesen Grund im Portal.",
       "rejecting": "Wird abgelehnt..."
     }
   },

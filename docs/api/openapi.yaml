@@ -1784,7 +1784,7 @@ paths:
             schema:
               type: object
               properties:
-                notes: { type: string, maxLength: 2000, description: Rejection reason }
+                notes: { type: string, maxLength: 2000, description: "Rejection reason, shown to the customer in the portal" }
       responses:
         '200': { description: Rejected }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -3156,7 +3156,8 @@ components:
         type: { type: string, enum: [return, exchange] }
         status: { type: string, enum: [pending, approved, received, completed, rejected] }
         reason: { type: string }
-        notes: { type: string, nullable: true }
+        notes: { type: string, nullable: true, description: "Shown to the customer in the portal, including any rejection reason" }
+        internal_notes: { type: string, nullable: true, description: "Staff only, never shown to the customer" }
         refund_amount: { type: string }
         completed_at: { type: string, format: date-time, nullable: true }
         order: { type: object, properties: { id: { type: integer }, order_number: { type: string }, customer_name: { type: string } } }
@@ -3179,7 +3180,8 @@ components:
         order_id: { type: integer }
         type: { type: string, enum: [return, exchange] }
         reason: { type: string, maxLength: 1000 }
-        notes: { type: string, maxLength: 2000 }
+        notes: { type: string, maxLength: 2000, description: "Shown to the customer in the portal" }
+        internal_notes: { type: string, maxLength: 2000, description: "Staff only, never shown to the customer" }
         items:
           type: array
           minItems: 1

@@ -29,7 +29,8 @@ class ReturnOrderType extends GraphQLType
             'type' => ['type' => Type::nonNull(Type::string()), 'description' => 'return or exchange'],
             'status' => ['type' => Type::nonNull(Type::string()), 'description' => 'pending, approved, received, completed or rejected'],
             'reason' => ['type' => Type::string(), 'description' => 'Reason for the return'],
-            'notes' => ['type' => Type::string(), 'description' => 'Notes, including any rejection reason'],
+            'notes' => ['type' => Type::string(), 'description' => 'Notes shown to the customer in the portal, including any rejection reason'],
+            'internal_notes' => ['type' => Type::string(), 'description' => 'Staff-only notes, never shown to the customer'],
             'refund_amount' => ['type' => Type::float(), 'description' => 'Refund amount'],
             'completed_at' => [
                 'type' => Type::string(),

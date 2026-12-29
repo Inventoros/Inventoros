@@ -36,6 +36,7 @@ const form = useForm({
     type: 'return',
     reason: '',
     notes: '',
+    internal_notes: '',
     items: props.order.items.map(item => ({
         order_item_id: item.id,
         product_id: item.product_id,
@@ -95,6 +96,7 @@ const submit = () => {
         type: form.type,
         reason: form.reason,
         notes: form.notes,
+        internal_notes: form.internal_notes,
         items: selectedItems.value.map(item => ({
             order_item_id: item.order_item_id,
             product_id: item.product_id,
@@ -110,6 +112,7 @@ const submit = () => {
 const fieldLabel = 'mb-1 block text-sm font-medium text-text-secondary';
 const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring';
 const fieldArea = 'w-full rounded-md border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring';
+const fieldHint = 'mt-1 text-xs text-text-tertiary';
 const fieldError = 'mt-1 text-xs text-status-danger';
 </script>
 
@@ -170,7 +173,22 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             rows="2"
                             :class="fieldArea"
                             :placeholder="t('returns.create.notesPlaceholder')"
+                            :aria-describedby="fieldIdPrefix + '-3-hint'"
                         ></textarea>
+                        <p :id="fieldIdPrefix + '-3-hint'" :class="fieldHint">{{ t('returns.create.notesVisibleHint') }}</p>
+                        <p v-if="form.errors.notes" :class="fieldError">{{ form.errors.notes }}</p>
+                    </div>
+
+                    <div>
+                        <label :for="fieldIdPrefix + '-4'" :class="fieldLabel">{{ t('returns.create.internalNotes') }}</label>
+                        <textarea :id="fieldIdPrefix + '-4'"
+                            v-model="form.internal_notes"
+                            rows="2"
+                            :class="fieldArea"
+                            :aria-describedby="fieldIdPrefix + '-4-hint'"
+                        ></textarea>
+                        <p :id="fieldIdPrefix + '-4-hint'" :class="fieldHint">{{ t('returns.create.internalNotesHint') }}</p>
+                        <p v-if="form.errors.internal_notes" :class="fieldError">{{ form.errors.internal_notes }}</p>
                     </div>
                 </div>
             </Card>

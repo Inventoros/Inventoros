@@ -150,9 +150,10 @@ final class GraphQLParityTest extends TestCase
 
         $itemId = $order->items->first()->id;
         $id = $this->gql(
-            'mutation($items: [ReturnOrderItemInput!]!) { createReturnOrder(order_id: '.$order->id.', type: "return", reason: "Broken", items: $items) { id status items { product_id quantity } } }',
+            'mutation($items: [ReturnOrderItemInput!]!) { createReturnOrder(order_id: '.$order->id.', type: "return", reason: "Broken", internal_notes: "Staff only", items: $items) { id status internal_notes items { product_id quantity } } }',
             ['items' => [['order_item_id' => $itemId, 'quantity' => 2, 'condition' => 'new', 'restock' => true]]]
         )->assertJsonPath('data.createReturnOrder.status', 'pending')
+            ->assertJsonPath('data.createReturnOrder.internal_notes', 'Staff only')
             ->assertJsonPath('data.createReturnOrder.items.0.product_id', $this->product->id)
             ->json('data.createReturnOrder.id');
 

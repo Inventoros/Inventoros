@@ -188,4 +188,26 @@ class ReturnOrderApiTest extends TestCase
         $this->getJson('/api/v1/returns')->assertForbidden();
         $this->postJson('/api/v1/returns', $this->payload())->assertForbidden();
     }
+
+    public function test_staff_api_keeps_internal_notes_separate(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $id = $this->postJson('/api/v1/returns', $this->payload(1) + [
+            'notes' => 'Shown to the buyer',
+            'internal_notes' => 'Staff only',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.notes', 'Shown to the buyer')
+            ->assertJsonPath('data.internal_notes', 'Staff only')
+            ->json('data.id');
+
+        $this->getJson("/api/v1/returns/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.internal_notes', 'Staff only');
+
+        $this->postJson('/api/v1/returns', $this->payload(1) + ['internal_notes' => str_repeat('a', 2001)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('internal_notes');
+    }
 }

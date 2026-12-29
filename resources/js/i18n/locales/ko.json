@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "반품 또는 교환 사유...",
       "notesOptional": "메모 (선택사항)",
       "notesPlaceholder": "추가 메모...",
+      "notesVisibleHint": "포털에서 고객에게 표시됩니다.",
+      "internalNotes": "내부 메모(선택 사항)",
+      "internalNotesHint": "직원만 볼 수 있습니다.",
       "selectItems": "반품할 품목 선택",
       "ordered": "주문 수량: {count}",
       "alreadyReturned": "({count}개 이미 반품됨)",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "거부하면 이 반품이 종료됩니다. 이 작업은 되돌릴 수 없습니다.",
       "rejectReason": "거부 사유",
       "rejectPlaceholder": "이 반품을 거부하는 이유는 무엇입니까?",
+      "customerNotes": "고객에게 표시되는 메모",
+      "internalNotes": "내부 메모(직원 전용)",
+      "rejectReasonHint": "고객은 포털에서 이 사유를 봅니다.",
       "rejecting": "거부 중..."
     }
   },

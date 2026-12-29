@@ -3936,6 +3936,9 @@
       "reasonPlaceholder": "退货或换货原因...",
       "notesOptional": "备注（选填）",
       "notesPlaceholder": "其他备注...",
+      "notesVisibleHint": "在门户中向客户显示。",
+      "internalNotes": "内部备注（可选）",
+      "internalNotesHint": "仅员工可见。",
       "selectItems": "选择要退回的商品",
       "ordered": "已订购：{count}",
       "alreadyReturned": "（已退回 {count}）",
@@ -3974,6 +3977,9 @@
       "rejectWarning": "拒绝后此退货将被关闭。此操作无法撤销。",
       "rejectReason": "拒绝原因",
       "rejectPlaceholder": "为什么拒绝此退货？",
+      "customerNotes": "向客户显示的备注",
+      "internalNotes": "内部备注（仅员工可见）",
+      "rejectReasonHint": "客户会在门户中看到此原因。",
       "rejecting": "拒绝中..."
     }
   },

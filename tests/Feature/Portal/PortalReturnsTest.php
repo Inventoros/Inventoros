@@ -232,4 +232,77 @@ class PortalReturnsTest extends TestCase
 
         return $return;
     }
+
+    public function test_internal_return_notes_never_reach_the_portal(): void
+    {
+        $org = $this->makeOrganization('Acme Wholesale');
+        $customer = $this->makeCustomer($org, 'Buyer A');
+        $contact = $this->makeContact($customer, 'a@buyer.test');
+        $product = $this->makeProduct($org, 'SKU-1', stock: 50);
+        $order = $this->makeOrder($customer, 'ORD-A-1', OrderStatus::DELIVERED, [
+            ['product' => $product, 'quantity' => 4, 'unit_price' => 10],
+        ]);
+        $admin = $this->makeStaff($org, 'admin@example.test');
+
+        $this->actingAs($admin)->post(route('returns.store'), [
+            'order_id' => $order->id,
+            'type' => 'return',
+            'reason' => 'Arrived cracked',
+            'notes' => 'We will collect it on Friday',
+            'internal_notes' => 'INTERNAL-XYZ',
+            'items' => [[
+                'order_item_id' => $order->items()->first()->id,
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'condition' => 'damaged',
+                'restock' => false,
+            ]],
+        ])->assertSessionHasNoErrors();
+
+        $return = ReturnOrder::firstOrFail();
+        $this->assertSame('INTERNAL-XYZ', $return->internal_notes);
+
+        $this->actingAs($admin)->get(route('returns.show', $return->id))
+            ->assertInertia(fn ($page) => $page
+                ->where('returnOrder.internal_notes', 'INTERNAL-XYZ')
+                ->where('returnOrder.notes', 'We will collect it on Friday'));
+
+        $this->actingAs($admin)->post(route('returns.reject', $return->id), ['notes' => 'Wrong item']);
+        auth()->forgetGuards();
+
+        foreach (['returns', 'returns/'.$return->id] as $path) {
+            $response = $this->actingAs($contact, 'customer')->get($this->portalUrl($org, $path))->assertOk();
+            $this->assertStringNotContainsString('INTERNAL-XYZ', json_encode($response->viewData('page')));
+        }
+
+        $this->actingAs($contact, 'customer')
+            ->get($this->portalUrl($org, 'returns/'.$return->id))
+            ->assertInertia(fn ($page) => $page
+                ->where('returnOrder.notes', "We will collect it on Friday\n\nRejection reason: Wrong item")
+                ->missing('returnOrder.internal_notes'));
+    }
+
+    public function test_a_portal_contact_cannot_write_internal_notes(): void
+    {
+        $org = $this->makeOrganization('Acme Wholesale');
+        $customer = $this->makeCustomer($org, 'Buyer A');
+        $contact = $this->makeContact($customer, 'a@buyer.test');
+        $product = $this->makeProduct($org, 'SKU-1', stock: 50);
+        $order = $this->makeOrder($customer, 'ORD-A-1', OrderStatus::DELIVERED, [
+            ['product' => $product, 'quantity' => 4, 'unit_price' => 10],
+        ]);
+
+        $this->actingAs($contact, 'customer')
+            ->post($this->portalUrl($org, 'orders/'.$order->id.'/return'), [
+                'type' => 'return',
+                'reason' => 'Cracked',
+                'notes' => 'Box was crushed',
+                'internal_notes' => 'Refund in full',
+                'items' => [['order_item_id' => $order->items()->first()->id, 'quantity' => 1, 'condition' => 'used']],
+            ]);
+
+        $return = ReturnOrder::firstOrFail();
+        $this->assertSame('Box was crushed', $return->notes);
+        $this->assertNull($return->internal_notes);
+    }
 }
