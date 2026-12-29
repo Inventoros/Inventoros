@@ -7,6 +7,7 @@ import axios from 'axios';
 import Card from '@/Components/ui/Card.vue';
 import Button from '@/Components/ui/Button.vue';
 import { usePermissions } from '@/composables/usePermissions';
+import { validationMessage } from '@/lib/validationMessage';
 
 const props = defineProps({ items: { type: Array, required: true }, modelValue: [Number, String] });
 const emit = defineEmits(['update:modelValue']);
@@ -28,8 +29,9 @@ async function refresh() {
     try {
         const { data } = await axios.post(route('orders.fulfillment-plan'), { items: JSON.parse(signature.value) });
         if (current === revision) plan.value = data;
-    } catch {
-        if (current === revision) error.value = t('orderPlanning.failed');
+    } catch (failure) {
+        // A refused plan (a kit without components, an inactive variant) says why.
+        if (current === revision) error.value = validationMessage(failure) ?? t('orderPlanning.failed');
     } finally {
         if (current === revision) loading.value = false;
     }
