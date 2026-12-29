@@ -10,6 +10,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 Five migrations: two on stock transfers (the approval flag and its backfill for moves already waiting), one adding a product setting, one adding a refusal code to scans, and one granting the new permission to the built-in Administrator and Manager roles. New permission: `verify_without_serial`. New product setting: `verify_serial_scan`. New REST endpoint: `POST /api/v1/orders/fulfillment-plan`; new MCP tool: `plan_order_fulfillment`. No new environment settings. Read [UPGRADE.md](UPGRADE.md) before updating.
 
+### Security
+
+- **Dependencies.** egulias/email-validator 4.0.7, league/commonmark 2.12.0, masterminds/html5 2.15.1 and nette/utils 4.1.7, for advisories published on 2026-12-28 (SMTP command injection and slow validation in email address checks, unlimited fetching in Markdown embeds, slow parsing of deeply nested HTML, and slow text-to-ASCII conversion).
+
 ### Added
 
 - **Choose the warehouse on a new order.** The new order form has a Warehouse field listing the active warehouses you can access. It starts on the warehouse you are working in, then the default warehouse, then the first one listed, and never on one you have no access to.
