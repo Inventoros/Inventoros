@@ -196,7 +196,7 @@ final class GraphQLParityTest extends TestCase
 
         $id = $this->gql(
             'mutation($items: [StockTransferItemInput!]!) { createStockTransfer(from_location_id: '.$from->id.', to_location_id: '.$to->id.', items: $items) { id status } }',
-            ['items' => [['product_id' => $this->product->id, 'quantity' => 15]]]
+            ['items' => [['product_id' => $this->product->id, 'quantity' => (int) $this->product->stock]]]
         )->assertJsonPath('data.createStockTransfer.status', 'pending')->json('data.createStockTransfer.id');
 
         $this->gql("mutation { completeStockTransfer(id: {$id}) { status to_location { id } items { quantity product { id } } } }")

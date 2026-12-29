@@ -228,7 +228,7 @@ final class StockTransferService
                 foreach ($this->stockTargets($locked, true) as $line) {
                     $this->adjustLine($locked, $line, $line['quantity'], 'transfer_received', $locked->to_location_id, $actor);
                     if ($line['variant'] === null) {
-                        $line['product']->update(['location_id' => $locked->to_location_id]);
+                        $this->repointIfEmptied($line['product'], $locked->from_location_id, $locked->to_location_id);
                     }
                 }
                 $locked->update(['status' => 'completed', 'completed_at' => now(), 'completed_by' => $actor->id]);
@@ -285,11 +285,8 @@ final class StockTransferService
                     $item->quantity,
                 );
 
-                // Repoint the product's primary location to the destination so
-                // single-location views keep matching where the bulk of the
-                // goods moved.
                 if ($item->product_variant_id === null) {
-                    $product->update(['location_id' => $stockTransfer->to_location_id]);
+                    $this->repointIfEmptied($product, $stockTransfer->from_location_id, $stockTransfer->to_location_id);
                 }
 
                 // Record one audit row per item. products.stock does not change
@@ -346,6 +343,19 @@ final class StockTransferService
 
             return $transfer;
         });
+    }
+
+    /**
+     * Move the product's primary location with the goods only when none are
+     * left there. A partial transfer keeps it, since receipts, returns and
+     * production output default to it. Call after the quantity has left the
+     * source bin, inside the product-locked transaction.
+     */
+    private function repointIfEmptied(Product $product, int $fromLocationId, int $toLocationId): void
+    {
+        if ((int) $product->location_id === $fromLocationId && $this->locationStock->quantityAt($product, $fromLocationId) === 0) {
+            $product->update(['location_id' => $toLocationId]);
+        }
     }
 
     /**
