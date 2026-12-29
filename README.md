@@ -70,6 +70,10 @@
   </tr>
 </table>
 
+## Several companies, one install
+
+Run each company, or each client you hold stock for, as its own organization with its own stock, warehouses and settings. One account can work in several, with a different role and warehouses in each. Switch from the top bar, and add colleagues or invite people by email. [Organizations and members](docs/site/sections/organizations.md) covers setup, including who may create an organization.
+
 ## Features
 
 <table>
@@ -197,7 +201,7 @@
 <td width="33%" valign="top">
 
 **Platform**
-- Multi-tenant organizations
+- Multiple organizations with members and invitations
 - Install wizard and update manager
 - Automatic backups before updates
 - Activity log with export
