@@ -49,13 +49,6 @@ final class OrganizationMailer
     /** How many checked addresses are tried, in order, before giving up. */
     public const PINNED_SMTP_MAX_ADDRESSES = 3;
 
-    /**
-     * Seconds each pinned address has to connect and to answer each command,
-     * so a host whose addresses are all down fails after about
-     * PINNED_SMTP_MAX_ADDRESSES times this instead of holding a queue worker.
-     */
-    public const PINNED_SMTP_TIMEOUT = 20;
-
     /** How symfony/mailer reports that TLS was required but not started. */
     private const MISSING_TLS_ERROR = 'TLS required but neither TLS or STARTTLS are in use';
 
@@ -235,8 +228,10 @@ final class OrganizationMailer
     /**
      * The SMTP connection to one checked address. Laravel's own smtp
      * transport has no way to pass peer_name, so this builds what Symfony's
-     * EsmtpTransportFactory would, with the TLS peer name and a short
-     * timeout added.
+     * EsmtpTransportFactory would, with the TLS peer name added. The
+     * timeout is the mailer's, as for any other SMTP mailer: none set means
+     * PHP's default_socket_timeout (Symfony uses one value for connecting
+     * and for every reply, so a shorter one would also cut off slow replies).
      *
      * @param  array<string, mixed>  $config
      */
@@ -257,7 +252,9 @@ final class OrganizationMailer
 
         $stream = $transport->getStream();
         if ($stream instanceof SocketStream) {
-            $stream->setTimeout((float) ($config['timeout'] ?? self::PINNED_SMTP_TIMEOUT));
+            if (isset($config['timeout'])) {
+                $stream->setTimeout((float) $config['timeout']);
+            }
 
             if (isset($config['peer_name'])) {
                 $options = $stream->getStreamOptions();
