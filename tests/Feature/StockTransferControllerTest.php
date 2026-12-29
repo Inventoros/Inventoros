@@ -9,9 +9,11 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\StockAdjustment;
 use App\Models\Inventory\StockTransfer;
 use App\Models\Inventory\StockTransferItem;
+use App\Models\Inventory\VariantLocationStock;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -471,9 +473,10 @@ class StockTransferControllerTest extends TestCase
 
     // ==================== COMPLETE TRANSFER TESTS ====================
 
-    public function test_completing_a_transfer_repoints_the_product_to_the_destination(): void
+    public function test_completing_a_transfer_that_empties_the_primary_location_repoints_the_product(): void
     {
         $transfer = $this->createTransfer(); // product at A, transfer A -> B
+        $transfer->items()->update(['quantity' => 100]);
 
         $this->assertSame($this->locationA->id, $this->product->fresh()->location_id);
 
@@ -481,9 +484,120 @@ class StockTransferControllerTest extends TestCase
             ->post(route('stock-transfers.complete', $transfer))
             ->assertRedirect(route('stock-transfers.show', $transfer));
 
-        // The product now records the destination location, matching where the
-        // goods physically moved.
+        // Nothing is left at A, so the product now lives at B.
         $this->assertSame($this->locationB->id, $this->product->fresh()->location_id);
+    }
+
+    public function test_a_partial_transfer_keeps_the_primary_location(): void
+    {
+        $transfer = $this->createTransfer();
+        $transfer->items()->update(['quantity' => 5]);
+
+        $this->actingAs($this->admin)
+            ->post(route('stock-transfers.complete', $transfer))
+            ->assertRedirect(route('stock-transfers.show', $transfer));
+
+        $this->assertSame($this->locationA->id, $this->product->fresh()->location_id);
+        $this->assertSame(95, $this->binAt($this->locationA));
+        $this->assertSame(5, $this->binAt($this->locationB));
+    }
+
+    public function test_lines_that_together_empty_the_primary_location_repoint_the_product(): void
+    {
+        $transfer = $this->createTransfer(); // 10 units
+        StockTransferItem::create([
+            'stock_transfer_id' => $transfer->id,
+            'product_id' => $this->product->id,
+            'quantity' => 90,
+        ]);
+
+        app(StockTransferService::class)->complete($transfer, $this->admin);
+
+        $this->assertSame($this->locationB->id, $this->product->fresh()->location_id);
+    }
+
+    public function test_a_shipped_partial_transfer_keeps_the_primary_location(): void
+    {
+        $transfer = $this->createTransfer();
+        $service = app(StockTransferService::class);
+
+        $service->ship($transfer, $this->admin);
+        $service->complete($transfer->fresh(), $this->admin);
+
+        $this->assertSame($this->locationA->id, $this->product->fresh()->location_id);
+        $this->assertSame(90, $this->binAt($this->locationA));
+        $this->assertSame(10, $this->binAt($this->locationB));
+    }
+
+    public function test_a_shipped_transfer_that_empties_the_primary_location_repoints_the_product(): void
+    {
+        $transfer = $this->createTransfer();
+        $transfer->items()->update(['quantity' => 100]);
+        $service = app(StockTransferService::class);
+
+        $service->ship($transfer, $this->admin);
+        $service->complete($transfer->fresh(), $this->admin);
+
+        $this->assertSame($this->locationB->id, $this->product->fresh()->location_id);
+    }
+
+    public function test_a_transfer_from_another_location_never_repoints_the_product(): void
+    {
+        // Primary is A; all of B's units move back to A, emptying B.
+        foreach ([[$this->locationA, 60], [$this->locationB, 40]] as [$location, $quantity]) {
+            ProductLocationStock::create([
+                'organization_id' => $this->organization->id,
+                'product_id' => $this->product->id,
+                'location_id' => $location->id,
+                'quantity' => $quantity,
+            ]);
+        }
+        $locationC = ProductLocation::create([
+            'organization_id' => $this->organization->id,
+            'name' => 'Warehouse C',
+            'code' => 'WH-C',
+            'is_active' => true,
+        ]);
+        $transfer = $this->createTransfer([
+            'from_location_id' => $this->locationB->id,
+            'to_location_id' => $locationC->id,
+        ]);
+        $transfer->items()->update(['quantity' => 40]);
+
+        app(StockTransferService::class)->complete($transfer, $this->admin);
+
+        $this->assertSame(0, $this->binAt($this->locationB));
+        $this->assertSame($this->locationA->id, $this->product->fresh()->location_id);
+    }
+
+    public function test_a_variant_line_never_repoints_the_product(): void
+    {
+        $this->product->update(['has_variants' => true, 'stock' => 0]);
+        $variant = ProductVariant::create([
+            'organization_id' => $this->organization->id,
+            'product_id' => $this->product->id,
+            'sku' => 'TEST-PROD-001-S',
+            'title' => 'S',
+            'option_values' => ['Size' => 'S'],
+            'stock' => 8,
+            'is_active' => true,
+        ]);
+        VariantLocationStock::query()->updateOrCreate(
+            ['product_variant_id' => $variant->id, 'location_id' => $this->locationA->id],
+            ['organization_id' => $this->organization->id, 'quantity' => 8],
+        );
+        $transfer = $this->createTransfer();
+        $transfer->items()->update(['product_variant_id' => $variant->id, 'quantity' => 8]);
+
+        app(StockTransferService::class)->complete($transfer, $this->admin);
+
+        $this->assertSame($this->locationA->id, $this->product->fresh()->location_id);
+    }
+
+    private function binAt(ProductLocation $location): int
+    {
+        return (int) ProductLocationStock::where('product_id', $this->product->id)
+            ->where('location_id', $location->id)->value('quantity');
     }
 
     /**

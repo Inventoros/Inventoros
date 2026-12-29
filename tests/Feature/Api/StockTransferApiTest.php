@@ -63,10 +63,10 @@ class StockTransferApiTest extends TestCase
     {
         Sanctum::actingAs($this->admin);
 
-        $id = $this->postJson('/api/v1/stock-transfers', $this->payload(10))
+        $id = $this->postJson('/api/v1/stock-transfers', $this->payload(30))
             ->assertCreated()
             ->assertJsonPath('data.status', 'pending')
-            ->assertJsonPath('data.items.0.quantity', 10)
+            ->assertJsonPath('data.items.0.quantity', 30)
             ->json('data.id');
 
         $this->postJson("/api/v1/stock-transfers/{$id}/ship", ['tracking_number' => 'TRK-1'])
@@ -83,15 +83,29 @@ class StockTransferApiTest extends TestCase
 
         // Total on hand is unchanged; the quantity moved between the bins.
         $this->assertSame(30, $product->stock);
-        $this->assertSame(20, $bins->quantityAt($product, $this->from->id));
-        $this->assertSame(10, $bins->quantityAt($product, $this->to->id));
+        $this->assertSame(0, $bins->quantityAt($product, $this->from->id));
+        $this->assertSame(30, $bins->quantityAt($product, $this->to->id));
         $this->assertSame($this->to->id, $product->location_id);
 
         // Completing twice must not move the goods twice.
         $this->postJson("/api/v1/stock-transfers/{$id}/complete")
             ->assertStatus(422)
             ->assertJsonPath('error', 'invalid_status');
-        $this->assertSame(10, $bins->quantityAt($product->fresh(), $this->to->id));
+        $this->assertSame(30, $bins->quantityAt($product->fresh(), $this->to->id));
+    }
+
+    public function test_a_partial_transfer_keeps_the_primary_location(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $id = $this->postJson('/api/v1/stock-transfers', $this->payload(10))->json('data.id');
+
+        $this->postJson("/api/v1/stock-transfers/{$id}/complete")->assertOk();
+
+        $product = $this->product->fresh();
+        $bins = app(ProductLocationStockService::class);
+        $this->assertSame($this->from->id, $product->location_id);
+        $this->assertSame(20, $bins->quantityAt($product, $this->from->id));
+        $this->assertSame(10, $bins->quantityAt($product, $this->to->id));
     }
 
     public function test_completing_with_a_short_source_bin_is_refused(): void

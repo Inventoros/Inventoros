@@ -45,6 +45,10 @@ The warehouse edit page has a **User access** section (`manage_warehouse_users`)
 
 The warehouse page and the warehouse list have **Make default** (`edit_warehouses`). The default warehouse is preselected for new orders.
 
+## Transfers and the primary location
+
+Completing a transfer changes a product's primary location only when the transfer leaves none of the product there: the source was the primary location and its bin is now empty. The primary location then becomes the destination. A partial transfer, a transfer from any other location and a variant line leave it unchanged. Receipts, returns and work order output are booked into the primary location by default.
+
 ## Per-warehouse reorder points
 
 The product page's **Stock by warehouse** table shows on-hand per warehouse and lets `edit_products` users set min stock, reorder point, reorder quantity and max stock per warehouse (`warehouse_reorder_points`).
