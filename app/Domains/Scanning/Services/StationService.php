@@ -833,10 +833,10 @@ class StationService
 
         // A scanned serial or batch is flagged here when it is allocated to no
         // line of the order. On a shipment, a serial is also flagged when a
-        // station pick put it into another shipment that is not cancelled; units
-        // of shipments created outside the station are not known, so those
-        // pass. The summary also compares each batch's total with what is
-        // recorded.
+        // station pick put it into another shipment of the order that is not
+        // cancelled; units of shipments created outside the station are not
+        // known, so those pass. The summary also compares each batch's total
+        // with what is recorded.
         $units = [];
         $foreign = false;
         $elsewhere = null;
