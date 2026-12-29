@@ -16,6 +16,31 @@ A migration grants it to the built-in Administrator and Manager roles; add it to
 roles that verify at the station. Print the command barcode sheet again to get
 `CMD:UNREADABLE`.
 
+The serial scanned at Verify must be one the order holds. When an order is created, its
+serial-tracked lines are given the oldest available serials; a pick at the scan station
+swaps the serials it picks onto the order, but picking any other way (a paper list, the
+shipment screen) does not. On such orders, Verify now reports "Serial ... is not
+allocated to ..." and a mismatch for the unit that was actually packed. If you pick
+outside the station, set "Serial scan at Verify" to Optional on those products, or pick
+them at the station.
+
+Approving a scan station move that was held for approval now books it: the transfer is
+completed as the approver, instead of waiting for someone to complete it on the transfer
+screen. A migration flags the station moves already waiting, so they are booked when
+approved too. Before updating, look through the station moves on Pending approvals: if
+the stock of one was already corrected some other way while it waited (a stock
+adjustment, or a second transfer), reject that request instead of approving it, or the
+stock moves twice. Transfers created on the transfer screen are approved as before.
+
+Approving a station move can now be refused: when the approver has no access to the
+source or destination warehouse, or the source bin no longer holds the stock. The
+request keeps waiting, so it can be rejected instead. The web app shows the reason;
+`POST /api/v1/approvals/stock_transfer/{id}/approve` answers `422` with
+`"error": "invalid_state"`, and the MCP tool `decide_approval` and the GraphQL mutation
+`decideApproval` return an error with the same message. The approver needs
+`approve_stock_transfers`, not `transfer_stock`: an approver without `transfer_stock`
+books the move all the same.
+
 ## Upgrading from v3.1.4 to v3.1.5
 
 API tokens now expire. A token from `POST /api/v1/login` stops working after 30 days;
