@@ -122,11 +122,13 @@ While a pick session is open, the order's lines cannot be edited and the order c
 
 ### Verifying
 
-Scan an order or a shipment, then each item. A cancelled or delivered order or shipment, or a shipment of a cancelled order, cannot be verified. When the session is finished, the result lists lines that are short, lines with too many, items that are not on the document, scanned serials or batches that are not allocated to the order, and batches scanned more often than the document records them. Verifying changes nothing.
+Scan an order or a shipment, then each item. A cancelled or delivered order or shipment, or a shipment of a cancelled order, cannot be verified. When the session is finished, the result lists lines that are short, lines with too many, items that are not on the document, scanned serials or batches that are not allocated to the order, serials scanned on a shipment that a station pick put into another shipment, and batches scanned more often than the document records them. Verifying changes nothing.
 
 The result is checked against the document as it is when the session is finished. If the order was edited in the meantime, the result says so, and units scanned for a product still on the order count toward its current line. If the order or shipment was cancelled or delivered in the meantime, the result is a mismatch and says why.
 
 For a shipment created by a station pick, the batches that pick recorded are the shipment's batches. A shipment created elsewhere does not record its batches, so its batches are checked against the whole order.
+
+When verifying a shipment, a serial of the order is a mismatch if a station pick put it into another shipment that is not cancelled; the result names that shipment. Any other serial allocated to the order is accepted. A shipment created outside the station does not record its serials: a serial that left in one passes when it is scanned for another shipment of the order, and a serial scanned for one passes unless a station pick put it into another shipment. Verifying an order checks serials against the whole order, as before.
 
 ## Serial and lot capture at pick
 

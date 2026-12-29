@@ -196,6 +196,33 @@ final class PickTrackedUnits
     }
 
     /**
+     * The shipment, other than the one a verify session checks, that a
+     * completed station pick put this serial into and that is not cancelled.
+     * Null when no such shipment exists: core does not record which serials
+     * left in a shipment created outside the station.
+     *
+     * @return array{id: int, number: string}|null
+     */
+    public function pickedShipmentFor(ScanSession $session, ProductSerial $serial): ?array
+    {
+        $id = DB::table('scan_session_units')
+            ->join('scan_session_lines', 'scan_session_lines.id', '=', 'scan_session_units.scan_session_line_id')
+            ->join('scan_sessions', 'scan_sessions.id', '=', 'scan_session_lines.scan_session_id')
+            ->join('shipments', 'shipments.id', '=', 'scan_sessions.shipment_id')
+            ->where('scan_sessions.organization_id', $session->organization_id)
+            ->where('shipments.organization_id', $session->organization_id)
+            ->where('scan_sessions.workflow', 'pick')
+            ->where('scan_sessions.status', ScanSession::COMPLETED)
+            ->where('scan_session_units.product_serial_id', $serial->id)
+            ->where('shipments.id', '!=', (int) $session->reference_id)
+            ->where('shipments.status', '!=', ShipmentStatus::CANCELLED->value)
+            ->orderByDesc('shipments.id')
+            ->value('shipments.id');
+
+        return $id === null ? null : ['id' => (int) $id, 'number' => ScanResolver::SHIPMENT_PREFIX.$id];
+    }
+
+    /**
      * Record a scanned serial or batch on a session line.
      */
     public function record(ScanSessionLine $line, ?ProductSerial $serial, ?ProductBatch $batch, int $quantity): ScanSessionUnit
@@ -349,12 +376,16 @@ final class PickTrackedUnits
      *
      * - kind "not_allocated": a serial or batch allocated to no line of the
      *   order (one entry per scan, as before);
+     * - kind "other_shipment": on a shipment, a serial of the order that a
+     *   station pick put into another shipment that is not cancelled (one
+     *   entry per scan, with that shipment's number). Shipments created
+     *   outside the station record no serials, so theirs are never flagged;
      * - kind "surplus": a batch of the order scanned more times than the
      *   document records for it (one entry per batch, with the scanned and
      *   recorded totals; quantity is the surplus). Scanning fewer is left to
      *   the line counts.
      *
-     * @return list<array{type: string, code: string, label: string|null, quantity: int, kind: string, scanned?: int, recorded?: int, surplus?: int}>
+     * @return list<array{type: string, code: string, label: string|null, quantity: int, kind: string, shipment?: string, scanned?: int, recorded?: int, surplus?: int}>
      */
     public function mismatchedUnits(ScanSession $session): array
     {
@@ -380,6 +411,22 @@ final class PickTrackedUnits
                     'label' => $unit->line_label,
                     'quantity' => (int) $unit->quantity,
                     'kind' => 'not_allocated',
+                ];
+
+                continue;
+            }
+
+            $elsewhere = $serial !== null && $session->reference_type === 'shipment'
+                ? $this->pickedShipmentFor($session, $serial)
+                : null;
+            if ($elsewhere !== null) {
+                $mismatched[] = [
+                    'type' => 'serial',
+                    'code' => (string) $serial->serial_number,
+                    'label' => $unit->line_label,
+                    'quantity' => 1,
+                    'kind' => 'other_shipment',
+                    'shipment' => $elsewhere['number'],
                 ];
 
                 continue;

@@ -4570,6 +4570,7 @@
       "serial": "Seriennummer {serial} ({status})",
       "batch": "Charge {batch}",
       "notAllocated": "Diesem Auftrag nicht zugeordnet",
+      "otherShipment": "In {shipment} kommissioniert",
       "batchSurplus": "Mehr als erfasst ({scanned} gescannt, {recorded} erfasst)",
       "documentChanged": "Dieses Dokument wurde nach Beginn der Prüfung geändert. Das Ergebnis vergleicht mit dem aktuellen Stand.",
       "rescan": "Diese Einheiten rückgängig machen und neu scannen"

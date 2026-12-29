@@ -323,6 +323,7 @@
     "Picked :item serial :serial from :location for :order.": ":item 일련번호 :serial을(를) :location에서 :order용으로 피킹했습니다.",
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item을(를) 배치 :batch에서 :location의 :order용으로 피킹했습니다.",
     "Serial :serial is not allocated to :document.": "일련번호 :serial은(는) :document에 할당되지 않았습니다.",
+    "Serial :serial belongs to :shipment, not :document.": "일련번호 :serial은(는) :document이(가) 아니라 :shipment에 속합니다.",
     "Batch :batch is not allocated to :document.": "배치 :batch은(는) :document에 할당되지 않았습니다.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "이 제품은 옵션별로 판매됩니다. 재고를 조정할 옵션을 선택하세요.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "이 제품에는 자체 재고(보유, 위치 내 또는 예약됨)가 있습니다. 옵션별로 판매하기 전에 재고 조정으로 0으로 만드세요.",
