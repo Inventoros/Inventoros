@@ -3710,6 +3710,7 @@
       "required": "Genehmigung erforderlich"
     },
     "requestedBy": "Angefordert von {name}",
+    "completesOnApproval": "Umlagerung an der Scan-Station: Die Genehmigung bucht sie.",
     "decidedBy": {
       "approved": "Genehmigt von {name}",
       "rejected": "Abgelehnt von {name}"

@@ -16,6 +16,7 @@ use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Mail\ApprovalEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
 
@@ -80,6 +81,34 @@ final class HeldMoveApprovalTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_the_queue_says_approving_books_the_move_and_the_flash_says_it_was_completed(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+
+        $this->actingAs($this->approver)->get(route('approvals.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pending.0.type', 'stock_transfer')
+                ->where('pending.0.id', $transfer->id)
+                ->where('pending.0.complete_on_approval', true));
+
+        // The same flag on the API and GraphQL queues.
+        $token = $this->approver->createToken('queue', ['*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/approvals')->assertOk()->assertJsonPath('data.0.complete_on_approval', true);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->postJson('/graphql', ['query' => '{ pendingApprovals { id complete_on_approval } }'])
+            ->assertOk()
+            ->assertJsonPath('data.pendingApprovals.0.complete_on_approval', true);
+        $this->app['auth']->forgetGuards();
+
+        $this->actingAs($this->approver)
+            ->post(route('approvals.approve', ['type' => 'stock_transfer', 'id' => $transfer->id]))
+            ->assertSessionHas('success', 'Request approved and completed.');
+        $this->assertSame('completed', $transfer->fresh()->status);
     }
 
     public function test_approval_is_refused_when_the_approver_cannot_complete_the_move(): void

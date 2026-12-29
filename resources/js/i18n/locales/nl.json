@@ -3710,6 +3710,7 @@
       "required": "Goedkeuring vereist"
     },
     "requestedBy": "Aangevraagd door {name}",
+    "completesOnApproval": "Verplaatsing bij het scanstation: goedkeuren boekt de overboeking.",
     "decidedBy": {
       "approved": "Goedgekeurd door {name}",
       "rejected": "Afgewezen door {name}"

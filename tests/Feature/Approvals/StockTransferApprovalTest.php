@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Services\ApprovalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class StockTransferApprovalTest extends TestCase
@@ -91,9 +92,12 @@ class StockTransferApprovalTest extends TestCase
         $transfer = $this->createTransfer();
         $this->assertFalse($transfer->fresh()->complete_on_approval);
 
+        $this->actingAs($this->approver)->get(route('approvals.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('pending.0.id', $transfer->id)->where('pending.0.complete_on_approval', false));
+
         $this->actingAs($this->approver)
             ->post(route('approvals.approve', ['type' => 'stock_transfer', 'id' => $transfer->id]))
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', 'Request approved.');
 
         $transfer->refresh();
         $this->assertSame('approved', $transfer->approval_status);

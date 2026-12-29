@@ -841,6 +841,8 @@ final class ApprovalService
             'approver' => $subject->relationLoaded('approver') ? $subject->approver?->name : null,
             'approved_at' => $subject->approved_at?->toIso8601String(),
             'notes' => $subject->approval_notes,
+            // A scan station move: approving it also books the transfer.
+            'complete_on_approval' => $type === self::STOCK_TRANSFER && (bool) $subject->complete_on_approval,
         ] + $base;
     }
 

@@ -3710,6 +3710,7 @@
       "required": "Requiere aprobación"
     },
     "requestedBy": "Solicitado por {name}",
+    "completesOnApproval": "Movimiento de la estación de escaneo: al aprobarlo se registra la transferencia.",
     "decidedBy": {
       "approved": "Aprobado por {name}",
       "rejected": "Rechazado por {name}"

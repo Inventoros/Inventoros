@@ -3710,6 +3710,7 @@
       "required": "Wymaga zatwierdzenia"
     },
     "requestedBy": "Wnioskujący: {name}",
+    "completesOnApproval": "Przesunięcie ze stanowiska skanowania: zatwierdzenie księguje przesunięcie.",
     "decidedBy": {
       "approved": "Zatwierdził: {name}",
       "rejected": "Odrzucił: {name}"

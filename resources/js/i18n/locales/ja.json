@@ -3710,6 +3710,7 @@
       "required": "承認が必要"
     },
     "requestedBy": "申請者: {name}",
+    "completesOnApproval": "スキャンステーションでの移動: 承認すると移動が計上されます。",
     "decidedBy": {
       "approved": "承認者: {name}",
       "rejected": "却下者: {name}"

@@ -3710,6 +3710,7 @@
       "required": "Approbation requise"
     },
     "requestedBy": "Demandé par {name}",
+    "completesOnApproval": "Déplacement au poste de scan : l'approuver enregistre le transfert.",
     "decidedBy": {
       "approved": "Approuvé par {name}",
       "rejected": "Rejeté par {name}"
