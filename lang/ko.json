@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "유효한 검사 숫자가 포함된 13자리 숫자",
     "12 digits with a valid check digit": "유효한 검사 숫자가 포함된 12자리 숫자",
     "8 digits with a valid check digit": "유효한 검사 숫자가 포함된 8자리 숫자",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "대문자, 숫자, 공백 및 - . $ / + % (최대 43자)"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "대문자, 숫자, 공백 및 - . $ / + % (최대 43자)",
+    "Choose an active product in this organization.": "이 조직의 활성 제품을 선택하세요.",
+    "Choose an active variant belonging to this product.": "이 제품의 활성 옵션을 선택하세요.",
+    "A kit is sold without a variant.": "키트는 옵션 없이 판매됩니다."
 }

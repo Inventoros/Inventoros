@@ -854,6 +854,19 @@
       "description": "Ordini dei clienti da tutti i canali."
     }
   },
+  "orderPlanning": {
+    "title": "Piano di evasione",
+    "hint": "Confronta i magazzini a cui hai accesso. È solo un’istantanea: non riserva scorte, e le scorte possono cambiare prima del salvataggio dell’ordine.",
+    "check": "Confronta magazzini",
+    "failed": "Impossibile caricare il piano. Riprova.",
+    "empty": "Nessun magazzino attivo accessibile.",
+    "ready": "Tutti gli articoli disponibili",
+    "shortfall": "Manca {count} unità | Mancano {count} unità",
+    "use": "Usa magazzino",
+    "line": "{available} di {requested} disponibili; {incoming} in arrivo",
+    "transfer": "Trasferisci {count} × {sku} da {warehouse}",
+    "inKit": "(nel kit {kits})"
+  },
   "purchaseOrders": {
     "title": "Ordini di acquisto",
     "createPo": "Crea ordine di acquisto",

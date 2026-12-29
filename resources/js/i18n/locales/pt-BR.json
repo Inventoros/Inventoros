@@ -854,6 +854,19 @@
       "description": "Pedidos de clientes de todos os canais."
     }
   },
+  "orderPlanning": {
+    "title": "Plano de atendimento",
+    "hint": "Compara os depósitos que você pode acessar. É apenas um retrato do momento: não reserva estoque, e o estoque pode mudar antes de o pedido ser salvo.",
+    "check": "Comparar depósitos",
+    "failed": "Não foi possível carregar o plano. Tente novamente.",
+    "empty": "Nenhum depósito ativo acessível.",
+    "ready": "Todos os itens disponíveis",
+    "shortfall": "Falta {count} unidade | Faltam {count} unidades",
+    "use": "Usar depósito",
+    "line": "{available} de {requested} disponíveis; {incoming} em trânsito",
+    "transfer": "Transferir {count} × {sku} de {warehouse}",
+    "inKit": "(no kit {kits})"
+  },
   "purchaseOrders": {
     "title": "Ordens de Compra",
     "createPo": "Criar Ordem de Compra",

@@ -100,7 +100,30 @@ class StockTransferController extends Controller
             ->with('activeVariants:id,product_id,title,sku,barcode,stock')
             ->get(['id', 'name', 'sku', 'barcode', 'stock', 'has_variants']);
 
+        // A suggested transfer (from the order fulfillment plan) opens the
+        // form filled in; the source must still be one the user can send from.
+        $prefill = null;
+        if ($request->hasAny(['from_location_id', 'to_location_id', 'product_id'])) {
+            $data = $request->validate([
+                'from_location_id' => ['required', 'integer'], 'to_location_id' => ['required', 'integer', 'different:from_location_id'],
+                'product_id' => ['required', 'integer'], 'product_variant_id' => ['nullable', 'integer'],
+                'quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            ]);
+            $source = $locations->firstWhere('id', (int) $data['from_location_id']);
+            $destination = $locations->firstWhere('id', (int) $data['to_location_id']);
+            $product = $products->firstWhere('id', (int) $data['product_id']);
+            abort_unless($source && $destination && $product, 404);
+            $this->warehouseAccess->authorizeLocation($request->user(), $source);
+            $variantId = ! empty($data['product_variant_id']) ? (int) $data['product_variant_id'] : null;
+            abort_if(($variantId !== null && ! $product->activeVariants->contains('id', $variantId)) || ($product->has_variants && $variantId === null), 422);
+            $prefill = [
+                'from_location_id' => (int) $source->id, 'to_location_id' => (int) $destination->id,
+                'product_id' => (int) $product->id, 'product_variant_id' => $variantId, 'quantity' => (int) $data['quantity'],
+            ];
+        }
+
         return Inertia::render('StockTransfers/Create', [
+            'prefill' => $prefill,
             'locations' => $locations,
             'sourceLocationIds' => $sourceLocationIds,
             'products' => $products,

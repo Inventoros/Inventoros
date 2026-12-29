@@ -8,6 +8,7 @@ use App\Http\Controllers\Inventory\SupplierController;
 use App\Http\Controllers\Order\FulfillmentDocumentController;
 use App\Http\Controllers\Order\InvoiceController;
 use App\Http\Controllers\Order\OrderController;
+use App\Http\Controllers\Order\OrderFulfillmentPlanController;
 use App\Http\Controllers\Order\OrderPaymentController;
 use App\Http\Controllers\Order\ReturnOrderController;
 use App\Http\Controllers\Order\ShipmentController;
@@ -73,6 +74,7 @@ Route::get('/purchase-orders/{purchaseOrder}/invoice/preview', [PurchaseOrderInv
 Route::get('/orders', [OrderController::class, 'index'])->name('orders.index')->middleware('permission:view_orders');
 Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create')->middleware('permission:create_orders');
 Route::post('/orders', [OrderController::class, 'store'])->name('orders.store')->middleware('permission:create_orders');
+Route::post('/orders/fulfillment-plan', OrderFulfillmentPlanController::class)->name('orders.fulfillment-plan')->middleware('permission:create_orders|view_products,all');
 // The lookup returns customer contact details and addresses for the order
 // form, so it is for people who fill that form in or may view customers.
 Route::get('/orders/customer-lookup', [OrderController::class, 'customerLookup'])->name('orders.customer-lookup')->middleware('permission:create_orders|edit_orders|view_customers');

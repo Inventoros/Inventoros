@@ -854,6 +854,19 @@
       "description": "Commandes clients de tous les canaux."
     }
   },
+  "orderPlanning": {
+    "title": "Plan de préparation",
+    "hint": "Compare les entrepôts auxquels vous avez accès. Ce n’est qu’un instantané : aucun stock n’est réservé, et le stock peut changer avant l’enregistrement de la commande.",
+    "check": "Comparer les entrepôts",
+    "failed": "Impossible de charger le plan. Réessayez.",
+    "empty": "Aucun entrepôt actif accessible.",
+    "ready": "Tous les articles sont disponibles",
+    "shortfall": "Il manque {count} unité | Il manque {count} unités",
+    "use": "Utiliser cet entrepôt",
+    "line": "{available} sur {requested} disponibles ; {incoming} en transit",
+    "transfer": "Transférer {count} × {sku} depuis {warehouse}",
+    "inKit": "(dans le kit {kits})"
+  },
   "purchaseOrders": {
     "title": "Bons de commande",
     "createPo": "Créer un bon de commande",

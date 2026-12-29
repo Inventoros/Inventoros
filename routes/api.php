@@ -34,6 +34,7 @@ use App\Http\Controllers\Inventory\ProductImageController;
 use App\Http\Controllers\Inventory\StockAuditItemsController;
 use App\Http\Controllers\Inventory\StockBalanceController;
 use App\Http\Controllers\Inventory\VariantReplenishmentController;
+use App\Http\Controllers\Order\OrderFulfillmentPlanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -174,6 +175,8 @@ Route::prefix('v1')->as('api.')->middleware('throttle:api')->group(function () {
             ->middleware('api.permission:manage_locations');
 
         // Orders
+        Route::post('orders/fulfillment-plan', OrderFulfillmentPlanController::class)
+            ->middleware('api.permission:create_orders|view_products,all');
         Route::apiResource('orders', OrderController::class)->only(['index', 'show'])
             ->middleware('api.permission:view_orders');
         Route::apiResource('orders', OrderController::class)->only(['store'])

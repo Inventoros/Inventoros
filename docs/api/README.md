@@ -210,7 +210,7 @@ All paths are relative to `/api/v1`.
 | Categories            | `GET/POST /categories`, `GET/PUT/DELETE /categories/{id}`                                        |
 | Locations             | `GET/POST /locations`, `GET/PUT/DELETE /locations/{id}`                                          |
 | Warehouses            | `GET/POST /warehouses`, `GET/PUT/DELETE /warehouses/{id}`                                        |
-| Orders                | `GET/POST /orders`, `GET/PUT/DELETE /orders/{id}`, `POST /orders/{id}/{approve,reject}`, `POST /orders/{id}/invoice/email` |
+| Orders                | `GET/POST /orders`, `GET/PUT/DELETE /orders/{id}`, `POST /orders/{id}/{approve,reject}`, `POST /orders/{id}/invoice/email`, `POST /orders/fulfillment-plan` |
 | Order Payments        | `GET/POST /orders/{id}/payments`, `POST /orders/{id}/refunds`, `POST /orders/{id}/payments/{payment}/void` |
 | Shipments             | `GET/POST /orders/{id}/shipments`, `GET /shipments`, `GET /shipments/{id}`, `POST /shipments/{id}/{rates,buy-label,void-label,ship}` |
 | Customers             | `GET/POST /customers`, `GET/PUT/DELETE /customers/{id}`, `GET /customers/{id}/orders`            |
@@ -463,3 +463,7 @@ The current API is `v1`, served at `/api/v1`. Future incompatible changes will b
 `GET /api/v1/stock-balances` requires `view_products` and lists stock per product or variant SKU and location. Filter by `search`, `warehouse_id`, `location_id`, `out_of_stock` or `include_zero`; sort by any displayed column with `sort_by` and `sort_dir`. Pagination defaults to 25 and is capped at 100. Warehouse assignments are enforced, including for filters. Unassigned units are visible only to unrestricted users.
 
 Rows include `on_hand`, location-scoped `reserved`, `available` and `in_transit`. Available is capped by total SKU availability; when unlocated reservations also constrain that total, availability at different bins must not be summed. Incoming stock is unavailable until receipt. The Stock by warehouse screen and its permission-gated CSV export use the same query; MCP exposes `list_stock_balances`.
+
+### Order fulfillment plan
+
+`POST /api/v1/orders/fulfillment-plan` compares warehouses for an order before it is created. Send `items` (1 to 100 lines, each with `product_id`, `product_variant_id` for a product sold by variant, and a positive integer `quantity`). It needs both `create_orders` and `view_products`, and returns up to 10 active warehouses the caller can access, ranked by how much of the order each can fill from its own bins, then by warehouse priority. Each candidate has `can_fulfill`, `missing_units` and `uncovered_units`, a line per SKU (`available`, `in_transit`, `shortfall`) and suggested bin transfers from the caller's other warehouses. Lines for the same SKU are combined. A kit line is planned through its components, as the order would take them, and those lines list the kit in `kit_skus`. Incoming stock is not counted as available, and product and bin reservations reduce what is available. The plan reserves and moves nothing; stock can change before the order is saved. The new order screen uses it to pick a warehouse or open a suggested transfer; MCP exposes `plan_order_fulfillment`.

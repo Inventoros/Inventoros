@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "13 dígitos com um dígito verificador válido",
     "12 digits with a valid check digit": "12 dígitos com um dígito verificador válido",
     "8 digits with a valid check digit": "8 dígitos com um dígito verificador válido",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "letras maiúsculas, dígitos, espaços e - . $ / + % (até 43)"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "letras maiúsculas, dígitos, espaços e - . $ / + % (até 43)",
+    "Choose an active product in this organization.": "Escolha um produto ativo desta organização.",
+    "Choose an active variant belonging to this product.": "Escolha uma variante ativa deste produto.",
+    "A kit is sold without a variant.": "Um kit é vendido sem variante."
 }

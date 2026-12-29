@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "13 cijfers met een geldig controlecijfer",
     "12 digits with a valid check digit": "12 cijfers met een geldig controlecijfer",
     "8 digits with a valid check digit": "8 cijfers met een geldig controlecijfer",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "hoofdletters, cijfers, spaties en - . $ / + % (maximaal 43)"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "hoofdletters, cijfers, spaties en - . $ / + % (maximaal 43)",
+    "Choose an active product in this organization.": "Kies een actief product van deze organisatie.",
+    "Choose an active variant belonging to this product.": "Kies een actieve variant van dit product.",
+    "A kit is sold without a variant.": "Een set wordt zonder variant verkocht."
 }

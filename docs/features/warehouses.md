@@ -9,6 +9,7 @@ Warehouses group storage locations. Stock lives in per-location bins (`product_l
 - [Per-warehouse reorder points](#per-warehouse-reorder-points)
 - [Capacity and utilisation](#capacity-and-utilisation)
 - [Fulfilment priority](#fulfilment-priority)
+- [Choosing a warehouse for a new order](#choosing-a-warehouse-for-a-new-order)
 
 ## Warehouse access
 
@@ -65,3 +66,15 @@ Warehouses and locations have an optional capacity in units. The warehouse page 
 When stock is consumed (orders, work orders, reconciliation), `ProductLocationStockService::consume()` drains bins in the highest-priority warehouse first (higher `priority` wins; a location with no warehouse counts as 0). Within equal priority the product's primary location goes first, then the fullest bins. With every warehouse at the same priority the order is exactly what it was before.
 
 An order that names a warehouse (`orders.warehouse_id`) draws its lines from that warehouse's bins first, in the same order among themselves (primary location, then the fullest bin). Only when they run out does the rest come from the other bins in the priority order above, so an order never fails for being short in its own warehouse. An order with no warehouse, or one whose warehouse holds none of the product, drains purely by priority. Cancelling or editing an order still returns its units to the product's primary location.
+
+## Choosing a warehouse for a new order
+
+The new order form has a **Warehouse** field listing the active warehouses the user can access. It starts on the warehouse they are working in, then the default warehouse, then the first one listed; a warehouse they cannot access is never preselected.
+
+Once the order has lines, **Compare warehouses** (needs `create_orders` and `view_products`) shows, for each accessible active warehouse, whether it can fill every line from its own bins, what is short, what is already on its way in transfers, and which bin transfers from the user's other warehouses would cover the rest. Warehouses are ranked by the units that neither their bins nor a suggested transfer can cover, then by the units they are short, then by priority; at most 10 are shown. **Use warehouse** sets the order's warehouse; users with `transfer_stock` can open a suggested transfer in a new tab, filled in and showing the source bin's stock.
+
+- Lines for the same SKU are added together. A kit line counts as its components, as the order would take them, so a component sold on its own and in a kit shares one balance.
+- Available means on hand minus reservations, in the bin and for the SKU overall. Stock in transit is shown but not counted as available.
+- The plan is a snapshot. It reserves and moves nothing, and it is cleared when the lines change. The saved order still draws its warehouse's bins first and then the others, as described above. A serial- or batch-tracked product can still be refused on save when its units are in warehouses the user cannot access.
+
+The same plan is available over REST (`POST /api/v1/orders/fulfillment-plan`) and MCP (`plan_order_fulfillment`).

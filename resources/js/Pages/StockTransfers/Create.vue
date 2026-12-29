@@ -9,6 +9,7 @@ import FormActions from '@/Components/ui/FormActions.vue';
 import FormErrorSummary from '@/Components/ui/FormErrorSummary.vue';
 import { useFormFeedback } from '@/composables/useFormFeedback';
 import ProductPicker from '@/Components/ui/ProductPicker.vue';
+import { transferFormFromPrefill } from '@/lib/transferPrefill';
 import axios from 'axios';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed, defineAsyncComponent, ref, watch, onBeforeUnmount } from 'vue';
@@ -23,6 +24,8 @@ const { t } = useI18n();
 const props = defineProps({
     locations: Array,
     products: Array,
+    // A suggested transfer to start from (from, to, product, variant, quantity).
+    prefill: { type: Object, default: null },
     // Null when the user may send from any location; otherwise the ids of
     // locations in the warehouses they are assigned to.
     sourceLocationIds: { type: Array, default: null },
@@ -33,14 +36,7 @@ const availableFromLocations = computed(() => {
     return props.locations.filter(loc => props.sourceLocationIds.includes(loc.id));
 });
 
-const form = useForm({
-    from_location_id: '',
-    to_location_id: '',
-    notes: '',
-    items: [
-        { product_id: '', product_variant_id: '', quantity: 1, notes: '' },
-    ],
-});
+const form = useForm(transferFormFromPrefill(props.prefill));
 const { errorSummary, errorId, fieldErrorAttrs, focusErrors } = useFormFeedback(form);
 const errorTargets = computed(() => ({
     from_location_id: fieldIdPrefix + '-1',
@@ -70,7 +66,8 @@ const loadSourceStock = async locationId => {
         if (!controller.signal.aborted) sourceStockState.value = 'error';
     }
 };
-watch(() => form.from_location_id, loadSourceStock);
+// Immediate, so a prefilled source shows its stock straight away.
+watch(() => form.from_location_id, loadSourceStock, { immediate: true });
 onBeforeUnmount(() => stockRequest?.abort());
 const stockKey = (productId, variantId = null) => `${Number(productId)}:${Number(variantId) || 'base'}`;
 const sourceBalances = computed(() => new Map((sourceStock.value || []).map(row => [stockKey(row.product_id, row.product_variant_id), row.available])));

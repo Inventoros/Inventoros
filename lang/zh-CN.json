@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "带有效校验位的 13 位数字",
     "12 digits with a valid check digit": "带有效校验位的 12 位数字",
     "8 digits with a valid check digit": "带有效校验位的 8 位数字",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大写字母、数字、空格以及 - . $ / + %（最多 43 个）"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大写字母、数字、空格以及 - . $ / + %（最多 43 个）",
+    "Choose an active product in this organization.": "请选择本组织中的启用商品。",
+    "Choose an active variant belonging to this product.": "请选择属于该商品的启用变体。",
+    "A kit is sold without a variant.": "套件不按变体销售。"
 }
