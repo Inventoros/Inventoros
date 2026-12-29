@@ -85,6 +85,8 @@
     "Category updated successfully.": "Category updated successfully.",
     "Category deleted successfully.": "Category deleted successfully.",
     "Product created successfully.": "Product created successfully.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.",
     "Product updated successfully.": "Product updated successfully.",
     "Product duplicated successfully.": "Product duplicated successfully.",
     "Product deleted successfully.": "Product deleted successfully.",

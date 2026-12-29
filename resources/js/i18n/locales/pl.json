@@ -599,6 +599,8 @@
       "availableStock": "Dostępne",
       "reservationsHint": "Zarezerwowane jednostki są przyrzeczone i nikt inny nie może ich sprzedać, przenieść ani odpisać.",
       "viewReservations": "Pokaż rezerwacje",
+      "untrackedSerial": "Jednostki bez zapisu numeru seryjnego: {count}. Dodaj ich numery seryjne poniżej.",
+      "untrackedBatch": "Jednostki bez zapisu partii: {count}. Dodaj dla nich partię poniżej.",
       "currentStock": "Aktualny stan",
       "minStock": "Min stan",
       "maxStock": "Maks stan",

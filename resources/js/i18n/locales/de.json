@@ -599,6 +599,8 @@
       "availableStock": "Verfügbar",
       "reservationsHint": "Reservierte Einheiten sind zugesagt und können von niemand anderem verkauft, umgelagert oder ausgebucht werden.",
       "viewReservations": "Reservierungen anzeigen",
+      "untrackedSerial": "Einheiten ohne Seriennummer-Eintrag: {count}. Erfassen Sie ihre Seriennummern unten.",
+      "untrackedBatch": "Einheiten ohne Chargen-Eintrag: {count}. Legen Sie unten eine Charge für sie an.",
       "currentStock": "Aktueller Bestand",
       "minStock": "Mindestbestand",
       "maxStock": "Höchstbestand",

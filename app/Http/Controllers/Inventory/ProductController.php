@@ -19,10 +19,12 @@ use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Models\SupplierPriceHistory;
 use App\Domains\Sales\Support\BackorderSettings;
+use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\VariantLocationStock;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\StockReservationService;
+use App\Domains\Stock\Services\TrackedStockReconciliationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Domains\Stock\Services\WarehouseStockLevelService;
 use App\Http\Controllers\Controller;
@@ -222,12 +224,19 @@ class ProductController extends Controller
         // only the request-lifecycle after-hook remains here.
         do_action('product_after_create', $product, $request);
 
+        $redirect = redirect()->route('products.index')->with('success', __('Product created successfully.'));
+
+        // Opening stock on a serial- or batch-tracked product is allowed (PO
+        // receipts book units the same way) but has no records behind it.
+        $untracked = app(TrackedStockReconciliationService::class)->untrackedUnits($product);
+        if ($untracked > 0) {
+            $redirect->with('warning', $product->tracking_type === TrackingType::SERIAL
+                ? __('Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.', ['count' => $untracked])
+                : __('Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.', ['count' => $untracked]));
+        }
+
         // Hook: Modify redirect response
-        $response = apply_filters('product_store_response',
-            redirect()->route('products.index')->with('success', __('Product created successfully.')),
-            $product,
-            $request
-        );
+        $response = apply_filters('product_store_response', $redirect, $product, $request);
 
         return $response;
     }
@@ -317,6 +326,9 @@ class ProductController extends Controller
             'warehouseStockLevels' => app(WarehouseStockLevelService::class)->levelsForProduct($product, auth()->user()),
             // On hand / reserved / available, for the product and each variant.
             'stockAvailability' => $this->stockAvailability($product),
+            // Batch/serial products: units with no batch or serial record
+            // (stock minus the tracked total, as the reconcile command counts).
+            'untrackedUnits' => app(TrackedStockReconciliationService::class)->untrackedUnits($product),
             // For a kit: how many can be made from its components, why it
             // cannot be sold when it cannot (null for a kit that can be), and
             // per component what it allows and whether it holds the kit back.

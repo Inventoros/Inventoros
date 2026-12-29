@@ -87,6 +87,8 @@
     "Category updated successfully.": "已更新：分类。",
     "Category deleted successfully.": "已删除：分类。",
     "Product created successfully.": "已创建：产品。",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "期初库存 :count 件尚无序列号记录。请在产品页面添加序列号；开启严格库存跟踪时，订单无法使用没有记录的库存。",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "期初库存 :count 件尚无批次记录。请在产品页面添加批次；开启严格库存跟踪时，订单无法使用没有记录的库存。",
     "Product updated successfully.": "已更新：产品。",
     "Product duplicated successfully.": "已复制：产品。",
     "Product deleted successfully.": "已删除：产品。",

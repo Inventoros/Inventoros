@@ -599,6 +599,8 @@
       "availableStock": "可用",
       "reservationsHint": "已预留的数量已被承诺，其他人不能销售、移动或报损。",
       "viewReservations": "查看预留",
+      "untrackedSerial": "没有序列号记录的库存：{count}。请在下方添加序列号。",
+      "untrackedBatch": "没有批次记录的库存：{count}。请在下方添加批次。",
       "currentStock": "当前库存",
       "minStock": "最低库存",
       "maxStock": "最高库存",

@@ -63,6 +63,14 @@ setting can change at any time. Exports write both as **Tracking Type** and
 **Verify Serial Scan**, with `required` for a serial product that has no
 setting; importing that back leaves the setting unset.
 
+A new product imported as `serial` or `batch` with `stock` above 0 is
+created with that stock, but its units have no serial or batch records yet,
+so the row gets a warning such as "Opening stock of 10 has no serial records
+yet." Add the serial numbers or batches on the product page, which shows how
+many units have no record. With `INVENTORY_STRICT_TRACKED_STOCK=true`,
+orders cannot use units that have none. The product form warns the same way
+after saving.
+
 Product exports include an **Inventoros Text Encoding** column. Keep it when
 re-importing an export: it distinguishes protective spreadsheet escaping from
 literal apostrophes and preserves text identifiers such as `@PART`, `'@PART`,

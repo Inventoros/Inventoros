@@ -87,6 +87,8 @@
     "Category updated successfully.": "Zaktualizowano: Kategoria.",
     "Category deleted successfully.": "Usunięto: Kategoria.",
     "Product created successfully.": "Utworzono: Produkt.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "Stan początkowy (:count) nie ma jeszcze zapisów numerów seryjnych. Dodaj numery seryjne na stronie produktu; przy włączonym ścisłym śledzeniu zamówienia nie mogą korzystać z jednostek bez zapisu.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "Stan początkowy (:count) nie ma jeszcze zapisów partii. Dodaj partie na stronie produktu; przy włączonym ścisłym śledzeniu zamówienia nie mogą korzystać z jednostek bez zapisu.",
     "Product updated successfully.": "Zaktualizowano: Produkt.",
     "Product duplicated successfully.": "Zduplikowano: Produkt.",
     "Product deleted successfully.": "Usunięto: Produkt.",

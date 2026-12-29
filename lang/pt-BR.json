@@ -87,6 +87,8 @@
     "Category updated successfully.": "Atualização concluída: Categoria.",
     "Category deleted successfully.": "Exclusão concluída: Categoria.",
     "Product created successfully.": "Criação concluída: Produto.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "O estoque inicial de :count ainda não tem registros de número de série. Adicione os números de série na página do produto; com o rastreamento estrito ativado, os pedidos não podem usar unidades sem registro.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "O estoque inicial de :count ainda não tem registros de lote. Adicione os lotes na página do produto; com o rastreamento estrito ativado, os pedidos não podem usar unidades sem registro.",
     "Product updated successfully.": "Atualização concluída: Produto.",
     "Product duplicated successfully.": "Duplicação concluída: Produto.",
     "Product deleted successfully.": "Exclusão concluída: Produto.",

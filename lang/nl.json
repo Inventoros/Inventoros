@@ -87,6 +87,8 @@
     "Category updated successfully.": "Bijgewerkt: Categorie.",
     "Category deleted successfully.": "Verwijderd: Categorie.",
     "Product created successfully.": "Aangemaakt: Product.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "De beginvoorraad van :count heeft nog geen serienummerregistraties. Voeg de serienummers toe op de productpagina; met strikte voorraadtracering kunnen orders eenheden zonder registratie niet gebruiken.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "De beginvoorraad van :count heeft nog geen batchregistraties. Voeg de batches toe op de productpagina; met strikte voorraadtracering kunnen orders eenheden zonder registratie niet gebruiken.",
     "Product updated successfully.": "Bijgewerkt: Product.",
     "Product duplicated successfully.": "Gedupliceerd: Product.",
     "Product deleted successfully.": "Verwijderd: Product.",

@@ -87,6 +87,8 @@
     "Category updated successfully.": "업데이트 완료: 카테고리.",
     "Category deleted successfully.": "삭제 완료: 카테고리.",
     "Product created successfully.": "생성 완료: 상품.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "초기 재고 :count개에 아직 일련번호 기록이 없습니다. 상품 페이지에서 일련번호를 추가하세요. 엄격한 재고 추적이 켜져 있으면 기록이 없는 단위는 주문에 사용할 수 없습니다.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "초기 재고 :count개에 아직 배치 기록이 없습니다. 상품 페이지에서 배치를 추가하세요. 엄격한 재고 추적이 켜져 있으면 기록이 없는 단위는 주문에 사용할 수 없습니다.",
     "Product updated successfully.": "업데이트 완료: 상품.",
     "Product duplicated successfully.": "복제 완료: 상품.",
     "Product deleted successfully.": "삭제 완료: 상품.",

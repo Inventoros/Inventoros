@@ -599,6 +599,8 @@
       "availableStock": "Disponible",
       "reservationsHint": "Les unités réservées sont promises et personne d'autre ne peut les vendre, les déplacer ou les sortir du stock.",
       "viewReservations": "Voir les réservations",
+      "untrackedSerial": "Unités sans numéro de série enregistré : {count}. Ajoutez leurs numéros de série ci-dessous.",
+      "untrackedBatch": "Unités sans lot enregistré : {count}. Ajoutez un lot pour elles ci-dessous.",
       "currentStock": "Stock actuel",
       "minStock": "Stock minimum",
       "maxStock": "Stock maximum",

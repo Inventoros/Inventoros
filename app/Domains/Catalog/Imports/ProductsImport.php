@@ -18,6 +18,7 @@ use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\ProductLocationStockService;
+use App\Domains\Stock\Services\TrackedStockReconciliationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -571,6 +572,7 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
             // The row's location was authorized above against the warehouse
             // ids memoized for this import, so don't look them up again.
             app(ProductService::class)->recordOpeningStock($product, $this->actor, locationAuthorized: $this->actingUser() !== null);
+            $this->warnUntrackedOpeningStock($product, $rowNumber);
             $created = true;
         }
 
@@ -753,6 +755,23 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
         }
 
         return $data;
+    }
+
+    /**
+     * A new serial- or batch-tracked product may start with stock, as a PO
+     * receipt may, but its units have no serial or batch records yet: warn,
+     * never refuse.
+     */
+    private function warnUntrackedOpeningStock(Product $product, int $rowNumber): void
+    {
+        $untracked = app(TrackedStockReconciliationService::class)->untrackedUnits($product);
+        if ($untracked === 0) {
+            return;
+        }
+
+        $this->warn($rowNumber, $product->tracking_type === TrackingType::SERIAL
+            ? "Opening stock of {$untracked} has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none."
+            : "Opening stock of {$untracked} has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.");
     }
 
     /**

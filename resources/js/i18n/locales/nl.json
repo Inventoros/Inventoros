@@ -599,6 +599,8 @@
       "availableStock": "Beschikbaar",
       "reservationsHint": "Gereserveerde eenheden zijn toegezegd en kunnen door niemand anders worden verkocht, verplaatst of afgeboekt.",
       "viewReservations": "Reserveringen bekijken",
+      "untrackedSerial": "Eenheden zonder serienummerregistratie: {count}. Voeg hieronder hun serienummers toe.",
+      "untrackedBatch": "Eenheden zonder batchregistratie: {count}. Voeg hieronder een batch voor ze toe.",
       "currentStock": "Huidige voorraad",
       "minStock": "Minimale voorraad",
       "maxStock": "Maximale voorraad",
