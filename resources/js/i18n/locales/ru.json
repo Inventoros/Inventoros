@@ -2246,7 +2246,11 @@
         "roles_added": "Добавленные роли",
         "roles_removed": "Удалённые роли",
         "warehouses_added": "Добавленные склады",
-        "warehouses_removed": "Удалённые склады"
+        "warehouses_removed": "Удалённые склады",
+        "actor_email": "Email исполнителя",
+        "actor_name": "Имя исполнителя",
+        "os_user": "Пользователь операционной системы",
+        "host": "Хост"
       }
     },
     "update": {

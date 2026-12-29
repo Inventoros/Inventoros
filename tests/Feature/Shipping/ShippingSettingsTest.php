@@ -10,6 +10,7 @@ use App\Models\Auth\Organization;
 use App\Models\Shipping\ShippingSetting;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -138,7 +139,7 @@ class ShippingSettingsTest extends TestCase
             ['easypost_test_api_key', 'easypost_webhook_secret', 'default_warehouse_id', 'from_address', 'default_parcel', 'notify_customers'],
             $logs[0]->properties['changed'],
         );
-        $this->assertSame(['changed'], array_keys($logs[0]->properties));
+        $this->assertSame(['changed'], array_keys(Arr::except($logs[0]->properties, ['actor_id', 'actor_email', 'actor_name'])));
 
         $logged = ActivityLog::all()->toJson();
         foreach (['EZTK_new_test_key', 'whsec_new', 'EZAK_live_key_456', 'Portland', 'Dock St'] as $value) {

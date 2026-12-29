@@ -101,6 +101,17 @@ The built-in PHP dump includes the table structure as well as the rows, so resto
 
 If no method can back up the database, the backup fails and the updater stops without changing anything. To accept a files-only backup (for example when you back up the database some other way), set `INVENTOROS_UPDATE_ALLOW_NO_DB_BACKUP=true`.
 
+## Security events outside the database
+
+Restoring a backup replaces the activity log with the backup's copy, so security entries made after that backup are gone from the database. Every security event (not only the update and backup ones) is therefore also written to the application log, as a `Security event` line at warning level with the event, the organization, the subject, the actor, the IP address and the same properties. Sign-ins and other routine events are included, so expect one such line for each.
+
+- Each event stores `actor_id`, `actor_email` and `actor_name` in its properties, so it stays attributed after the account is deleted. An event from a command or a queued job also stores `os_user` and `host`, the operating system account and machine it ran on.
+- On Docker the application log goes to the container output (`docker compose logs`), which a restore does not touch. Ship it to a log collector to keep it when containers are recreated.
+- On cPanel and manual installs the default is `storage/logs/laravel.log`, on the same machine as the database. Restoring a backup in Inventoros leaves `storage/` alone, but putting back your own file snapshot of `storage/` replaces the log too, and anyone who can write to the server can edit it. To keep the trail elsewhere, point `LOG_CHANNEL` or `LOG_STACK` at `syslog`, `papertrail` or another remote channel.
+- `LOG_LEVEL` set to `error` or higher drops these lines.
+- The lines contain names, email addresses and IP addresses; include the log in your retention and access rules.
+- Commands that only clear a lockout (`inventoros:unlock-sign-in`, `inventoros:2fa-unlock`) do not record a security event.
+
 ## Manual backups
 
 For your own backups, capture at least two things:

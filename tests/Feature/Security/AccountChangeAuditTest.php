@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -218,7 +219,7 @@ class AccountChangeAuditTest extends TestCase
         $this->assertSame($this->member->id, $logs[0]->subject_id);
         $this->assertEqualsCanonicalizing(
             ['old_email' => 'member@example.com', 'new_email' => 'member.new@example.com'],
-            $logs[0]->properties,
+            Arr::except($logs[0]->properties, ['actor_id', 'actor_email', 'actor_name']),
         );
 
         $this->assertEmailNoticeSentOnlyTo('member@example.com');
@@ -434,11 +435,11 @@ class AccountChangeAuditTest extends TestCase
         $this->assertCount(1, $this->logs(SecurityEvent::PASSWORD_CHANGED));
         $this->assertCount(1, $this->logs(SecurityEvent::EMAIL_CHANGED));
 
-        Log::shouldHaveReceived('warning')->twice()->withArgs(
+        Log::shouldHaveReceived('warning')->withArgs(
             fn (string $message, array $context) => $message === 'Account change notice could not be sent'
                 && $context['user_id'] === $this->member->id
                 && ! str_contains(json_encode($context), self::NEW_PASSWORD),
-        );
+        )->twice();
     }
 
     public function test_a_notice_that_cannot_be_sent_after_an_administrator_change_is_logged(): void
@@ -461,9 +462,9 @@ class AccountChangeAuditTest extends TestCase
         $this->assertCount(1, $this->logs(SecurityEvent::EMAIL_CHANGED));
 
         // The email notice, the password notice and its copy to the old address.
-        Log::shouldHaveReceived('warning')->times(3)->withArgs(
+        Log::shouldHaveReceived('warning')->withArgs(
             fn (string $message) => $message === 'Account change notice could not be sent',
-        );
+        )->times(3);
     }
 
     public function test_the_email_notice_names_the_old_address_but_not_the_new_one(): void

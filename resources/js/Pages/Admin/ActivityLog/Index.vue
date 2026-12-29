@@ -117,6 +117,8 @@ const securityDetails = (activity) => {
             }
             return [{ field, value }];
         })
+        // The actor is already named above the entry while the account exists.
+        .filter(({ field }) => field !== 'actor_id' && !(activity.user && ['actor_email', 'actor_name'].includes(field)))
         .filter(({ value }) => value != null && value !== '' && !(Array.isArray(value) && value.length === 0));
 };
 

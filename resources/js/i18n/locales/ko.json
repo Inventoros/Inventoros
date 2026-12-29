@@ -2246,7 +2246,11 @@
         "roles_added": "추가된 역할",
         "roles_removed": "제거된 역할",
         "warehouses_added": "추가된 창고",
-        "warehouses_removed": "제거된 창고"
+        "warehouses_removed": "제거된 창고",
+        "actor_email": "실행자 이메일",
+        "actor_name": "실행자 이름",
+        "os_user": "운영 체제 사용자",
+        "host": "호스트"
       }
     },
     "update": {

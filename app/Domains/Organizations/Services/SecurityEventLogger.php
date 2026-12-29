@@ -14,12 +14,17 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Writes security events (sign-ins, 2FA, API tokens, permission denials,
- * role changes) to the activity log under the `security` category.
+ * role changes) to the activity log under the `security` category, and copies
+ * each one to the application log, which a database restore does not replace.
+ *
+ * Each event names its actor (id, email, name) in its own properties, so it
+ * stays attributed when the account is gone, and an event from the console
+ * names the operating system user and host.
  *
  * Every entry is scoped to the organization of the account the event is
  * about. Events that cannot be tied to an organization (a failed sign-in for
  * an email that matches no account, or a user without an organization) go to
- * the application log instead, so the activity log never holds rows that no
+ * the application log only, so the activity log never holds rows that no
  * tenant can see and never leaks which emails exist to another tenant.
  *
  * Never pass secrets (passwords, codes, tokens) in $properties.
@@ -50,15 +55,14 @@ final class SecurityEventLogger
         $request = $this->currentRequest();
         $organizationId ??= $subject->organization_id;
 
-        if (! $organizationId) {
-            Log::info('Security event for a user without an organization', [
-                'event' => $event->value,
-                'subject' => $subject::class.'#'.$subject->getKey(),
-                'ip' => $request?->ip(),
-            ]);
+        // Copied first, so it is kept when the database cannot take the row.
+        $this->copyToApplicationLog($event, $properties, $subject, $actor, $organizationId ?: null, $description);
 
+        if (! $organizationId) {
             return null;
         }
+
+        $properties = $this->attribution($actor) + $properties;
 
         try {
             return ActivityLog::create([
@@ -82,6 +86,49 @@ final class SecurityEventLogger
             ]);
 
             return null;
+        }
+    }
+
+    /**
+     * Write an event to the application log. record() does this itself; call
+     * it directly only for an event that cannot be recorded in the activity
+     * log. It is a warning so that the shipped production log level keeps it.
+     *
+     * @param  array<string, mixed>  $properties  Non-secret context.
+     */
+    public function copyToApplicationLog(
+        SecurityEvent $event,
+        array $properties = [],
+        ?Model $subject = null,
+        ?User $actor = null,
+        ?int $organizationId = null,
+        ?string $description = null,
+    ): void {
+        try {
+            $request = $this->currentRequest();
+            $attribution = $this->attribution($actor);
+            $context = [
+                'event' => $event->value,
+                'description' => $description ?? $event->label(),
+                'organization_id' => $organizationId,
+                'subject' => $subject === null ? null : $subject::class.'#'.$subject->getKey(),
+            ] + $attribution + [
+                'ip' => $request?->ip(),
+                'user_agent' => $request ? substr((string) $request->userAgent(), 0, 1000) : null,
+                'properties' => $attribution + $properties,
+            ];
+
+            // The log formatter turns "\n" in a value back into a line
+            // break, which would let a name forge a log line.
+            array_walk_recursive($context, function (mixed &$value): void {
+                if (is_string($value)) {
+                    $value = (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value);
+                }
+            });
+
+            Log::warning('Security event', $context);
+        } catch (\Throwable) {
+            // Logging must never break the action being audited.
         }
     }
 
@@ -158,6 +205,45 @@ final class SecurityEventLogger
         }
 
         $this->record(SecurityEvent::PERMISSION_DENIED, $user, $user, $properties);
+    }
+
+    /**
+     * Who did it, as stored in the event itself: the signed-in actor, and for
+     * a console run the operating system user and host.
+     *
+     * @return array<string, int|string|null>
+     */
+    private function attribution(?User $actor): array
+    {
+        $who = $actor === null ? [] : [
+            'actor_id' => $actor->getKey(),
+            'actor_email' => $actor->email,
+            'actor_name' => $actor->name,
+        ];
+
+        // A web request has a route; a command or a queued job has none.
+        if (app()->runningInConsole() && $this->currentRequest()?->route() === null) {
+            $who['os_user'] = self::osUser();
+            $who['host'] = (string) gethostname();
+        }
+
+        return $who;
+    }
+
+    /**
+     * The account the process runs as. get_current_user() is the owner of
+     * the script file, so it is only the last resort.
+     */
+    private static function osUser(): string
+    {
+        if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+            $account = posix_getpwuid(posix_geteuid());
+
+            // A container may run under a uid with no passwd entry.
+            return $account === false ? 'uid '.posix_geteuid() : $account['name'];
+        }
+
+        return (string) (getenv('USERNAME') ?: getenv('USER') ?: get_current_user());
     }
 
     private function currentRequest(): ?Request

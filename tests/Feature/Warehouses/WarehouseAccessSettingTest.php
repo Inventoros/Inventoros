@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\WarehouseAccessService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -144,7 +145,7 @@ class WarehouseAccessSettingTest extends TestCase
         $this->assertCount(1, $logs);
         $this->assertSame($this->organization->id, $logs[0]->organization_id);
         $this->assertSame($this->admin->id, $logs[0]->user_id);
-        $this->assertEqualsCanonicalizing(['from' => false, 'to' => true], $logs[0]->properties);
+        $this->assertEqualsCanonicalizing(['from' => false, 'to' => true], Arr::except($logs[0]->properties, ['actor_id', 'actor_email', 'actor_name']));
 
         // Saving the same value again changes nothing and records nothing.
         $this->actingAs($this->admin)

@@ -2246,7 +2246,11 @@
         "roles_added": "已添加的角色",
         "roles_removed": "已移除的角色",
         "warehouses_added": "已添加的仓库",
-        "warehouses_removed": "已移除的仓库"
+        "warehouses_removed": "已移除的仓库",
+        "actor_email": "操作人邮箱",
+        "actor_name": "操作人姓名",
+        "os_user": "操作系统用户",
+        "host": "主机"
       }
     },
     "update": {

@@ -2246,7 +2246,11 @@
         "roles_added": "Toegevoegde rollen",
         "roles_removed": "Verwijderde rollen",
         "warehouses_added": "Toegevoegde magazijnen",
-        "warehouses_removed": "Verwijderde magazijnen"
+        "warehouses_removed": "Verwijderde magazijnen",
+        "actor_email": "E-mailadres van uitvoerder",
+        "actor_name": "Naam van uitvoerder",
+        "os_user": "Gebruiker van het besturingssysteem",
+        "host": "Host"
       }
     },
     "update": {

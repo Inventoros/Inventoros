@@ -42,23 +42,26 @@ final class UpdateSecurityEvents
      */
     public function record(SecurityEvent $event, array $properties = []): void
     {
+        $actor = null;
+
         try {
             $actor = Auth::user();
             $actor = $actor instanceof User ? $actor : null;
+            $properties = ['via' => $actor === null ? 'console' : 'web'] + $properties;
 
             $organizationId = $actor?->organization_id ?? PluginAdministration::organizationId();
             $subject = $actor ?? ($organizationId === null ? null : Organization::query()->withoutGlobalScopes()->find($organizationId));
 
-            $properties = ['via' => $actor === null ? 'console' : 'web'] + $properties;
-
             if ($subject === null) {
-                Log::info('Update or backup event with no organization to record it in', ['event' => $event->value] + $properties);
+                $this->logger->copyToApplicationLog($event, $properties, actor: $actor);
 
                 return;
             }
 
             $this->logger->record($event, $subject, $actor, $properties, organizationId: $organizationId);
         } catch (\Throwable $e) {
+            // A restore can leave the database unreadable; keep the event.
+            $this->logger->copyToApplicationLog($event, $properties, actor: $actor);
             Log::warning('Update or backup event could not be recorded', ['event' => $event->value, 'error' => $e->getMessage()]);
         }
     }
