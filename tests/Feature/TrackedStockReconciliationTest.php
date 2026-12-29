@@ -165,4 +165,86 @@ class TrackedStockReconciliationTest extends TestCase
             'type' => 'recount',
         ]);
     }
+
+    public function test_command_with_fix_does_not_lower_stock_without_allow_decrease(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        $org = $this->org();
+        $actor = $this->actor($org);
+        // Opening stock with no serial records: the likeliest thing --fix would wipe out.
+        $serialed = $this->serialProduct($org, 10);
+        // An increase in the same run still applies.
+        $batched = Product::create([
+            'organization_id' => $org->id, 'sku' => 'B-1', 'name' => 'Batched',
+            'price' => 10, 'currency' => 'USD', 'stock' => 5, 'min_stock' => 0,
+            'tracking_type' => 'batch', 'is_active' => true,
+        ]);
+        ProductBatch::create(['organization_id' => $org->id, 'product_id' => $batched->id, 'batch_number' => 'L1', 'quantity' => 8]);
+
+        $this->artisan('inventory:reconcile-tracked-stock --fix')
+            ->expectsOutputToContain('S-1 (Serialed): would lower stock from 10 to 0. Pass --allow-decrease to lower it.')
+            ->assertExitCode(0);
+
+        $this->assertSame(10, $serialed->fresh()->stock);
+        $this->assertDatabaseMissing('stock_adjustments', ['product_id' => $serialed->id]);
+        $this->assertSame(8, $batched->fresh()->stock);
+        $this->assertDatabaseHas('stock_adjustments', ['product_id' => $batched->id, 'user_id' => $actor->id, 'type' => 'recount']);
+    }
+
+    public function test_command_with_fix_and_allow_decrease_lowers_stock(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        $org = $this->org();
+        $actor = $this->actor($org);
+        $serialed = $this->serialProduct($org, 10);
+
+        $this->artisan('inventory:reconcile-tracked-stock --fix --allow-decrease')
+            ->doesntExpectOutputToContain('would lower stock')
+            ->assertExitCode(0);
+
+        $this->assertSame(0, $serialed->fresh()->stock);
+        $this->assertDatabaseHas('stock_adjustments', [
+            'product_id' => $serialed->id, 'user_id' => $actor->id, 'type' => 'recount',
+            'quantity_before' => 10, 'quantity_after' => 0,
+        ]);
+    }
+
+    public function test_reconcile_only_lowers_stock_when_asked(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        $org = $this->org();
+        $actor = $this->actor($org);
+        $serialed = $this->serialProduct($org, 3);
+        $service = app(TrackedStockReconciliationService::class);
+
+        $skipped = [];
+        $this->assertSame(0, $service->reconcile($org->id, $actor, onSkippedDecrease: function (array $row) use (&$skipped): void {
+            $skipped[] = [$row['product']->id, $row['recorded_stock'], $row['tracked_total']];
+        }));
+        $this->assertSame([[$serialed->id, 3, 0]], $skipped);
+        $this->assertSame(3, $serialed->fresh()->stock);
+
+        $this->assertSame(1, $service->reconcile($org->id, $actor, allowDecrease: true));
+        $this->assertSame(0, $serialed->fresh()->stock);
+    }
+
+    private function actor(Organization $org): User
+    {
+        return User::create([
+            'name' => 'Owner', 'email' => 'owner@o.com', 'password' => bcrypt('x'),
+            'organization_id' => $org->id, 'role' => 'admin',
+        ]);
+    }
+
+    private function serialProduct(Organization $org, int $stock): Product
+    {
+        return Product::create([
+            'organization_id' => $org->id, 'sku' => 'S-1', 'name' => 'Serialed',
+            'price' => 20, 'currency' => 'USD', 'stock' => $stock, 'min_stock' => 0,
+            'tracking_type' => 'serial', 'is_active' => true,
+        ]);
+    }
 }

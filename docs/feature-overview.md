@@ -8,7 +8,7 @@
 - **Kitting & bundling** -- create virtual kit products with auto-calculated stock from components, and see which component limits each kit and how many more units one more kit needs
 - **Assembly & work orders** -- production workflow that consumes components and produces finished goods
 - **Batch tracking** with lot numbers, expiry dates, and manufacturing dates
-- **Serial number tracking** with individual status management
+- **Serial number tracking** with individual status management, and a reconcile command for stock that drifts from its serial or batch records ([guide](features/tracked-stock.md))
 - Barcodes in Code 128, EAN-13, UPC-A, EAN-8 and Code 39, QR codes for products and locations, bulk printing, and keyboard-wedge or camera scanning
 - **Scan station** for receiving, moving, adjusting, picking, verifying and counting with a handheld scanner and printed command barcodes, with serial and lot capture at pick ([guide](features/barcode-scanning.md))
 - Configurable SKU patterns with auto-generation

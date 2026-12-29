@@ -58,18 +58,27 @@ final class TrackedStockReconciliationService
      * audited recount adjustment path (row-locked, logged, webhook-fired),
      * never a raw stock overwrite, and is attributed to $actor.
      *
+     * Without $allowDecrease, stock is only ever raised. Units with no record
+     * are a normal state (opening stock, PO receipts), so lowering stock to
+     * the record count could wipe out real stock. Each product left alone for
+     * that reason is passed to $onSkippedDecrease.
+     *
+     * @param  (callable(array{product: Product, tracking_type: string, recorded_stock: int, tracked_total: int, difference: int}): void)|null  $onSkippedDecrease
      * @return int the number of products corrected
      */
-    public function reconcile(int $organizationId, User $actor): int
+    public function reconcile(int $organizationId, User $actor, bool $allowDecrease = false, ?callable $onSkippedDecrease = null): int
     {
         $fixed = 0;
+        $skipped = [];
 
         $candidates = Product::query()->where('organization_id', $organizationId)
             ->whereIn('tracking_type', [TrackingType::BATCH->value, TrackingType::SERIAL->value])
             ->select('id')->lazyById(250);
 
         foreach ($candidates as $candidate) {
-            $fixed += DB::transaction(function () use ($candidate, $organizationId, $actor): int {
+            $fixed += DB::transaction(function () use ($candidate, $organizationId, $actor, $allowDecrease, &$skipped): int {
+                // A retried attempt decides afresh.
+                unset($skipped[$candidate->id]);
                 // Discovery is not evidence for a write: stock/tracking may
                 // have changed or the product may have been archived meanwhile.
                 $product = Product::query()->where('organization_id', $organizationId)
@@ -80,6 +89,11 @@ final class TrackedStockReconciliationService
                 }
                 $row = $this->state($product, lockTracking: true);
                 if ($row['difference'] === 0) {
+                    return 0;
+                }
+                if ($row['difference'] < 0 && ! $allowDecrease) {
+                    $skipped[$product->id] = $row;
+
                     return 0;
                 }
                 StockAdjustment::adjust(
@@ -98,6 +112,14 @@ final class TrackedStockReconciliationService
 
                 return 1;
             }, 3);
+        }
+
+        // Reported once the transactions are done, so a retried attempt
+        // cannot report a product twice or one it went on to correct.
+        if ($onSkippedDecrease !== null) {
+            foreach ($skipped as $row) {
+                $onSkippedDecrease($row);
+            }
         }
 
         return $fixed;
