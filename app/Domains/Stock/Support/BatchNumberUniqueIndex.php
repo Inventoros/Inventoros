@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\Schema;
  * Installs that already hold duplicates cannot take the index. The migration
  * then leaves it out and logs the duplicates instead of failing the upgrade;
  * once they are renamed, `php artisan inventoros:batches:ensure-unique-index`
- * adds it. Both go through ensure().
+ * adds it. Both go through ensure(). A batch is renamed with
+ * `PUT /api/v1/products/{product}/batches/{batch}`.
+ *
+ * @phpstan-type Duplicate array{organization_id: int, product_id: int, sku: string|null, batch_number: string, count: int, batch_ids: list<int>}
  */
 final class BatchNumberUniqueIndex
 {
@@ -36,14 +39,16 @@ final class BatchNumberUniqueIndex
 
     /**
      * The (organization, product, batch number) groups held by more than one
-     * batch. Grouped by the database, so its collation decides what counts as
-     * the same number, exactly as the unique index would.
+     * batch, with the product SKU and the ids of the batches in each group.
+     * Grouped by the database, so its collation decides what counts as the
+     * same number, exactly as the unique index would; the ids of a group are
+     * read with the same comparison.
      *
-     * @return list<array{organization_id: int, product_id: int, batch_number: string, count: int}>
+     * @return list<Duplicate>
      */
     public static function duplicates(): array
     {
-        return DB::table(self::TABLE)
+        $groups = DB::table(self::TABLE)
             ->select(self::COLUMNS)
             ->selectRaw('COUNT(*) AS duplicate_count')
             ->groupBy(self::COLUMNS)
@@ -51,13 +56,27 @@ final class BatchNumberUniqueIndex
             ->orderBy('organization_id')
             ->orderBy('product_id')
             ->orderBy('batch_number')
-            ->get()
+            ->get();
+
+        $skus = DB::table('products')->whereIn('id', $groups->pluck('product_id')->unique()->all())->pluck('sku', 'id');
+
+        return $groups
             ->map(fn (object $row): array => [
                 'organization_id' => (int) $row->organization_id,
                 'product_id' => (int) $row->product_id,
+                'sku' => isset($skus[$row->product_id]) ? (string) $skus[$row->product_id] : null,
                 'batch_number' => (string) $row->batch_number,
                 'count' => (int) $row->duplicate_count,
+                'batch_ids' => DB::table(self::TABLE)
+                    ->where('organization_id', $row->organization_id)
+                    ->where('product_id', $row->product_id)
+                    ->where('batch_number', $row->batch_number)
+                    ->orderBy('id')
+                    ->pluck('id')
+                    ->map(fn ($id): int => (int) $id)
+                    ->all(),
             ])
+            ->values()
             ->all();
     }
 
@@ -65,7 +84,7 @@ final class BatchNumberUniqueIndex
      * Add the index unless it is there already or duplicates keep it out.
      * Returns the duplicates that kept it out: empty when the index is in place.
      *
-     * @return list<array{organization_id: int, product_id: int, batch_number: string, count: int}>
+     * @return list<Duplicate>
      */
     public static function ensure(): array
     {
@@ -90,17 +109,19 @@ final class BatchNumberUniqueIndex
     }
 
     /**
-     * One line per duplicate group, for the log and the console.
+     * One line per duplicate group, for the log and the console: the product
+     * with its SKU, the number, and the ids of the batches to rename.
      *
-     * @param  list<array{organization_id: int, product_id: int, batch_number: string, count: int}>  $duplicates
+     * @param  list<Duplicate>  $duplicates
      * @return list<string>
      */
     public static function describe(array $duplicates): array
     {
         return array_map(
             fn (array $group): string => sprintf(
-                'organization %d, product %d: batch number "%s" is used by %d batches',
-                $group['organization_id'], $group['product_id'], $group['batch_number'], $group['count'],
+                'organization %d, product %d (SKU %s): batch number "%s" is used by %d batches: batch ids %s',
+                $group['organization_id'], $group['product_id'], $group['sku'] ?? '?', $group['batch_number'], $group['count'],
+                implode(', ', $group['batch_ids']),
             ),
             $duplicates,
         );

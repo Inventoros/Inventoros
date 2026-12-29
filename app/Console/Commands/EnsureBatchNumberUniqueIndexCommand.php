@@ -35,7 +35,8 @@ class EnsureBatchNumberUniqueIndexCommand extends Command
         $duplicates = BatchNumberUniqueIndex::ensure();
 
         if ($duplicates !== []) {
-            $this->error('These batch numbers are used more than once on the same product. Rename them, then run this command again:');
+            $this->error('These batch numbers are used more than once on the same product. Rename the batches listed '
+                .'(PUT /api/v1/products/{product}/batches/{batch} with a new batch_number), then run this command again:');
 
             foreach (BatchNumberUniqueIndex::describe($duplicates) as $line) {
                 $this->line("  {$line}");

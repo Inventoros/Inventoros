@@ -557,6 +557,26 @@ paths:
       responses:
         '200': { description: Batch }
         '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Batch Tracking]
+      summary: Rename a batch or change its notes
+      description: >-
+        Quantity and dates are not edited here. Labels already printed keep
+        the old number. Use this to rename batches that share a number on one
+        product before running `php artisan inventoros:batches:ensure-unique-index`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batch_number: { type: string, maxLength: 255, description: "Unique on the product: a number another batch of the product has is refused with 422." }
+                notes: { type: string, nullable: true }
+      responses:
+        '200': { description: Updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /products/{product}/serials:
     parameters:
