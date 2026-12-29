@@ -65,7 +65,10 @@ final class AccountLoginLimiter
         return max(1, RateLimiter::availableIn($this->key($email)));
     }
 
-    /** Whether the budget for $email is spent, without counting an attempt. */
+    /**
+     * Whether the budget for $email is spent, without counting an attempt.
+     * (A count whose window has already ended is dropped on the way.)
+     */
     public function isSpent(?string $email): bool
     {
         return RateLimiter::tooManyAttempts($this->key($email), self::MAX_FAILURES);

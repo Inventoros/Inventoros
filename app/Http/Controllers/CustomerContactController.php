@@ -87,14 +87,19 @@ class CustomerContactController extends Controller
     {
         $this->authorizeContact($request, $customer, $contact);
 
-        AccountLoginLimiter::forPortal((int) $contact->organization_id)->clear($contact->email);
+        $limiter = AccountLoginLimiter::forPortal((int) $contact->organization_id);
 
-        $this->security->record(
-            SecurityEvent::PORTAL_SIGN_IN_UNLOCKED,
-            $contact,
-            $request->user(),
-            ['customer_id' => $contact->customer_id, 'email' => $contact->email],
-        );
+        // Only a limit that was in force is worth a row in the security log.
+        if ($limiter->isSpent($contact->email)) {
+            $this->security->record(
+                SecurityEvent::PORTAL_SIGN_IN_UNLOCKED,
+                $contact,
+                $request->user(),
+                ['customer_id' => $contact->customer_id, 'email' => $contact->email],
+            );
+        }
+
+        $limiter->clear($contact->email);
 
         return back()->with('success', __('Sign-in limit cleared for :email.', ['email' => $contact->email]));
     }

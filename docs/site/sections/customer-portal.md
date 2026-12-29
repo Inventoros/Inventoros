@@ -44,8 +44,14 @@ A portal return request is created as a pending return, exactly like one entered
 - Contacts sign in on a separate `customer` authentication guard with their own password broker and reset-token table. A contact session never satisfies a staff page, and a staff session never satisfies a portal page, even in the same browser.
 - Every portal query is scoped explicitly to the contact's organization and customer. Another customer's order, invoice or return answers Not Found.
 - Sign-in is throttled per organization, email and IP address, and per contact account whatever the address. After 20 wrong passwords for one email at your portal within an hour, sign-in for that contact pauses until the hour is up, even with the right password, so guessing from many addresses gets nowhere. The limit belongs to your portal only: a staff account, or a contact at another organization, with the same email is not affected. Each attempt is counted before its password is checked.
-- So that someone who knows a contact's email cannot keep the contact out, the pause does not apply in a browser that has signed in to that contact's account before, with the sign-in form or by accepting the invitation. The browser keeps one cookie for the portal accounts that signed in on it most recently, separate from the staff one; each entry only works for its own account and stops working when the password changes. Completing Forgot your password also lifts the pause, and staff with the Edit Customers permission can lift it with Clear sign-in limit on the customer's page.
-- Portal sign-ins, failed sign-ins for known contacts, invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
+- So that someone who knows a contact's email cannot keep the contact out, the pause does not apply in a browser that has signed in to that contact's account before, with the sign-in form or by accepting the invitation. The browser keeps one cookie for the portal accounts that signed in on it most recently, separate from the staff one; each entry only works for its own account and stops working when the password changes. Completing Forgot your password also lifts the pause, and staff with the Edit Customers permission can lift it with Clear sign-in limit on the customer's page. The server operator can lift it too, without signing in:
+
+  ```bash
+  php artisan inventoros:unlock-sign-in contact@example.com --portal --organization=your-organization-slug
+  ```
+
+  `--organization` takes the organization's slug or id. Without `--portal` the command clears the staff account with that email instead; the two limits never clear each other.
+- Portal sign-ins, failed sign-ins for known contacts (including attempts refused by the limit), sign-in lockouts (`portal.lockout`, once per contact every five minutes), invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
 
 ## Not included yet
 
