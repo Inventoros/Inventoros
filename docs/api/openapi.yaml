@@ -148,6 +148,7 @@ paths:
     post:
       tags: [Authentication]
       summary: Revoke the current token
+      description: Also revokes every token minted from the current token through `POST /tokens`, at any depth.
       responses:
         '200':
           description: Logged out
@@ -228,6 +229,7 @@ paths:
     delete:
       tags: [Authentication]
       summary: Revoke a specific token
+      description: Also revokes every token minted from this token through `POST /tokens`, at any depth. Other tokens of the user are not affected.
       parameters:
         - { name: tokenId, in: path, required: true, schema: { type: integer } }
       responses:

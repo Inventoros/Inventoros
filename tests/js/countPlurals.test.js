@@ -32,6 +32,7 @@ const PLURAL_KEYS = {
     'importExport.result.errorRows': ['1 row with errors', '3 rows with errors'],
     'importExport.result.warningRows': ['1 row with warnings', '3 rows with warnings'],
     'settings.apiTokens.abilitiesCount': ['1 permission', '3 permissions'],
+    'settings.apiTokens.revokeMinted': ['1 token created from it', '3 tokens created from it'],
     'admin.users.edit.customRolesSelected': ['1 custom role selected', '3 custom roles selected'],
     'admin.roles.usersCount': ['1 user', '3 users'],
     'admin.roles.permissionsCount': ['1 permission', '3 permissions'],

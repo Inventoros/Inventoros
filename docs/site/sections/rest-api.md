@@ -30,15 +30,17 @@ If the account has two-factor authentication turned on, also send `code` (the cu
 
 The response contains the `token` (with `token_type: "Bearer"` and a short `user` object), shown only once. Store it securely. A login token is not limited to a list of abilities: it carries the user's full permissions in the organization it was issued for. It expires after 30 days (`expires_at` in the response); sign in again for a new one. Operators can change the lifetime with `API_LOGIN_TOKEN_DAYS`. Tokens issued before 3.1.5 keep the expiry they had.
 
-You can also create tokens in the app under **Settings > API tokens**. There you name the token and tick the permissions it may use, chosen from the permissions you hold; the token is shown once. **Read-only** ticks every permission that only looks, and a token can expire after 30, 90 or 365 days (never, by default). The same page lists your tokens with when each was last used and when it expires, and revokes them.
+You can also create tokens in the app under **Settings > API tokens**. There you name the token and tick the permissions it may use, chosen from the permissions you hold; the token is shown once. **Read-only** ticks every permission that only looks, and a token expires after 30, 90 or 365 days; the form picks 90, and **Never** is still a choice. When the token is shown, the page says when it expires. The same page lists your tokens with when each was last used and when it expires, and revokes them. A token minted from another token shows which one, and revoking a token says how many tokens minted from it go too.
 
 Token management endpoints:
 
 - `POST /api/v1/login`. Issue a new token (rate-limited 5/min/IP). After 20 wrong passwords for one email within an hour, counted together with the web sign-in and whatever the address, login for that email returns `429` with `Retry-After` until the hour is up. A completed password reset or `php artisan inventoros:unlock-sign-in <email>` clears it. Unlike the web sign-in, where a browser that has signed in to the account since 3.1.5 is not held by this limit, API login has no such exemption: anyone who knows the account's email can stop `/login` from issuing tokens for it by sending wrong passwords. Scripts and integrations should therefore not sign in with `/login` again and again; give them a long-lived token created under **Settings > API tokens** instead.
-- `POST /api/v1/logout`. Revoke the current token.
+- `POST /api/v1/logout`. Revoke the current token and every token minted from it.
 - `GET /api/v1/user`. Get the authenticated user, their organization, every organization they belong to, and their permissions.
 - `POST /api/v1/tokens`. Create a named token with optional `abilities` (permission names). A new token is never broader than the token creating it or the user's own permissions, and only admins may request the `*` wildcard. Send `expires_in_days` (30, 90 or 365; default 90) to choose when it expires. A new token never outlives the token creating it: if the calling token expires sooner, the new one expires at the same moment. The response includes `expires_at`.
-- `DELETE /api/v1/tokens/{tokenId}`. Revoke one of your tokens by id.
+- `DELETE /api/v1/tokens/{tokenId}`. Revoke one of your tokens by id, and every token minted from it.
+
+A token minted with `POST /api/v1/tokens` by another token is revoked with that token, however it is revoked (`DELETE /api/v1/tokens/{tokenId}`, logout, or **Settings > API tokens**), and so are tokens minted from it in turn. Tokens created in **Settings > API tokens** and tokens from before 3.2.3 have no parent token and are not affected. Create a long-lived integration token in **Settings > API tokens**, not from a token you plan to revoke.
 
 ## Multi-tenancy
 

@@ -119,6 +119,7 @@ class HandleInertiaRequests extends Middleware
                 // One-time reveal of a new API token's plaintext, flashed by
                 // ApiTokenController::store for the one redirected request.
                 'newApiToken' => $request->session()->get('newApiToken'),
+                'newApiTokenExpiresAt' => $request->session()->get('newApiTokenExpiresAt'),
             ],
             'warehouses' => function () {
                 $user = auth()->user();

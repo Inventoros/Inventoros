@@ -33,10 +33,23 @@ class ApiTokenController extends Controller
 
         // Tokens of the active organization: a token works in the
         // organization it was created in, so each one lists its own.
-        $tokens = $user->organizationTokens()
+        $rows = $user->organizationTokens()
             ->latest()
             ->latest('id')
-            ->get()
+            ->get();
+
+        // A token minted from another has the same owner and organization,
+        // so the whole family is in this list. Revoking a token revokes the
+        // tokens minted from it at any depth; the page says how many.
+        $names = $rows->pluck('name', 'id');
+        $children = $rows->whereNotNull('parent_token_id')->groupBy('parent_token_id');
+        $mintedCount = function (int $id, array $seen = []) use ($children, &$mintedCount): int {
+            return $children->get($id, collect())
+                ->reject(fn (PersonalAccessToken $child) => isset($seen[$child->id]))
+                ->sum(fn (PersonalAccessToken $child) => 1 + $mintedCount((int) $child->id, $seen + [$id => true]));
+        };
+
+        $tokens = $rows
             ->map(fn (PersonalAccessToken $token) => [
                 'id' => $token->id,
                 'name' => $token->name,
@@ -44,6 +57,8 @@ class ApiTokenController extends Controller
                 'last_used_at' => $token->last_used_at?->toIso8601String(),
                 'expires_at' => $token->expires_at?->toIso8601String(),
                 'created_at' => $token->created_at?->toIso8601String(),
+                'minted_from' => $token->parent_token_id === null ? null : $names->get($token->parent_token_id),
+                'minted_count' => $mintedCount((int) $token->id),
             ])
             ->values();
 
@@ -57,6 +72,8 @@ class ApiTokenController extends Controller
             'readOnlyAbilities' => collect($abilities)->flatten(1)->pluck('value')
                 ->filter(fn (string $value) => preg_match('/(^|\.)view_/', $value) === 1)->values()->all(),
             'expiryDays' => self::EXPIRY_DAYS,
+            // The form preselects this; "Never" stays a deliberate choice.
+            'defaultExpiryDays' => PersonalAccessToken::DEFAULT_MINTED_EXPIRY_DAYS,
             'mcpUrl' => url('/mcp'),
         ]);
     }
@@ -83,9 +100,14 @@ class ApiTokenController extends Controller
             $days === null ? null : now()->addDays((int) $days),
         );
 
-        return redirect()->route('settings.api-tokens.index')
+        $redirect = redirect()->route('settings.api-tokens.index')
             ->with('success', __('API token created. Copy it now, it will not be shown again.'))
             ->with('newApiToken', $token->plainTextToken);
+
+        // The reveal says when the new token stops working.
+        $expiresAt = $token->accessToken->expires_at;
+
+        return $expiresAt === null ? $redirect : $redirect->with('newApiTokenExpiresAt', $expiresAt->toIso8601String());
     }
 
     public function destroy(Request $request, int $tokenId): RedirectResponse
