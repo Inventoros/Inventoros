@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -155,24 +156,32 @@ class PortalLoginController extends Controller
 
         if (RateLimiter::hit($throttleKey, self::DECAY_SECONDS) > self::MAX_ATTEMPTS) {
             $seconds = RateLimiter::availableIn($throttleKey);
+            $limit = 'address';
         } elseif (! $account->countAttempt($email) && ! $this->knownDevices->recognises($request, $organization->id, $email)) {
             // A browser that signed in to this account before is exempt, so
             // someone spending the budget cannot keep the contact out.
             $seconds = $account->secondsUntilAvailable($email);
+            $limit = 'account';
         } else {
             return;
         }
+
+        // A refused attempt is still a failed sign-in for the tenant's log,
+        // and the lockout itself is written once per window.
+        $this->recordFailure($organization, $email, ['locked_out' => true]);
+        $this->recordLockout($request, $organization, $email, $limit);
 
         throw ValidationException::withMessages([
             'email' => AccountLoginLimiter::lockoutMessage($seconds),
         ]);
     }
 
-    private function recordFailure(Organization $organization, string $email): void
+    /**
+     * @param  array<string, mixed>  $properties
+     */
+    private function recordFailure(Organization $organization, string $email, array $properties = []): void
     {
-        $contact = CustomerContact::where('organization_id', $organization->id)
-            ->where('email', $email)
-            ->first();
+        $contact = $this->contactFor($organization, $email);
 
         // Failures for an email that is no contact here are not tied to any
         // record; like staff sign-ins they are not written to the tenant log.
@@ -184,8 +193,45 @@ class PortalLoginController extends Controller
             SecurityEvent::PORTAL_LOGIN_FAILED,
             $contact,
             null,
-            ['customer_id' => $contact->customer_id, 'email' => $email],
+            ['customer_id' => $contact->customer_id, 'email' => $email] + $properties,
         );
+    }
+
+    /**
+     * Record a lockout at most once per throttle window: per account for the
+     * account budget (so guesses from rotating addresses write one row, not
+     * one each), per account and address for the per-address limit. An
+     * email that is no contact here goes to the application log only.
+     *
+     * @param  'account'|'address'  $limit
+     */
+    private function recordLockout(Request $request, Organization $organization, string $email, string $limit): void
+    {
+        $scope = $limit === 'account' ? $email : $email.'|'.$request->ip();
+        if (! Cache::add('security:portal-lockout:'.$organization->id.':'.$limit.':'.sha1($scope), true, SecurityEventLogger::LOCKOUT_THROTTLE_SECONDS)) {
+            return;
+        }
+
+        $contact = $this->contactFor($organization, $email);
+        if ($contact === null) {
+            $this->security->recordUnknownAccount(SecurityEvent::PORTAL_LOCKOUT, $email);
+
+            return;
+        }
+
+        $this->security->record(
+            SecurityEvent::PORTAL_LOCKOUT,
+            $contact,
+            null,
+            ['customer_id' => $contact->customer_id, 'email' => $email, 'limit' => $limit],
+        );
+    }
+
+    private function contactFor(Organization $organization, string $email): ?CustomerContact
+    {
+        return CustomerContact::where('organization_id', $organization->id)
+            ->where('email', $email)
+            ->first();
     }
 
     /**

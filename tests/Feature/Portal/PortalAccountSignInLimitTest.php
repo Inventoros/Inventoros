@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\KnownSignInDevice;
+use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Services\PortalInvitationService;
 use App\Domains\Sales\Services\PortalKnownDevice;
 use App\Enums\SecurityEvent;
@@ -16,6 +17,7 @@ use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
@@ -342,6 +344,111 @@ class PortalAccountSignInLimitTest extends TestCase
             ->post(route('customers.contacts.unlock', [$this->contact->customer, $this->contact]))
             ->assertNotFound();
         Auth::guard('web')->logout();
+
+        $this->assertLockedOut($this->portalLogin('secret-password'));
+    }
+
+    // ── Leaving a trace, and operator resets ─────────────────────────
+
+    public function test_a_lockout_is_logged_once_per_window_and_refused_attempts_are_still_recorded(): void
+    {
+        $this->lockOut();
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->count());
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->assertLockedOut($this->portalLogin('guess-'.$i));
+        }
+
+        $lockouts = ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->get();
+        $this->assertCount(1, $lockouts, 'One lockout row per account per window, whatever the address.');
+        $this->assertSame($this->org->id, $lockouts[0]->organization_id);
+        $this->assertSame(CustomerContact::class, $lockouts[0]->subject_type);
+        $this->assertSame($this->contact->id, $lockouts[0]->subject_id);
+
+        // Every refused guess is still a failed portal sign-in in the log.
+        $this->assertSame(
+            AccountLoginLimiter::MAX_FAILURES + 3,
+            ActivityLog::where('action', SecurityEvent::PORTAL_LOGIN_FAILED->value)->where('subject_id', $this->contact->id)->count(),
+        );
+
+        // A new window logs the lockout again.
+        $this->travel(SecurityEventLogger::LOCKOUT_THROTTLE_SECONDS + 1)->seconds();
+        $this->assertLockedOut($this->portalLogin('secret-password'));
+        $this->assertSame(2, ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->count());
+    }
+
+    public function test_a_lockout_for_an_email_that_is_no_contact_goes_to_the_application_log(): void
+    {
+        $this->lockOut('nobody@example.test');
+        Log::spy();
+
+        $this->assertLockedOut($this->portalLogin('guess', 'nobody@example.test'));
+        $this->assertLockedOut($this->portalLogin('guess', 'nobody@example.test'));
+
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context = []) => ($context['event'] ?? null) === SecurityEvent::PORTAL_LOCKOUT->value)
+            ->once();
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->count());
+    }
+
+    public function test_clearing_a_contact_that_is_not_limited_writes_no_log_row(): void
+    {
+        $staff = $this->makeStaff($this->org, 'admin@example.test');
+
+        $this->actingAs($staff)
+            ->post(route('customers.contacts.unlock', [$this->contact->customer, $this->contact]))
+            ->assertSessionHas('success');
+
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::PORTAL_SIGN_IN_UNLOCKED->value)->count());
+    }
+
+    public function test_an_operator_can_clear_a_portal_account_limit(): void
+    {
+        $this->makeStaff($this->org, 'buyer@example.test');
+        $staffLimit = app(AccountLoginLimiter::class);
+        for ($i = 0; $i < AccountLoginLimiter::MAX_FAILURES; $i++) {
+            $staffLimit->countAttempt('buyer@example.test');
+        }
+        $this->lockOut();
+
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'Buyer@Example.test', '--portal' => true, '--organization' => $this->org->slug])
+            ->expectsOutputToContain('buyer@example.test')
+            ->assertSuccessful();
+
+        $this->portalLogin('secret-password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->contact, 'customer');
+        $this->assertTrue($staffLimit->isSpent('buyer@example.test'), 'The staff account with the same email is left alone.');
+
+        // The organization can be given by id as well.
+        Auth::guard('customer')->logout();
+        $this->lockOut();
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true, '--organization' => (string) $this->org->id])
+            ->assertSuccessful();
+        $this->portalLogin('secret-password')->assertSessionHasNoErrors();
+    }
+
+    public function test_the_staff_form_of_the_command_leaves_portal_accounts_alone(): void
+    {
+        $this->lockOut();
+
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test'])->assertSuccessful();
+
+        $this->assertLockedOut($this->portalLogin('secret-password'));
+    }
+
+    public function test_the_portal_form_of_the_command_needs_an_existing_organization(): void
+    {
+        $this->lockOut();
+
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true])
+            ->expectsOutputToContain('--organization')
+            ->assertFailed();
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--portal' => true, '--organization' => 'no-such-org'])
+            ->expectsOutputToContain('no-such-org')
+            ->assertFailed();
+        $this->artisan('inventoros:unlock-sign-in', ['email' => 'buyer@example.test', '--organization' => $this->org->slug])
+            ->expectsOutputToContain('--portal')
+            ->assertFailed();
 
         $this->assertLockedOut($this->portalLogin('secret-password'));
     }
