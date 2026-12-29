@@ -177,12 +177,14 @@ class AppServiceProvider extends ServiceProvider
         // or HTML stays text instead of becoming a link in the email.
         Markdown::withSecuredEncoding();
 
-        // Organization SMTP connections that go to the address their host
-        // check approved, with TLS still verified against the host name.
-        // Added whenever a mail manager is built, so a request that sends no
-        // mail does not load one and a rebuilt manager still has it.
+        // Organization SMTP connections that go to the addresses their host
+        // check approved (the next one when one is down), with TLS still
+        // verified against the host name. Added whenever a mail manager is
+        // built, so a request that sends no mail does not load one and a
+        // rebuilt manager still has it.
         $this->callAfterResolving('mail.manager', static function ($mail): void {
             $mail->extend(OrganizationMailer::PINNED_SMTP_TRANSPORT, OrganizationMailer::pinnedSmtpTransport(...));
+            $mail->extend(OrganizationMailer::PINNED_SMTP_ADDRESS_TRANSPORT, OrganizationMailer::pinnedSmtpAddressTransport(...));
         });
 
         // Every new password (sign-up, reset, invitation, account settings,

@@ -11,13 +11,12 @@ use App\Support\UnresolvedHostException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use LogicException;
 use RuntimeException;
 use Symfony\Component\Mailer\Bridge\Mailgun\Transport\MailgunTransportFactory;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\Transport\Dsn;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
-use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransportFactory;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Throwable;
 
 /**
@@ -41,8 +40,21 @@ final class OrganizationMailer
 {
     public const PREFIX = 'organization_';
 
-    /** The mail transport for SMTP connections pinned to a checked address. */
+    /** The mail transport for SMTP connections pinned to checked addresses. */
     public const PINNED_SMTP_TRANSPORT = 'organization_pinned_smtp';
+
+    /** The mail transport for the connection to one of those addresses. */
+    public const PINNED_SMTP_ADDRESS_TRANSPORT = 'organization_pinned_smtp_address';
+
+    /** How many checked addresses are tried, in order, before giving up. */
+    public const PINNED_SMTP_MAX_ADDRESSES = 3;
+
+    /**
+     * Seconds each pinned address has to connect and to answer each command,
+     * so a host whose addresses are all down fails after about
+     * PINNED_SMTP_MAX_ADDRESSES times this instead of holding a queue worker.
+     */
+    public const PINNED_SMTP_TIMEOUT = 20;
 
     /** How symfony/mailer reports that TLS was required but not started. */
     private const MISSING_TLS_ERROR = 'TLS required but neither TLS or STARTTLS are in use';
@@ -93,7 +105,7 @@ final class OrganizationMailer
             }
 
             if ($addresses !== null) {
-                $config = self::pinnedToCheckedAddress($config, $host, $addresses);
+                $config = self::pinnedToCheckedAddresses($config, $host, $addresses);
             }
         }
 
@@ -159,23 +171,26 @@ final class OrganizationMailer
     }
 
     /**
-     * Connect to an address the host check approved instead of letting the
-     * transport resolve the name again: a second DNS answer could point at
-     * a private address (DNS rebinding). For a host name, TLS still checks
+     * Connect to the addresses the host check approved instead of letting
+     * the transport resolve the name again: a second DNS answer could point
+     * at a private address (DNS rebinding). For a host name, TLS still checks
      * the certificate against the name and sends it as SNI (peer_name).
      *
-     * IPv4 is preferred: servers without IPv6 connectivity are common
-     * (Docker's default network, for one).
+     * Up to PINNED_SMTP_MAX_ADDRESSES addresses are kept, IPv4 first: servers
+     * without IPv6 connectivity are common (Docker's default network, for
+     * one). The next is tried when one cannot be reached (PinnedSmtpTransport).
      *
      * @param  array<string, mixed>  $config
      * @param  non-empty-array<int, string>  $addresses
      * @return array<string, mixed>
      */
-    private static function pinnedToCheckedAddress(array $config, string $host, array $addresses): array
+    private static function pinnedToCheckedAddresses(array $config, string $host, array $addresses): array
     {
-        $ipv4 = array_values(array_filter($addresses, fn (string $ip): bool => ! str_contains($ip, ':')));
-        $address = $ipv4[0] ?? $addresses[0];
-        $config['host'] = str_contains($address, ':') ? "[{$address}]" : $address;
+        $ipv4 = array_filter($addresses, fn (string $ip): bool => ! str_contains($ip, ':'));
+        $ipv6 = array_filter($addresses, fn (string $ip): bool => str_contains($ip, ':'));
+        $ordered = array_slice(array_values(array_unique([...$ipv4, ...$ipv6])), 0, self::PINNED_SMTP_MAX_ADDRESSES);
+        $hosts = array_map(fn (string $ip): string => str_contains($ip, ':') ? "[{$ip}]" : $ip, $ordered);
+        $config['host'] = $hosts[0];
 
         $name = strtolower(trim($host));
         if (str_starts_with($name, '[') && str_ends_with($name, ']')) {
@@ -184,6 +199,7 @@ final class OrganizationMailer
 
         if (! filter_var($name, FILTER_VALIDATE_IP)) {
             $config['transport'] = self::PINNED_SMTP_TRANSPORT;
+            $config['addresses'] = $hosts;
             $config['peer_name'] = $name;
         }
 
@@ -191,29 +207,63 @@ final class OrganizationMailer
     }
 
     /**
-     * Build the SMTP transport for a config made by pinnedToCheckedAddress().
-     * Laravel's own smtp transport has no way to pass peer_name, so this is
-     * the same factory call with the TLS peer name added.
+     * Build the transport for a config made by pinnedToCheckedAddresses():
+     * one connection per checked address, tried in order. The connections
+     * are built through the PINNED_SMTP_ADDRESS_TRANSPORT mail transport.
      *
      * @param  array<string, mixed>  $config
      */
-    public static function pinnedSmtpTransport(array $config): EsmtpTransport
+    public static function pinnedSmtpTransport(array $config): TransportInterface
     {
-        $transport = (new EsmtpTransportFactory)->create(new Dsn(
-            (string) $config['scheme'],
-            (string) $config['host'],
-            isset($config['username']) ? (string) $config['username'] : null,
-            isset($config['password']) ? (string) $config['password'] : null,
-            isset($config['port']) ? (int) $config['port'] : null,
-            $config,
-        ));
-        assert($transport instanceof EsmtpTransport);
+        $transports = [];
+        foreach ((array) ($config['addresses'] ?? [$config['host']]) as $address) {
+            $transport = Mail::createSymfonyTransport([...$config, 'transport' => self::PINNED_SMTP_ADDRESS_TRANSPORT, 'host' => (string) $address]);
+            if (! $transport instanceof PinnedEsmtpTransport) {
+                throw new LogicException('The '.self::PINNED_SMTP_ADDRESS_TRANSPORT.' mail transport must build a '.PinnedEsmtpTransport::class.'.');
+            }
+
+            $transports[] = $transport;
+        }
+
+        if (count($transports) === 1) {
+            return $transports[0];
+        }
+
+        return new PinnedSmtpTransport($transports, (string) ($config['peer_name'] ?? ''));
+    }
+
+    /**
+     * The SMTP connection to one checked address. Laravel's own smtp
+     * transport has no way to pass peer_name, so this builds what Symfony's
+     * EsmtpTransportFactory would, with the TLS peer name and a short
+     * timeout added.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public static function pinnedSmtpAddressTransport(array $config): PinnedEsmtpTransport
+    {
+        $port = (int) ($config['port'] ?? 0);
+        // As the factory does: implicit TLS for smtps, otherwise STARTTLS
+        // when offered (null lets the transport pick by port).
+        $transport = new PinnedEsmtpTransport((string) $config['host'], $port, ($config['scheme'] ?? 'smtp') === 'smtps' ? true : null);
+        $transport->setRequireTls((bool) ($config['require_tls'] ?? false));
+
+        if (! empty($config['username'])) {
+            $transport->setUsername((string) $config['username']);
+        }
+        if (! empty($config['password'])) {
+            $transport->setPassword((string) $config['password']);
+        }
 
         $stream = $transport->getStream();
         if ($stream instanceof SocketStream) {
-            $options = $stream->getStreamOptions();
-            $options['ssl']['peer_name'] = (string) $config['peer_name'];
-            $stream->setStreamOptions($options);
+            $stream->setTimeout((float) ($config['timeout'] ?? self::PINNED_SMTP_TIMEOUT));
+
+            if (isset($config['peer_name'])) {
+                $options = $stream->getStreamOptions();
+                $options['ssl']['peer_name'] = (string) $config['peer_name'];
+                $stream->setStreamOptions($options);
+            }
         }
 
         return $transport;
