@@ -460,6 +460,34 @@ final class WorkOrderTrackedProductionTest extends TestCase
         $this->assertSame(7, $this->assembly->fresh()->stock);
     }
 
+    public function test_completion_is_retried_whole_when_a_generated_batch_number_was_taken(): void
+    {
+        $this->assembly->update(['tracking_type' => 'batch']);
+        $order = $this->startedOrder('api', 3);
+
+        // A twin with the generated number lands first, as a concurrent
+        // completion would. The whole completion rolls back and runs again,
+        // so stock and components move exactly once.
+        $collided = false;
+        ProductBatch::creating(function (ProductBatch $batch) use (&$collided) {
+            if ($collided) {
+                return;
+            }
+            $collided = true;
+            ProductBatch::withoutEvents(fn () => ProductBatch::create($batch->getAttributes()));
+        });
+
+        $this->act('api', $order, 'complete')->assertOk();
+
+        $this->assertTrue($collided, 'Expected the injected twin to force a unique collision.');
+        $batch = ProductBatch::where('product_id', $this->assembly->id)->sole();
+        $this->assertSame(3, $batch->quantity);
+        $this->assertSame(3, $this->assembly->fresh()->stock);
+        $this->assertSame(14, $this->component->fresh()->stock);
+        $this->assertSame([$batch->id, 3], [WorkOrderOutput::sole()->product_batch_id, WorkOrderOutput::sole()->quantity]);
+        $this->assertSame('completed', $order->fresh()->status);
+    }
+
     // ==================== KITS ====================
 
     #[DataProvider('surfaces')]

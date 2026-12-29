@@ -396,6 +396,39 @@ final class InterCompanyTrackedTransferTest extends TestCase
         $this->assertSame([10, 3, 50], [$lotA->fresh()->quantity, $clash->fresh()->quantity, $this->stock($alphaWidget)]);
     }
 
+    public function test_one_lot_number_arriving_with_two_expiry_dates_fails_the_whole_transfer(): void
+    {
+        // Two source products share a supplier lot code with different
+        // expiry dates; both lines land on the same destination product,
+        // where a lot number names one lot.
+        $otherAlphaMilk = $this->product($this->alpha, 'MILK-2', ['tracking_type' => 'batch', 'stock' => 5]);
+        $lotA = $this->batch($this->alphaMilk, 'LOT-A', 10, '2027-01-31');
+        $otherLotA = $this->batch($otherAlphaMilk, 'LOT-A', 5, '2027-03-31');
+
+        $this->assertRefused(fn () => $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotA->id, 'quantity' => 2]]),
+            $this->batchLine([['batch_id' => $otherLotA->id, 'quantity' => 1]], ['from_product_id' => $otherAlphaMilk->id]),
+        ]), ValidationException::class, 'lines.1.batches.0.batch_id');
+
+        $this->assertSame([10, 5], [$lotA->fresh()->quantity, $otherLotA->fresh()->quantity]);
+        $this->assertSame(0, ProductBatch::withoutGlobalScope(OrganizationScope::class)->where('organization_id', $this->beta->id)->count());
+    }
+
+    public function test_one_lot_number_from_two_source_products_with_the_same_expiry_lands_in_one_lot(): void
+    {
+        $otherAlphaMilk = $this->product($this->alpha, 'MILK-2', ['tracking_type' => 'batch', 'stock' => 5]);
+        $lotA = $this->batch($this->alphaMilk, 'LOT-A', 10, '2027-01-31');
+        $otherLotA = $this->batch($otherAlphaMilk, 'LOT-A', 5, '2027-01-31');
+
+        $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            $this->batchLine([['batch_id' => $lotA->id, 'quantity' => 2]]),
+            $this->batchLine([['batch_id' => $otherLotA->id, 'quantity' => 1]], ['from_product_id' => $otherAlphaMilk->id]),
+        ]);
+
+        $betaLot = ProductBatch::withoutGlobalScope(OrganizationScope::class)->where('organization_id', $this->beta->id)->sole();
+        $this->assertSame(['LOT-A', 3, '2027-01-31'], [$betaLot->batch_number, $betaLot->quantity, $betaLot->expiry_date->toDateString()]);
+    }
+
     // ---- Kits ---------------------------------------------------------------
 
     /**

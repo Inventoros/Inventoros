@@ -253,7 +253,15 @@ final class WorkOrderService
     {
         $actor = $this->actor($actor);
 
-        return DB::transaction(function () use ($workOrder, $input, $actor): int {
+        // A batch-tracked output may get a new batch whose number collides
+        // with one a concurrent request inserted meanwhile (a generated
+        // number, or the same new number typed twice). The retry owns the
+        // whole completion: it rolls everything back and runs it again with a
+        // fresh snapshot, which takes the next generated number or tops up
+        // the batch the other request created. Retrying inside the open
+        // transaction would re-read the same snapshot on MySQL and collide
+        // every time.
+        return SequenceNumberRetry::create(fn () => DB::transaction(function () use ($workOrder, $input, $actor): int {
             // Lock and re-read so a concurrent or stale complete/cancel cannot
             // pass on an old status and move stock twice.
             $locked = WorkOrder::whereKey($workOrder->getKey())->lockForUpdate()->firstOrFail();
@@ -316,7 +324,7 @@ final class WorkOrderService
             ]);
 
             return $produced;
-        });
+        }));
     }
 
     /**
