@@ -2069,7 +2069,7 @@ final class OrderService
             return [['target' => $variant, 'key' => "v{$variant->id}", 'per' => 1]];
         }
 
-        if ($product->has_variants) {
+        if ($product->stocksOnVariants()) {
             throw new InvalidOrderItemException(
                 "{$product->name} is sold by variant; each line item needs a product_variant_id."
             );

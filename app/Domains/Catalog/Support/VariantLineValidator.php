@@ -16,7 +16,10 @@ use App\Domains\Catalog\Models\ProductVariant;
  * pairing:
  *
  *  - a chosen variant must belong to the line's product, and
- *  - when $requireVariant is true, a product flagged has_variants needs one.
+ *  - when $requireVariant is true, a product sold by variant needs one: one
+ *    flagged has_variants that has at least one variant that is not deleted
+ *    (Product::stocksOnVariants()). A flagged product with no variant keeps
+ *    its stock on itself and is sold by the product.
  *
  * Order and purchase order lines on surfaces with existing external
  * clients (MCP) pass $requireVariant = false so the variant stays optional
@@ -47,7 +50,9 @@ final class VariantLineValidator
 
         $products = Product::where('organization_id', $organizationId)
             ->whereIn('id', $productIds)
-            ->get(['id', 'has_variants'])
+            ->select(['id', 'has_variants'])
+            ->withExists('variants')
+            ->get()
             ->keyBy('id');
 
         $variants = $variantIds->isEmpty()
@@ -68,7 +73,7 @@ final class VariantLineValidator
             $variantId = $line['product_variant_id'] ?? null;
 
             if ($variantId === null || $variantId === '') {
-                if ($requireVariant && $product->has_variants) {
+                if ($requireVariant && $product->has_variants && $product->variants_exists) {
                     $errors[$key] = self::MISSING;
                 }
 

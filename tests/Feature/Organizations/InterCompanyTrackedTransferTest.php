@@ -13,6 +13,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductBatch;
 use App\Models\Inventory\ProductComponent;
 use App\Models\Inventory\ProductSerial;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\StockAdjustment;
 use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
@@ -504,6 +505,36 @@ final class InterCompanyTrackedTransferTest extends TestCase
             ['from_product_id' => $alphaHalf->id, 'to_product_id' => $betaHalf->id, 'quantity' => 4],
         ]);
         $this->assertSame([48, 7], [$this->stock($alphaWidget), $this->stock($betaWidget)]);
+    }
+
+    public function test_a_kit_component_flagged_with_variants_but_holding_none_moves_by_the_product(): void
+    {
+        $alphaWidget = $this->product($this->alpha, 'WIDGET', ['stock' => 50, 'has_variants' => true]);
+        $betaWidget = $this->product($this->beta, 'WIDGET', ['stock' => 5, 'has_variants' => true]);
+        $alphaKit = $this->kit($this->alpha, 'STARTER', [[$alphaWidget, '2']]);
+        $betaKit = $this->kit($this->beta, 'STARTER', [[$betaWidget, '2']]);
+
+        $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+            ['from_product_id' => $alphaKit->id, 'to_product_id' => $betaKit->id, 'quantity' => 3],
+        ]);
+
+        $this->assertSame([44, 11], [$this->stock($alphaWidget), $this->stock($betaWidget)]);
+
+        // Once the component has a variant, even an inactive one, it is sold by variant.
+        ProductVariant::create([
+            'organization_id' => $this->alpha->id, 'product_id' => $alphaWidget->id,
+            'sku' => 'WIDGET-OLD', 'title' => 'Old', 'stock' => 0, 'is_active' => false, 'option_values' => ['Size' => 'Old'],
+        ]);
+
+        try {
+            $this->service()->transfer($this->user, $this->alpha->id, $this->beta->id, [
+                ['from_product_id' => $alphaKit->id, 'to_product_id' => $betaKit->id, 'quantity' => 1],
+            ]);
+            $this->fail('A kit with a component sold by variant was transferred.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('lines.0.from_product_id', $e->errors());
+        }
+        $this->assertSame([44, 11], [$this->stock($alphaWidget), $this->stock($betaWidget)]);
     }
 
     public function test_a_kit_with_a_tracked_component_is_refused(): void

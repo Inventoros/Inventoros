@@ -127,7 +127,7 @@ order line. The column names match the line-items export.
 | `order_date` | yes | Any date format, or a spreadsheet date. |
 | `status` | no | `pending` (default), `processing`, `shipped`, `delivered`, `cancelled`. |
 | `customer_name`, `customer_email` | no | See customers below. |
-| `product_sku` / `variant_sku` | one of them | A variant SKU is also accepted in `product_sku`. Products sold by variant need a variant SKU. |
+| `product_sku` / `variant_sku` | one of them | A variant SKU is also accepted in `product_sku`. Products sold by variant need a variant SKU: a product flagged as having variants that has at least one variant (active or not). A flagged product with no variant is sold by the product, by its own SKU. |
 | `quantity` | yes | Whole number, 1 or more. |
 | `unit_price` | no | Blank uses the product's price in the order's currency: its own price (or the variant's) when the order is in the product's currency, otherwise its price for that currency. With no price in that currency the order fails; fill in `unit_price`. |
 | `line_tax` | no | Tax on this line, as an amount. It is kept as given: imported lines carry no tax rate. |

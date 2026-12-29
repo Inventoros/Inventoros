@@ -563,7 +563,7 @@ final class InterCompanyTransferService
                 $destinationComponent = $products[$destinationBom[$sku][0]];
 
                 foreach (['from' => $component, 'to' => $destinationComponent] as $side => $product) {
-                    if ($this->trackingType($product) !== TrackingType::NONE || $product->isKit() || $product->has_variants) {
+                    if ($this->trackingType($product) !== TrackingType::NONE || $product->isKit() || $product->stocksOnVariants()) {
                         throw ValidationException::withMessages(["lines.{$index}.{$side}_product_id" => "Kit component {$sku} is tracked, sold by variant or a kit itself: transfer it as its own line."]);
                     }
                 }

@@ -26,9 +26,11 @@ use Illuminate\Support\Collection;
  * The rules for selling a kit on an order, and how many kits can be sold.
  *
  * A kit is sellable (v1) when it has components, every component quantity is
- * a whole number of at least 1, the kit has no variants, and each component
- * is untracked, not itself a kit or assembly, without variants and in the
- * same organization. Anything else is refused with a reason naming the kit.
+ * a whole number of at least 1, the kit is not sold by variant, and each
+ * component is untracked, not itself a kit or assembly, not sold by variant
+ * and in the same organization. Sold by variant means flagged has_variants
+ * with a variant that is not deleted (Product::stocksOnVariants()). Anything
+ * else is refused with a reason naming the kit.
  */
 class KitSaleService
 {
@@ -378,6 +380,23 @@ class KitSaleService
     }
 
     /**
+     * Whether the product is sold by variant (Product::stocksOnVariants()):
+     * flagged has_variants and with a variant that is not deleted, read from
+     * a preloaded `variants_exists` when the query selected it. A flagged
+     * product with no variant is sold by the product.
+     */
+    private static function sellsByVariant(Product $product): bool
+    {
+        if (! $product->has_variants) {
+            return false;
+        }
+
+        $exists = $product->getAttribute('variants_exists');
+
+        return $exists !== null ? (bool) $exists : $product->stocksOnVariants();
+    }
+
+    /**
      * @return Collection<int, ProductComponent>
      */
     private function rowsFor(Product $kit): Collection
@@ -399,7 +418,7 @@ class KitSaleService
 
         return ProductComponent::query()
             ->whereIn('parent_product_id', $kits->pluck('id')->all())
-            ->with(['componentProduct' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with(['componentProduct' => fn ($q) => $q->withoutGlobalScopes()->withExists('variants')])
             ->ordered()
             ->orderBy('id')
             ->get()
@@ -417,7 +436,7 @@ class KitSaleService
         if (! $kit->isKit()) {
             return "\"{$name}\" is not a kit.";
         }
-        if ($kit->has_variants) {
+        if (self::sellsByVariant($kit)) {
             return "Kit \"{$name}\" has variants, which kits cannot be sold with yet.";
         }
         if ($rows->isEmpty()) {
@@ -446,7 +465,7 @@ class KitSaleService
             if ($component->isKit() || $component->isAssembly()) {
                 return "Kit \"{$name}\" contains {$label}, which is itself a kit or assembly.";
             }
-            if ($component->has_variants) {
+            if (self::sellsByVariant($component)) {
                 return "Kit \"{$name}\" contains {$label}, which has variants.";
             }
             if ($component->tracking_type !== TrackingType::NONE) {

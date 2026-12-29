@@ -145,6 +145,34 @@ final class OrderFulfillmentPlanTest extends TestCase
         $this->assertDatabaseCount('stock_transfers', 0);
     }
 
+    public function test_a_flagged_product_without_variants_is_planned_and_moved_by_the_product(): void
+    {
+        $this->productA->update(['has_variants' => true]);
+
+        $plan = $this->plan($this->admin, $this->items(70));
+        $candidate = $this->candidate($plan, $this->warehouseA->id);
+        $this->assertSame([$this->productA->id, null, 70], [$candidate['lines'][0]['product_id'], $candidate['lines'][0]['product_variant_id'], $candidate['lines'][0]['quantity']]);
+        $suggestion = $candidate['transfers'][0];
+        $this->assertNull($suggestion['product_variant_id']);
+
+        $query = array_intersect_key($suggestion, array_flip(['from_location_id', 'to_location_id', 'product_id', 'quantity']));
+        $this->actingAs($this->admin)->get(route('stock-transfers.create', $query))
+            ->assertOk()->assertInertia(fn ($page) => $page->where('prefill.product_id', $this->productA->id)->where('prefill.product_variant_id', null));
+
+        // Once it has a variant, even an inactive one, it is sold by variant.
+        ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->productA->id,
+            'sku' => 'PLAN-OLD', 'title' => 'Old', 'stock' => 0, 'is_active' => false, 'option_values' => ['Colour' => 'Old'],
+        ]);
+        try {
+            $this->plan($this->admin, $this->items(70));
+            $this->fail('A product-level line on a product sold by variant was planned.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('items.0.product_variant_id', $e->errors());
+        }
+        $this->actingAs($this->admin)->get(route('stock-transfers.create', $query))->assertStatus(422);
+    }
+
     public function test_mismatched_variants_and_foreign_products_are_rejected(): void
     {
         $foreign = Product::factory()->create();
