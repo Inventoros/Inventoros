@@ -87,6 +87,8 @@
     "Category updated successfully.": "تم التحديث: الفئة.",
     "Category deleted successfully.": "تم الحذف: الفئة.",
     "Product created successfully.": "تم الإنشاء: المنتج.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "المخزون الافتتاحي (:count) ليس له سجلات أرقام تسلسلية بعد. أضف الأرقام التسلسلية في صفحة المنتج؛ عند تفعيل التتبع الصارم لا يمكن للطلبات استخدام الوحدات التي ليس لها سجل.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "المخزون الافتتاحي (:count) ليس له سجلات دفعات بعد. أضف الدفعات في صفحة المنتج؛ عند تفعيل التتبع الصارم لا يمكن للطلبات استخدام الوحدات التي ليس لها سجل.",
     "Product updated successfully.": "تم التحديث: المنتج.",
     "Product duplicated successfully.": "تم النسخ: المنتج.",
     "Product deleted successfully.": "تم الحذف: المنتج.",

@@ -61,6 +61,9 @@ const props = defineProps({
     supplierCosts: { type: Object, default: () => ({}) },
     // On hand / reserved / available (stock reservations), with a per-variant map.
     stockAvailability: { type: Object, default: null },
+    // Batch/serial products: units with no batch or serial record (stock
+    // minus the tracked total). 0 when the records cover the stock.
+    untrackedUnits: { type: Number, default: 0 },
     // Kits only: how many can be made from the components, and why the kit
     // cannot be sold when it cannot (null when it can).
     kitAvailable: { type: Number, default: null },
@@ -857,6 +860,9 @@ const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface
 
                     <!-- Batch Tracking -->
                     <Card v-if="product.tracking_type === 'batch'">
+                        <p v-if="untrackedUnits > 0" class="mb-4 rounded-lg border border-status-warning/20 bg-status-warning-soft p-3 text-sm text-status-warning">
+                            {{ t('products.show.untrackedBatch', { count: untrackedUnits }) }}
+                        </p>
                         <BatchList
                             :product-id="product.id"
                             :batches="product.batches || []"
@@ -865,6 +871,9 @@ const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface
 
                     <!-- Serial Tracking -->
                     <Card v-if="product.tracking_type === 'serial'">
+                        <p v-if="untrackedUnits > 0" class="mb-4 rounded-lg border border-status-warning/20 bg-status-warning-soft p-3 text-sm text-status-warning">
+                            {{ t('products.show.untrackedSerial', { count: untrackedUnits }) }}
+                        </p>
                         <SerialList
                             :product-id="product.id"
                             :serials="product.serials || []"

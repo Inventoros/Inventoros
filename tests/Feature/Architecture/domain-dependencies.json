@@ -57,6 +57,7 @@
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\ProductLocation",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Models\\StockAdjustment",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\ProductLocationStockService",
+        "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\TrackedStockReconciliationService",
         "App\\Domains\\Catalog\\Imports\\ProductsImport uses App\\Domains\\Stock\\Services\\WarehouseAccessService",
         "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Enums\\TrackingType",
         "App\\Domains\\Catalog\\Models\\Product uses App\\Domains\\Stock\\Models\\Concerns\\HasStockReservations",

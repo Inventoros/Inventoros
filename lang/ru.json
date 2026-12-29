@@ -87,6 +87,8 @@
     "Category updated successfully.": "Обновление завершено: Категория.",
     "Category deleted successfully.": "Удаление завершено: Категория.",
     "Product created successfully.": "Создание завершено: Товар.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "У начального остатка (:count) пока нет записей серийных номеров. Добавьте серийные номера на странице товара; при строгом учёте заказы не могут использовать единицы без записи.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "У начального остатка (:count) пока нет записей партий. Добавьте партии на странице товара; при строгом учёте заказы не могут использовать единицы без записи.",
     "Product updated successfully.": "Обновление завершено: Товар.",
     "Product duplicated successfully.": "Копирование завершено: Товар.",
     "Product deleted successfully.": "Удаление завершено: Товар.",

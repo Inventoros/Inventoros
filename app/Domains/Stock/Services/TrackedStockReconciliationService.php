@@ -103,6 +103,29 @@ final class TrackedStockReconciliationService
         return $fixed;
     }
 
+    /**
+     * How many of a batch- or serial-tracked product's units have no batch or
+     * serial record: recorded stock minus the tracked total, never below 0.
+     * Opening stock and PO receipts book units without records. Always 0 for
+     * an untracked product.
+     */
+    public function untrackedUnits(Product $product): int
+    {
+        if (! $this->isTracked($product)) {
+            return 0;
+        }
+
+        return max(0, -$this->state($product)['difference']);
+    }
+
+    private function isTracked(Product $product): bool
+    {
+        $type = $product->tracking_type instanceof TrackingType
+            ? $product->tracking_type : TrackingType::tryFrom((string) $product->tracking_type);
+
+        return $type === TrackingType::BATCH || $type === TrackingType::SERIAL;
+    }
+
     private function state(Product $product, bool $lockTracking = false): array
     {
         $type = $product->tracking_type instanceof TrackingType

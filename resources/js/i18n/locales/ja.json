@@ -599,6 +599,8 @@
       "availableStock": "引当可能",
       "reservationsHint": "引当済みの数量は約束済みのため、他の誰も販売、移動、廃棄できません。",
       "viewReservations": "引当を表示",
+      "untrackedSerial": "シリアル番号の記録がない在庫：{count}。下でシリアル番号を追加してください。",
+      "untrackedBatch": "ロットの記録がない在庫：{count}。下でロットを追加してください。",
       "currentStock": "現在の在庫",
       "minStock": "最小在庫",
       "maxStock": "最大在庫",

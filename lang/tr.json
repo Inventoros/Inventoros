@@ -87,6 +87,8 @@
     "Category updated successfully.": "Güncellendi: Kategori.",
     "Category deleted successfully.": "Silindi: Kategori.",
     "Product created successfully.": "Oluşturuldu: Ürün.",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "Başlangıç stoku (:count) için henüz seri numarası kaydı yok. Seri numaralarını ürün sayfasından ekleyin; katı stok takibi açıkken siparişler kaydı olmayan birimleri kullanamaz.",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "Başlangıç stoku (:count) için henüz parti kaydı yok. Partileri ürün sayfasından ekleyin; katı stok takibi açıkken siparişler kaydı olmayan birimleri kullanamaz.",
     "Product updated successfully.": "Güncellendi: Ürün.",
     "Product duplicated successfully.": "Çoğaltıldı: Ürün.",
     "Product deleted successfully.": "Silindi: Ürün.",

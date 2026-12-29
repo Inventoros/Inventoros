@@ -470,6 +470,8 @@
       "availableStock": "Available",
       "reservationsHint": "Reserved units are promised and cannot be sold, moved or written off by anyone else.",
       "viewReservations": "View reservations",
+      "untrackedSerial": "Units with no serial record: {count}. Add their serial numbers below.",
+      "untrackedBatch": "Units with no batch record: {count}. Add a batch for them below.",
       "currentStock": "Current Stock",
       "minStock": "Min Stock",
       "maxStock": "Max Stock",

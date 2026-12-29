@@ -87,6 +87,8 @@
     "Category updated successfully.": "カテゴリ：更新しました。",
     "Category deleted successfully.": "カテゴリ：削除しました。",
     "Product created successfully.": "商品：作成しました。",
+    "Opening stock of :count has no serial records yet. Add the serial numbers on the product page; with strict tracked stock on, orders cannot use units that have none.": "初期在庫 :count 個にはまだシリアル番号の記録がありません。商品ページでシリアル番号を追加してください。厳格な在庫追跡が有効な場合、記録のない在庫は注文に使用できません。",
+    "Opening stock of :count has no batch records yet. Add the batches on the product page; with strict tracked stock on, orders cannot use units that have none.": "初期在庫 :count 個にはまだロットの記録がありません。商品ページでロットを追加してください。厳格な在庫追跡が有効な場合、記録のない在庫は注文に使用できません。",
     "Product updated successfully.": "商品：更新しました。",
     "Product duplicated successfully.": "商品：複製しました。",
     "Product deleted successfully.": "商品：削除しました。",

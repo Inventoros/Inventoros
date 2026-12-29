@@ -271,6 +271,8 @@ curl -X POST "${APP_URL}/api/v1/products" \
 
 A serial-tracked product (`"tracking_type": "serial"`) also takes `verify_serial_scan`: `"required"` or `null` (the default) makes Verify at the scan station ask for each unit's serial, `"optional"` accepts the product's plain barcode too. Any other value is a `422`.
 
+A new `batch` or `serial` product may be created with `stock` above 0, as a purchase order receipt books units: the request succeeds, but those units have no batch or serial records yet. The response carries no warning about it (REST, GraphQL `createProduct` and the MCP `create_product` tool alike), unlike the product form and the CSV import, which do warn. Add the records with `POST /products/{p}/serials` or `POST /products/{p}/batches`; with `INVENTORY_STRICT_TRACKED_STOCK=true`, orders cannot use units that have none. The product page shows how many units have no record.
+
 #### Changing the tracking type
 
 `PUT /products/{id}` (and GraphQL `updateProduct`) can change `tracking_type` only while the product holds no units: no stock of its own, no stock on any variant, and no serial or batch records, since those were booked under the old type. Otherwise the request is a `422` with an error on `tracking_type`: "The tracking type cannot change while the product has stock or serial or batch records." (GraphQL returns it as an error.) Sending the current value again is accepted, and `tracking_type` may be left out; `null` is a `422`. The product edit page shows the select disabled with the same reason, and the CSV import applies the same rule.

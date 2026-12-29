@@ -599,6 +599,8 @@
       "availableStock": "Kullanılabilir",
       "reservationsHint": "Rezerve edilen birimler taahhüt edilmiştir ve başka kimse onları satamaz, taşıyamaz veya silemez.",
       "viewReservations": "Rezervasyonları görüntüle",
+      "untrackedSerial": "Seri numarası kaydı olmayan birimler: {count}. Seri numaralarını aşağıdan ekleyin.",
+      "untrackedBatch": "Parti kaydı olmayan birimler: {count}. Aşağıdan onlar için bir parti ekleyin.",
       "currentStock": "Mevcut Stok",
       "minStock": "Min Stok",
       "maxStock": "Maks Stok",

@@ -81,6 +81,31 @@ final class ProductsTrackingImportExportTest extends TestCase
         $this->assertSame(['none', null], $this->tracking('NEW-PLAIN'));
     }
 
+    public function test_a_new_tracked_product_with_opening_stock_imports_with_a_warning(): void
+    {
+        // Allowed, as PO receiving allows it, but the units have no serial or
+        // batch records behind them, so the row says so.
+        $import = $this->import([
+            $this->row('NEW-SER', ['tracking_type' => 'serial', 'stock' => 10]),
+            $this->row('NEW-BATCH', ['tracking_type' => 'batch', 'stock' => 4]),
+            $this->row('NEW-SER-EMPTY', ['tracking_type' => 'serial', 'stock' => 0]),
+            $this->row('NEW-PLAIN', ['tracking_type' => 'none', 'stock' => 7]),
+        ]);
+
+        $stats = $import->getStats();
+        $this->assertSame([], $stats['errors']);
+        $this->assertSame(10, (int) Product::where('sku', 'NEW-SER')->sole()->stock);
+        $this->assertSame(4, (int) Product::where('sku', 'NEW-BATCH')->sole()->stock);
+
+        $warnings = collect($stats['warnings'])->keyBy('row');
+        $this->assertSame([2, 3], $warnings->keys()->sort()->values()->all());
+        $this->assertCount(1, $warnings[2]['warnings']);
+        $this->assertStringContainsString('10', $warnings[2]['warnings'][0]);
+        $this->assertStringContainsString('serial records', $warnings[2]['warnings'][0]);
+        $this->assertCount(1, $warnings[3]['warnings']);
+        $this->assertStringContainsString('batch records', $warnings[3]['warnings'][0]);
+    }
+
     public function test_a_missing_column_or_blank_cell_keeps_the_products_values(): void
     {
         $this->product('SER', ['tracking_type' => 'serial', 'verify_serial_scan' => 'optional', 'stock' => 0]);

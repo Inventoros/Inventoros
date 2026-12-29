@@ -599,6 +599,8 @@
       "availableStock": "가용",
       "reservationsHint": "예약된 수량은 약속된 재고이므로 다른 사람이 판매, 이동 또는 폐기할 수 없습니다.",
       "viewReservations": "예약 보기",
+      "untrackedSerial": "일련번호 기록이 없는 단위: {count}. 아래에서 일련번호를 추가하세요.",
+      "untrackedBatch": "배치 기록이 없는 단위: {count}. 아래에서 배치를 추가하세요.",
       "currentStock": "현재 재고",
       "minStock": "최소 재고",
       "maxStock": "최대 재고",
