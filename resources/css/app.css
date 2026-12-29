@@ -58,6 +58,16 @@ input[type='checkbox']:indeterminate {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 16'%3e%3cpath stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M4 8h8'/%3e%3c/svg%3e");
 }
 
+/*
+ * In dark mode --accent is a light blue (made for text), so a white tick on it
+ * is about 2.15:1. Boxes coloured with text-brand fill with the solid accent
+ * instead, as buttons do: 5.2:1 (WCAG 1.4.11 asks for 3:1).
+ */
+.dark input[type='checkbox'].text-brand:checked,
+.dark input[type='checkbox'].text-brand:indeterminate {
+    background-color: hsl(var(--accent-solid));
+}
+
 /* Class-based dark mode: useTheme() toggles .dark on <html>. */
 @custom-variant dark (&:is(.dark *));
 
