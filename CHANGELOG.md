@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-29
+
+No migrations, permissions or settings. The product CSV gains two columns, and approval answers on REST, GraphQL and MCP gain `transfer_status`. Read [UPGRADE.md](UPGRADE.md) before updating.
+
 ### Added
 
 - **Tracking type and Serial scan at Verify in the product CSV.** Product exports and the import template gain `tracking_type` (`none`, `batch`, `serial`; `lot` reads as `batch`) and `verify_serial_scan` (`required`, `optional`), so an exported file imports back unchanged. A missing column or blank cell keeps the product's value; any other value fails the row. The tracking type cannot change on a product that has stock (its own or its variants') or serial or batch records, nor switch to serial or batch in a row that also books stock; such a row fails and the product is not changed. The columns come before **Inventoros Text Encoding**, after the existing ones.
