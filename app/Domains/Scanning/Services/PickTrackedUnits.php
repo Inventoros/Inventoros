@@ -202,19 +202,23 @@ final class PickTrackedUnits
      * which serials left in a shipment created outside the station, and a
      * shipment of another order says nothing about this one.
      *
+     * @param  int|null  $orderId  the session's order, when the caller already has it
      * @return array{id: int, number: string}|null
      */
-    public function pickedShipmentFor(ScanSession $session, ProductSerial $serial): ?array
+    public function pickedShipmentFor(ScanSession $session, ProductSerial $serial, ?int $orderId = null): ?array
     {
-        $orderId = $this->orderIdFor($session);
+        $orderId ??= $this->orderIdFor($session);
         if ($orderId === null) {
             return null;
         }
 
+        // Filtered on the units' organization and serial, so the lookup runs
+        // from the (organization_id, product_serial_id) index.
         $id = DB::table('scan_session_units')
             ->join('scan_session_lines', 'scan_session_lines.id', '=', 'scan_session_units.scan_session_line_id')
             ->join('scan_sessions', 'scan_sessions.id', '=', 'scan_session_lines.scan_session_id')
             ->join('shipments', 'shipments.id', '=', 'scan_sessions.shipment_id')
+            ->where('scan_session_units.organization_id', $session->organization_id)
             ->where('scan_sessions.organization_id', $session->organization_id)
             ->where('shipments.organization_id', $session->organization_id)
             ->where('shipments.order_id', $orderId)
@@ -425,7 +429,7 @@ final class PickTrackedUnits
             }
 
             $elsewhere = $serial !== null && $session->reference_type === 'shipment'
-                ? $this->pickedShipmentFor($session, $serial)
+                ? $this->pickedShipmentFor($session, $serial, $orderId)
                 : null;
             if ($elsewhere !== null) {
                 $mismatched[] = [
