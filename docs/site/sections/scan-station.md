@@ -60,7 +60,7 @@ The same serial cannot be picked in two open sessions for the same order. If any
 
 Verify asks for the serial too. On a line of the order or shipment for a serial-tracked product, scanning the product's own barcode is refused with "Scan the serial number of ...". To accept the plain barcode for a product, set **Serial scan at Verify** to Optional on the product (shown when its tracking is serial numbers). Variant lines, and products that are not on the document, are verified by barcode as before.
 
-If a unit's serial label cannot be read, a user with `verify_without_serial` (Administrators and Managers have it) can press **Unreadable** or scan `CMD:UNREADABLE` right after the refusal. The unit is verified without its serial, and the activity log records who did it, in which session and for which product. Others are refused with "You may not verify without the serial."
+If a unit's serial label cannot be read, a user with `verify_without_serial` (Administrators and Managers have it) can press **Unreadable** or scan `CMD:UNREADABLE` right after the refusal. The unit is verified without its serial, and the activity log records who did it, in which session and for which product. Others are refused with "You may not verify without the serial." When the session is done, its summary lists how many units of each line were verified without their serial.
 
 ## Lookups outside the station
 

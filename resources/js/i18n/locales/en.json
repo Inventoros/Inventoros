@@ -4592,6 +4592,7 @@
       "short": "Short",
       "over": "Too many",
       "extra": "Not expected",
+      "withoutSerial": "Verified without serial",
       "serial": "Serial {serial} ({status})",
       "batch": "Batch {batch}",
       "notAllocated": "Not allocated to this order",

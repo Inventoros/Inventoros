@@ -4592,6 +4592,7 @@
       "short": "Zu wenig",
       "over": "Zu viel",
       "extra": "Nicht erwartet",
+      "withoutSerial": "Ohne Seriennummer geprüft",
       "serial": "Seriennummer {serial} ({status})",
       "batch": "Charge {batch}",
       "notAllocated": "Diesem Auftrag nicht zugeordnet",

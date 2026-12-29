@@ -4592,6 +4592,7 @@
       "short": "不足",
       "over": "过多",
       "extra": "非预期",
+      "withoutSerial": "无序列号核验",
       "serial": "序列号 {serial}（{status}）",
       "batch": "批次 {batch}",
       "notAllocated": "未分配给此订单",

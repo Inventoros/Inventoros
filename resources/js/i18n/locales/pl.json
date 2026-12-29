@@ -4592,6 +4592,7 @@
       "short": "Za mało",
       "over": "Za dużo",
       "extra": "Nieoczekiwane",
+      "withoutSerial": "Zweryfikowano bez numeru seryjnego",
       "serial": "Numer seryjny {serial} ({status})",
       "batch": "Partia {batch}",
       "notAllocated": "Nieprzypisane do tego zamówienia",

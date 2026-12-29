@@ -4592,6 +4592,7 @@
       "short": "Mancante",
       "over": "Troppo",
       "extra": "Non previsto",
+      "withoutSerial": "Verificato senza numero di serie",
       "serial": "Numero di serie {serial} ({status})",
       "batch": "Lotto {batch}",
       "notAllocated": "Non assegnato a questo ordine",

@@ -4592,6 +4592,7 @@
       "short": "Eksik",
       "over": "Fazla",
       "extra": "Beklenmeyen",
+      "withoutSerial": "Seri numarası olmadan doğrulandı",
       "serial": "Seri numarası {serial} ({status})",
       "batch": "Parti {batch}",
       "notAllocated": "Bu siparişe atanmamış",

@@ -100,6 +100,43 @@ final class VerifySerialUnreadableTest extends TestCase
         $this->complete($user, $session)->assertOk()->assertJsonPath('session.summary.result', 'match');
     }
 
+    public function test_the_summary_counts_units_verified_without_their_serial(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 4);
+        $order = $this->order([[$product, 3], [$this->bolt, 1]]);
+        $user = $this->workerFor('verify', ['verify_without_serial']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $unreadable = ['product_id' => $product->id, 'quantity' => 1, 'serial_unreadable' => true];
+
+        $this->scan($user, $session, $unreadable, 'u-1')->assertOk();
+        $undone = (int) $this->scan($user, $session, $unreadable, 'u-2')->assertOk()->json('scan.id');
+        $this->undo($user, $undone)->assertOk();
+        $this->scan($user, $session, $unreadable, 'u-3')->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'serial_id' => $serials[0]->id, 'quantity' => 1])->assertOk();
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 1])->assertOk();
+
+        // Still a match, but the summary says which units were taken on trust.
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'match')
+            ->assertJsonPath('session.summary.without_serial', [['label' => 'CAM Serial CAM', 'count' => 2]]);
+    }
+
+    public function test_the_summary_lists_nothing_when_every_serial_was_scanned(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]]);
+        $user = $this->workerFor('verify', ['verify_without_serial']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+
+        $this->scan($user, $session, ['product_id' => $product->id, 'serial_id' => $serials[0]->id, 'quantity' => 1])->assertOk();
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'match')
+            ->assertJsonPath('session.summary.without_serial', []);
+    }
+
     public function test_the_override_covers_one_unit_at_a_time(): void
     {
         [$product] = $this->serialProduct('CAM', 3);
