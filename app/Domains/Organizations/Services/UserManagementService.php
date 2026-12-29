@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Services;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\PersonalAccessToken;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\RoleAssignmentGuard;
@@ -104,7 +105,7 @@ final class UserManagementService
             // their behalf: that user's API tokens are revoked too. (A user
             // changing their own password keeps their integrations.)
             if (isset($updateData['password']) && ! $actor->is($user)) {
-                $user->tokens()->get()->each->delete();
+                PersonalAccessToken::revokeWithMinted($user->tokens()->pluck('id')->all());
             }
 
             // Sync roles if provided

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Domains\Organizations\Models\PersonalAccessToken;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
+use App\Domains\Organizations\Services\UserManagementService;
 use App\Models\Auth\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -99,31 +102,135 @@ class MintedTokenRevocationTest extends TestCase
         $this->asToken($grandchild)->assertUnauthorized();
     }
 
-    public function test_minted_tokens_go_even_where_foreign_keys_are_not_enforced(): void
+    /**
+     * Ids of personal access tokens deleted while $action runs, in order,
+     * one entry per delete statement.
+     *
+     * @return list<list<int>>
+     */
+    private function tokenDeletes(callable $action): array
+    {
+        $deletes = [];
+        DB::listen(function ($query) use (&$deletes) {
+            if (preg_match('/^delete from\s+["`]?personal_access_tokens["`]?/i', $query->sql) === 1) {
+                $deletes[] = array_map('intval', $query->bindings);
+            }
+        });
+
+        $action();
+
+        return $deletes;
+    }
+
+    /**
+     * A chain of tokens each minted from the one before, root first.
+     *
+     * @return list<int>
+     */
+    private function chain(User $user, int $length, ?int $organizationId = null): array
+    {
+        $ids = [];
+        $parent = null;
+
+        for ($i = 0; $i < $length; $i++) {
+            $token = $user->createToken('link '.$i, ['*'])->accessToken;
+            $token->forceFill(array_filter([
+                'parent_token_id' => $parent,
+                'organization_id' => $organizationId,
+            ], fn ($value) => $value !== null))->save();
+            $ids[] = $parent = (int) $token->id;
+        }
+
+        return $ids;
+    }
+
+    public function test_minted_tokens_go_one_at_a_time_before_the_token_that_minted_them(): void
     {
         $parent = $this->admin->createToken('temporary', ['*']);
         $child = $this->mint($parent->plainTextToken);
         $grandchild = $this->mint($child);
 
-        $ids = [$this->row($child)->id, $this->row($grandchild)->id];
+        $ids = [(int) $this->row($child)->id, (int) $this->row($grandchild)->id];
         $this->assertEqualsCanonicalizing($ids, $parent->accessToken->mintedTokenIds());
 
-        // SQLite ignores the foreign key switch inside the test transaction,
-        // so check the application deletes the minted tokens by itself
-        // before the parent goes, instead of relying on the cascade.
-        $deletes = [];
-        DB::listen(function ($query) use (&$deletes) {
-            if (str_starts_with(strtolower($query->sql), 'delete from')) {
-                $deletes[] = $query->sql.' '.json_encode($query->bindings);
-            }
-        });
+        // No delete may leave the foreign key a row to cascade to: SQLite
+        // installs may not enforce it, and MySQL stops after 15 levels.
+        $deletes = $this->tokenDeletes(fn () => $this->admin->tokens()->whereKey($parent->accessToken->id)->sole()->delete());
 
-        $this->admin->tokens()->whereKey($parent->accessToken->id)->sole()->delete();
-
-        $this->assertCount(2, $deletes, implode("\n", $deletes));
-        $this->assertMatchesRegularExpression('/\bin \(\s*'.$ids[0].'\s*,\s*'.$ids[1].'\s*\)/', $deletes[0]);
+        $this->assertSame([[$ids[1]], [$ids[0]], [(int) $parent->accessToken->id]], $deletes);
         $this->assertNull($this->row($child));
         $this->assertNull($this->row($grandchild));
+    }
+
+    public function test_revoking_the_root_of_a_chain_deeper_than_mysql_cascades_revokes_all_of_it(): void
+    {
+        $root = $this->admin->createToken('leaked', ['*']);
+        $chain = $this->chain($this->admin, 17);
+        PersonalAccessToken::query()->whereKey($chain[0])->update(['parent_token_id' => $root->accessToken->id]);
+
+        $deletes = $this->tokenDeletes(function () use ($root) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($root->plainTextToken)
+                ->deleteJson('/api/v1/tokens/'.$root->accessToken->id)
+                ->assertOk();
+        });
+
+        // Deepest first, one token per statement, the root last.
+        $this->assertSame(array_map(fn (int $id) => [$id], [...array_reverse($chain), (int) $root->accessToken->id]), $deletes);
+        $this->assertSame(0, $this->admin->tokens()->count());
+    }
+
+    public function test_a_password_reset_revokes_a_deep_chain(): void
+    {
+        $member = $this->makeAdmin($this->org);
+        $this->chain($member, 17);
+        $other = $this->admin->createToken('someone else', ['*']);
+
+        $this->post(route('password.store'), [
+            'token' => Password::createToken($member),
+            'email' => $member->email,
+            'password' => 'a-new-Passw0rd!x',
+            'password_confirmation' => 'a-new-Passw0rd!x',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(0, $member->tokens()->count());
+        $this->assertNotNull($this->row($other->plainTextToken));
+    }
+
+    public function test_an_administrator_setting_a_password_revokes_a_deep_chain(): void
+    {
+        $member = $this->makeMember($this->org, ['view_orders']);
+        $this->chain($member, 17);
+
+        app(UserManagementService::class)->update($this->admin, $member, [
+            'name' => $member->name, 'email' => $member->email, 'role' => 'member', 'password' => 'a-new-Passw0rd!x',
+        ]);
+
+        $this->assertSame(0, $member->tokens()->count());
+    }
+
+    public function test_removing_a_member_revokes_a_deep_chain_in_that_organization_only(): void
+    {
+        $other = $this->makeOrganization('Other');
+        $other->forceFill(['is_active' => true])->save();
+        $member = $this->makeAdmin($this->org);
+        app(OrganizationMembershipService::class)->add($other, $member, 'member', $this->admin);
+        $chain = $this->chain($member, 17, (int) $other->id);
+        $home = $member->createToken('home', ['*'])->accessToken;
+
+        $deletes = $this->tokenDeletes(fn () => app(OrganizationMembershipService::class)->remove($other, $member, $this->admin));
+
+        $this->assertSame(array_map(fn (int $id) => [$id], array_reverse($chain)), $deletes);
+        $this->assertSame([(int) $home->id], $member->tokens()->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    public function test_revoking_tokens_listed_with_their_parents_still_goes_deepest_first(): void
+    {
+        $chain = $this->chain($this->admin, 4);
+
+        $deletes = $this->tokenDeletes(fn () => PersonalAccessToken::revokeWithMinted([$chain[0], $chain[2], $chain[1]]));
+
+        $this->assertSame(array_map(fn (int $id) => [$id], array_reverse($chain)), $deletes);
     }
 
     public function test_the_minted_token_records_its_parent_from_the_calling_token_only(): void

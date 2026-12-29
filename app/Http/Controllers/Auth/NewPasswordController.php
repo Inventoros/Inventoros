@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Organizations\Models\PersonalAccessToken;
 use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
@@ -67,8 +68,9 @@ class NewPasswordController extends Controller
                 // Account recovery also evicts API tokens: a new password
                 // already ends other browser sessions, and a leaked token
                 // must not outlive the recovery. One delete per token so
-                // each revocation reaches the security log.
-                $user->tokens()->get()->each->delete();
+                // each revocation reaches the security log, minted tokens
+                // before the token that minted them.
+                PersonalAccessToken::revokeWithMinted($user->tokens()->pluck('id')->all());
 
                 // A completed reset proves control of the mailbox, so the
                 // owner is never kept out by someone spending the account's
