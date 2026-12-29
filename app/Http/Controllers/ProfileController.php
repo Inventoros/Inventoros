@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Rules\CurrentPassword;
+use App\Domains\Organizations\Services\KnownSignInDevice;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -47,11 +48,18 @@ class ProfileController extends Controller
         // The email is written only when it actually changes.
         $request->user()->fill($request->safe()->only($request->changesEmail() ? ['name', 'email'] : ['name']));
 
-        if ($request->user()->isDirty('email')) {
+        $emailChanged = $request->user()->isDirty('email');
+        if ($emailChanged) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if ($emailChanged) {
+            // The known-browser entry is filed under the email: file this
+            // browser again under the new one.
+            app(KnownSignInDevice::class)->markKnown($request->user()->fresh(), $request);
+        }
 
         return Redirect::route('profile.edit');
     }

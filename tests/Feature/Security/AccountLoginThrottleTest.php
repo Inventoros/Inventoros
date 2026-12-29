@@ -327,6 +327,51 @@ class AccountLoginThrottleTest extends TestCase
         $this->assertAuthenticatedAs($this->user);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function ownEmailChanges(): iterable
+    {
+        yield 'account settings' => ['settings.account.update.profile'];
+        yield 'profile' => ['profile.update'];
+    }
+
+    #[DataProvider('ownEmailChanges')]
+    public function test_changing_your_own_email_keeps_this_browser_known(string $route): void
+    {
+        $before = $this->deviceCookieAfterSigningIn('owner@example.com');
+
+        $response = $this->actingAs($this->user)->withCookie(KnownSignInDevice::COOKIE, $before)->from('/settings')
+            ->patch(route($route), [
+                'name' => 'Owner',
+                'email' => 'renamed@example.com',
+                'current_password' => 'password',
+            ])->assertSessionHasNoErrors();
+
+        $device = $response->getCookie(KnownSignInDevice::COOKIE)?->getValue();
+        $this->assertNotNull($device, 'The browser that changed the email stays known.');
+        auth()->logout();
+        app('cookie')->flushQueuedCookies();
+        $this->lockOut('renamed@example.com');
+
+        $this->webLoginWithDeviceCookie('renamed@example.com', 'password', (string) $device)->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->user);
+    }
+
+    #[DataProvider('ownEmailChanges')]
+    public function test_a_profile_save_that_does_not_change_the_email_sets_no_device_cookie(string $route): void
+    {
+        $this->actingAs($this->user)->from('/settings')
+            ->patch(route($route), ['name' => 'New name', 'email' => 'owner@example.com'])
+            ->assertSessionHasNoErrors()
+            ->assertCookieMissing(KnownSignInDevice::COOKIE);
+
+        $this->actingAs($this->user)->from('/settings')
+            ->patch(route($route), ['name' => 'Owner', 'email' => 'renamed@example.com', 'current_password' => 'wrong'])
+            ->assertSessionHasErrors('current_password')
+            ->assertCookieMissing(KnownSignInDevice::COOKIE);
+    }
+
     public function test_the_api_is_still_limited_with_a_device_cookie(): void
     {
         $device = $this->deviceCookieAfterSigningIn('owner@example.com');
