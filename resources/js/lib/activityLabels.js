@@ -46,6 +46,7 @@ export const ACTION_KEYS = [
     'plugin.deactivated',
     'plugin.deleted',
     'auth.password_check_failed',
+    'auth.password_check_locked',
     'user.password_changed',
     'user.email_changed',
     'update.started',

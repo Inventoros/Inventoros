@@ -6,9 +6,9 @@ namespace App\Domains\Organizations\Services;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\User;
-use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Mail\UserActivityAlertEmail;
+use App\Notifications\PasswordCheckLockedNotice;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -16,11 +16,12 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Emails organization admins about account activity they should know about:
- * a new user, a user promoted to admin, and repeated failed sign-ins against
- * one account.
+ * a new user, a user promoted to admin, repeated failed sign-ins against one
+ * account, and repeated wrong passwords from inside a signed-in session.
  *
  * Opt-in per admin through the `user_activity_alerts` notification
- * preference (off by default). Mail is queued.
+ * preference (off by default). Mail is queued. The account owner's own
+ * notice about wrong passwords in their session is always sent.
  */
 final class UserActivityAlertService
 {
@@ -144,6 +145,47 @@ final class UserActivityAlertService
     }
 
     /**
+     * Someone signed in as $user ran out the step-up password budget
+     * (PasswordReconfirmation): a strong sign the session is not the
+     * owner's. Tells the owner, always, and opted-in admins, through the
+     * failed sign-in alert marked "while signed in". Once per window, so an
+     * owner who forgot their password is not mailed on every lockout.
+     */
+    public function notifyPasswordCheckLocked(User $user): void
+    {
+        $key = 'security-alert:password-check-locked:'.$user->id;
+        if (! Cache::add($key, true, now()->addSeconds(PasswordReconfirmation::DECAY_SECONDS))) {
+            return;
+        }
+
+        $windowMinutes = intdiv(PasswordReconfirmation::DECAY_SECONDS, 60);
+        $ip = app()->bound('request') ? request()->ip() : null;
+
+        try {
+            $user->notify((new PasswordCheckLockedNotice(
+                PasswordReconfirmation::MAX_FAILURES,
+                $windowMinutes,
+                now(),
+                $ip,
+            ))->locale($this->localeFor($user)));
+        } catch (\Throwable $e) {
+            // The lockout itself is already in force and recorded.
+            Log::warning('Account notice could not be sent', [
+                'notice' => 'PasswordCheckLockedNotice',
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        // The owner already has their own notice.
+        $this->send(self::TYPE_REPEATED_FAILED_LOGINS, $user, null, [$user->id], [
+            'while_signed_in' => true,
+            'failed_count' => PasswordReconfirmation::MAX_FAILURES,
+            'window_minutes' => $windowMinutes,
+        ]);
+    }
+
+    /**
      * Admins in the organization who opted in to these alerts.
      *
      * @param  array<int, int|null>  $excludeIds
@@ -169,6 +211,16 @@ final class UserActivityAlertService
         }
 
         return (bool) ($prefs[self::PREFERENCE_KEY] ?? false);
+    }
+
+    /**
+     * The language the account holder chose, else the application default.
+     */
+    private function localeFor(User $user): string
+    {
+        $language = $user->notification_preferences['preferences']['language'] ?? null;
+
+        return is_string($language) && $language !== '' ? $language : (string) config('app.locale');
     }
 
     /**

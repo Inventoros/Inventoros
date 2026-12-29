@@ -72,7 +72,7 @@ const exportUrl = (format) => {
 const securityLabels = Object.fromEntries(props.securityEvents.map((e) => [e.value, e.label]));
 
 // Security events that signal a problem rather than routine account activity.
-const securityWarnings = ['auth.failed', 'auth.lockout', 'two_factor.failed', 'two_factor.disabled', 'authz.denied', 'portal.failed'];
+const securityWarnings = ['auth.failed', 'auth.lockout', 'auth.password_check_locked', 'two_factor.failed', 'two_factor.disabled', 'authz.denied', 'portal.failed'];
 
 const actionLabel = (actionType) => labelForAction(actionType, { t, te, securityLabels });
 // The logger stores its canonical label unless the author supplies a description.
