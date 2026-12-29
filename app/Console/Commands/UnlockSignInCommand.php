@@ -50,14 +50,8 @@ class UnlockSignInCommand extends Command
             return self::FAILURE;
         }
 
-        $organization = Organization::query()
-            ->where('slug', $reference)
-            ->when(ctype_digit($reference), fn ($query) => $query->orWhere('id', (int) $reference))
-            ->first();
-
+        $organization = $this->organization($reference);
         if ($organization === null) {
-            $this->error('No organization with id or slug "'.$reference.'".');
-
             return self::FAILURE;
         }
 
@@ -65,5 +59,30 @@ class UnlockSignInCommand extends Command
         $this->info('Customer portal sign-in limit cleared for '.$email.' at '.$organization->name.'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The organization $reference names: by id when it is all digits and
+     * such an id exists, otherwise by slug. An all-digit slug can be another
+     * organization's id, so a reference that matches one organization's id
+     * and a different organization's slug is refused rather than guessed.
+     */
+    private function organization(string $reference): ?Organization
+    {
+        $byId = ctype_digit($reference) ? Organization::query()->find((int) $reference) : null;
+        $bySlug = Organization::query()->where('slug', $reference)->first();
+
+        if ($byId !== null && $bySlug !== null && ! $byId->is($bySlug)) {
+            $this->error('The organization "'.$reference.'" is ambiguous: it is the id of '.$byId->name.' and the slug of '.$bySlug->name.' (id '.$bySlug->id.'). Pass '.$byId->slug.' for '.$byId->name.', or '.$bySlug->id.' for '.$bySlug->name.'.');
+
+            return null;
+        }
+
+        $organization = $byId ?? $bySlug;
+        if ($organization === null) {
+            $this->error('No organization with id or slug "'.$reference.'".');
+        }
+
+        return $organization;
     }
 }

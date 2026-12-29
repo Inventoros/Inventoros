@@ -166,9 +166,9 @@ class PortalLoginController extends Controller
             return;
         }
 
-        // A refused attempt is still a failed sign-in for the tenant's log,
-        // and the lockout itself is written once per window.
-        $this->recordFailure($organization, $email, ['locked_out' => true]);
+        // Like staff sign-in, a refused attempt writes no failure row of its
+        // own: the lockout, written once per window, is the trace, so guesses
+        // from rotating addresses cannot grow the log without limit.
         $this->recordLockout($request, $organization, $email, $limit);
 
         throw ValidationException::withMessages([
@@ -176,10 +176,7 @@ class PortalLoginController extends Controller
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $properties
-     */
-    private function recordFailure(Organization $organization, string $email, array $properties = []): void
+    private function recordFailure(Organization $organization, string $email): void
     {
         $contact = $this->contactFor($organization, $email);
 
@@ -193,7 +190,7 @@ class PortalLoginController extends Controller
             SecurityEvent::PORTAL_LOGIN_FAILED,
             $contact,
             null,
-            ['customer_id' => $contact->customer_id, 'email' => $email] + $properties,
+            ['customer_id' => $contact->customer_id, 'email' => $email],
         );
     }
 
