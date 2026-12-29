@@ -17,6 +17,7 @@ A customer company can have several contacts. To invite one, open the customer's
 - The contact receives an email, branded with your organization's name, with a link to set their password.
 - The link is signed and expires after 7 days. It works once: after the password is set, or once a newer invitation is sent, it is refused.
 - Resend invitation issues a new link and cancels any earlier one.
+- Clear sign-in limit appears when someone has entered too many wrong passwords for the contact (see Security model). It lets the contact sign in again straight away and is recorded in the activity log.
 - Revoke access signs the contact out on their next request, clears their password and blocks sign-in. The contact stays listed as Revoked so the history is kept. Resending an invitation to a revoked contact restores access once they set a new password.
 - An email address can belong to only one contact within an organization. The same person can be a contact at another organization, and the two accounts are independent.
 
@@ -42,8 +43,9 @@ A portal return request is created as a pending return, exactly like one entered
 
 - Contacts sign in on a separate `customer` authentication guard with their own password broker and reset-token table. A contact session never satisfies a staff page, and a staff session never satisfies a portal page, even in the same browser.
 - Every portal query is scoped explicitly to the contact's organization and customer. Another customer's order, invoice or return answers Not Found.
-- Sign-in is throttled per organization, email and IP address.
-- Portal sign-ins, failed sign-ins for known contacts, invitations and revocations are written to the activity log under the security category. Portal return requests are written to the audit log.
+- Sign-in is throttled per organization, email and IP address, and per contact account whatever the address. After 20 wrong passwords for one email at your portal within an hour, sign-in for that contact pauses until the hour is up, even with the right password, so guessing from many addresses gets nowhere. The limit belongs to your portal only: a staff account, or a contact at another organization, with the same email is not affected. Each attempt is counted before its password is checked.
+- So that someone who knows a contact's email cannot keep the contact out, the pause does not apply in a browser that has signed in to that contact's account before, with the sign-in form or by accepting the invitation. The browser keeps one cookie for the portal accounts that signed in on it most recently, separate from the staff one; each entry only works for its own account and stops working when the password changes. Completing Forgot your password also lifts the pause, and staff with the Edit Customers permission can lift it with Clear sign-in limit on the customer's page.
+- Portal sign-ins, failed sign-ins for known contacts, invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
 
 ## Not included yet
 

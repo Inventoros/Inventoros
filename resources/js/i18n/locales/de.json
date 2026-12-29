@@ -4163,6 +4163,8 @@
       "resend": "Einladung erneut senden",
       "revoke": "Zugang widerrufen",
       "confirmRevoke": "Portalzugang für {email} widerrufen? Die Person wird abgemeldet und kann sich ohne neue Einladung nicht mehr anmelden.",
+      "unlock": "Anmeldesperre aufheben",
+      "signInLimited": "Anmeldung nach zu vielen falschen Passwörtern pausiert. Browser, die sich schon einmal angemeldet haben, funktionieren weiter.",
       "empty": "Noch keine Portalkontakte.",
       "lastLogin": "Letzte Anmeldung {date}",
       "invited": "Eingeladen {date}",

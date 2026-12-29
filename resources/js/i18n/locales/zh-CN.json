@@ -4163,6 +4163,8 @@
       "resend": "重新发送邀请",
       "revoke": "撤销访问权限",
       "confirmRevoke": "要撤销 {email} 的门户访问权限吗？对方将被退出登录，除非再次受邀，否则无法重新登录。",
+      "unlock": "解除登录限制",
+      "signInLimited": "密码错误次数过多，登录已暂停。之前登录过的浏览器仍可正常使用。",
       "empty": "暂无门户联系人。",
       "lastLogin": "最近登录 {date}",
       "invited": "邀请于 {date}",

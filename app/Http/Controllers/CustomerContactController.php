@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Services\AccountLoginLimiter;
+use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Services\PortalInvitationService;
@@ -14,11 +17,15 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Staff management of a customer's portal contacts: invite, resend the
- * invitation, and revoke access. Requires edit_customers (route middleware).
+ * invitation, clear the failed sign-in limit, and revoke access. Requires
+ * edit_customers (route middleware).
  */
 class CustomerContactController extends Controller
 {
-    public function __construct(private readonly PortalInvitationService $invitations) {}
+    public function __construct(
+        private readonly PortalInvitationService $invitations,
+        private readonly SecurityEventLogger $security,
+    ) {}
 
     public function store(Request $request, Customer $customer): RedirectResponse
     {
@@ -68,6 +75,28 @@ class CustomerContactController extends Controller
         }
 
         return back()->with('success', "Invitation sent to {$contact->email}.");
+    }
+
+    /**
+     * Clear the contact's failed portal sign-in limit (20 wrong passwords in
+     * an hour), for a contact someone else's guessing has kept out. On a
+     * shared install the organization cannot run `inventoros:unlock-sign-in`,
+     * and that command only covers staff accounts anyway.
+     */
+    public function unlock(Request $request, Customer $customer, CustomerContact $contact): RedirectResponse
+    {
+        $this->authorizeContact($request, $customer, $contact);
+
+        AccountLoginLimiter::forPortal((int) $contact->organization_id)->clear($contact->email);
+
+        $this->security->record(
+            SecurityEvent::PORTAL_SIGN_IN_UNLOCKED,
+            $contact,
+            $request->user(),
+            ['customer_id' => $contact->customer_id, 'email' => $contact->email],
+        );
+
+        return back()->with('success', __('Sign-in limit cleared for :email.', ['email' => $contact->email]));
     }
 
     public function destroy(Request $request, Customer $customer, CustomerContact $contact): RedirectResponse

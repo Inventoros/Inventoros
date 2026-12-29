@@ -4163,6 +4163,8 @@
       "resend": "Invia di nuovo l'invito",
       "revoke": "Revoca accesso",
       "confirmRevoke": "Revocare l'accesso al portale per {email}? Verrà disconnesso e non potrà accedere di nuovo se non invitato.",
+      "unlock": "Azzera limite di accesso",
+      "signInLimited": "Accesso sospeso dopo troppe password errate. I browser che hanno già effettuato l'accesso funzionano ancora.",
       "empty": "Nessun contatto del portale al momento.",
       "lastLogin": "Ultimo accesso {date}",
       "invited": "Invitato il {date}",

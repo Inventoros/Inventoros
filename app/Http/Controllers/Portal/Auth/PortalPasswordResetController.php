@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Auth;
 
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
@@ -81,6 +82,10 @@ class PortalPasswordResetController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // Whoever spent the account's failed sign-in budget does not
+                // hold the reset link: the contact can sign in straight away.
+                AccountLoginLimiter::forPortal((int) $contact->organization_id)->clear($contact->email);
             },
         );
 

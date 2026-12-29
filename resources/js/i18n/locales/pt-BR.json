@@ -4163,6 +4163,8 @@
       "resend": "Reenviar convite",
       "revoke": "Revogar acesso",
       "confirmRevoke": "Revogar o acesso ao portal de {email}? A sessão será encerrada e não será possível entrar novamente sem um novo convite.",
+      "unlock": "Remover limite de login",
+      "signInLimited": "Login pausado após muitas senhas incorretas. Navegadores que já fizeram login continuam funcionando.",
       "empty": "Nenhum contato no portal ainda.",
       "lastLogin": "Último acesso em {date}",
       "invited": "Convidado em {date}",

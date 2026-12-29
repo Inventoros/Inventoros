@@ -367,5 +367,6 @@
     "A kit is sold without a variant.": "套件不按变体销售。",
     "Invoice :number emailed to :to.": "发票 :number 已发送至 :to。",
     "Invoice :number emailed to the customer's address on file.": "发票 :number 已发送至客户登记的地址。",
-    "This address belongs to a member of your organization and cannot be a portal contact.": "此地址属于您组织的成员，不能作为门户联系人。"
+    "This address belongs to a member of your organization and cannot be a portal contact.": "此地址属于您组织的成员，不能作为门户联系人。",
+    "Sign-in limit cleared for :email.": "已解除 :email 的登录限制。"
 }

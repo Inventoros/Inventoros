@@ -25,6 +25,23 @@ final class AccountLoginLimiter
     public const DECAY_SECONDS = 3600;
 
     /**
+     * @param  string  $prefix  The cache key prefix, which names the set of
+     *                          accounts the budget is kept for (staff by
+     *                          default; see forPortal()).
+     */
+    public function __construct(private readonly string $prefix = 'login-account:') {}
+
+    /**
+     * The same budget for one organization's customer portal contacts, kept
+     * under its own keys: a contact never shares a budget with a staff user,
+     * or with a contact at another organization, who has the same email.
+     */
+    public static function forPortal(int $organizationId): self
+    {
+        return new self('portal-login-account:'.$organizationId.':');
+    }
+
+    /**
      * Count one sign-in attempt for $email, before its password is checked,
      * and say whether it is still within the budget. Counting first means
      * requests sent in parallel cannot all pass the check before the first
@@ -48,6 +65,12 @@ final class AccountLoginLimiter
         return max(1, RateLimiter::availableIn($this->key($email)));
     }
 
+    /** Whether the budget for $email is spent, without counting an attempt. */
+    public function isSpent(?string $email): bool
+    {
+        return RateLimiter::tooManyAttempts($this->key($email), self::MAX_FAILURES);
+    }
+
     /**
      * "Too many sign-in attempts. Try again in 3 minutes.", in the current
      * language's plural form. For every sign-in lockout, per account or
@@ -67,6 +90,6 @@ final class AccountLoginLimiter
 
     private function key(?string $email): string
     {
-        return 'login-account:'.sha1(mb_strtolower(trim((string) $email)));
+        return $this->prefix.sha1(mb_strtolower(trim((string) $email)));
     }
 }

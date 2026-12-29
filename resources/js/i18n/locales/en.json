@@ -4163,6 +4163,8 @@
       "resend": "Resend invitation",
       "revoke": "Revoke access",
       "confirmRevoke": "Revoke portal access for {email}? They will be signed out and cannot sign in again unless invited.",
+      "unlock": "Clear sign-in limit",
+      "signInLimited": "Sign-in paused after too many wrong passwords. Browsers that have signed in before still work.",
       "empty": "No portal contacts yet.",
       "lastLogin": "Last sign-in {date}",
       "invited": "Invited {date}",
