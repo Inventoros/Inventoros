@@ -264,8 +264,8 @@ final class ProductLocationStockService
     /**
      * Add received or returned units to a location bin (the product's primary
      * location by default), lazily creating it. Keeps SUM(bins) in step with a
-     * rising products.stock. No-op when there is no location to receive into.
-     * Returns the quantity booked: 0 when nothing was.
+     * rising products.stock. No-op when there is no location to receive into;
+     * use receiveCounted() to learn whether anything was booked.
      *
      * Callers raise products.stock first (StockAdjustment::adjust) and then
      * book the units here, so a product that has never been binned is seeded
@@ -277,7 +277,16 @@ final class ProductLocationStockService
      *
      * @api
      */
-    public function receive(Product|ProductVariant $product, int $quantity, ?int $locationId = null): int
+    public function receive(Product|ProductVariant $product, int $quantity, ?int $locationId = null): void
+    {
+        $this->receiveCounted($product, $quantity, $locationId);
+    }
+
+    /**
+     * receive(), returning the quantity booked: 0 when there was no location
+     * to receive into or nothing to book.
+     */
+    public function receiveCounted(Product|ProductVariant $product, int $quantity, ?int $locationId = null): int
     {
         if ($quantity <= 0) {
             return 0;

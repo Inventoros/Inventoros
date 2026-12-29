@@ -172,16 +172,16 @@ class LocationStockReconciliationTest extends TestCase
         $this->assertSame('no bin units to remove', $skipped[0]['reason']);
     }
 
-    public function test_receive_returns_the_quantity_booked(): void
+    public function test_receive_counted_returns_the_quantity_booked(): void
     {
         $bins = app(ProductLocationStockService::class);
         $product = $this->product('BOOK', 10, 6);
 
-        $this->assertSame(4, $bins->receive($product, 4));
-        $this->assertSame(0, $bins->receive($product, 0));
+        $this->assertSame(4, $bins->receiveCounted($product, 4));
+        $this->assertSame(0, $bins->receiveCounted($product, 0));
 
         Product::whereKey($product->id)->update(['location_id' => null]);
-        $this->assertSame(0, $bins->receive($product->fresh(), 4));
+        $this->assertSame(0, $bins->receiveCounted($product->fresh(), 4));
     }
 
     public function test_reconcile_drains_an_over_claim_that_reaches_reserved_units(): void
