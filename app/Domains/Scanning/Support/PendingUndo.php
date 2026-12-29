@@ -11,15 +11,16 @@ use App\Domains\Stock\Models\StockTransfer;
 /**
  * An undo whose reversal was held for approval. The original scan keeps a
  * link to the held request in undo_data['pending'] and is neither undone nor
- * undoable until the request is decided. Core has no hook for the decision
- * (and approval never completes a transfer), so the state is read from the
- * request whenever it is needed:
+ * undoable until the request is decided. Core has no hook for the decision,
+ * so the state is read from the request whenever it is needed:
  *
  *   applied  the adjustment request was approved (the adjustment is booked),
- *            or the reverse transfer was completed
+ *            or the reverse transfer was completed (approving a station
+ *            transfer completes it)
  *   failed   the adjustment request was rejected or cancelled, or the
  *            transfer was cancelled (a rejected transfer is cancelled)
  *   pending  anything else, including a transfer approved but not completed
+ *            (one approved before approval completed station transfers)
  *
  * A request that no longer exists booked nothing, so it counts as failed.
  */

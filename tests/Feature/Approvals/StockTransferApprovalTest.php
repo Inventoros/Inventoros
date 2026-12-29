@@ -85,6 +85,25 @@ class StockTransferApprovalTest extends TestCase
         $this->assertSame('completed', $transfer->fresh()->status);
     }
 
+    public function test_approving_a_transfer_created_on_the_transfer_screen_leaves_it_pending(): void
+    {
+        $this->enableApprovals(['stock_transfers_enabled' => true]);
+        $transfer = $this->createTransfer();
+        $this->assertFalse($transfer->fresh()->complete_on_approval);
+
+        $this->actingAs($this->approver)
+            ->post(route('approvals.approve', ['type' => 'stock_transfer', 'id' => $transfer->id]))
+            ->assertSessionHas('success');
+
+        $transfer->refresh();
+        $this->assertSame('approved', $transfer->approval_status);
+        $this->assertSame('pending', $transfer->status, 'someone still ships or completes it');
+        $this->assertNull($transfer->completed_at);
+        $this->assertNull($transfer->completed_by);
+        $this->assertTrue(ActivityLog::where('subject_type', StockTransfer::class)->where('subject_id', $transfer->id)
+            ->where('description', "Approved transfer {$transfer->transfer_number}")->exists());
+    }
+
     public function test_a_rejected_transfer_is_cancelled(): void
     {
         $this->enableApprovals(['stock_transfers_enabled' => true]);

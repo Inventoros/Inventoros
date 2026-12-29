@@ -14,6 +14,7 @@ use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Services\TokenAbilities;
+use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Purchasing\Models\PurchaseOrder;
@@ -26,9 +27,12 @@ use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Models\StockTransfer;
 use App\Domains\Stock\Services\StockReservationService;
+use App\Domains\Stock\Services\StockTransferService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Models\Scopes\OrganizationScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +49,9 @@ use Illuminate\Support\Facades\DB;
  *    organization allows it (the default);
  *  - a request is decided once, under a row lock;
  *  - a held stock adjustment only moves stock on approval, through
- *    StockAdjustment::adjust()/adjustVariant() with negative stock re-checked.
+ *    StockAdjustment::adjust()/adjustVariant() with negative stock re-checked;
+ *  - a held transfer marked complete_on_approval (a scan station move) is
+ *    completed on approval, as the approver, or the approval is refused.
  */
 final class ApprovalService
 {
@@ -370,8 +376,9 @@ final class ApprovalService
         }
 
         $status = $approve ? 'approved' : 'rejected';
+        $completed = false;
 
-        $decided = DB::transaction(function () use ($user, $type, $subject, $approve, $notes, $status) {
+        $decided = DB::transaction(function () use ($user, $type, $subject, $approve, $notes, $status, &$completed) {
             /** @var PurchaseOrder|StockTransfer|StockAdjustmentRequest $locked */
             $locked = $subject::withoutGlobalScope(OrganizationScope::class)->whereKey($subject->getKey())->lockForUpdate()->firstOrFail();
 
@@ -402,6 +409,11 @@ final class ApprovalService
                     $decision['status'] = 'cancelled';
                 }
                 $locked->forceFill($decision)->save();
+
+                if ($type === self::STOCK_TRANSFER && $approve && $locked->complete_on_approval && $locked->status === 'pending') {
+                    $locked = $this->completeApprovedTransfer($locked, $user);
+                    $completed = true;
+                }
             }
 
             $summary = $this->describe($type, $locked);
@@ -409,17 +421,44 @@ final class ApprovalService
                 $locked,
                 $user,
                 $status,
-                ucfirst($status)." {$summary['title']}".($notes ? ": {$notes}" : ''),
-                ['notes' => $notes],
+                ucfirst($status).($completed ? ' and completed' : '')." {$summary['title']}".($notes ? ": {$notes}" : ''),
+                ['notes' => $notes] + ($completed ? ['completed' => true] : []),
             );
 
             return $locked;
         });
 
-        DB::afterCommit(fn () => $this->notifyRequester($type, $decided, $user, $status, $notes));
+        DB::afterCommit(fn () => $this->notifyRequester($type, $decided, $user, $status, $notes, $completed));
         DB::afterCommit(fn () => do_action('approval_decided', $this->describe($type, $decided), $decided, $status, $user, $notes));
 
         return $decided;
+    }
+
+    /**
+     * Complete a transfer the approval also books (a scan station move,
+     * which has already happened on the floor), as the approver, through
+     * the transfer service so warehouse access, the approval and the source
+     * bin are checked as on the transfer screen. Runs inside the decision's
+     * transaction: when the transfer cannot be completed the approval is
+     * rolled back with it, so the transfer keeps waiting and can be rejected.
+     *
+     * @throws ApprovalException when the transfer cannot be completed
+     */
+    private function completeApprovedTransfer(StockTransfer $transfer, User $approver): StockTransfer
+    {
+        // Resolved here: the transfer service itself depends on this one.
+        $transfers = app(StockTransferService::class);
+
+        try {
+            return $transfers->complete($transfer, $approver);
+        } catch (BusinessRuleException|AuthorizationException|ModelNotFoundException $e) {
+            $reason = $e instanceof ModelNotFoundException ? __('A product or location on it no longer exists.') : __($e->getMessage());
+
+            throw ApprovalException::invalidState(__('Transfer :transfer could not be completed: :reason', [
+                'transfer' => $transfer->transfer_number,
+                'reason' => $reason,
+            ]));
+        }
     }
 
     /**
@@ -851,7 +890,7 @@ final class ApprovalService
         do_action('approval_requested', $this->describe($type, $subject), $subject, $requester);
     }
 
-    private function notifyRequester(string $type, Model $subject, User $approver, string $status, ?string $notes): void
+    private function notifyRequester(string $type, Model $subject, User $approver, string $status, ?string $notes, bool $completed = false): void
     {
         $requesterId = $this->requesterId($type, $subject);
         // The requester working in the request's organization (its settings,
@@ -864,7 +903,7 @@ final class ApprovalService
             return;
         }
 
-        NotificationService::createApprovalDecisionNotification($this->describe($type, $subject), $requester, $approver, $status, $notes);
+        NotificationService::createApprovalDecisionNotification($this->describe($type, $subject), $requester, $approver, $status, $notes, $completed);
     }
 
     /**

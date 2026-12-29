@@ -23,7 +23,7 @@ class ApprovalEmail extends Mailable
     use AppliesOrganizationMailConfig, Queueable, RetriesQueuedDelivery, SerializesModels, UsesOrganizationBranding;
 
     /**
-     * @param  array{kind: string, item: array<string, mixed>, actor: string, notes?: string|null, notification_url?: string, organization_id?: int}  $data
+     * @param  array{kind: string, completed?: bool, item: array<string, mixed>, actor: string, notes?: string|null, notification_url?: string, organization_id?: int}  $data
      */
     public function __construct(public array $data) {}
 

@@ -4,8 +4,9 @@
     @php
         $kind = $kind ?? 'requested';
         $title = ucfirst($item['title'] ?? 'request');
+        $decision = $kind.(! empty($completed) ? ' and completed' : '');
         $heading = match ($kind) {
-            'approved' => $title.' approved',
+            'approved' => $title.' '.$decision,
             'rejected' => $title.' rejected',
             default => 'Approval needed: '.($item['title'] ?? 'request'),
         };
@@ -24,7 +25,7 @@
         @if($kind === 'requested')
             {{ $actor }} asked for approval of {{ $item['title'] ?? 'a request' }}.
         @else
-            {{ $actor }} {{ $kind }} your {{ $item['title'] ?? 'request' }}.
+            {{ $actor }} {{ $decision }} your {{ $item['title'] ?? 'request' }}.
         @endif
     </p>
 

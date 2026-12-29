@@ -5,9 +5,10 @@ Approval needed: {!! $item['title'] ?? 'request' !!}
 
 {!! $actor !!} asked for approval of {!! $item['title'] ?? 'a request' !!}.
 @else
-{!! ucfirst($item['title'] ?? 'request') !!} {!! $kind !!}
+@php($decision = $kind.(! empty($completed) ? ' and completed' : ''))
+{!! ucfirst($item['title'] ?? 'request') !!} {!! $decision !!}
 
-{!! $actor !!} {!! $kind !!} your {!! $item['title'] ?? 'request' !!}.
+{!! $actor !!} {!! $decision !!} your {!! $item['title'] ?? 'request' !!}.
 @endif
 
 {!! $item['reference'] ?? '' !!}

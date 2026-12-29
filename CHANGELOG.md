@@ -9,6 +9,7 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 ### Changed
 
 - **The Linux installer backs up before it upgrades.** `install.sh` now downloads the new image first, stops the app, and saves the database, `.env` and Compose files to `backups/` in the installation directory. If the download or the backup fails, nothing is upgraded and the old release keeps running. `--no-backup` skips it. The guide has the [steps to restore one](docs/site/sections/installation-linux.md#restoring-the-backup).
+- **Scan station moves are booked when approved.** Approving a move held for approval at the scan station now completes its transfer, as the approver, instead of leaving the goods booked in the source bin until someone completes it on the transfer screen. If the transfer cannot be completed (no access to the source warehouse, or the source bin no longer holds the stock), the approval is refused with the reason and the move keeps waiting, so it can be rejected instead. Transfers created on the transfer screen are approved as before. One migration adds `complete_on_approval` to stock transfers.
 
 ## [3.1.5] - 2026-12-28
 
