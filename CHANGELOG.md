@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Fixed
+
+- **PostgreSQL: permanently deleting an organization.** The security log entry for the deletion was refused by the database and cancelled the rest of the transaction. The entry is now written separately, so the rest of the work is kept.
+
 ## [3.2.2] - 2026-12-29
 
 One migration: a unique index on batch numbers per product, skipped on installs that already have duplicate numbers. New REST endpoint: `PUT /api/v1/products/{product}/batches/{batch}`. New command: `inventoros:batches:ensure-unique-index`. No new permissions or settings. Read [UPGRADE.md](UPGRADE.md) before updating.
