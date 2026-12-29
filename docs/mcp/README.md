@@ -157,7 +157,7 @@ Call `who_am_i` first to confirm the token works.
 
 | Tool | Permissions | Purpose |
 |---|---|---|
-| `list_shipments` | `view_shipments` | Paginated shipments with carrier, tracking and status; filter by order or status. |
+| `list_shipments` | `view_shipments` | Paginated shipments with carrier, tracking and status; filter by order or status. A user limited to some warehouses sees only shipments from those warehouses. |
 | `create_shipment` | `create_shipments` | Record a shipment with manual tracking, optionally marking it shipped. `tracking_url` must be on a known carrier's site; the customer is emailed only at an address on file. **Destructive**. |
 
 ### Purchasing

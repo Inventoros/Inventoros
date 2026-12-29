@@ -135,7 +135,7 @@ All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 - Permission Sets: CRUD plus `GET /permission-sets/categories`
 - Saved Reports: CRUD plus `GET /reports/{id}/export`
 
-Users assigned to specific warehouses only see and act on locations, stock adjustments, stock audits, stock transfers (either end), returns (by where their goods are restocked) and purchase order receiving in those warehouses, over REST and GraphQL alike; anything else returns `403`. Admins and roles with `access_all_warehouses` are never restricted.
+Users assigned to specific warehouses only see and act on locations, stock adjustments, stock audits, stock transfers (either end), returns (by where their goods are restocked), shipments (by their ship-from warehouse) and purchase order receiving in those warehouses, over REST and GraphQL alike; anything else returns `403`. Admins and roles with `access_all_warehouses` are never restricted.
 
 ### Organization members and invitations
 

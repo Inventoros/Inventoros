@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Shipping;
 
 use App\Enums\ShipmentStatus;
+use App\Mcp\Servers\InventorosServer;
+use App\Mcp\Tools\ListShipmentsTool;
+use App\Models\Order\Order;
 use App\Models\Shipping\Shipment;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -213,5 +216,107 @@ class ShipmentWarehouseAccessTest extends TestCase
         $this->postJson("/api/v1/shipments/{$toCancel->id}/void-label")
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
+    }
+
+    /**
+     * One order with a shipment from Main and one from Annex, and a clerk
+     * who can read shipments but is given only the warehouse named by $case.
+     *
+     * @return array{0: Order, 1: Shipment, 2: Shipment, 3: User}
+     */
+    private function shipmentsInTwoWarehouses(string $case = 'another'): array
+    {
+        $service = app(ShipmentService::class);
+        $order = $this->makeOrder();
+        $main = $service->create($order, ['carrier' => 'manual', 'tracking_number' => 'TRACK-LEAK-MAIN', 'items' => [
+            ['order_item_id' => $order->items[0]->id, 'quantity' => 1],
+        ]], $this->admin);
+        $annex = $service->create($order, ['carrier' => 'manual', 'tracking_number' => 'TRACK-OWN-ANNEX', 'items' => [
+            ['order_item_id' => $order->items[1]->id, 'quantity' => 1],
+        ]], $this->admin);
+        $annex->forceFill(['warehouse_id' => $this->annex->id])->save();
+
+        $clerk = $this->memberWith(['view_orders', 'view_shipments']);
+        if ($case === 'unassigned') {
+            app(WarehouseAccessService::class)->setOrganizationRestrictsToAssigned($this->organization->id, true);
+        } else {
+            $clerk->warehouses()->attach($this->annex->id);
+        }
+        if ($case === 'none') {
+            $main->forceFill(['warehouse_id' => null])->save();
+        }
+
+        return [$order, $main, $annex, $clerk];
+    }
+
+    #[DataProvider('inaccessibleShipments')]
+    public function test_restricted_users_cannot_read_shipments_outside_their_warehouses_over_rest(string $case): void
+    {
+        [$order, $main, , $clerk] = $this->shipmentsInTwoWarehouses($case);
+
+        Sanctum::actingAs($clerk, ['*']);
+        $expected = $case === 'unassigned' ? [] : ['TRACK-OWN-ANNEX'];
+
+        $this->assertSame($expected, $this->getJson('/api/v1/shipments')->assertOk()->json('data.*.tracking_number'));
+        $this->assertSame($expected, $this->getJson("/api/v1/orders/{$order->id}/shipments")->assertOk()->json('data.*.tracking_number'));
+        $this->getJson("/api/v1/shipments/{$main->id}")
+            ->assertForbidden()
+            ->assertDontSee('TRACK-LEAK-MAIN');
+    }
+
+    public function test_restricted_users_can_read_their_own_warehouse_shipment_over_rest(): void
+    {
+        [, , $annex, $clerk] = $this->shipmentsInTwoWarehouses();
+
+        Sanctum::actingAs($clerk, ['*']);
+        $this->getJson("/api/v1/shipments/{$annex->id}")
+            ->assertOk()
+            ->assertJsonPath('data.tracking_number', 'TRACK-OWN-ANNEX');
+    }
+
+    #[DataProvider('inaccessibleShipments')]
+    public function test_restricted_users_cannot_read_shipments_outside_their_warehouses_over_graphql(string $case): void
+    {
+        [$order, , , $clerk] = $this->shipmentsInTwoWarehouses($case);
+
+        Sanctum::actingAs($clerk, ['*']);
+        $expected = $case === 'unassigned' ? [] : ['TRACK-OWN-ANNEX'];
+
+        $list = $this->postJson('/graphql', ['query' => '{ shipments { id tracking_number } }'])->assertJsonMissingPath('errors');
+        $this->assertSame($expected, array_column($list->json('data.shipments'), 'tracking_number'));
+
+        $nested = $this->postJson('/graphql', ['query' => "{ order(id: {$order->id}) { shipments { id tracking_number } } }"])
+            ->assertJsonMissingPath('errors');
+        $this->assertSame($expected, array_column($nested->json('data.order.shipments'), 'tracking_number'));
+    }
+
+    #[DataProvider('inaccessibleShipments')]
+    public function test_restricted_users_cannot_read_shipments_outside_their_warehouses_over_mcp(string $case): void
+    {
+        [$order, , , $clerk] = $this->shipmentsInTwoWarehouses($case);
+
+        $response = InventorosServer::actingAs($clerk)->tool(ListShipmentsTool::class, ['order_id' => $order->id])->assertOk();
+        $response->assertDontSee('TRACK-LEAK-MAIN');
+        if ($case !== 'unassigned') {
+            $response->assertSee('TRACK-OWN-ANNEX');
+        }
+    }
+
+    public function test_unrestricted_users_still_read_every_shipment(): void
+    {
+        [$order, $main] = $this->shipmentsInTwoWarehouses();
+        $main->forceFill(['warehouse_id' => null])->save();
+        $reader = $this->memberWith(['view_orders', 'view_shipments'], 'reader@ship.test');
+
+        Sanctum::actingAs($reader, ['*']);
+        $this->assertCount(2, $this->getJson('/api/v1/shipments')->assertOk()->json('data'));
+        $this->assertCount(2, $this->getJson("/api/v1/orders/{$order->id}/shipments")->assertOk()->json('data'));
+        $this->getJson("/api/v1/shipments/{$main->id}")->assertOk();
+        $this->assertCount(2, $this->postJson('/graphql', ['query' => '{ shipments { id } }'])->json('data.shipments'));
+        $this->assertCount(2, $this->postJson('/graphql', ['query' => "{ order(id: {$order->id}) { shipments { id } } }"])->json('data.order.shipments'));
+
+        InventorosServer::actingAs($reader)->tool(ListShipmentsTool::class, [])
+            ->assertOk()
+            ->assertSee(['TRACK-LEAK-MAIN', 'TRACK-OWN-ANNEX']);
     }
 }

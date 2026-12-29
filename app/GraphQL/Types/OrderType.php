@@ -7,6 +7,7 @@ namespace App\GraphQL\Types;
 use App\Domains\Fulfillment\Support\ShipmentVisibility;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Support\PaymentVisibility;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -135,9 +136,11 @@ class OrderType extends GraphQLType
             ],
             'shipments' => [
                 'type' => Type::listOf(GraphQL::type('Shipment')),
-                'description' => 'Shipments for this order, newest first, cancelled ones included. Null without view_shipments. (at most 100 entries).',
+                'description' => 'Shipments for this order, newest first, cancelled ones included. Null without view_shipments. A user limited to some warehouses sees only shipments from those warehouses. (at most 100 entries).',
                 'resolve' => fn (Order $order) => ShipmentVisibility::allows(auth()->user())
-                    ? $order->shipments()->with(ListResourceLimits::eager('items.orderItem'))->latest('id')->limit(ListResourceLimits::MAX_RESULTS)->get()
+                    ? app(WarehouseAccessService::class)
+                        ->scopeWarehouses($order->shipments()->with(ListResourceLimits::eager('items.orderItem')), auth()->user(), 'shipments.warehouse_id')
+                        ->latest('id')->limit(ListResourceLimits::MAX_RESULTS)->get()
                     : null,
             ],
             'currency' => [

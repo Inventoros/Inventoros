@@ -1490,7 +1490,7 @@ paths:
     get:
       tags: [Shipments]
       summary: List an order's shipments, newest first
-      description: "Requires `view_shipments`."
+      description: "Requires `view_shipments`. A user limited to some warehouses gets only shipments from those warehouses."
       responses:
         '200': { description: Shipments, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Shipment' } } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1511,7 +1511,7 @@ paths:
     get:
       tags: [Shipments]
       summary: List shipments
-      description: "Requires `view_shipments`."
+      description: "Requires `view_shipments`. A user limited to some warehouses gets only shipments from those warehouses."
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [pending, label_created, shipped, in_transit, delivered, exception, cancelled] } }
         - { name: order_id, in: query, schema: { type: integer } }
@@ -1527,7 +1527,7 @@ paths:
     get:
       tags: [Shipments]
       summary: Get a shipment
-      description: "Requires `view_shipments`."
+      description: "Requires `view_shipments`. 403 for a user limited to some warehouses when the shipment ships from another one, or from no warehouse."
       responses:
         '200': { description: Shipment, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Shipment' } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
