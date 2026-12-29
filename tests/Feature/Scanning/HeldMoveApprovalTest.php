@@ -12,6 +12,7 @@ use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Mail\ApprovalEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -108,6 +109,26 @@ final class HeldMoveApprovalTest extends TestCase
         $this->assertSame(5, $this->binQuantity($this->bolt, $this->binA));
         $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
         $this->assertSame(1, StockAdjustment::count(), 'only the damage adjustment');
+    }
+
+    public function test_approval_is_refused_when_the_stock_moved_to_another_bin(): void
+    {
+        $this->heldMove(8);
+        $transfer = StockTransfer::sole();
+
+        // The product total is unchanged, but the units are no longer in
+        // the source bin.
+        $binC = $this->location('A-03', $this->main);
+        app(ProductLocationStockService::class)->move($this->bolt->fresh(), $this->binA->id, $binC->id, 6);
+        $this->assertSame(4, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(10, (int) $this->bolt->fresh()->stock);
+
+        $this->assertRefused($transfer, $this->approver, "Transfer {$transfer->transfer_number} could not be completed: Insufficient stock at the source location for item {$this->bolt->id}: have 4, transfer requires 8.");
+        $this->assertSame(4, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
+        $this->assertSame(6, $this->binQuantity($this->bolt, $binC));
+        $this->assertSame(10, (int) $this->bolt->fresh()->stock);
+        $this->assertSame(0, StockAdjustment::count());
     }
 
     public function test_undo_of_a_station_move_after_approval_moves_it_back(): void
