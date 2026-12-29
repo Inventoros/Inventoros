@@ -11,6 +11,7 @@ use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Sales\Services\OrderFulfillmentPlanner;
 use App\Domains\Stock\Services\ProductLocationStockService;
+use App\Domains\Stock\Services\StockBalanceService;
 use App\Domains\Stock\Services\StockReservationService;
 use App\Domains\Stock\Services\StockTransferService;
 use App\Mcp\Servers\InventorosServer;
@@ -85,6 +86,19 @@ final class OrderFulfillmentPlanTest extends TestCase
         $this->assertSame([], $candidate['transfers']);
         $this->assertStringNotContainsString('Bravo', json_encode($plan));
         $this->assertCount(1, $candidate['lines']);
+    }
+
+    public function test_stock_balances_can_be_narrowed_to_some_products(): void
+    {
+        $service = app(StockBalanceService::class);
+        $all = $service->query($this->admin, ['include_zero' => true])->get();
+        $this->assertContains($this->productB->id, $all->pluck('product_id')->map(fn ($id) => (int) $id)->all());
+
+        $rows = $service->query($this->admin, ['product_ids' => [$this->productA->id], 'include_zero' => true])->get();
+
+        $this->assertCount(2, $rows, 'productA in both warehouses');
+        $this->assertSame([$this->productA->id], $rows->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all());
+        $this->assertSame([60, 40], $rows->sortBy('location_id')->pluck('on_hand')->map(fn ($q) => (int) $q)->values()->all());
     }
 
     public function test_global_holds_cap_suggestions_across_multiple_source_bins(): void
