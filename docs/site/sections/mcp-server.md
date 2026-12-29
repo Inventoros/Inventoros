@@ -150,7 +150,7 @@ Purchasing:
 Approvals:
 
 - `list_pending_approvals` (no single permission; returns only the purchase orders, stock adjustment requests, stock transfers and sales orders the caller may decide), oldest first, at most 100. Each item carries the `type` and `id` to pass to `decide_approval`.
-- `decide_approval` (`approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`, by `type`). Approve or reject a pending request; rejecting needs notes. Destructive.
+- `decide_approval` (`approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`, by `type`). Approve or reject a pending request; rejecting needs notes. Approving a scan station move (`complete_on_approval: true`) also completes its transfer, as the caller; when it cannot be completed (no access to the source or destination warehouse, or the source bin no longer holds the stock) the tool returns an error with the reason and nothing is approved. Destructive.
 
 Manufacturing:
 

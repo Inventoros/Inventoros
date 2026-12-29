@@ -47,6 +47,7 @@
 
 ### Approval Workflows
 - Optional approval for purchase orders, manual stock adjustments and stock transfers, with thresholds
+- Approving a move held at the scan station also books it
 - A Pending approvals page with a count in the sidebar (and a dot on the Workspace rail icon when that section is closed); all workflows are off by default
 
 ### Reports & Analytics
