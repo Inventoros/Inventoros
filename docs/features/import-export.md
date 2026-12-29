@@ -41,6 +41,21 @@ import does not read `Price Incl. Tax` back; change `price` instead.
 link keeps its currency and a new link takes the supplier's. Exports write it
 as **Supplier Cost Currency**.
 
+`tracking_type` is `none`, `batch` or `serial` (`lot` is read as `batch`).
+`verify_serial_scan` is the **Serial scan at Verify** setting of a
+serial-tracked product: `required` (Verify asks for each unit's serial) or
+`optional` (the plain barcode is accepted too). Both are trimmed and
+case-insensitive. A file without the column, or a blank cell, leaves an
+existing product's value unchanged; a new product gets `none` and no setting,
+which means `required`. Any other value fails the row with "Tracking type must
+be none, batch or serial." or "Verify serial scan must be required or
+optional." The tracking type cannot change on a product that has stock or
+serial or batch records, since those were booked under the old type: the row
+fails and the product is left as it was. The same value is accepted. The
+setting can change at any time. Exports write both as **Tracking Type** and
+**Verify Serial Scan**, with `required` for a serial product that has no
+setting; importing that back leaves the setting unset.
+
 Product exports include an **Inventoros Text Encoding** column. Keep it when
 re-importing an export: it distinguishes protective spreadsheet escaping from
 literal apostrophes and preserves text identifiers such as `@PART`, `'@PART`,

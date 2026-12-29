@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Added
+
+- **Tracking type and Serial scan at Verify in the product CSV.** Product exports and the import template gain `tracking_type` (`none`, `batch`, `serial`; `lot` reads as `batch`) and `verify_serial_scan` (`required`, `optional`), so an exported file imports back unchanged. A missing column or blank cell keeps the product's value; any other value fails the row. The tracking type cannot change on a product that has stock or serial or batch records; that row fails and the product is not changed. The columns come before **Inventoros Text Encoding**, after the existing ones.
+
 ### Changed
 
 - **The API and MCP say when approving booked a move.** Approving a scan station move through REST now answers `Request approved and completed`, and the MCP tool says the transfer is booked and its stock has moved, as the web page already did. Approval items on REST, GraphQL and MCP gain `transfer_status`, the transfer's own status, so a client can see the transfer was completed without reading the message.

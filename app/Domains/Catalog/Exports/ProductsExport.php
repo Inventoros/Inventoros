@@ -11,6 +11,7 @@ use App\Domains\Catalog\Support\ProductSpreadsheetValueBinder;
 use App\Domains\Currency\Support\Money;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Services\ReorderService;
+use App\Domains\Stock\Enums\TrackingType;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
@@ -127,6 +128,11 @@ final class ProductsExport extends ProductSpreadsheetValueBinder implements From
             'Price Incl. Tax',
             // The currency Supplier Cost is in (the link's own, #429).
             'Supplier Cost Currency',
+            // none, batch or serial; and for a serial product whether Verify
+            // asks for the serial (required, also what unset means) or also
+            // accepts the plain barcode (optional).
+            'Tracking Type',
+            'Verify Serial Scan',
             ProductSpreadsheetText::HEADING,
         ];
     }
@@ -178,6 +184,9 @@ final class ProductsExport extends ProductSpreadsheetValueBinder implements From
             $product->tax_rate ?? '',
             $product->tax_rate === null ? '' : Money::add($product->price, Money::percentOf($product->price, $product->tax_rate)),
             $primary !== null ? ProductSupplier::costCurrencyOf($primary) : '',
+            $product->tracking_type?->value ?? TrackingType::NONE->value,
+            $product->verify_serial_scan
+                ?? ($product->tracking_type === TrackingType::SERIAL ? Product::VERIFY_SERIAL_REQUIRED : ''),
             ProductSpreadsheetText::ENCODING,
         ], $this->headings());
     }
