@@ -44,7 +44,7 @@ class ReportDataService
     /**
      * Get all available data sources with their column definitions.
      *
-     * @return array<string, array{label: string, columns: array<string, array{label: string, type: string}>}>
+     * @return array<string, array{label: string, columns: array<string, array{label: string, type: string, currency_column?: string}>}>
      */
     public function getAvailableDataSources(): array
     {
@@ -55,8 +55,9 @@ class ReportDataService
                     'name' => ['label' => 'Name', 'type' => 'string'],
                     'sku' => ['label' => 'SKU', 'type' => 'string'],
                     'stock' => ['label' => 'Stock', 'type' => 'number'],
-                    'price' => ['label' => 'Price', 'type' => 'currency'],
-                    'purchase_price' => ['label' => 'Purchase Price', 'type' => 'currency'],
+                    'price' => ['label' => 'Price', 'type' => 'currency', 'currency_column' => 'currency'],
+                    'purchase_price' => ['label' => 'Purchase Price', 'type' => 'currency', 'currency_column' => 'currency'],
+                    'currency' => ['label' => 'Currency', 'type' => 'string'],
                     'category_name' => ['label' => 'Category', 'type' => 'string'],
                     'location_name' => ['label' => 'Location', 'type' => 'string'],
                     'type' => ['label' => 'Type', 'type' => 'string'],
@@ -70,9 +71,10 @@ class ReportDataService
                     'order_number' => ['label' => 'Order Number', 'type' => 'string'],
                     'customer_name' => ['label' => 'Customer', 'type' => 'string'],
                     'status' => ['label' => 'Status', 'type' => 'string'],
-                    'total' => ['label' => 'Total', 'type' => 'currency'],
-                    'subtotal' => ['label' => 'Subtotal', 'type' => 'currency'],
-                    'tax' => ['label' => 'Tax', 'type' => 'currency'],
+                    'total' => ['label' => 'Total', 'type' => 'currency', 'currency_column' => 'currency'],
+                    'subtotal' => ['label' => 'Subtotal', 'type' => 'currency', 'currency_column' => 'currency'],
+                    'tax' => ['label' => 'Tax', 'type' => 'currency', 'currency_column' => 'currency'],
+                    'currency' => ['label' => 'Currency', 'type' => 'string'],
                     'order_date' => ['label' => 'Order Date', 'type' => 'date'],
                     'created_at' => ['label' => 'Created', 'type' => 'date'],
                 ],
@@ -115,7 +117,7 @@ class ReportDataService
                     'po_number' => ['label' => 'PO Number', 'type' => 'string'],
                     'supplier_name' => ['label' => 'Supplier', 'type' => 'string'],
                     'status' => ['label' => 'Status', 'type' => 'string'],
-                    'total' => ['label' => 'Total', 'type' => 'currency'],
+                    'total' => ['label' => 'Total', 'type' => 'currency', 'currency_column' => 'currency'],
                     'currency' => ['label' => 'Currency', 'type' => 'string'],
                     'exchange_rate' => ['label' => 'Exchange Rate', 'type' => 'number'],
                     'converted_total' => ['label' => 'Total (Organization Currency)', 'type' => 'currency'],
@@ -156,6 +158,10 @@ class ReportDataService
             throw new \InvalidArgumentException("Invalid data source: {$dataSource}");
         }
 
+        // Money columns that are not in the organization's currency need each
+        // row's own, whether or not the report shows it.
+        $columns = [...array_values($columns), ...$this->rowCurrencyColumns($dataSource, $columns)];
+
         $rows = match ($dataSource) {
             'products' => $this->queryProducts($organizationId, $columns, $filters, $sort),
             'orders' => $this->queryOrders($organizationId, $columns, $filters, $sort),
@@ -172,6 +178,29 @@ class ReportDataService
         // Built-in sources cap in SQL; this also bounds plugin sources that
         // ignore the limit.
         return $rows->take($this->maxRows())->values();
+    }
+
+    /**
+     * The columns holding the currency of the selected money columns (their
+     * `currency_column`) that are not selected themselves. A `currency` column
+     * without that marker is in the organization's currency.
+     *
+     * @param  array<int|string, string>  $columns
+     * @return array<int, string>
+     */
+    public function rowCurrencyColumns(string $dataSource, array $columns): array
+    {
+        $definitions = $this->getAvailableDataSources()[$dataSource]['columns'] ?? [];
+
+        $needed = [];
+        foreach ($columns as $column) {
+            $currencyColumn = $definitions[$column]['currency_column'] ?? null;
+            if ($currencyColumn !== null) {
+                $needed[] = $currencyColumn;
+            }
+        }
+
+        return array_values(array_diff(array_unique($needed), $columns));
     }
 
     /**
@@ -297,6 +326,7 @@ class ReportDataService
             'stock' => 'products.report_stock as stock',
             'price' => 'products.price',
             'purchase_price' => 'products.purchase_price',
+            'currency' => 'products.currency',
             'category_name' => 'product_categories.name as category_name',
             'location_name' => 'product_locations.name as location_name',
             'type' => 'products.tracking_type as type',
@@ -311,6 +341,7 @@ class ReportDataService
             'stock' => 'products.report_stock',
             'price' => 'products.price',
             'purchase_price' => 'products.purchase_price',
+            'currency' => 'products.currency',
             'category_name' => 'product_categories.name',
             'location_name' => 'product_locations.name',
             'type' => 'products.tracking_type',
@@ -343,6 +374,7 @@ class ReportDataService
             'total' => 'orders.total',
             'subtotal' => 'orders.subtotal',
             'tax' => 'orders.tax',
+            'currency' => 'orders.currency',
             'order_date' => 'orders.order_date',
             'created_at' => 'orders.created_at',
         ];
@@ -354,6 +386,7 @@ class ReportDataService
             'total' => 'orders.total',
             'subtotal' => 'orders.subtotal',
             'tax' => 'orders.tax',
+            'currency' => 'orders.currency',
             'order_date' => 'orders.order_date',
             'created_at' => 'orders.created_at',
         ];

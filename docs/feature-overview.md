@@ -52,7 +52,7 @@
 
 ### Reports & Analytics
 - Valuation, stock movement, sales analysis, low stock, dead stock, inventory turnover, profit margin, sales by location and ABC analysis
-- **Custom report builder** over 6 data sources with columns, filters, sorting and shared templates
+- **Custom report builder** over 6 data sources with columns, filters, sorting and shared templates. Product, order and purchase order amounts are shown in their own currency, not converted, and exports add a Currency column beside them
 - Export any report to CSV, Excel or PDF, and email saved reports on a daily, weekly or monthly schedule
 
 ### User & Access Management
