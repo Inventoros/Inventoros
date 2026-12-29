@@ -61,7 +61,9 @@ class ReconcileLocationStockCommand extends Command
             );
 
             if ($this->option('fix')) {
-                $totalFixed += $service->reconcile((int) $orgId);
+                $skipped = [];
+                $totalFixed += $service->reconcile((int) $orgId, $skipped);
+                $this->reportSkipped($skipped);
             }
         }
 
@@ -78,5 +80,21 @@ class ReconcileLocationStockCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @param  list<array{product: Product, reason: string}>  $skipped
+     */
+    private function reportSkipped(array $skipped): void
+    {
+        if ($skipped === []) {
+            return;
+        }
+
+        foreach ($skipped as $row) {
+            $this->warn("Skipped {$row['product']->sku}: {$row['reason']}");
+        }
+
+        $this->line('Set a primary location on the product or move the units with a stock transfer, then re-run.');
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
 use App\Services\LocationStockReconciliationService;
+use App\Services\ProductLocationStockService;
 use App\Services\StockReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -106,6 +107,81 @@ class LocationStockReconciliationTest extends TestCase
         $this->artisan('inventory:reconcile-location-stock --fix')
             ->assertExitCode(0);
         $this->assertSame(10, $this->binTotal($product));
+    }
+
+    public function test_a_product_with_no_primary_location_is_reported_as_skipped(): void
+    {
+        $product = $this->product('NOHOME', 12, 5);
+        Product::whereKey($product->id)->update(['location_id' => null]);
+        $service = app(LocationStockReconciliationService::class);
+
+        $skipped = [];
+        $this->assertSame(0, $service->reconcile($this->org->id, $skipped));
+
+        $this->assertCount(1, $skipped);
+        $this->assertSame($product->id, $skipped[0]['product']->id);
+        $this->assertSame('no primary location', $skipped[0]['reason']);
+        // Nothing was placed anywhere, so the drift is still reported.
+        $this->assertSame(5, $this->binTotal($product));
+        $this->assertSame(7, $service->discrepancies($this->org->id)->first()['difference']);
+    }
+
+    public function test_a_failing_product_is_reported_and_the_run_continues(): void
+    {
+        $other = Organization::create([
+            'name' => 'Other Org', 'email' => 'o@org.com', 'currency' => 'USD', 'timezone' => 'UTC',
+        ]);
+        $foreign = ProductLocation::create([
+            'organization_id' => $other->id, 'name' => 'F', 'code' => 'F', 'is_active' => true,
+        ]);
+        $broken = $this->product('BROKEN', 12, 5);
+        Product::whereKey($broken->id)->update(['location_id' => $foreign->id]);
+        $healthy = $this->product('UNDER', 10, 6);
+
+        $skipped = [];
+        $fixed = app(LocationStockReconciliationService::class)->reconcile($this->org->id, $skipped);
+
+        $this->assertSame(1, $fixed);
+        $this->assertSame(10, $this->binTotal($healthy));
+        $this->assertSame(5, $this->binTotal($broken));
+        $this->assertCount(1, $skipped);
+        $this->assertSame($broken->id, $skipped[0]['product']->id);
+        $this->assertStringContainsString('ProductLocation', $skipped[0]['reason']);
+    }
+
+    public function test_command_names_skipped_products_and_how_to_resolve_them(): void
+    {
+        $product = $this->product('NOHOME', 12, 5);
+        Product::whereKey($product->id)->update(['location_id' => null]);
+
+        $this->artisan('inventory:reconcile-location-stock --fix')
+            ->expectsOutputToContain('Skipped NOHOME: no primary location')
+            ->expectsOutputToContain('Set a primary location on the product or move the units with a stock transfer')
+            ->expectsOutputToContain('Reconciled 0 product(s)')
+            ->assertExitCode(0);
+    }
+
+    public function test_an_over_claim_with_no_units_to_drain_is_not_counted_as_fixed(): void
+    {
+        $product = $this->product('NEG', 10, 0);
+        Product::whereKey($product->id)->update(['stock' => -2]);
+
+        $skipped = [];
+        $this->assertSame(0, app(LocationStockReconciliationService::class)->reconcile($this->org->id, $skipped));
+
+        $this->assertSame('no bin units to remove', $skipped[0]['reason']);
+    }
+
+    public function test_receive_returns_the_quantity_booked(): void
+    {
+        $bins = app(ProductLocationStockService::class);
+        $product = $this->product('BOOK', 10, 6);
+
+        $this->assertSame(4, $bins->receive($product, 4));
+        $this->assertSame(0, $bins->receive($product, 0));
+
+        Product::whereKey($product->id)->update(['location_id' => null]);
+        $this->assertSame(0, $bins->receive($product->fresh(), 4));
     }
 
     public function test_reconcile_drains_an_over_claim_that_reaches_reserved_units(): void
