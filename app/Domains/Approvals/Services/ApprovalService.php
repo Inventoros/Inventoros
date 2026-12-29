@@ -843,7 +843,19 @@ final class ApprovalService
             'notes' => $subject->approval_notes,
             // A scan station move: approving it also books the transfer.
             'complete_on_approval' => $type === self::STOCK_TRANSFER && (bool) $subject->complete_on_approval,
+            // The transfer's own status (pending, completed, cancelled), so a
+            // client sees whether approving it also booked it.
+            'transfer_status' => $type === self::STOCK_TRANSFER ? $subject->status : null,
         ] + $base;
+    }
+
+    /**
+     * Whether approving $decided also booked it: a scan station move, whose
+     * goods had already moved, is completed by its approval.
+     */
+    public static function bookedOnApproval(Model $decided): bool
+    {
+        return $decided instanceof StockTransfer && $decided->complete_on_approval && $decided->status === 'completed';
     }
 
     // ==================== NOTIFY / LOG ====================

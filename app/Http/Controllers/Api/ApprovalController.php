@@ -8,6 +8,7 @@ use App\Domains\Approvals\Exceptions\ApprovalException;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckApiPermission;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,7 +50,12 @@ class ApprovalController extends Controller
     {
         $validated = $request->validate(['notes' => ['nullable', 'string', 'max:1000']]);
 
-        return $this->decide($type, fn () => $this->approvals->approve($request->user(), $type, $id, $validated['notes'] ?? null), 'Request approved');
+        return $this->decide(
+            $type,
+            fn () => $this->approvals->approve($request->user(), $type, $id, $validated['notes'] ?? null),
+            // A scan station move is booked by its approval.
+            fn ($decided) => ApprovalService::bookedOnApproval($decided) ? 'Request approved and completed' : 'Request approved',
+        );
     }
 
     /**
@@ -59,10 +65,13 @@ class ApprovalController extends Controller
     {
         $validated = $request->validate(['notes' => ['required', 'string', 'max:1000']]);
 
-        return $this->decide($type, fn () => $this->approvals->reject($request->user(), $type, $id, $validated['notes']), 'Request rejected');
+        return $this->decide($type, fn () => $this->approvals->reject($request->user(), $type, $id, $validated['notes']), fn () => 'Request rejected');
     }
 
-    private function decide(string $type, callable $action, string $message): JsonResponse
+    /**
+     * @param  callable(Model): string  $message the answer's message, given the decided request
+     */
+    private function decide(string $type, callable $action, callable $message): JsonResponse
     {
         // A scoped token must carry the ability for this particular type,
         // not just any approve_* ability (the route middleware checks "any").
@@ -81,7 +90,7 @@ class ApprovalController extends Controller
         }
 
         return response()->json([
-            'message' => $message,
+            'message' => $message($subject),
             'data' => $this->approvals->describe($type, $subject),
         ]);
     }

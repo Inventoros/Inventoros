@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Domains\Approvals\Exceptions\ApprovalException;
 use App\Domains\Approvals\Services\ApprovalService;
-use App\Domains\Stock\Models\StockTransfer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,7 +42,7 @@ class ApprovalController extends Controller
             $decided = $this->approvals->approve($request->user(), $type, $id, $validated['notes'] ?? null);
 
             // A scan station move is booked by its approval.
-            return $decided instanceof StockTransfer && $decided->complete_on_approval && $decided->status === 'completed'
+            return ApprovalService::bookedOnApproval($decided)
                 ? __('Request approved and completed.')
                 : __('Request approved.');
         });
