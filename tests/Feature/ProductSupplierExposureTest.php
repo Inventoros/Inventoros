@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -144,7 +145,7 @@ final class ProductSupplierExposureTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('product.suppliers.0.email', 'secret-contact@acme.example'));
     }
 
-    private function gql(User $user): \Illuminate\Testing\TestResponse
+    private function gql(User $user): TestResponse
     {
         Sanctum::actingAs($user, ['*']);
 
@@ -174,5 +175,39 @@ final class ProductSupplierExposureTest extends TestCase
         $this->assertSame('secret-contact@acme.example', $row['email']);
         $this->assertSame('internal notes secret', $row['notes']);
         $this->assertSame(4, $row['rating']);
+    }
+
+    private function gqlWithToken(string $token): TestResponse
+    {
+        return $this->withToken($token)->postJson('/graphql', ['query' => '{ products(search: "SUP-EXP-1", limit: 10) { id suppliers { id name email contact_name phone address full_address website payment_terms notes rating supplier_sku } } }']);
+    }
+
+    public function test_graphql_product_suppliers_hide_sensitive_fields_from_a_token_without_view_suppliers(): void
+    {
+        // The owner may see suppliers, but this token was only given products.
+        $user = $this->userWith(['view_products', 'view_suppliers'], 'scoped-token');
+        $token = $user->createToken('products-only', ['view_products'])->plainTextToken;
+
+        $response = $this->gqlWithToken($token)->assertJsonMissingPath('errors');
+
+        $this->assertNoSensitiveSupplierData($response->getContent());
+        $row = $response->json('data.products.0.suppliers.0');
+        $this->assertSame('Acme Supply', $row['name']);
+        $this->assertSame('AC-77', $row['supplier_sku']);
+        $this->assertNull($row['email']);
+        $this->assertNull($row['payment_terms']);
+        $this->assertNull($row['notes']);
+        $this->assertNull($row['rating']);
+    }
+
+    public function test_graphql_product_suppliers_keep_details_for_a_token_with_view_suppliers(): void
+    {
+        $user = $this->userWith(['view_products', 'view_suppliers'], 'full-token');
+        $token = $user->createToken('products-and-suppliers', ['view_products', 'view_suppliers'])->plainTextToken;
+
+        $this->gqlWithToken($token)
+            ->assertJsonMissingPath('errors')
+            ->assertJsonPath('data.products.0.suppliers.0.email', 'secret-contact@acme.example')
+            ->assertJsonPath('data.products.0.suppliers.0.payment_terms', 'Net 45 secret terms');
     }
 }

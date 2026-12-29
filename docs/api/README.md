@@ -439,6 +439,8 @@ Queries: `products`, `product`, `orders`, `order`, `suppliers`, `supplier`, `pur
 
 Orders carry their `shipments` (for a user limited to some warehouses, only those shipping from their warehouses; the `shipments` query is limited the same way), and their `payments`, `amount_paid`, `balance_due` and `payment_status` when the user and token hold `view_payments`.
 
+A supplier reached through another type (`Product.suppliers`, `PurchaseOrder.supplier`) always has its name, code and currency, but its contact details, address, website, payment terms, notes and rating are `null` unless the user and token both hold `view_suppliers`.
+
 Mutations: `createProduct`, `updateProduct`, `deleteProduct`, `createOrder`, `updateOrder`, `createStockAdjustment`, `requestStockAdjustmentApproval`, `createSupplier`, `updateSupplier`, `createCustomer`, `updateCustomer`, `createReturnOrder`, `approveReturnOrder`, `receiveReturnOrder`, `createStockTransfer`, `completeStockTransfer`, `transitionStockTransfer`, `createPurchaseOrder`, `updatePurchaseOrder`, `receivePurchaseOrder` and `decideApproval`.
 
 Every field is gated like the matching REST route: the user must hold the permission and the token must allow it, so a scoped token is enforced the same way over GraphQL. Mutations call the same services as the web app and REST API, so a return received or a transfer completed over GraphQL restocks and moves bins exactly as it would anywhere else. List queries accept `limit` (default 50, max 100). The endpoint shares the REST rate limit of 60 requests per minute.

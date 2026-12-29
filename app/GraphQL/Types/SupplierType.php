@@ -6,6 +6,7 @@ namespace App\GraphQL\Types;
 
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -20,13 +21,14 @@ class SupplierType extends GraphQLType
     ];
 
     /**
-     * Contact details, terms, notes and rating are supplier data: without
-     * view_suppliers (a product reader reaching suppliers through
-     * Product.suppliers) they resolve to null. The field stays in the schema.
+     * Contact details, terms, notes and rating are supplier data: unless the
+     * user and the token both hold view_suppliers (a product reader reaching
+     * suppliers through Product.suppliers, or a token scoped to products or
+     * purchase orders) they resolve to null. The field stays in the schema.
      */
     private static function canViewSupplierDetails(): \Closure
     {
-        return fn (): bool => (bool) auth()->user()?->hasPermission('view_suppliers');
+        return fn (): bool => SupplierVisibility::allows(auth()->user());
     }
 
     public function fields(): array
