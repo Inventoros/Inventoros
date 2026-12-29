@@ -7,9 +7,9 @@ namespace App\Domains\Reporting\Services;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Domains\Reporting\Models\ReportSchedule;
 use App\Domains\Reporting\Models\SavedReport;
-use App\Domains\Reporting\Services\ReportDataService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Jobs\DeliverScheduledReportJob;
 use App\Mail\ScheduledReportEmail;
@@ -161,11 +161,22 @@ class ScheduledReportRunner
             return $this->record($schedule, 'failed');
         }
 
+        // The organization's mailer must be named here: Mail::to() is bound to
+        // the system mailer, and the mailable's own choice in build() does not
+        // change that. Null (nothing configured) is the system mailer.
+        try {
+            $mailer = OrganizationMailer::for((int) $schedule->organization_id);
+        } catch (\Throwable $e) {
+            $this->logMailFailure($schedule, $e);
+
+            return $this->record($schedule, 'failed');
+        }
+
         $status = 'sent';
         foreach ($recipients as $email) {
             try {
                 // send(), not queue(): the attachment must not be serialized.
-                Mail::to($email)->send(new ScheduledReportEmail(
+                Mail::mailer($mailer)->to($email)->send(new ScheduledReportEmail(
                     (int) $schedule->organization_id,
                     $report->name,
                     $schedule->frequency,
@@ -175,15 +186,20 @@ class ScheduledReportRunner
                 ));
             } catch (\Throwable $e) {
                 $status = 'failed';
-                Log::error('Scheduled report could not be mailed', [
-                    'schedule_id' => $schedule->id,
-                    'organization_id' => $schedule->organization_id,
-                    'error' => $e->getMessage(),
-                ]);
+                $this->logMailFailure($schedule, $e);
             }
         }
 
         return $this->record($schedule, $status);
+    }
+
+    private function logMailFailure(ReportSchedule $schedule, \Throwable $e): void
+    {
+        Log::error('Scheduled report could not be mailed', [
+            'schedule_id' => $schedule->id,
+            'organization_id' => $schedule->organization_id,
+            'error' => $e->getMessage(),
+        ]);
     }
 
     /**
