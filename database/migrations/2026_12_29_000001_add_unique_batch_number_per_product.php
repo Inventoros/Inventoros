@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Log;
  * An install that already holds duplicate numbers on a product keeps
  * upgrading: the index is left out, the duplicates are logged, and nothing is
  * renamed (a renamed lot no longer matches its printed labels). The app still
- * refuses new duplicates. After renaming them, run
+ * refuses new duplicates. After renaming them (the log lists the batch ids;
+ * `PUT /api/v1/products/{product}/batches/{batch}` renames one), run
  * `php artisan inventoros:batches:ensure-unique-index` to add the index.
  */
 return new class extends Migration
@@ -32,7 +33,8 @@ return new class extends Migration
 
         Log::warning(
             'Batch numbers: the unique index on (organization, product, batch number) was not added because '
-            .count($duplicates).' batch numbers are used more than once on the same product. Rename them, then run '
+            .count($duplicates).' batch numbers are used more than once on the same product. Rename the batches listed '
+            .'(PUT /api/v1/products/{product}/batches/{batch} with a new batch_number), then run '
             .'"php artisan inventoros:batches:ensure-unique-index". '
             .implode('; ', $shown).($more > 0 ? "; and {$more} more" : ''),
             ['duplicates' => $duplicates],

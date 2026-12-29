@@ -205,7 +205,7 @@ All paths are relative to `/api/v1`.
 | Product Options       | `GET/POST /products/{p}/options`, `POST /products/{p}/options/reorder`, `GET/PUT/DELETE /products/{p}/options/{id}` |
 | Product Variants      | `GET/POST /products/{p}/variants`, `POST /products/{p}/variants/bulk`, `GET/PUT/DELETE /products/{p}/variants/{id}`, `POST /products/{p}/variants/{id}/adjust-stock` |
 | Product Components    | `GET/POST /products/{p}/components`, `PUT/DELETE /products/{p}/components/{id}`                  |
-| Batch Tracking        | `GET/POST /products/{p}/batches`, `GET /products/{p}/batches/{id}`                               |
+| Batch Tracking        | `GET/POST /products/{p}/batches`, `GET/PUT /products/{p}/batches/{id}`                           |
 | Serial Tracking       | `GET/POST /products/{p}/serials`, `GET/PUT /products/{p}/serials/{id}`                           |
 | Categories            | `GET/POST /categories`, `GET/PUT/DELETE /categories/{id}`                                        |
 | Locations             | `GET/POST /locations`, `GET/PUT/DELETE /locations/{id}`                                          |

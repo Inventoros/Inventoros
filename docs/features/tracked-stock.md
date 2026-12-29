@@ -54,13 +54,21 @@ product generate a number the same way when none is given.
 The database enforces this with a unique index on (organization, product,
 batch number). An install that already had duplicate numbers on a product
 when it upgraded to 3.2.2 keeps working: the upgrade skips the index, renames
-nothing, and writes a warning to the log that lists each duplicate
-(organization, product and batch number). New duplicates are still refused.
-To add the index:
+nothing, and writes a warning to the log that lists each duplicate: the
+organization, the product and its SKU, the batch number and the ids of the
+batches that share it. New duplicates are still refused. To add the index:
 
-1. Rename the duplicate batches so each number is used once per product.
-2. Run `php artisan inventoros:batches:ensure-unique-index`.
+1. Run `php artisan inventoros:batches:ensure-unique-index`. When duplicates
+   remain it lists them the same way as the log and exits with an error.
+2. Rename all but one batch in each group with
+   `PUT /api/v1/products/{product}/batches/{batch}` and a new
+   `batch_number`, for example `LOT-1-B`. The request needs a token with
+   `edit_products`. The new number must not be used by another batch of the
+   product. Labels already printed carry the old number, so relabel the
+   stock or note the change.
+3. Run `php artisan inventoros:batches:ensure-unique-index` again. With no
+   duplicates left it adds the index. Running it again when the index exists
+   changes nothing.
 
-The command lists any duplicates that remain and exits with an error until
-there are none. Then it adds the index. Running it again when the index
-exists changes nothing.
+The same endpoint renames any batch, or changes its notes, at any time.
+Quantity and dates are not edited there.

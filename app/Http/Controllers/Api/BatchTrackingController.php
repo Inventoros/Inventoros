@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductBatchResource;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -114,6 +115,46 @@ class BatchTrackingController extends Controller
         }
 
         return response()->json([
+            'data' => new ProductBatchResource($batch),
+        ]);
+    }
+
+    /**
+     * Rename a batch or change its notes.
+     *
+     * The number stays unique on the product. Quantity and dates are not
+     * edited here: quantity moves with stock, and a lot's dates travel with
+     * it on transfers. Labels already printed keep the old number.
+     */
+    public function update(Request $request, Product $product, ProductBatch $batch): JsonResponse
+    {
+        if ($product->organization_id !== $request->user()->organization_id) {
+            return response()->json(['message' => 'Product not found'], 404);
+        }
+
+        if ($batch->product_id !== $product->id) {
+            return response()->json(['message' => 'Batch not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'batch_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('product_batches', 'batch_number')
+                ->where('organization_id', $batch->organization_id)
+                ->where('product_id', $product->id)
+                ->ignore($batch->id)],
+            'notes' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        try {
+            $batch->update($validated);
+        } catch (UniqueConstraintViolationException) {
+            // Another request took the number after validation passed.
+            throw ValidationException::withMessages([
+                'batch_number' => [__('validation.unique', ['attribute' => __('batch number')])],
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Batch updated successfully',
             'data' => new ProductBatchResource($batch),
         ]);
     }

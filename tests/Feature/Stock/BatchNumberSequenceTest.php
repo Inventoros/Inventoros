@@ -142,8 +142,8 @@ final class BatchNumberSequenceTest extends TestCase
     public function test_the_migration_skips_the_index_and_names_existing_duplicates(): void
     {
         $this->dropIndex();
-        $this->batch($this->milk, 'DUP-1');
-        $this->batch($this->milk, 'DUP-1');
+        $first = $this->batch($this->milk, 'DUP-1');
+        $second = $this->batch($this->milk, 'DUP-1');
         $this->batch($this->cream, 'DUP-1');
         $this->batch($this->cream, 'OK-1');
 
@@ -152,13 +152,19 @@ final class BatchNumberSequenceTest extends TestCase
         (require base_path(self::MIGRATION))->up();
 
         $this->assertFalse(BatchNumberUniqueIndex::exists());
-        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context): bool {
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) use ($first, $second): bool {
+            // The operator can find the rows to rename from the message alone.
             return str_contains($message, 'DUP-1')
+                && str_contains($message, 'MILK')
+                && str_contains($message, "batch ids {$first->id}, {$second->id}")
+                && str_contains($message, '/api/v1/products/{product}/batches/{batch}')
                 && $context['duplicates'] === [[
                     'organization_id' => $this->organization->id,
                     'product_id' => $this->milk->id,
+                    'sku' => 'MILK',
                     'batch_number' => 'DUP-1',
                     'count' => 2,
+                    'batch_ids' => [$first->id, $second->id],
                 ]];
         });
 
@@ -180,15 +186,17 @@ final class BatchNumberSequenceTest extends TestCase
     public function test_the_command_lists_duplicates_and_fails_until_they_are_renamed(): void
     {
         $this->dropIndex();
-        $this->batch($this->milk, 'DUP-1');
+        $first = $this->batch($this->milk, 'DUP-1');
         $second = $this->batch($this->milk, 'DUP-1');
 
         $this->artisan('inventoros:batches:ensure-unique-index')
-            ->expectsOutputToContain('DUP-1')
+            ->expectsOutputToContain("product {$this->milk->id} (SKU MILK): batch number \"DUP-1\" is used by 2 batches: batch ids {$first->id}, {$second->id}")
             ->assertFailed();
         $this->assertFalse(BatchNumberUniqueIndex::exists());
 
-        $second->update(['batch_number' => 'DUP-1-B']);
+        // Renamed through the API, as docs/features/tracked-stock.md says.
+        Sanctum::actingAs($this->admin);
+        $this->putJson("/api/v1/products/{$this->milk->id}/batches/{$second->id}", ['batch_number' => 'DUP-1-B'])->assertOk();
 
         $this->artisan('inventoros:batches:ensure-unique-index')->assertSuccessful();
         $this->assertTrue(BatchNumberUniqueIndex::exists());

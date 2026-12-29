@@ -152,6 +152,8 @@ Route::prefix('v1')->as('api.')->middleware('throttle:api')->group(function () {
                 ->middleware('api.permission:edit_products');
             Route::get('batches/{batch}', [BatchTrackingController::class, 'show'])
                 ->middleware('api.permission:view_products');
+            Route::put('batches/{batch}', [BatchTrackingController::class, 'update'])
+                ->middleware('api.permission:edit_products');
         });
 
         // Serial Tracking (nested under products)
