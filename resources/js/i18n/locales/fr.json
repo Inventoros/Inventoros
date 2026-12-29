@@ -4163,6 +4163,8 @@
       "resend": "Renvoyer l'invitation",
       "revoke": "Révoquer l'accès",
       "confirmRevoke": "Révoquer l'accès au portail pour {email} ? Cette personne sera déconnectée et ne pourra plus se connecter sans nouvelle invitation.",
+      "unlock": "Lever la limite de connexion",
+      "signInLimited": "Connexion suspendue après trop de mots de passe erronés. Les navigateurs déjà connectés auparavant fonctionnent toujours.",
       "empty": "Aucun contact sur le portail pour le moment.",
       "lastLogin": "Dernière connexion le {date}",
       "invited": "Invité le {date}",

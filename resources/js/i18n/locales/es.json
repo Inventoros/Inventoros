@@ -4163,6 +4163,8 @@
       "resend": "Reenviar invitación",
       "revoke": "Revocar acceso",
       "confirmRevoke": "¿Revocar el acceso al portal de {email}? Se cerrará su sesión y no podrá volver a iniciarla a menos que se le invite.",
+      "unlock": "Quitar límite de inicio de sesión",
+      "signInLimited": "Inicio de sesión en pausa tras demasiadas contraseñas incorrectas. Los navegadores que ya iniciaron sesión siguen funcionando.",
       "empty": "Aún no hay contactos del portal.",
       "lastLogin": "Último inicio de sesión: {date}",
       "invited": "Invitado el {date}",

@@ -15,7 +15,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatMoney } from '@/lib/money';
 import { displayDate } from '@/lib/dates';
-import { Pencil, ArrowLeft, Trash2, ShoppingCart, Wallet, PackageOpen, UserPlus, Send, Ban, ExternalLink } from '@lucide/vue';
+import { Pencil, ArrowLeft, Trash2, ShoppingCart, Wallet, PackageOpen, UserPlus, Send, Ban, ExternalLink, LockOpen } from '@lucide/vue';
 import { usePermissions } from '@/composables/usePermissions';
 
 const { canVisit } = usePermissions();
@@ -53,7 +53,7 @@ const statusVariant = (status) =>
         cancelled: 'danger',
     }[status] || 'neutral');
 
-// Portal contacts: invite, resend, revoke.
+// Portal contacts: invite, resend, clear the sign-in limit, revoke.
 const showInvite = ref(false);
 const inviteForm = useForm({ name: '', email: '' });
 
@@ -75,6 +75,10 @@ const cancelInvite = () => {
 
 const resendInvite = (contact) => {
     router.post(route('customers.contacts.resend', [props.customer.id, contact.id]), {}, { preserveScroll: true });
+};
+
+const unlockContact = (contact) => {
+    router.post(route('customers.contacts.unlock', [props.customer.id, contact.id]), {}, { preserveScroll: true });
 };
 
 const revokeContact = (contact) => {
@@ -388,6 +392,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                                         <p class="truncate text-sm font-medium text-text-primary">{{ contact.name }}</p>
                                         <p class="truncate text-xs text-text-tertiary">{{ contact.email }}</p>
                                         <p class="mt-0.5 text-xs text-text-tertiary">{{ contactDetail(contact) }}</p>
+                                        <p v-if="contact.sign_in_limited" class="mt-0.5 text-xs text-status-warning">{{ t('portal.staff.signInLimited') }}</p>
                                     </div>
                                     <Badge :variant="contactVariant(contact.status)" size="sm">
                                         {{ contactStatusLabel(contact.status) }}
@@ -402,6 +407,15 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                                     >
                                         <Send :size="12" />
                                         {{ t('portal.staff.resend') }}
+                                    </Button>
+                                    <Button
+                                        v-if="contact.sign_in_limited"
+                                        variant="ghost"
+                                        size="xs"
+                                        @click="unlockContact(contact)"
+                                    >
+                                        <LockOpen :size="12" />
+                                        {{ t('portal.staff.unlock') }}
                                     </Button>
                                     <Button
                                         v-if="contact.status !== 'revoked'"

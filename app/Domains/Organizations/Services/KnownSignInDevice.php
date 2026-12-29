@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Services;
 
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\KnownDeviceCookie;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,18 +27,17 @@ use Symfony\Component\HttpFoundation\Cookie;
  *
  * The cookie keeps the MAX_ACCOUNTS accounts that signed in most recently,
  * newest first, so a shared station used by many people keeps one small
- * cookie instead of growing until the web server rejects its requests.
+ * cookie instead of growing until the web server rejects its requests (see
+ * KnownDeviceCookie, which the customer portal's PortalKnownDevice also uses
+ * under its own cookie name).
  */
 final class KnownSignInDevice
 {
     public const COOKIE = 'known_devices';
 
-    public const MAX_ACCOUNTS = 10;
+    public const MAX_ACCOUNTS = KnownDeviceCookie::MAX_ACCOUNTS;
 
-    /** 180 days. */
-    public const LIFETIME_MINUTES = 259200;
-
-    private const ENTRY = '/^([0-9a-f]{20}):([0-9a-f]{64})$/';
+    public const LIFETIME_MINUTES = KnownDeviceCookie::LIFETIME_MINUTES;
 
     /**
      * The known-devices cookie for $request's browser after $user signed
@@ -45,27 +45,7 @@ final class KnownSignInDevice
      */
     public function cookieFor(User $user, Request $request): Cookie
     {
-        $account = $this->accountKey((string) $user->email);
-        $entries = array_slice(
-            [$account => $this->token($user)] + array_diff_key($this->entries($request), [$account => true]),
-            0,
-            self::MAX_ACCOUNTS,
-            true,
-        );
-
-        $secure = config('session.secure');
-
-        return cookie(
-            self::COOKIE,
-            implode(',', array_map(fn (string $key, string $token): string => $key.':'.$token, array_keys($entries), $entries)),
-            self::LIFETIME_MINUTES,
-            '/',
-            config('session.domain'),
-            $secure === null ? $request->isSecure() : (bool) $secure,
-            true,
-            false,
-            'lax',
-        );
+        return $this->cookie()->with($request, $this->accountKey((string) $user->email), $this->token($user));
     }
 
     /**
@@ -105,7 +85,7 @@ final class KnownSignInDevice
             return false;
         }
 
-        $token = $this->entries($request)[$this->accountKey($email)] ?? null;
+        $token = $this->cookie()->tokenFor($request, $this->accountKey($email));
         if ($token === null) {
             return false;
         }
@@ -118,39 +98,16 @@ final class KnownSignInDevice
     /** Identifies an account in the cookie without storing its email. */
     public function accountKey(string $email): string
     {
-        return substr(hash_hmac('sha256', 'known-device-account|'.mb_strtolower(trim($email)), $this->key()), 0, 20);
-    }
-
-    /**
-     * The tokens the browser holds, newest first, keyed by account. Entries
-     * that are malformed are ignored.
-     *
-     * @return array<string, string>
-     */
-    private function entries(Request $request): array
-    {
-        $value = $request->cookie(self::COOKIE);
-        if (! is_string($value) || $value === '') {
-            return [];
-        }
-
-        $entries = [];
-        foreach (array_slice(explode(',', $value), 0, self::MAX_ACCOUNTS) as $entry) {
-            if (preg_match(self::ENTRY, $entry, $match) === 1 && ! isset($entries[$match[1]])) {
-                $entries[$match[1]] = $match[2];
-            }
-        }
-
-        return $entries;
+        return substr(KnownDeviceCookie::hmac('known-device-account|'.mb_strtolower(trim($email))), 0, 20);
     }
 
     private function token(User $user): string
     {
-        return hash_hmac('sha256', 'known-device|'.$user->getKey().'|'.$user->getAuthPassword(), $this->key());
+        return KnownDeviceCookie::hmac('known-device|'.$user->getKey().'|'.$user->getAuthPassword());
     }
 
-    private function key(): string
+    private function cookie(): KnownDeviceCookie
     {
-        return (string) config('app.key');
+        return new KnownDeviceCookie(self::COOKIE);
     }
 }

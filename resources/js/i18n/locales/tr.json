@@ -4163,6 +4163,8 @@
       "resend": "Daveti tekrar gönder",
       "revoke": "Erişimi iptal et",
       "confirmRevoke": "{email} için portal erişimi iptal edilsin mi? Oturumu kapatılacak ve yeniden davet edilmedikçe tekrar giriş yapamayacak.",
+      "unlock": "Giriş sınırını kaldır",
+      "signInLimited": "Çok fazla yanlış paroladan sonra giriş duraklatıldı. Daha önce giriş yapılmış tarayıcılar çalışmaya devam eder.",
       "empty": "Henüz portal kişisi yok.",
       "lastLogin": "Son giriş {date}",
       "invited": "Davet edildi {date}",

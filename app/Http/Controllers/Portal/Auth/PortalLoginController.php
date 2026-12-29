@@ -10,6 +10,7 @@ use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\CustomerContact;
+use App\Domains\Sales\Services\PortalKnownDevice;
 use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\Portal\AuthenticatePortalContact;
@@ -29,7 +30,9 @@ use Inertia\Response;
  *
  * Sign-in is scoped to the portal's organization: the same email can be a
  * contact at several organizations, and each portal only accepts its own.
- * Attempts are throttled per organization + email + IP.
+ * Attempts are throttled per organization + email + IP, and per account
+ * (organization + email) whatever the address; a browser that signed in to
+ * the account before is exempt from the per-account limit.
  */
 class PortalLoginController extends Controller
 {
@@ -37,7 +40,10 @@ class PortalLoginController extends Controller
 
     public const DECAY_SECONDS = 60;
 
-    public function __construct(private readonly SecurityEventLogger $security) {}
+    public function __construct(
+        private readonly SecurityEventLogger $security,
+        private readonly PortalKnownDevice $knownDevices,
+    ) {}
 
     public function create(Request $request): Response
     {
@@ -56,15 +62,7 @@ class PortalLoginController extends Controller
         ]);
 
         $email = mb_strtolower(trim($credentials['email']));
-        $throttleKey = $this->throttleKey($organization, $email, (string) $request->ip());
-
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-
-            throw ValidationException::withMessages([
-                'email' => AccountLoginLimiter::lockoutMessage($seconds),
-            ]);
-        }
+        $this->ensureIsNotRateLimited($request, $organization, $email);
 
         $authenticated = Auth::guard('customer')->attempt([
             'organization_id' => $organization->id,
@@ -74,7 +72,6 @@ class PortalLoginController extends Controller
         ]);
 
         if (! $authenticated) {
-            RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
             $this->recordFailure($organization, $email);
 
             throw ValidationException::withMessages([
@@ -82,12 +79,16 @@ class PortalLoginController extends Controller
             ]);
         }
 
-        RateLimiter::clear($throttleKey);
+        RateLimiter::clear($this->throttleKey($organization, $email, (string) $request->ip()));
+        AccountLoginLimiter::forPortal($organization->id)->clear($email);
         $request->session()->regenerate();
 
         /** @var CustomerContact $contact */
         $contact = Auth::guard('customer')->user();
         AuthenticatePortalContact::rememberPassword($request, $contact);
+        // This browser now knows the password, so the account's failed
+        // sign-in budget no longer applies to it (see PortalKnownDevice).
+        $this->knownDevices->markKnown($contact, $request);
         self::recordLogin($this->security, $contact);
 
         return redirect()->to($this->intended($request, $organization));
@@ -134,6 +135,37 @@ class PortalLoginController extends Controller
                 ->where('organization_id', $organization->id)
                 ->where('is_active', true)
                 ->select('id'));
+    }
+
+    /**
+     * Count this attempt against the per-address limit and the account's
+     * budget (AccountLoginLimiter::forPortal(): 20 failures an hour for this
+     * email at this organization, from any address), then ensure it is
+     * within both. Counted before the password is checked, so requests sent
+     * in parallel cannot all pass the check before the first failure is
+     * recorded, and a spent budget costs no password hashing. A successful
+     * sign-in clears both counts.
+     *
+     * @throws ValidationException
+     */
+    private function ensureIsNotRateLimited(Request $request, Organization $organization, string $email): void
+    {
+        $throttleKey = $this->throttleKey($organization, $email, (string) $request->ip());
+        $account = AccountLoginLimiter::forPortal($organization->id);
+
+        if (RateLimiter::hit($throttleKey, self::DECAY_SECONDS) > self::MAX_ATTEMPTS) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+        } elseif (! $account->countAttempt($email) && ! $this->knownDevices->recognises($request, $organization->id, $email)) {
+            // A browser that signed in to this account before is exempt, so
+            // someone spending the budget cannot keep the contact out.
+            $seconds = $account->secondsUntilAvailable($email);
+        } else {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'email' => AccountLoginLimiter::lockoutMessage($seconds),
+        ]);
     }
 
     private function recordFailure(Organization $organization, string $email): void

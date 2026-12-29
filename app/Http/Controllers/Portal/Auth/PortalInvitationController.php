@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Auth;
 
+use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Services\PortalInvitationService;
+use App\Domains\Sales\Services\PortalKnownDevice;
 use App\Domains\Sales\Support\PortalContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\Portal\AuthenticatePortalContact;
@@ -31,6 +33,7 @@ class PortalInvitationController extends Controller
     public function __construct(
         private readonly PortalInvitationService $invitations,
         private readonly SecurityEventLogger $security,
+        private readonly PortalKnownDevice $knownDevices,
     ) {}
 
     public function show(Request $request, string $contact): Response
@@ -67,6 +70,11 @@ class PortalInvitationController extends Controller
         Auth::guard('customer')->login($record);
         $request->session()->regenerate();
         AuthenticatePortalContact::rememberPassword($request, $record);
+        // Setting the password here is a sign-in like any other: earlier
+        // failures no longer count, and this browser is known for the
+        // account (see PortalLoginController).
+        AccountLoginLimiter::forPortal((int) $record->organization_id)->clear($record->email);
+        $this->knownDevices->markKnown($record, $request);
         PortalLoginController::recordLogin($this->security, $record, 'invitation');
 
         return redirect()

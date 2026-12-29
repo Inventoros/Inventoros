@@ -367,5 +367,6 @@
     "A kit is sold without a variant.": "Комплект продаётся без варианта.",
     "Invoice :number emailed to :to.": "Счёт :number отправлен на :to.",
     "Invoice :number emailed to the customer's address on file.": "Счёт :number отправлен на сохранённый адрес клиента.",
-    "This address belongs to a member of your organization and cannot be a portal contact.": "Этот адрес принадлежит участнику вашей организации и не может быть контактом портала."
+    "This address belongs to a member of your organization and cannot be a portal contact.": "Этот адрес принадлежит участнику вашей организации и не может быть контактом портала.",
+    "Sign-in limit cleared for :email.": "Ограничение входа для :email снято."
 }

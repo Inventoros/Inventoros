@@ -367,5 +367,6 @@
     "A kit is sold without a variant.": "Ein Set wird ohne Variante verkauft.",
     "Invoice :number emailed to :to.": "Rechnung :number an :to gesendet.",
     "Invoice :number emailed to the customer's address on file.": "Rechnung :number an die hinterlegte Adresse des Kunden gesendet.",
-    "This address belongs to a member of your organization and cannot be a portal contact.": "Diese Adresse gehört einem Mitglied Ihrer Organisation und kann kein Portalkontakt sein."
+    "This address belongs to a member of your organization and cannot be a portal contact.": "Diese Adresse gehört einem Mitglied Ihrer Organisation und kann kein Portalkontakt sein.",
+    "Sign-in limit cleared for :email.": "Anmeldesperre für :email aufgehoben."
 }

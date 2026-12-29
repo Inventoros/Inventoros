@@ -367,5 +367,6 @@
     "A kit is sold without a variant.": "يُباع الطقم بدون متغير.",
     "Invoice :number emailed to :to.": "أُرسلت الفاتورة :number بالبريد إلى :to.",
     "Invoice :number emailed to the customer's address on file.": "أُرسلت الفاتورة :number إلى عنوان البريد المسجل للعميل.",
-    "This address belongs to a member of your organization and cannot be a portal contact.": "هذا العنوان يخص عضوًا في مؤسستك ولا يمكن أن يكون جهة اتصال في البوابة."
+    "This address belongs to a member of your organization and cannot be a portal contact.": "هذا العنوان يخص عضوًا في مؤسستك ولا يمكن أن يكون جهة اتصال في البوابة.",
+    "Sign-in limit cleared for :email.": "تم مسح حد تسجيل الدخول لـ :email."
 }

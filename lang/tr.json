@@ -367,5 +367,6 @@
     "A kit is sold without a variant.": "Set varyantsız satılır.",
     "Invoice :number emailed to :to.": "Fatura :number, :to adresine gönderildi.",
     "Invoice :number emailed to the customer's address on file.": "Fatura :number, müşterinin kayıtlı adresine gönderildi.",
-    "This address belongs to a member of your organization and cannot be a portal contact.": "Bu adres kuruluşunuzun bir üyesine ait ve portal kişisi olamaz."
+    "This address belongs to a member of your organization and cannot be a portal contact.": "Bu adres kuruluşunuzun bir üyesine ait ve portal kişisi olamaz.",
+    "Sign-in limit cleared for :email.": ":email için giriş sınırı kaldırıldı."
 }

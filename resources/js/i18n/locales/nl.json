@@ -4163,6 +4163,8 @@
       "resend": "Uitnodiging opnieuw versturen",
       "revoke": "Toegang intrekken",
       "confirmRevoke": "Portaaltoegang voor {email} intrekken? Deze persoon wordt afgemeld en kan zich niet meer aanmelden tenzij opnieuw uitgenodigd.",
+      "unlock": "Aanmeldlimiet opheffen",
+      "signInLimited": "Aanmelden gepauzeerd na te veel verkeerde wachtwoorden. Browsers die zich eerder hebben aangemeld, werken nog.",
       "empty": "Nog geen portaalcontactpersonen.",
       "lastLogin": "Laatst aangemeld {date}",
       "invited": "Uitgenodigd {date}",

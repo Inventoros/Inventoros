@@ -4163,6 +4163,8 @@
       "resend": "Wyślij zaproszenie ponownie",
       "revoke": "Odbierz dostęp",
       "confirmRevoke": "Odebrać dostęp do portalu dla {email}? Ta osoba zostanie wylogowana i nie będzie mogła zalogować się ponownie bez nowego zaproszenia.",
+      "unlock": "Zdejmij limit logowania",
+      "signInLimited": "Logowanie wstrzymane po zbyt wielu błędnych hasłach. Przeglądarki, w których wcześniej się zalogowano, nadal działają.",
       "empty": "Brak kontaktów w portalu.",
       "lastLogin": "Ostatnie logowanie {date}",
       "invited": "Zaproszono {date}",

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Models\Order;
@@ -117,6 +118,7 @@ class CustomerController extends Controller
         // Read without setting the relation: the organization record
         // (approval thresholds, the marketplace account) is not this page's.
         $organization = $customer->organization()->first();
+        $portalSignIn = AccountLoginLimiter::forPortal((int) $customer->organization_id);
 
         return Inertia::render('Customers/Show', [
             'pluginComponents' => plugin_slots('customers.show', ['header', 'actions', 'business-details', 'footer']),
@@ -134,6 +136,9 @@ class CustomerController extends Controller
                     'activated_at' => $contact->activated_at?->toIso8601String(),
                     'last_login_at' => $contact->last_login_at?->toIso8601String(),
                     'revoked_at' => $contact->revoked_at?->toIso8601String(),
+                    // Too many wrong portal passwords in the last hour: sign-in
+                    // is paused for browsers that have not signed in before.
+                    'sign_in_limited' => $contact->revoked_at === null && $portalSignIn->isSpent($contact->email),
                 ])
                 ->values(),
             'portal' => [
