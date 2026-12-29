@@ -193,26 +193,29 @@ class TwoFactorController extends Controller
             return $this->verifyRecoveryCode($request, $user);
         }
 
-        // One failure budget per account, shared with the API login.
-        if ($verifier->tooManyFailures($user)) {
-            return redirect()->back()
-                ->withErrors(['code' => $verifier->lockoutMessage($user)]);
-        }
-
         $request->validate([
             'code' => 'required|string|size:6',
         ]);
 
+        // One failure budget per account, shared with the API login, counted
+        // before the code is checked so parallel guesses cannot overshoot it.
+        if (! $verifier->countAttempt($user)) {
+            return redirect()->back()
+                ->withErrors(['code' => $verifier->lockoutMessage($user)]);
+        }
+
         $result = $verifier->checkTotp($user, (string) $request->input('code'));
 
         if ($result === TwoFactorVerifier::TOTP_REPLAYED) {
+            // A code that was already used is not a guess.
+            $verifier->uncountAttempt($user);
+
             return redirect()->back()
                 ->withErrors(['code' => __(TwoFactorVerifier::REPLAY_MESSAGE)]);
         }
 
         if ($result !== TwoFactorVerifier::TOTP_ACCEPTED) {
             app(SecurityEventLogger::class)->record(SecurityEvent::TWO_FACTOR_FAILED, $user, $user, ['method' => 'totp']);
-            $verifier->recordFailure($user);
 
             return redirect()->back()
                 ->withErrors(['code' => __('The provided code is invalid.')]);
@@ -231,7 +234,8 @@ class TwoFactorController extends Controller
     {
         $recoveryCode = (string) $request->input('recovery_code');
         $verifier = app(TwoFactorVerifier::class);
-        $lockedOut = $verifier->tooManyFailures($user);
+        // Counted before the lookup; a valid code works even over the budget.
+        $lockedOut = ! $verifier->countAttempt($user);
 
         try {
             DB::transaction(function () use ($user, $recoveryCode) {
@@ -249,7 +253,6 @@ class TwoFactorController extends Controller
             });
         } catch (\RuntimeException $e) {
             app(SecurityEventLogger::class)->record(SecurityEvent::TWO_FACTOR_FAILED, $user, $user, ['method' => 'recovery_code']);
-            $verifier->recordFailure($user);
 
             return redirect()->back()
                 ->withErrors(['code' => $lockedOut ? $verifier->lockoutMessage($user) : __('The provided recovery code is invalid.')]);

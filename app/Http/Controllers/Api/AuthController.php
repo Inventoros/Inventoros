@@ -146,15 +146,16 @@ class AuthController extends Controller
         $verifier = app(TwoFactorVerifier::class);
 
         // One failure budget per account, shared with the web challenge, so
-        // spreading guesses over many client IPs does not help. A valid
-        // recovery code still works while locked out, so someone holding only
-        // the password cannot keep the owner out.
-        $lockedOut = $verifier->tooManyFailures($user);
+        // spreading guesses over many client IPs does not help. Each attempt
+        // is counted before its code is checked, so parallel guesses cannot
+        // overshoot it. A valid recovery code still works while locked out,
+        // so someone holding only the password cannot keep the owner out.
         $lockout = fn () => new ThrottleRequestsException($verifier->lockoutMessage($user), null, [
             'Retry-After' => $verifier->secondsUntilUnlocked($user),
         ]);
 
         if ($request->filled('recovery_code')) {
+            $lockedOut = ! $verifier->countAttempt($user);
             $matched = false;
 
             DB::transaction(function () use ($user, $request, &$matched) {
@@ -182,7 +183,6 @@ class AuthController extends Controller
 
             if (! $matched) {
                 app(SecurityEventLogger::class)->record(SecurityEvent::TWO_FACTOR_FAILED, $user, $user, ['method' => 'recovery_code', 'guard' => 'sanctum']);
-                $verifier->recordFailure($user);
 
                 if ($lockedOut) {
                     throw $lockout();
@@ -198,10 +198,6 @@ class AuthController extends Controller
             return;
         }
 
-        if ($lockedOut) {
-            throw $lockout();
-        }
-
         $code = $request->input('code');
         if (! $code) {
             throw ValidationException::withMessages([
@@ -209,10 +205,16 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! $verifier->countAttempt($user)) {
+            throw $lockout();
+        }
+
         $result = $verifier->checkTotp($user, (string) $code);
 
-        // A code that was already used is not a guess: no failure is counted.
+        // A code that was already used is not a guess: its count is given back.
         if ($result === TwoFactorVerifier::TOTP_REPLAYED) {
+            $verifier->uncountAttempt($user);
+
             throw ValidationException::withMessages([
                 'code' => [TwoFactorVerifier::REPLAY_MESSAGE],
             ]);
@@ -220,7 +222,6 @@ class AuthController extends Controller
 
         if ($result !== TwoFactorVerifier::TOTP_ACCEPTED) {
             app(SecurityEventLogger::class)->record(SecurityEvent::TWO_FACTOR_FAILED, $user, $user, ['method' => 'totp', 'guard' => 'sanctum']);
-            $verifier->recordFailure($user);
 
             throw ValidationException::withMessages([
                 'code' => ['The provided two-factor code is invalid.'],

@@ -35,6 +35,25 @@ final class TwoFactorVerifier
 
     public const REPLAY_MESSAGE = 'This code was already used; wait for the next one.';
 
+    /**
+     * Count one TOTP or recovery-code attempt, before the code is checked,
+     * and say whether it is still within the budget. Counting first means
+     * codes sent in parallel cannot all pass the check before the first
+     * failure is recorded. Success clears the count (clearFailures()), and
+     * a replayed code gives its count back (uncountAttempt()), so only
+     * wrong codes use the budget up.
+     */
+    public function countAttempt(User $user): bool
+    {
+        return RateLimiter::hit($this->key($user), self::DECAY_SECONDS) <= self::MAX_FAILURES;
+    }
+
+    /** Give back an attempt counted by countAttempt() that was not a guess (a replayed code). */
+    public function uncountAttempt(User $user): void
+    {
+        RateLimiter::decrement($this->key($user), self::DECAY_SECONDS);
+    }
+
     public function tooManyFailures(User $user): bool
     {
         return RateLimiter::tooManyAttempts($this->key($user), self::MAX_FAILURES);
