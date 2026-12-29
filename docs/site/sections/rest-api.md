@@ -111,7 +111,7 @@ Some errors come straight from the framework and carry only a `message`: a missi
 All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 
 - Auth: login / logout / user / token CRUD
-- Products: CRUD, plus nested options, variants, components, batches, serials
+- Products: CRUD, plus nested options, variants, components, batches, serials. `verify_serial_scan` (`required`, `optional` or `null`, which means required) says whether Verify at the scan station asks for the serial of a serial-tracked product or also accepts its plain barcode (`optional`); any other value is a `422`. GraphQL `Product`, `createProduct` and `updateProduct` have it too
 - Categories, Locations, Warehouses: CRUD
 - Orders: CRUD with line items; stock is decremented when the order is created. Plus `approve`, `reject` and `invoice/email`. Optional line and order discounts; totals are always computed on the server
 - Order payments: `GET /orders/{id}/payments` (`view_payments`), `POST /orders/{id}/payments`, `POST /orders/{id}/refunds` and `POST /orders/{id}/payments/{payment}/void` (`record_payments`)

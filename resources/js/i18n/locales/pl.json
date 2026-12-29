@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "Pozostaw puste, aby wyłączyć",
       "inventoryTracking": "Śledzenie zapasów",
       "inventoryTrackingHint": "Wybierz sposób śledzenia poszczególnych sztuk tego produktu.",
+      "verifySerialScan": "Skan numeru seryjnego przy weryfikacji",
+      "verifySerialScanRequired": "Wymagany (domyślnie)",
+      "verifySerialScanOptional": "Opcjonalny",
+      "verifySerialScanHint": "Wymagany: weryfikacja na stanowisku skanowania prosi o numer seryjny każdej sztuki. Opcjonalny: akceptowany jest też kod kreskowy produktu.",
       "createCategoryFailed": "Nie udało się utworzyć kategorii. Spróbuj ponownie.",
       "createLocationFailed": "Nie udało się utworzyć lokalizacji. Spróbuj ponownie."
     },

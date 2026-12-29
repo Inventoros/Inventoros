@@ -38,6 +38,7 @@ class CreateProductTool extends McpTool
             'location_id' => $schema->integer()->description('Optional default location id.'),
             'is_active' => $schema->boolean()->description('Default true.'),
             'tracking_type' => $schema->string()->enum(['none', 'batch', 'serial'])->description('How units are tracked.'),
+            'verify_serial_scan' => $schema->string()->enum(['required', 'optional'])->description('For a serial-tracked product: whether Verify at the scan station asks for the serial (required, the default) or also accepts the plain barcode (optional).'),
         ];
     }
 
@@ -67,6 +68,7 @@ class CreateProductTool extends McpTool
             'location_id' => ['nullable', 'integer', Rule::exists('product_locations', 'id')->where('organization_id', $orgId)],
             'is_active' => ['nullable', 'boolean'],
             'tracking_type' => ['nullable', 'string', 'in:none,batch,serial'],
+            'verify_serial_scan' => ['nullable', 'string', 'in:required,optional'],
         ]);
 
         $validated['organization_id'] = $orgId;
@@ -89,6 +91,7 @@ class CreateProductTool extends McpTool
                 'tax_rate' => $product->tax_rate,
                 'is_active' => (bool) $product->is_active,
                 'tracking_type' => $product->tracking_type?->value,
+                'verify_serial_scan' => $product->verify_serial_scan,
             ],
         ]);
     }

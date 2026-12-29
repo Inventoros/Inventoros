@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "空欄の場合は無効",
       "inventoryTracking": "在庫追跡",
       "inventoryTrackingHint": "この商品の個々の単位を追跡する方法を選択してください。",
+      "verifySerialScan": "検証時のシリアル番号スキャン",
+      "verifySerialScanRequired": "必須（既定）",
+      "verifySerialScanOptional": "任意",
+      "verifySerialScanHint": "必須: スキャンステーションの検証で各ユニットのシリアル番号を求めます。任意: 製品自体のバーコードも受け付けます。",
       "createCategoryFailed": "カテゴリの作成に失敗しました。もう一度お試しください。",
       "createLocationFailed": "ロケーションの作成に失敗しました。もう一度お試しください。"
     },

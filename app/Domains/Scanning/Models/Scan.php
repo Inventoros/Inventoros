@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $to_location_id
  * @property int $quantity
  * @property string|null $message
+ * @property string|null $refusal_code machine-readable reason of some refusals (StationRefusal constants)
  * @property string|null $effect_type
  * @property int|null $effect_id
  * @property array<string, mixed>|null $undo_data
@@ -58,7 +59,7 @@ final class Scan extends Model
 
     protected $fillable = [
         'organization_id', 'scan_session_id', 'user_id', 'client_id', 'workflow', 'action', 'outcome', 'code',
-        'product_id', 'product_variant_id', 'location_id', 'to_location_id', 'quantity', 'message',
+        'product_id', 'product_variant_id', 'location_id', 'to_location_id', 'quantity', 'message', 'refusal_code',
         'effect_type', 'effect_id', 'undo_data', 'undo_of_id', 'undone_at', 'undone_by',
     ];
 
@@ -132,6 +133,6 @@ final class Scan extends Model
             'undoable' => ! $undone && ! $undoPending && is_array($this->undo_data) && $this->undo_data !== [],
             'undo_pending' => $undoPending,
             'created_at' => $this->created_at?->toIso8601String(),
-        ];
+        ] + ($this->refusal_code === null ? [] : ['refusal_code' => $this->refusal_code]);
     }
 }

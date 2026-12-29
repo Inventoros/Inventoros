@@ -137,6 +137,11 @@ class UpdateProductMutation extends Mutation
                 'description' => 'Tracking type: none, batch, or serial',
                 'rules' => ['nullable', 'string', 'in:none,batch,serial'],
             ],
+            'verify_serial_scan' => [
+                'type' => Type::string(),
+                'description' => 'Whether Verify at the scan station asks for the serial of a serial-tracked product: required, optional (its plain barcode is accepted too), or null (required)',
+                'rules' => ['nullable', 'string', 'in:required,optional'],
+            ],
             'suppliers' => [
                 'type' => Type::listOf(Type::nonNull(GraphQL::type('ProductSupplierInput'))),
                 'description' => 'Supplier links. When sent, replaces the product\'s links (an empty list removes them); omit to leave them unchanged.',

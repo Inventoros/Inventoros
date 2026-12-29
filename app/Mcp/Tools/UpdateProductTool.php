@@ -31,13 +31,13 @@ class UpdateProductTool extends McpTool
 {
     protected string $name = 'update_product';
 
-    protected string $description = 'Change fields of an existing product (prices, tax rate, names, reorder levels, barcode, category, location, active flag). Only the fields you pass change. Stock cannot be set here: use adjust_stock. Confirm the changes with the user before invoking, and for bulk edits show the list of products and new values first.';
+    protected string $description = 'Change fields of an existing product (prices, tax rate, names, reorder levels, barcode, category, location, active flag, backorder, release date, serial scan at Verify). Only the fields you pass change. Stock cannot be set here: use adjust_stock. Confirm the changes with the user before invoking, and for bulk edits show the list of products and new values first.';
 
     /** The editable fields; anything else is rejected. */
     private const FIELDS = [
         'sku', 'name', 'description', 'price', 'selling_price', 'purchase_price', 'tax_rate', 'currency',
         'min_stock', 'max_stock', 'reorder_point', 'reorder_quantity', 'barcode', 'barcode_type', 'notes',
-        'category_id', 'location_id', 'is_active', 'allow_backorder', 'release_date',
+        'category_id', 'location_id', 'is_active', 'allow_backorder', 'release_date', 'verify_serial_scan',
     ];
 
     public function schema(JsonSchema $schema): array
@@ -64,6 +64,7 @@ class UpdateProductTool extends McpTool
             'is_active' => $schema->boolean()->description('Whether the product is active.'),
             'allow_backorder' => $schema->boolean()->description('Allow selling more than is on hand (when backorders are enabled).'),
             'release_date' => $schema->string()->description('Preorder release date (YYYY-MM-DD). Null clears it.'),
+            'verify_serial_scan' => $schema->string()->enum(['required', 'optional'])->description('For a serial-tracked product: whether Verify at the scan station asks for the serial (required) or also accepts the plain barcode (optional). Null means required.'),
         ];
     }
 
@@ -117,6 +118,7 @@ class UpdateProductTool extends McpTool
             'is_active' => ['sometimes', 'required', 'boolean'],
             'allow_backorder' => ['sometimes', 'required', 'boolean'],
             'release_date' => ['sometimes', 'nullable', 'date'],
+            'verify_serial_scan' => ['sometimes', 'nullable', 'string', 'in:required,optional'],
         ]);
 
         if ($validated === []) {
@@ -152,6 +154,7 @@ class UpdateProductTool extends McpTool
                 'min_stock' => $product->min_stock,
                 'stock' => $product->stock,
                 'is_active' => (bool) $product->is_active,
+                'verify_serial_scan' => $product->verify_serial_scan,
             ],
         ]);
     }

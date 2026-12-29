@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "اتركه فارغاً للتعطيل",
       "inventoryTracking": "تتبع المخزون",
       "inventoryTrackingHint": "اختر طريقة تتبع الوحدات الفردية لهذا المنتج.",
+      "verifySerialScan": "مسح الرقم التسلسلي عند التحقّق",
+      "verifySerialScanRequired": "مطلوب (افتراضي)",
+      "verifySerialScanOptional": "اختياري",
+      "verifySerialScanHint": "مطلوب: يطلب التحقّق في محطة المسح الرقم التسلسلي لكل وحدة. اختياري: يُقبل باركود المنتج نفسه أيضًا.",
       "createCategoryFailed": "تعذّر إنشاء الفئة. يرجى المحاولة مرة أخرى.",
       "createLocationFailed": "تعذّر إنشاء الموقع. يرجى المحاولة مرة أخرى."
     },

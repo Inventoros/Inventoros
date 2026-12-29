@@ -130,6 +130,8 @@ For a shipment created by a station pick, the batches that pick recorded are the
 
 When verifying a shipment, a serial of the order is a mismatch if a station pick put it into another shipment of the same order that is not cancelled; the result names that shipment. Any other serial allocated to the order is accepted. A shipment created outside the station does not record its serials: a serial that left in one passes when it is scanned for another shipment of the order, and a serial scanned for one passes unless a station pick put it into another shipment. Verifying an order checks serials against the whole order, as before.
 
+On a line of the order or shipment for a serial-tracked product, Verify asks for each unit's serial: scanning the product's own barcode is refused with "Scan the serial number of ...". To accept the plain barcode for a product, set **Serial scan at Verify** to Optional on the product (shown when its tracking is serial numbers; `verify_serial_scan` in the API). Variant lines, and products that are not on the document, are verified by barcode as before. The refused scan carries `refusal_code: "serial_required"` in the station's JSON.
+
 ## Serial and lot capture at pick
 
 On an order line for a serial-tracked product, each unit is picked by scanning its serial, one at a time. On a line for a batch-tracked product, the picker scans the batch number and sets the quantity. A picker can scan the product and then the serial or batch, or scan the serial or batch number on its own. Variant and kit lines never hold serials or batches in core, so they are picked as before.

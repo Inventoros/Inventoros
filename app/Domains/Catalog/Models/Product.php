@@ -66,6 +66,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $location_id
  * @property bool $is_active
  * @property bool $has_variants
+ * @property string|null $verify_serial_scan Verify asks for the serial of a serial-tracked product: null or 'required' (yes), 'optional' (its plain barcode is accepted too)
  * @property bool $allow_backorder
  * @property Carbon|null $release_date
  * @property array|null $metadata
@@ -91,6 +92,12 @@ use Illuminate\Support\Carbon;
 class Product extends Model
 {
     use ActsAsAssembly, BelongsToOrganization, CalculatesProductProfit, HasFactory, HasPluginDisplayValues, HasProductVariants, HasStockReservations, LogsActivity, SoftDeletes, TracksStockLevels;
+
+    /** verify_serial_scan: Verify asks for the serial (also what null means). */
+    public const VERIFY_SERIAL_REQUIRED = 'required';
+
+    /** verify_serial_scan: Verify also accepts the plain barcode. */
+    public const VERIFY_SERIAL_OPTIONAL = 'optional';
 
     protected static function newFactory(): ProductFactory
     {
@@ -133,6 +140,7 @@ class Product extends Model
         'is_active',
         'has_variants',
         'tracking_type',
+        'verify_serial_scan',
         'metadata',
     ];
 
@@ -177,6 +185,21 @@ class Product extends Model
             'images' => 'array',
             'image_disks' => 'array',
         ];
+    }
+
+    /**
+     * Whether Verify at the scan station asks for this product's serial
+     * rather than its plain barcode: serial-tracked products (not kits)
+     * unless set to 'optional'.
+     */
+    public function requiresSerialAtVerify(): bool
+    {
+        $type = $this->tracking_type;
+        $type = $type instanceof TrackingType ? $type : ($type === null ? null : TrackingType::tryFrom((string) $type));
+
+        return $type === TrackingType::SERIAL
+            && ! $this->isKit()
+            && $this->verify_serial_scan !== self::VERIFY_SERIAL_OPTIONAL;
     }
 
     /**
