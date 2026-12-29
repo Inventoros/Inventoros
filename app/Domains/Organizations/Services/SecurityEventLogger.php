@@ -10,6 +10,7 @@ use App\Domains\Platform\Models\ActivityLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -66,7 +67,8 @@ final class SecurityEventLogger
             // Inside the try: nothing about logging may break the action.
             $properties = $this->attribution($actor) + $properties;
 
-            return ActivityLog::create([
+            // In its own savepoint: PostgreSQL cancels the caller's whole transaction when an insert is refused.
+            return DB::transaction(static fn (): ActivityLog => ActivityLog::create([
                 'organization_id' => $organizationId,
                 'user_id' => $actor?->getKey(),
                 'category' => SecurityEvent::CATEGORY,
@@ -77,7 +79,7 @@ final class SecurityEventLogger
                 'properties' => $properties === [] ? null : $properties,
                 'ip_address' => $request?->ip(),
                 'user_agent' => $request ? substr((string) $request->userAgent(), 0, 1000) : null,
-            ]);
+            ]));
         } catch (\Throwable $e) {
             // Logging must never break sign-in or the action being audited.
             Log::warning('Security event could not be written to the activity log', [
