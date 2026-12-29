@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Catalog\Exports\ProductsExport;
 use App\Domains\Catalog\Imports\ProductsImport;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\SystemSetting;
@@ -155,6 +156,51 @@ final class ProductsTrackingImportExportTest extends TestCase
 
         $this->assertCount(1, $import->getStats()['errors']);
         $this->assertSame(['serial', null], $this->tracking('SER'));
+    }
+
+    public function test_the_tracking_type_cannot_change_while_a_variant_holds_stock(): void
+    {
+        // A product sold by variant keeps its units on the variants.
+        $product = $this->product('VAR', ['stock' => 0, 'has_variants' => true]);
+        ProductVariant::create([
+            'product_id' => $product->id, 'organization_id' => $this->org->id, 'sku' => 'VAR-L',
+            'option_values' => ['Size' => 'L'], 'stock' => 7, 'min_stock' => 0, 'is_active' => true, 'position' => 0,
+        ]);
+
+        $import = $this->import([$this->row('VAR', ['tracking_type' => 'serial', 'stock' => 0])]);
+
+        $this->assertCount(1, $import->getStats()['errors']);
+        $this->assertSame(['none', null], $this->tracking('VAR'));
+    }
+
+    public function test_a_row_cannot_switch_to_serial_and_book_stock_at_once(): void
+    {
+        $this->product('EMPTY', ['stock' => 0]);
+
+        $import = $this->import([$this->row('EMPTY', ['tracking_type' => 'serial', 'stock' => 5])]);
+
+        $this->assertSame(
+            ['The tracking type cannot change to serial in a row that also sets stock: import it with stock 0, then add the stock with its serial records. The row was skipped.'],
+            $import->getStats()['errors'][0]['errors'],
+        );
+        $product = Product::where('sku', 'EMPTY')->sole();
+        $this->assertSame('none', $product->tracking_type->value);
+        $this->assertSame(0, (int) $product->stock);
+    }
+
+    public function test_a_spreadsheet_true_or_false_is_a_row_error(): void
+    {
+        $this->product('SER', ['tracking_type' => 'serial', 'verify_serial_scan' => 'optional', 'stock' => 0]);
+
+        $import = $this->import([
+            $this->row('SER', ['verify_serial_scan' => false, 'stock' => 0]),
+            $this->row('BOOL', ['tracking_type' => true]),
+        ]);
+
+        $errors = collect($import->getStats()['errors'])->keyBy('row');
+        $this->assertSame(['Verify serial scan must be required or optional.'], $errors[2]['errors']);
+        $this->assertSame(['Tracking type must be none, batch or serial.'], $errors[3]['errors']);
+        $this->assertSame(['serial', 'optional'], $this->tracking('SER'));
     }
 
     public function test_the_tracking_type_can_change_on_a_product_with_nothing_on_hand(): void
