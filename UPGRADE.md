@@ -1,5 +1,18 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.0 to v3.2.1
+
+No migrations. Two things existing integrations may notice:
+
+- Product exports have two more columns, **Tracking Type** and **Verify Serial Scan**,
+  placed before **Inventoros Text Encoding**. A script that reads that marker by position
+  needs updating; reading it by heading keeps working. Importing a file with
+  `tracking_type` refuses to change the tracking type of a product that has stock or
+  serial or batch records.
+- `POST /api/v1/approvals/stock_transfer/{id}/approve` answers
+  `Request approved and completed` (instead of `Request approved`) when the approval also
+  booked a scan station move. Approval items gain `transfer_status`.
+
 ## Upgrading from v3.1.5 to v3.2.0
 
 Verify at the scan station now asks for the serial on serial-tracked products. Scanning
