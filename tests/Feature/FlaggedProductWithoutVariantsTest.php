@@ -121,6 +121,30 @@ final class FlaggedProductWithoutVariantsTest extends TestCase
         ]);
     }
 
+    public function test_web_order_update_sells_the_product_itself(): void
+    {
+        $order = Order::create([
+            'organization_id' => $this->org->id, 'order_number' => 'ORD-FLAG', 'source' => 'manual',
+            'customer_name' => 'C', 'status' => 'pending', 'subtotal' => 0, 'tax' => 0,
+            'shipping' => 0, 'total' => 0, 'currency' => 'USD', 'order_date' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('orders.update', $order), $this->orderPayload())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('orders.index'));
+
+        $this->assertSame(8, (int) $this->flagged->fresh()->stock);
+
+        $this->addInactiveVariant();
+
+        $this->actingAs($this->admin)
+            ->put(route('orders.update', $order), $this->orderPayload(3))
+            ->assertSessionHasErrors('items.0.product_variant_id');
+
+        $this->assertSame(8, (int) $this->flagged->fresh()->stock);
+    }
+
     public function test_web_order_store_refuses_a_product_line_once_a_variant_exists_even_inactive(): void
     {
         $this->addInactiveVariant();
@@ -207,6 +231,31 @@ final class FlaggedProductWithoutVariantsTest extends TestCase
         $this->assertDatabaseHas('purchase_order_items', [
             'product_id' => $this->flagged->id, 'product_variant_id' => null, 'quantity_ordered' => 4,
         ]);
+    }
+
+    public function test_web_po_update_saves_a_product_line(): void
+    {
+        $payload = $this->poPayload();
+        $po = PurchaseOrder::create([
+            'organization_id' => $this->org->id, 'supplier_id' => $payload['supplier_id'],
+            'created_by' => $this->admin->id, 'po_number' => 'PO-FLAG', 'status' => PurchaseOrder::STATUS_DRAFT,
+            'order_date' => now()->toDateString(), 'subtotal' => 0, 'tax' => 0, 'total' => 0, 'currency' => 'USD',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), $payload)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('purchase_order_items', [
+            'purchase_order_id' => $po->id, 'product_id' => $this->flagged->id, 'product_variant_id' => null, 'quantity_ordered' => 4,
+        ]);
+
+        $this->addInactiveVariant();
+
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), $payload)
+            ->assertSessionHasErrors('items.0.product_variant_id');
     }
 
     public function test_web_po_store_refuses_a_product_line_once_a_variant_exists(): void

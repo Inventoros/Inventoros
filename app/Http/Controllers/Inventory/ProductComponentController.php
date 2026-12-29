@@ -63,15 +63,15 @@ class ProductComponentController extends Controller
                     }
                 },
                 function ($attribute, $value, $fail) use ($organizationId) {
-                    // A variant-tracked product keeps its stock on ProductVariant,
-                    // but work-order consumption decrements the parent product's
-                    // (unused) stock. Forbid it until variant-level BOM support
-                    // lands, so a WO can't drive the parent negative while the
-                    // real variant stock is never touched.
+                    // A product sold by variant keeps its stock on ProductVariant,
+                    // and kit sales and work orders take a component's own stock.
+                    // Forbid it until variant-level BOM support lands. A product
+                    // flagged has_variants with no variant keeps its stock on
+                    // itself (Product::stocksOnVariants()), so it is allowed.
                     $component = Product::where('id', $value)
                         ->where('organization_id', $organizationId)
                         ->first();
-                    if ($component && $component->has_variants) {
+                    if ($component && $component->stocksOnVariants()) {
                         $fail('Variant-tracked products cannot be used as components.');
                     }
                 },
