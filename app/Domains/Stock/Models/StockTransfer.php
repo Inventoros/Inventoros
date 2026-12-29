@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $status
  * @property string|null $notes
  * @property \Illuminate\Support\Carbon|null $completed_at
+ * @property bool $complete_on_approval completed as soon as its approval is granted (scan station moves)
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Domains\Organizations\Models\Organization $organization
@@ -84,6 +85,7 @@ class StockTransfer extends Model
             'completed_at' => 'datetime',
             'approval_requested_at' => 'datetime',
             'approved_at' => 'datetime',
+            'complete_on_approval' => 'boolean',
         ];
     }
 

@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Scanning;
+
+use App\Domains\Approvals\Exceptions\ApprovalException;
+use App\Domains\Approvals\Services\ApprovalService;
+use App\Domains\Notifications\Models\Notification;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Platform\Models\ActivityLog;
+use App\Domains\Scanning\Models\Scan;
+use App\Domains\Stock\Models\StockAdjustment;
+use App\Domains\Stock\Models\StockTransfer;
+use App\Mail\ApprovalEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\Feature\Scanning\Concerns\StationWorld;
+use Tests\TestCase;
+
+/**
+ * A move held for approval at the scan station has already happened on the
+ * floor, so approving it books it: the transfer is completed as the
+ * approver. When it cannot be completed the approval is refused and the
+ * transfer keeps waiting, so the approver can reject it instead.
+ */
+final class HeldMoveApprovalTest extends TestCase
+{
+    use RefreshDatabase;
+    use StationWorld;
+
+    private User $approver;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->setUpWorld();
+        $this->approvals(['stock_transfers_enabled' => true]);
+        $this->approver = $this->worker(['view_products', 'transfer_stock', 'approve_stock_transfers']);
+    }
+
+    public function test_approving_a_station_held_move_completes_it(): void
+    {
+        [$user, $scanId] = $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+        $this->assertTrue($transfer->complete_on_approval);
+        $this->assertSame(
+            "Move of 3 x BOLT-1 from A-01 to A-02 is waiting for approval ({$transfer->transfer_number}). It is booked when approved.",
+            Scan::findOrFail($scanId)->message,
+        );
+
+        $this->approve($transfer->id);
+
+        $transfer->refresh();
+        $this->assertSame('completed', $transfer->status);
+        $this->assertSame(StockTransfer::APPROVAL_APPROVED, $transfer->approval_status);
+        $this->assertSame($this->approver->id, $transfer->approved_by);
+        $this->assertSame($this->approver->id, $transfer->completed_by);
+        $this->assertNotNull($transfer->completed_at);
+        $this->assertSame(7, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(3, $this->binQuantity($this->bolt, $this->binB));
+        $this->assertSame(10, (int) $this->bolt->fresh()->stock, 'a move does not change the total on hand');
+        $this->assertSame($this->approver->id, StockAdjustment::where('type', 'transfer')->sole()->user_id);
+
+        // The scan keeps its outcome; it already said the move was held.
+        $this->assertSame(Scan::HELD, Scan::findOrFail($scanId)->outcome);
+
+        $this->assertTrue(ActivityLog::where('subject_type', $transfer->getMorphClass())->where('subject_id', $transfer->id)->where('action', 'approved')
+            ->where('description', "Approved and completed transfer {$transfer->transfer_number}")->exists());
+        $notice = Notification::where('user_id', $user->id)->where('type', 'approval_approved')->sole();
+        $this->assertStringContainsString('was approved and completed by', $notice->message);
+        Mail::assertQueued(ApprovalEmail::class, function (ApprovalEmail $mail) use ($user, $transfer): bool {
+            if (! $mail->hasTo($user->email)) {
+                return false;
+            }
+            $sentence = "{$this->approver->name} approved and completed your transfer {$transfer->transfer_number}.";
+            $this->assertStringContainsString($sentence, $mail->render());
+            $this->assertStringContainsString($sentence, view('emails.text.approval', $mail->data + ['brandName' => 'Inventoros'])->render());
+
+            return true;
+        });
+    }
+
+    public function test_approval_is_refused_when_the_approver_cannot_complete_the_move(): void
+    {
+        $user = $this->restrictTo($this->workerFor('move'), $this->main);
+        // Approvers see a transfer from either end; completing it takes stock
+        // out of the source, which this approver has no access to.
+        $approver = $this->restrictTo($this->approver, $this->annex);
+        $this->heldMove(4, $user, $this->annexBin->id);
+        $transfer = StockTransfer::sole();
+
+        $this->assertRefused($transfer, $approver, "Transfer {$transfer->transfer_number} could not be completed: You do not have access to this location's warehouse.");
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->annexBin));
+    }
+
+    public function test_approval_is_refused_when_the_source_no_longer_holds_the_stock(): void
+    {
+        $this->heldMove(8);
+        $transfer = StockTransfer::sole();
+
+        // Stock left the bin some other way while the move waited.
+        StockAdjustment::adjust($this->bolt->fresh(), -5, 'damage', 'Crushed', allowNegative: false, actor: $this->admin, locationId: $this->binA->id);
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binA));
+
+        $this->assertRefused($transfer, $this->approver, "Transfer {$transfer->transfer_number} could not be completed: Insufficient stock for Hex bolt: have 5, transfer requires 8.");
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
+        $this->assertSame(1, StockAdjustment::count(), 'only the damage adjustment');
+    }
+
+    public function test_undo_of_a_station_move_after_approval_moves_it_back(): void
+    {
+        [$user, $scanId] = $this->heldMove(3);
+        $this->approve(StockTransfer::sole()->id);
+        $this->assertSame(3, $this->binQuantity($this->bolt, $this->binB));
+
+        // The move is booked, so undo moves it back, held like any move.
+        $this->undo($user, $scanId)->assertOk()->assertJsonPath('scan.outcome', 'held');
+        $reverse = StockTransfer::where('status', 'pending')->sole();
+        $this->assertSame($this->binB->id, $reverse->from_location_id);
+        $this->assertTrue($reverse->complete_on_approval);
+        $this->assertNull(Scan::findOrFail($scanId)->undone_at);
+
+        $this->approve($reverse->id);
+
+        $this->assertSame('completed', $reverse->fresh()->status);
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
+
+        $this->undo($user, $scanId)->assertStatus(422)->assertJsonPath('scan.message', 'This scan was already undone.');
+        $this->assertNotNull(Scan::findOrFail($scanId)->undone_at);
+        $this->assertSame(2, StockTransfer::count());
+    }
+
+    public function test_rejecting_a_station_held_move_cancels_it(): void
+    {
+        [$user, $scanId] = $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+
+        $this->actingAs($this->approver);
+        app(ApprovalService::class)->reject($this->approver, ApprovalService::STOCK_TRANSFER, $transfer->id, 'Wrong bin');
+        $this->app['auth']->forgetGuards();
+
+        $transfer->refresh();
+        $this->assertSame('cancelled', $transfer->status);
+        $this->assertSame(StockTransfer::APPROVAL_REJECTED, $transfer->approval_status);
+        $this->assertNull($transfer->completed_at);
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
+        $this->assertSame(0, StockAdjustment::count());
+        $this->assertSame(Scan::HELD, Scan::findOrFail($scanId)->outcome);
+    }
+
+    // ---------- helpers ----------
+
+    /**
+     * @return array{0: User, 1: int}
+     */
+    private function heldMove(int $quantity, ?User $user = null, ?int $to = null): array
+    {
+        $user ??= $this->workerFor('move');
+        $session = $this->sessionId($user, 'move');
+        $scanId = (int) $this->scan($user, $session, [
+            'product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'to_location_id' => $to ?? $this->binB->id, 'quantity' => $quantity,
+        ])->assertOk()->assertJsonPath('scan.outcome', 'held')->json('scan.id');
+
+        return [$user, $scanId];
+    }
+
+    private function approve(int $transferId, ?User $approver = null): void
+    {
+        $approver ??= $this->approver;
+        $this->actingAs($approver);
+        try {
+            app(ApprovalService::class)->approve($approver, ApprovalService::STOCK_TRANSFER, $transferId);
+        } finally {
+            $this->app['auth']->forgetGuards();
+        }
+    }
+
+    private function assertRefused(StockTransfer $transfer, User $approver, string $message): void
+    {
+        try {
+            $this->approve($transfer->id, $approver);
+            $this->fail('The approval should have been refused.');
+        } catch (ApprovalException $e) {
+            $this->assertSame(ApprovalException::INVALID_STATE, $e->reason);
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $transfer->refresh();
+        $this->assertSame('pending', $transfer->status);
+        $this->assertSame(StockTransfer::APPROVAL_PENDING, $transfer->approval_status);
+        $this->assertNull($transfer->approved_by);
+        $this->assertNull($transfer->approved_at);
+        $this->assertNull($transfer->completed_at);
+        $this->assertFalse(ActivityLog::where('subject_type', $transfer->getMorphClass())->where('subject_id', $transfer->id)->where('action', 'approved')->exists());
+        $this->assertFalse(Notification::where('type', 'approval_approved')->exists());
+    }
+}

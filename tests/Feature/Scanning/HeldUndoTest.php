@@ -10,7 +10,6 @@ use App\Domains\Scanning\Models\Scan;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Models\StockTransfer;
-use App\Domains\Stock\Services\StockTransferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Feature\Scanning\Concerns\StationWorld;
@@ -112,7 +111,7 @@ final class HeldUndoTest extends TestCase
 
     // ---------- moves ----------
 
-    public function test_a_held_move_reversal_stays_pending_until_the_transfer_is_completed(): void
+    public function test_a_held_move_reversal_stays_pending_until_it_is_approved(): void
     {
         [$user, $session, $scanId] = $this->appliedMove();
 
@@ -122,18 +121,17 @@ final class HeldUndoTest extends TestCase
         $original = Scan::findOrFail($scanId);
         $this->assertNull($original->undone_at);
         $this->assertEqualsCanonicalizing(['type' => 'stock_transfer', 'id' => $reverse->id], array_intersect_key($original->undo_data['pending'], ['type' => 1, 'id' => 1]));
-        $this->assertTrue($this->historyEntry($user, $session, $scanId)['undo_pending']);
-
-        // Approval alone does not move the goods back.
-        $this->approve(ApprovalService::STOCK_TRANSFER, $reverse->id);
         $entry = $this->historyEntry($user, $session, $scanId);
         $this->assertTrue($entry['undo_pending']);
         $this->assertFalse($entry['undone']);
         $this->assertFalse($entry['undoable']);
         $this->undo($user, $scanId)->assertStatus(422)
             ->assertJsonPath('scan.message', "The undo of scan #{$scanId} is waiting for approval.");
+        $this->assertSame(7, $this->binQuantity($this->bolt, $this->binA), 'nothing moved back yet');
 
-        app(StockTransferService::class)->complete($reverse->fresh(), $this->admin);
+        // Approving the reversal moves the goods back.
+        $this->approve(ApprovalService::STOCK_TRANSFER, $reverse->id);
+        $this->assertSame('completed', $reverse->fresh()->status);
         $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
 
         $entry = $this->historyEntry($user, $session, $scanId);
@@ -180,7 +178,7 @@ final class HeldUndoTest extends TestCase
 
         $transfer = StockTransfer::sole();
         $this->approve(ApprovalService::STOCK_TRANSFER, $transfer->id);
-        app(StockTransferService::class)->complete($transfer->fresh(), $this->admin);
+        $this->assertSame('completed', $transfer->fresh()->status, 'approval books a station move');
 
         $this->undo($user, $scanId)->assertOk()->assertJsonPath('scan.outcome', 'held');
 

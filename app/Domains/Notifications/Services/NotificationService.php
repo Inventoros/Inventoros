@@ -698,8 +698,9 @@ final class NotificationService
      * Tell the requester their request was approved or rejected.
      *
      * @param  array<string, mixed>  $item  a request description from ApprovalService::describe()
+     * @param  bool  $completed  the approval also completed it (a scan station move)
      */
-    public static function createApprovalDecisionNotification(array $item, User $requester, User $approver, string $status, ?string $notes): void
+    public static function createApprovalDecisionNotification(array $item, User $requester, User $approver, string $status, ?string $notes, bool $completed = false): void
     {
         if (! self::shouldNotifyUser($requester, 'approval_'.$status)) {
             return;
@@ -712,12 +713,13 @@ final class NotificationService
             'user_id' => $requester->id,
             'type' => 'approval_'.$status,
             'title' => 'Request '.ucfirst($status),
-            'message' => ucfirst($item['title'])." was {$status} by {$approver->name}".($notes ? ": {$notes}" : '.'),
+            'message' => ucfirst($item['title'])." was {$status}".($completed ? ' and completed' : '')." by {$approver->name}".($notes ? ": {$notes}" : '.'),
             'data' => [
                 'approval_type' => $item['type'],
                 'approval_id' => $item['id'],
                 'reference' => $item['reference'],
                 'status' => $status,
+                'completed' => $completed,
                 'notes' => $notes,
                 'approver' => $approver->name,
             ],
@@ -727,6 +729,7 @@ final class NotificationService
 
         self::sendEmailNotification($requester, 'approval_'.$status, [
             'kind' => $status,
+            'completed' => $completed,
             'item' => $item,
             'actor' => $approver->name,
             'notes' => $notes,

@@ -638,7 +638,7 @@ class StationService
             'effect_id' => $transfer->id,
             'undo_data' => ['kind' => $held ? 'cancel_transfer' : 'reverse_move'],
             'message' => $held
-                ? __('Move of :qty x :item from :from to :to is waiting for approval (:transfer).', $replace)
+                ? __('Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.', $replace)
                 : __('Moved :qty x :item from :from to :to (:transfer).', $replace),
         ]);
     }
@@ -1257,6 +1257,10 @@ class StationService
         ]);
 
         if ($transfer->approval_status === StockTransfer::APPROVAL_PENDING) {
+            // The goods have already moved on the floor, so approving the
+            // transfer books it (see ApprovalService::decide()).
+            $transfer->forceFill(['complete_on_approval' => true])->save();
+
             return $transfer;
         }
 

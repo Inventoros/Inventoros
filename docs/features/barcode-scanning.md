@@ -78,7 +78,7 @@ Each change goes through the core service that owns it, so approvals, ledger row
 
 - **Receive** against a purchase order records a normal purchase order receipt. A blind receipt is a manual stock adjustment, held for approval when the approval rules say so.
 - **Adjust** submits a stock adjustment, held for approval when the rules say so.
-- **Move** creates and completes a stock transfer, or leaves it waiting for approval. The station does not move variants yet; move them from the stock transfer screen.
+- **Move** creates and completes a stock transfer, or leaves it waiting for approval. The goods have already moved, so approving a held move completes the transfer, booked as the approver. If it cannot be completed then (the approver has no access to the source warehouse, or the source bin no longer holds the stock), the approval is refused with the reason and the transfer keeps waiting; reject it instead. A transfer created on the stock transfer screen is still only approved, not completed. The station does not move variants yet; move them from the stock transfer screen.
 - **Count** records the count on the audit line. The audit must be started on its own page first.
 - **Pick** and **verify** never change stock. Core took the stock out when the order was created. When a pick is finished, the station creates a pending manual shipment with the picked units. Packing, labels and shipping stay on the order's shipment screens.
 
@@ -108,11 +108,11 @@ Each scan carries its own id. If the scanner sends a code twice or the network r
 F8 undoes the newest scan of the session that changed or recorded something. If that scan cannot be undone, the station says why; it never reaches past it to an older scan. Only the person who scanned it, or an admin, can undo a scan.
 
 - An adjustment or blind receipt is reversed with a correction adjustment, which goes through approval like any other.
-- A move is moved back. A move still waiting for approval is cancelled instead.
+- A move is moved back, including a held move that has been approved since. A move still waiting for approval is cancelled instead.
 - A pick or verify scan is taken off the session.
 - A count goes back to the previous count. The first count of a line cannot be undone; use `CMD:RECOUNT` and scan the right quantity.
 - A receipt against a purchase order, and a change still waiting for approval, cannot be undone at the station. Correct a receipt with a stock adjustment.
-- When the reversal itself needs approval, the scan shows "undo pending" until the request is decided. Approved (for a move, once the reverse transfer is completed), the scan shows as undone. Rejected, it can be undone again.
+- When the reversal itself needs approval, the scan shows "undo pending" until the request is decided. Approved, the scan shows as undone: approving a held reverse move completes it. Rejected, it can be undone again.
 
 ### Picking
 
