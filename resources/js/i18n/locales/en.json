@@ -2064,7 +2064,8 @@
         "webhook_deleted": "Webhook deleted",
         "settings_shipping_changed": "Shipping settings changed",
         "settings_exchange_rates_changed": "Exchange rate settings changed",
-        "serial_unreadable": "Verified without serial (unreadable)"
+        "serial_unreadable": "Verified without serial (unreadable)",
+        "serial_unreadable_undone": "Undid a verify without serial"
       },
       "subjects": {
         "Customer": "Customer",

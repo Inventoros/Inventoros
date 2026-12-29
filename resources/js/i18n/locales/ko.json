@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook 삭제됨",
         "settings_shipping_changed": "배송 설정 변경됨",
         "settings_exchange_rates_changed": "환율 설정 변경됨",
-        "serial_unreadable": "일련번호 없이 검증됨(판독 불가)"
+        "serial_unreadable": "일련번호 없이 검증됨(판독 불가)",
+        "serial_unreadable_undone": "일련번호 없는 검증 취소"
       },
       "subjects": {
         "Customer": "고객",

@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook удалён",
         "settings_shipping_changed": "Настройки доставки изменены",
         "settings_exchange_rates_changed": "Настройки курсов валют изменены",
-        "serial_unreadable": "Проверено без серийного номера (не читается)"
+        "serial_unreadable": "Проверено без серийного номера (не читается)",
+        "serial_unreadable_undone": "Отменена проверка без серийного номера"
       },
       "subjects": {
         "Customer": "Клиент",

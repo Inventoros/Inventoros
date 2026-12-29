@@ -2168,7 +2168,8 @@
         "webhook_deleted": "已删除 Webhook",
         "settings_shipping_changed": "已更改配送设置",
         "settings_exchange_rates_changed": "已更改汇率设置",
-        "serial_unreadable": "已在无序列号的情况下核验（无法读取）"
+        "serial_unreadable": "已在无序列号的情况下核验（无法读取）",
+        "serial_unreadable_undone": "已撤销无序列号的核验"
       },
       "subjects": {
         "Customer": "客户",

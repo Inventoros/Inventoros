@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Usunięto webhook",
         "settings_shipping_changed": "Zmieniono ustawienia wysyłki",
         "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut",
-        "serial_unreadable": "Zweryfikowano bez numeru seryjnego (nieczytelny)"
+        "serial_unreadable": "Zweryfikowano bez numeru seryjnego (nieczytelny)",
+        "serial_unreadable_undone": "Cofnięto weryfikację bez numeru seryjnego"
       },
       "subjects": {
         "Customer": "Klient",

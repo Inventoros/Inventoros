@@ -232,6 +232,79 @@ final class VerifySerialUnreadableTest extends TestCase
             ->assertJsonPath('session.lines.0.quantity', 1);
     }
 
+    public function test_undoing_the_override_writes_its_own_entry_and_keeps_the_original(): void
+    {
+        [$product] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]]);
+        $worker = $this->workerFor('verify', ['verify_without_serial']);
+        $session = $this->sessionId($worker, 'verify', 'order', $order->id);
+
+        $scanId = (int) $this->scan($worker, $session, ['product_id' => $product->id, 'quantity' => 1, 'serial_unreadable' => true], 'unreadable-1')
+            ->assertOk()
+            ->json('scan.id');
+        $original = ActivityLog::where('action', 'serial_unreadable')->sole();
+        $before = $original->only(['description', 'properties', 'user_id', 'created_at']);
+
+        // An admin undoes the worker's override.
+        $admin = $this->admin;
+        $undoId = (int) $this->undo($admin, $scanId)->assertOk()->json('scan.id');
+
+        $entry = ActivityLog::where('action', 'serial_unreadable_undone')->sole();
+        $this->assertSame($admin->id, (int) $entry->user_id);
+        $this->assertSame($this->organization->id, (int) $entry->organization_id);
+        $this->assertSame((new ScanSession)->getMorphClass(), $entry->subject_type);
+        $this->assertSame($session, (int) $entry->subject_id);
+        $this->assertStringContainsString('CAM', $entry->description);
+        $this->assertStringContainsString('#'.$scanId, $entry->description);
+        $this->assertStringContainsString($order->order_number, $entry->description);
+        $this->assertEqualsCanonicalizing([
+            'scan_id' => $undoId,
+            'undo_of_scan_id' => $scanId,
+            'reverses_activity_id' => $original->id,
+            'overridden_by' => $worker->id,
+            'scan_session_id' => $session,
+            'document' => $order->order_number,
+            'product_id' => $product->id,
+            'product' => 'CAM',
+            'quantity' => 1,
+        ], $entry->properties);
+
+        // The override's own entry is left exactly as it was.
+        $this->assertEquals($before, $original->fresh()->only(['description', 'properties', 'user_id', 'created_at']));
+    }
+
+    public function test_undoing_a_scan_verified_by_its_serial_writes_no_override_entry(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]]);
+        $user = $this->workerFor('verify');
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 1, 'serial_id' => $serials[0]->id])
+            ->assertOk()
+            ->json('scan.id');
+        $this->undo($user, $scanId)->assertOk();
+
+        $this->assertFalse(ActivityLog::where('action', 'like', 'serial_unreadable%')->exists());
+    }
+
+    public function test_a_repeated_undo_writes_the_entry_once(): void
+    {
+        [$product] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]]);
+        $user = $this->workerFor('verify', ['verify_without_serial']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+
+        $scanId = (int) $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 1, 'serial_unreadable' => true])
+            ->assertOk()
+            ->json('scan.id');
+        $this->undo($user, $scanId, 'undo-1')->assertOk();
+        $this->undo($user, $scanId, 'undo-1')->assertOk()->assertJsonPath('duplicate', true);
+        $this->undo($user, $scanId, 'undo-2')->assertStatus(422);
+
+        $this->assertSame(1, ActivityLog::where('action', 'serial_unreadable_undone')->count());
+    }
+
     public function test_the_station_tells_the_page_who_may_verify_without_the_serial(): void
     {
         $this->actingAs($this->workerFor('verify'))
