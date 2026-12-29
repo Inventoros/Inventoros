@@ -269,6 +269,8 @@ curl -X POST "${APP_URL}/api/v1/products" \
   }'
 ```
 
+A serial-tracked product (`"tracking_type": "serial"`) also takes `verify_serial_scan`: `"required"` or `null` (the default) makes Verify at the scan station ask for each unit's serial, `"optional"` accepts the product's plain barcode too. Any other value is a `422`.
+
 #### Adjust stock
 
 ```bash

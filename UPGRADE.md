@@ -1,5 +1,15 @@
 # Upgrade Guide
 
+## Upgrading from v3.1.5 to v3.2.0
+
+Verify at the scan station now asks for the serial on serial-tracked products. Scanning
+the product's own barcode for a line of the order or shipment being verified is refused
+with "Scan the serial number of ..." until the unit's serial is scanned, as pick already
+does. Variant lines and products that are not on the document are verified by barcode
+as before. To keep accepting a product's plain barcode at Verify, edit the product and
+set "Serial scan at Verify" to Optional (or send `"verify_serial_scan": "optional"` to
+the product API).
+
 ## Upgrading from v3.1.4 to v3.1.5
 
 API tokens now expire. A token from `POST /api/v1/login` stops working after 30 days;

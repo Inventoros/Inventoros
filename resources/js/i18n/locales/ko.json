@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "비활성화하려면 비워 두세요",
       "inventoryTracking": "재고 추적",
       "inventoryTrackingHint": "이 제품의 개별 단위를 추적할 방법을 선택하세요.",
+      "verifySerialScan": "검증 시 일련번호 스캔",
+      "verifySerialScanRequired": "필수(기본값)",
+      "verifySerialScanOptional": "선택",
+      "verifySerialScanHint": "필수: 스캔 스테이션의 검증에서 각 단위의 일련번호를 요구합니다. 선택: 제품 자체의 바코드도 허용합니다.",
       "createCategoryFailed": "카테고리 생성에 실패했습니다. 다시 시도해 주세요.",
       "createLocationFailed": "위치 생성에 실패했습니다. 다시 시도해 주세요."
     },

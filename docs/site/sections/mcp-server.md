@@ -161,7 +161,7 @@ Manufacturing:
 Catalog (write):
 
 - `create_product` (`create_products`). Create a product. Destructive.
-- `update_product` (`edit_products`). Change an existing product's fields: prices, tax rate, names, reorder levels, barcode, category, location, active flag, backorder and release date. Only the fields passed change, so it suits bulk price updates one product per call. Stock is not editable here (use `adjust_stock`), and variants, options, images and supplier links stay in the web UI and REST API. Destructive.
+- `update_product` (`edit_products`). Change an existing product's fields: prices, tax rate, names, reorder levels, barcode, category, location, active flag, backorder, release date and serial scan at Verify (`verify_serial_scan`). Only the fields passed change, so it suits bulk price updates one product per call. Stock is not editable here (use `adjust_stock`), and variants, options, images and supplier links stay in the web UI and REST API. Destructive.
 
 ## Resources and prompts
 

@@ -121,6 +121,10 @@ class ProductType extends GraphQLType
                 'description' => 'Tracking type: none, batch, or serial',
                 'resolve' => fn (Product $product) => $product->tracking_type?->value,
             ],
+            'verify_serial_scan' => [
+                'type' => Type::string(),
+                'description' => 'Whether Verify at the scan station asks for the serial of a serial-tracked product: required, optional, or null (required)',
+            ],
             'is_low_stock' => [
                 'type' => Type::boolean(),
                 'description' => 'Whether the product is below minimum stock',

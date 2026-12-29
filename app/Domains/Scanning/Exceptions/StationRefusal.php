@@ -10,11 +10,20 @@ namespace App\Domains\Scanning\Exceptions;
  *
  * A refused pick completion also lists the scanned units to rescan, each as
  * ['code' => serial or batch number, 'label' => line label, 'reason' => why].
+ *
+ * Some refusals also carry a machine-readable refusal code (see the
+ * constants), stored on the refused scan, so the station can offer what fits
+ * that refusal.
  */
 final class StationRefusal extends \RuntimeException
 {
+    /** Verify of a serial-tracked product scanned by its plain barcode. */
+    public const SERIAL_REQUIRED = 'serial_required';
+
     /** @var list<array{code: string, label: string|null, reason: string}> */
     public array $rescan = [];
+
+    public ?string $refusalCode = null;
 
     /**
      * @param  array<string, mixed>  $replace
@@ -22,6 +31,19 @@ final class StationRefusal extends \RuntimeException
     public static function because(string $message, array $replace = []): self
     {
         return new self(__($message, $replace));
+    }
+
+    /**
+     * A refusal with a machine-readable refusal code.
+     *
+     * @param  array<string, mixed>  $replace
+     */
+    public static function coded(string $refusalCode, string $message, array $replace = []): self
+    {
+        $refusal = self::because($message, $replace);
+        $refusal->refusalCode = $refusalCode;
+
+        return $refusal;
     }
 
     /**

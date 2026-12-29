@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "Laissez vide pour désactiver",
       "inventoryTracking": "Suivi de l'inventaire",
       "inventoryTrackingHint": "Choisissez comment suivre les unités individuelles de ce produit.",
+      "verifySerialScan": "Scan du numéro de série à la vérification",
+      "verifySerialScanRequired": "Obligatoire (par défaut)",
+      "verifySerialScanOptional": "Facultatif",
+      "verifySerialScanHint": "Obligatoire : la vérification au poste de scan demande le numéro de série de chaque unité. Facultatif : le code-barres du produit est aussi accepté.",
       "createCategoryFailed": "Échec de la création de la catégorie. Veuillez réessayer.",
       "createLocationFailed": "Échec de la création de l'emplacement. Veuillez réessayer."
     },

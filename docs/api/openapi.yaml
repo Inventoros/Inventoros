@@ -2605,6 +2605,7 @@ components:
         is_active: { type: boolean }
         has_variants: { type: boolean }
         tracking_type: { type: string, enum: [none, batch, serial] }
+        verify_serial_scan: { type: string, enum: [required, optional], nullable: true, description: "For a serial-tracked product: whether Verify at the scan station asks for the serial (required, also when null) or also accepts the plain barcode (optional)." }
         metadata: { type: object, additionalProperties: true, nullable: true }
         is_low_stock: { type: boolean }
         is_out_of_stock: { type: boolean }
@@ -2636,6 +2637,7 @@ components:
         location_id: { type: integer }
         is_active: { type: boolean }
         tracking_type: { type: string, enum: [none, batch, serial] }
+        verify_serial_scan: { type: string, enum: [required, optional], nullable: true, description: "For a serial-tracked product: whether Verify at the scan station asks for the serial (required, also when null) or also accepts the plain barcode (optional)." }
         metadata: { type: object, additionalProperties: true }
 
     ProductOption:

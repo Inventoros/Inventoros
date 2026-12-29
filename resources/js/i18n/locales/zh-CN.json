@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "留空则停用",
       "inventoryTracking": "库存跟踪",
       "inventoryTrackingHint": "选择如何跟踪此产品的单件商品。",
+      "verifySerialScan": "核验时扫描序列号",
+      "verifySerialScanRequired": "必需（默认）",
+      "verifySerialScanOptional": "可选",
+      "verifySerialScanHint": "必需：扫描站核验时要求扫描每件商品的序列号。可选：也接受商品本身的条码。",
       "createCategoryFailed": "创建分类失败。请重试。",
       "createLocationFailed": "创建库位失败。请重试。"
     },

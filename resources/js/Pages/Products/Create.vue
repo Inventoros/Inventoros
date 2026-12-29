@@ -61,6 +61,8 @@ const form = useForm({
     images: [],
     has_variants: false,
     tracking_type: 'none',
+    // '' (stored as null) asks for the serial at Verify.
+    verify_serial_scan: '',
     type: ['standard', 'kit', 'assembly'].includes(props.initialType) ? props.initialType : 'standard',
     options: [],
     variants: [],
@@ -526,6 +528,17 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                 </select>
                                 <p class="mt-1 text-xs text-text-tertiary">{{ t('products.form.inventoryTrackingHint') }}</p>
                                 <p v-if="form.errors.tracking_type" :class="fieldError">{{ form.errors.tracking_type }}</p>
+                            </div>
+
+                            <!-- Serial scan at Verify (serial-tracked products) -->
+                            <div v-if="form.tracking_type === 'serial'">
+                                <label for="verify_serial_scan" :class="fieldLabel">{{ t('products.form.verifySerialScan') }}</label>
+                                <select id="verify_serial_scan" v-model="form.verify_serial_scan" :class="fieldInput">
+                                    <option value="">{{ t('products.form.verifySerialScanRequired') }}</option>
+                                    <option value="optional">{{ t('products.form.verifySerialScanOptional') }}</option>
+                                </select>
+                                <p class="mt-1 text-xs text-text-tertiary">{{ t('products.form.verifySerialScanHint') }}</p>
+                                <p v-if="form.errors.verify_serial_scan" :class="fieldError">{{ form.errors.verify_serial_scan }}</p>
                             </div>
                         </div>
                     </div>

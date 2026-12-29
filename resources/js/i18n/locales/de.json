@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "Leer lassen zum Deaktivieren",
       "inventoryTracking": "Bestandsverfolgung",
       "inventoryTrackingHint": "Wählen Sie, wie einzelne Einheiten dieses Produkts verfolgt werden.",
+      "verifySerialScan": "Seriennummer-Scan beim Prüfen",
+      "verifySerialScanRequired": "Erforderlich (Standard)",
+      "verifySerialScanOptional": "Optional",
+      "verifySerialScanHint": "Erforderlich: Beim Prüfen an der Scanstation wird die Seriennummer jeder Einheit verlangt. Optional: Der Barcode des Produkts wird ebenfalls akzeptiert.",
       "createCategoryFailed": "Kategorie konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
       "createLocationFailed": "Lagerort konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
     },

@@ -106,7 +106,7 @@ final class StationController extends Controller
                 isset($validated['document_id']) ? (int) $validated['document_id'] : null,
             );
         } catch (StationRefusal $e) {
-            return $this->refused($e->getMessage());
+            return $this->refused($e->getMessage(), refusalCode: $e->refusalCode);
         }
 
         // A pick reopened on an order held since it started: say why it
@@ -148,7 +148,7 @@ final class StationController extends Controller
         try {
             $result = $this->station->commit($user, $model, $validated);
         } catch (StationRefusal $e) {
-            return $this->refused($e->getMessage());
+            return $this->refused($e->getMessage(), refusalCode: $e->refusalCode);
         }
 
         return $this->scanResponse($user, $model, $result);
@@ -168,7 +168,7 @@ final class StationController extends Controller
         try {
             $result = $this->station->undo($user, $original, $validated['client_id']);
         } catch (StationRefusal $e) {
-            return $this->refused($e->getMessage());
+            return $this->refused($e->getMessage(), refusalCode: $e->refusalCode);
         }
 
         return $this->scanResponse($user, $original->session, $result);
@@ -182,7 +182,7 @@ final class StationController extends Controller
         try {
             $model = $this->station->complete($user, $this->ownSession($user, $session));
         } catch (StationRefusal $e) {
-            return $this->refused($e->getMessage(), $e->rescan);
+            return $this->refused($e->getMessage(), $e->rescan, $e->refusalCode);
         }
 
         return response()->json($this->state($user, $model));
@@ -216,10 +216,13 @@ final class StationController extends Controller
 
     /**
      * @param  list<array<string, mixed>>  $rescan  units a refused pick completion asks to rescan
+     * @param  string|null  $refusalCode  machine-readable reason, when the refusal has one
      */
-    private function refused(string $message, array $rescan = []): JsonResponse
+    private function refused(string $message, array $rescan = [], ?string $refusalCode = null): JsonResponse
     {
-        return response()->json(['message' => $message, 'refused' => true] + ($rescan === [] ? [] : ['rescan' => $rescan]), 422);
+        return response()->json(['message' => $message, 'refused' => true]
+            + ($rescan === [] ? [] : ['rescan' => $rescan])
+            + ($refusalCode === null ? [] : ['refusal_code' => $refusalCode]), 422);
     }
 
     private function ownSession(User $user, int $id): ScanSession

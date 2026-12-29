@@ -11,6 +11,7 @@ use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Fulfillment\Enums\ShipmentStatus;
 use App\Domains\Fulfillment\Exceptions\ShippingException;
 use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Exceptions\InvalidStateException;
@@ -40,6 +41,7 @@ use App\Domains\Stock\Services\StockTransferService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -813,6 +815,10 @@ class StationService
             ->orderBy('id')
             ->get();
 
+        if ($serial === null && $this->verifyNeedsSerial($product, $variant, $lines)) {
+            throw StationRefusal::coded(StationRefusal::SERIAL_REQUIRED, 'Scan the serial number of :item.', ['item' => $this->label($product, $variant)]);
+        }
+
         $extra = $lines->isEmpty();
         $line = $lines->first(fn (ScanSessionLine $l) => $l->quantity < $l->expected) ?? $lines->last();
 
@@ -869,6 +875,33 @@ class StationService
                 default => __(':item: :scanned of :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
             },
         ]);
+    }
+
+    /**
+     * Whether a verify scan must name the serial: the product is on the
+     * document on a line without a variant, that line is serial-tracked as
+     * pick records it, and the product does not accept its plain barcode at
+     * Verify (Product::requiresSerialAtVerify()). Extras (not on the
+     * document) and variant lines are verified by barcode as before.
+     *
+     * @param  Collection<int, ScanSessionLine>  $lines  the session's lines of the scanned product and variant
+     */
+    private function verifyNeedsSerial(Product $product, ?ProductVariant $variant, Collection $lines): bool
+    {
+        if ($variant !== null || ! $product->requiresSerialAtVerify()) {
+            return false;
+        }
+
+        $line = $lines->first(fn (ScanSessionLine $line) => $line->source_id !== null);
+        if ($line === null) {
+            return false;
+        }
+
+        $item = str_starts_with($line->line_key, 'shipment_item:')
+            ? ShipmentItem::find($line->source_id)?->orderItem
+            : OrderItem::find($line->source_id);
+
+        return $item !== null && $this->trackedUnits->tracking($item) === 'serial';
     }
 
     /**
@@ -1242,6 +1275,7 @@ class StationService
                     'product_id' => isset($input['product_id']) ? (int) $input['product_id'] : null,
                     'quantity' => (int) ($input['quantity'] ?? 0),
                     'message' => mb_substr($e->getMessage(), 0, 500),
+                    'refusal_code' => $e instanceof StationRefusal ? $e->refusalCode : null,
                 ]);
             } catch (UniqueConstraintViolationException) {
                 $scan = $this->existing($organizationId, $clientId);

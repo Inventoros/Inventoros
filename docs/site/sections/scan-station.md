@@ -57,6 +57,8 @@ A scanned serial must be available and not held by a reservation. A scanned batc
 
 The same serial cannot be picked in two open sessions for the same order. If any unit fails the final check, nothing is written, no shipment is created, and the station lists the units to undo and scan again.
 
+Verify asks for the serial too. On a line of the order or shipment for a serial-tracked product, scanning the product's own barcode is refused with "Scan the serial number of ...". To accept the plain barcode for a product, set **Serial scan at Verify** to Optional on the product (shown when its tracking is serial numbers). Variant lines, and products that are not on the document, are verified by barcode as before.
+
 ## Lookups outside the station
 
 The REST endpoint `GET /api/v1/barcode/{code}` and the MCP tool `lookup_barcode` resolve codes the same way as the in-app scanner. They now also find batch and serial numbers and return the product with `batch` or `serial` filled in. They never match document numbers. A code that matched a product before still matches the same product.

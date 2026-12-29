@@ -54,6 +54,7 @@ final class UpdateProductRequest extends FormRequest
             'allow_backorder' => ['sometimes', 'boolean'],
             'release_date' => ['sometimes', 'nullable', 'date'],
             'tracking_type' => ['nullable', 'string', 'in:none,batch,serial'],
+            'verify_serial_scan' => ['nullable', 'string', 'in:required,optional'],
             'metadata' => ['nullable', 'array'],
 
             // Variants, options, and base64 images are processed by

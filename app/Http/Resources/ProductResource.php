@@ -58,6 +58,8 @@ class ProductResource extends JsonResource
             'release_date' => $this->release_date?->toDateString(),
             'is_preorder' => $this->resource->isPreorder(),
             'tracking_type' => $this->tracking_type?->value,
+            // Verify asks for the serial: null or 'required' (yes), 'optional'.
+            'verify_serial_scan' => $this->verify_serial_scan,
             'metadata' => $this->metadata,
             'is_low_stock' => $this->isLowStock(),
             'is_out_of_stock' => $this->isOutOfStock(),

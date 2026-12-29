@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "Laat leeg om uit te schakelen",
       "inventoryTracking": "Voorraadregistratie",
       "inventoryTrackingHint": "Kies hoe afzonderlijke eenheden van dit product worden geregistreerd.",
+      "verifySerialScan": "Serienummer scannen bij Controleren",
+      "verifySerialScanRequired": "Verplicht (standaard)",
+      "verifySerialScanOptional": "Optioneel",
+      "verifySerialScanHint": "Verplicht: Controleren op het scanstation vraagt het serienummer van elke eenheid. Optioneel: de barcode van het product wordt ook geaccepteerd.",
       "createCategoryFailed": "Categorie aanmaken mislukt. Probeer het opnieuw.",
       "createLocationFailed": "Locatie aanmaken mislukt. Probeer het opnieuw."
     },

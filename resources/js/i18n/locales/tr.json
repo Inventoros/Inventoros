@@ -685,6 +685,10 @@
       "leaveEmptyToDisable": "Devre dışı bırakmak için boş bırakın",
       "inventoryTracking": "Envanter Takibi",
       "inventoryTrackingHint": "Bu ürünün tekil birimlerinin nasıl takip edileceğini seçin.",
+      "verifySerialScan": "Doğrulamada seri numarası taraması",
+      "verifySerialScanRequired": "Zorunlu (varsayılan)",
+      "verifySerialScanOptional": "İsteğe bağlı",
+      "verifySerialScanHint": "Zorunlu: tarama istasyonundaki doğrulama her birimin seri numarasını ister. İsteğe bağlı: ürünün kendi barkodu da kabul edilir.",
       "createCategoryFailed": "Kategori oluşturulamadı. Lütfen tekrar deneyin.",
       "createLocationFailed": "Konum oluşturulamadı. Lütfen tekrar deneyin."
     },

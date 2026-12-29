@@ -60,6 +60,7 @@ class GetProductTool extends McpTool
             'is_active' => (bool) $product->is_active,
             'has_variants' => (bool) $product->has_variants,
             'tracking_type' => $product->tracking_type?->value ?? 'none',
+            'verify_serial_scan' => $product->verify_serial_scan,
             // Kits: how many can be sold and which component holds them back.
             'kit' => $product->isKit() ? $this->kit($product) : null,
             'category' => $product->category ? ['id' => $product->category->id, 'name' => $this->untrusted($product->category->name)] : null,
