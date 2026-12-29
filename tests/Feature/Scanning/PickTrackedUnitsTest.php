@@ -850,6 +850,32 @@ final class PickTrackedUnitsTest extends TestCase
             ->assertJsonPath('session.summary.mismatched_units', []);
     }
 
+    public function test_verify_ignores_shipments_of_another_order(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 4);
+        $orderA = $this->order([[$product, 1]]);
+        $orderB = $this->order([[$product, 1]]);
+        $this->pickedShipment($orderA, $serials[0]);
+
+        // Core moved CAM-1 to order B after it was picked for order A.
+        $serials[0]->forceFill(['order_item_id' => $orderB->items[0]->id])->save();
+
+        $this->actingAs($this->admin);
+        $shipment = app(ShipmentService::class)->create($orderB, ['carrier' => 'manual', 'items' => [['order_item_id' => $orderB->items[0]->id, 'quantity' => 1]]], $this->admin);
+        $this->app['auth']->forgetGuards();
+
+        $user = $this->workerFor('verify', ['view_shipments']);
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'serial_id' => $serials[0]->id, 'quantity' => 1])
+            ->assertOk()
+            ->assertJsonPath('scan.message', 'CAM: 1 of 1.');
+
+        $this->complete($user, $session)
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'match')
+            ->assertJsonPath('session.summary.mismatched_units', []);
+    }
+
     public function test_verify_of_a_picked_shipment_still_flags_an_unallocated_serial(): void
     {
         [$product, $serials] = $this->serialProduct('CAM', 4);

@@ -128,7 +128,7 @@ The result is checked against the document as it is when the session is finished
 
 For a shipment created by a station pick, the batches that pick recorded are the shipment's batches. A shipment created elsewhere does not record its batches, so its batches are checked against the whole order.
 
-When verifying a shipment, a serial of the order is a mismatch if a station pick put it into another shipment that is not cancelled; the result names that shipment. Any other serial allocated to the order is accepted. A shipment created outside the station does not record its serials: a serial that left in one passes when it is scanned for another shipment of the order, and a serial scanned for one passes unless a station pick put it into another shipment. Verifying an order checks serials against the whole order, as before.
+When verifying a shipment, a serial of the order is a mismatch if a station pick put it into another shipment of the same order that is not cancelled; the result names that shipment. Any other serial allocated to the order is accepted. A shipment created outside the station does not record its serials: a serial that left in one passes when it is scanned for another shipment of the order, and a serial scanned for one passes unless a station pick put it into another shipment. Verifying an order checks serials against the whole order, as before.
 
 ## Serial and lot capture at pick
 

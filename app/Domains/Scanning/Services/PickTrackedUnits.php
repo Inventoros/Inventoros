@@ -196,21 +196,28 @@ final class PickTrackedUnits
     }
 
     /**
-     * The shipment, other than the one a verify session checks, that a
-     * completed station pick put this serial into and that is not cancelled.
-     * Null when no such shipment exists: core does not record which serials
-     * left in a shipment created outside the station.
+     * The shipment of the same order, other than the one a verify session
+     * checks, that a completed station pick put this serial into and that is
+     * not cancelled. Null when no such shipment exists: core does not record
+     * which serials left in a shipment created outside the station, and a
+     * shipment of another order says nothing about this one.
      *
      * @return array{id: int, number: string}|null
      */
     public function pickedShipmentFor(ScanSession $session, ProductSerial $serial): ?array
     {
+        $orderId = $this->orderIdFor($session);
+        if ($orderId === null) {
+            return null;
+        }
+
         $id = DB::table('scan_session_units')
             ->join('scan_session_lines', 'scan_session_lines.id', '=', 'scan_session_units.scan_session_line_id')
             ->join('scan_sessions', 'scan_sessions.id', '=', 'scan_session_lines.scan_session_id')
             ->join('shipments', 'shipments.id', '=', 'scan_sessions.shipment_id')
             ->where('scan_sessions.organization_id', $session->organization_id)
             ->where('shipments.organization_id', $session->organization_id)
+            ->where('shipments.order_id', $orderId)
             ->where('scan_sessions.workflow', 'pick')
             ->where('scan_sessions.status', ScanSession::COMPLETED)
             ->where('scan_session_units.product_serial_id', $serial->id)
@@ -377,9 +384,10 @@ final class PickTrackedUnits
      * - kind "not_allocated": a serial or batch allocated to no line of the
      *   order (one entry per scan, as before);
      * - kind "other_shipment": on a shipment, a serial of the order that a
-     *   station pick put into another shipment that is not cancelled (one
-     *   entry per scan, with that shipment's number). Shipments created
-     *   outside the station record no serials, so theirs are never flagged;
+     *   station pick put into another shipment of the order that is not
+     *   cancelled (one entry per scan, with that shipment's number).
+     *   Shipments created outside the station record no serials, so theirs
+     *   are never flagged;
      * - kind "surplus": a batch of the order scanned more times than the
      *   document records for it (one entry per batch, with the scanned and
      *   recorded totals; quantity is the surplus). Scanning fewer is left to
