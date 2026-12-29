@@ -165,7 +165,7 @@ final class StockAdjustmentBinSyncTest extends TestCase
         $product = $this->splitProduct(['tracking_type' => 'batch']);
         ProductBatch::create(['organization_id' => $this->org->id, 'product_id' => $product->id, 'batch_number' => 'L1', 'quantity' => 7]);
 
-        app(TrackedStockReconciliationService::class)->reconcile($this->org->id, $this->admin);
+        app(TrackedStockReconciliationService::class)->reconcile($this->org->id, $this->admin, allowDecrease: true);
 
         $this->assertSame(['stock' => 7, 'primary' => 3, 'back' => 4], $this->state($product));
     }

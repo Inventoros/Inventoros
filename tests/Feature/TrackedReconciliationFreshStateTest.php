@@ -64,7 +64,7 @@ class TrackedReconciliationFreshStateTest extends TestCase
             }
         });
 
-        $this->assertSame(0, app(TrackedStockReconciliationService::class)->reconcile($org->id, $actor));
+        $this->assertSame(0, app(TrackedStockReconciliationService::class)->reconcile($org->id, $actor, allowDecrease: true));
         $this->assertTrue($changed);
         $this->assertSame($change === 'cleared' ? 0 : ($change === 'archived' ? 5 : 4), Product::withTrashed()->findOrFail($product->id)->stock);
         $this->assertDatabaseCount('stock_adjustments', 0);
