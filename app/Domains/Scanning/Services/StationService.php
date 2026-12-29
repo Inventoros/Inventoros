@@ -435,6 +435,10 @@ class StationService
                 $locked->forceFill(['undo_data' => $plan + ['pending' => PendingUndo::link($scan)]])->save();
             } else {
                 $locked->forceFill(['undo_data' => $plan, 'undone_at' => now(), 'undone_by' => $user->id])->save();
+
+                if ($plan['kind'] === 'unverify' && ($plan['unreadable'] ?? false)) {
+                    $this->logSerialUnreadableUndone($user, $session, $locked, $scan);
+                }
             }
         });
     }
@@ -905,8 +909,53 @@ class StationService
      * Record in the activity log who verified a unit without its serial, in
      * which session and of which product. Written in the scan's transaction,
      * so a scan that is rolled back leaves no entry; undoing the scan later
-     * keeps it (the scan history shows the undo).
+     * keeps it and writes its own (logSerialUnreadableUndone).
      */
+    /**
+     * Record that a unit verified without its serial was undone. A new entry
+     * pointing at the override's own, which is never changed, so the log
+     * shows both who verified it without the serial and who took it back.
+     */
+    private function logSerialUnreadableUndone(User $user, ScanSession $session, Scan $original, Scan $scan): void
+    {
+        $override = ActivityLog::where('organization_id', $session->organization_id)
+            ->where('action', 'serial_unreadable')
+            ->where('subject_type', $session->getMorphClass())
+            ->where('subject_id', $session->getKey())
+            ->get()
+            ->first(fn (ActivityLog $entry) => (int) ($entry->properties['scan_id'] ?? 0) === $original->id);
+
+        // The override's entry names the unit as the station showed it.
+        $item = (string) ($override?->properties['product'] ?? '');
+        if ($item === '' && $original->product_id !== null) {
+            $product = Product::withoutGlobalScopes()->find($original->product_id);
+            $variant = $original->product_variant_id !== null ? ProductVariant::withoutGlobalScopes()->find($original->product_variant_id) : null;
+            $item = $product !== null ? $this->label($product, $variant) : '';
+        }
+
+        ActivityLog::create([
+            'organization_id' => $session->organization_id,
+            'user_id' => $user->id,
+            'subject_type' => $session->getMorphClass(),
+            'subject_id' => $session->getKey(),
+            'action' => 'serial_unreadable_undone',
+            'description' => "Undid scan #{$original->id}: {$item} verified without its serial in scan session #{$session->id} for {$session->reference_label}",
+            'properties' => [
+                'scan_id' => $scan->id,
+                'undo_of_scan_id' => $original->id,
+                'reverses_activity_id' => $override?->id,
+                'overridden_by' => $original->user_id,
+                'scan_session_id' => $session->id,
+                'document' => $session->reference_label,
+                'product_id' => $original->product_id,
+                'product' => $item,
+                'quantity' => (int) $original->quantity,
+            ],
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent(),
+        ]);
+    }
+
     private function logSerialUnreadable(User $user, ScanSession $session, Scan $scan, Product $product, string $item, int $quantity): void
     {
         ActivityLog::create([

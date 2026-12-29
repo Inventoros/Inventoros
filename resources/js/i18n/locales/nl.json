@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook verwijderd",
         "settings_shipping_changed": "Verzendinstellingen gewijzigd",
         "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd",
-        "serial_unreadable": "Gecontroleerd zonder serienummer (onleesbaar)"
+        "serial_unreadable": "Gecontroleerd zonder serienummer (onleesbaar)",
+        "serial_unreadable_undone": "Controle zonder serienummer ongedaan gemaakt"
       },
       "subjects": {
         "Customer": "Klant",

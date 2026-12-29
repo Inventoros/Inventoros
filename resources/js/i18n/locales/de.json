@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook gelöscht",
         "settings_shipping_changed": "Versandeinstellungen geändert",
         "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert",
-        "serial_unreadable": "Ohne Seriennummer geprüft (unlesbar)"
+        "serial_unreadable": "Ohne Seriennummer geprüft (unlesbar)",
+        "serial_unreadable_undone": "Prüfung ohne Seriennummer rückgängig gemacht"
       },
       "subjects": {
         "Customer": "Kunde",

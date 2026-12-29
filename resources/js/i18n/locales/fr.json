@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook supprimé",
         "settings_shipping_changed": "Paramètres d’expédition modifiés",
         "settings_exchange_rates_changed": "Paramètres des taux de change modifiés",
-        "serial_unreadable": "Vérifié sans numéro de série (illisible)"
+        "serial_unreadable": "Vérifié sans numéro de série (illisible)",
+        "serial_unreadable_undone": "Vérification sans numéro de série annulée"
       },
       "subjects": {
         "Customer": "Client",

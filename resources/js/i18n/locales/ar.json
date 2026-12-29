@@ -2168,7 +2168,8 @@
         "webhook_deleted": "تم حذف Webhook",
         "settings_shipping_changed": "تم تغيير إعدادات الشحن",
         "settings_exchange_rates_changed": "تم تغيير إعدادات أسعار الصرف",
-        "serial_unreadable": "تم التحقّق دون رقم تسلسلي (غير مقروء)"
+        "serial_unreadable": "تم التحقّق دون رقم تسلسلي (غير مقروء)",
+        "serial_unreadable_undone": "تم التراجع عن تحقّق دون رقم تسلسلي"
       },
       "subjects": {
         "Customer": "عميل",

@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhookを削除",
         "settings_shipping_changed": "配送設定を変更",
         "settings_exchange_rates_changed": "為替レート設定を変更",
-        "serial_unreadable": "シリアル番号なしで検証（読み取り不可）"
+        "serial_unreadable": "シリアル番号なしで検証（読み取り不可）",
+        "serial_unreadable_undone": "シリアルなしの検証を取り消し"
       },
       "subjects": {
         "Customer": "顧客",

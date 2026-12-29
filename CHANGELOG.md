@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Changed
+
+- **Undoing an Unreadable scan is logged.** Undoing a unit verified without its serial writes a `serial_unreadable_undone` activity entry naming who undid it, the scan, the `serial_unreadable` entry it reverses and who made the override. The original entry is not changed.
+
 ## [3.2.0] - 2026-12-28
 
 Five migrations: two on stock transfers (the approval flag and its backfill for moves already waiting), one adding a product setting, one adding a refusal code to scans, and one granting the new permission to the built-in Administrator and Manager roles. New permission: `verify_without_serial`. New product setting: `verify_serial_scan`. New REST endpoint: `POST /api/v1/orders/fulfillment-plan`; new MCP tool: `plan_order_fulfillment`. No new environment settings. Read [UPGRADE.md](UPGRADE.md) before updating.

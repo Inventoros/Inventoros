@@ -2168,7 +2168,8 @@
         "webhook_deleted": "Webhook silindi",
         "settings_shipping_changed": "Gönderim ayarları değiştirildi",
         "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi",
-        "serial_unreadable": "Seri numarası olmadan doğrulandı (okunamıyor)"
+        "serial_unreadable": "Seri numarası olmadan doğrulandı (okunamıyor)",
+        "serial_unreadable_undone": "Seri numarasız doğrulama geri alındı"
       },
       "subjects": {
         "Customer": "Müşteri",
