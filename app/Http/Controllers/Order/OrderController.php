@@ -152,12 +152,17 @@ class OrderController extends Controller
 
         $products = $this->formProducts($organizationId);
 
+        // Only the warehouses this user works in; a session warehouse they
+        // cannot use is never the default.
         $warehouses = Warehouse::forOrganization($organizationId)
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeWarehouses($query, $request->user()))
             ->active()
+            ->orderBy('name')
             ->get(['id', 'name', 'code', 'is_default']);
 
-        $defaultWarehouseId = session('active_warehouse_id')
-            ?? $warehouses->firstWhere('is_default', true)?->id;
+        $defaultWarehouseId = $warehouses->firstWhere('id', (int) session('active_warehouse_id'))?->id
+            ?? $warehouses->firstWhere('is_default', true)?->id
+            ?? $warehouses->first()?->id;
 
         return Inertia::render('Orders/Create', [
             'products' => $products,

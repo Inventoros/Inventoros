@@ -32,12 +32,16 @@ const props = defineProps({
     // and cannot start out shipped or delivered.
     ordersNeedApproval: { type: Boolean, default: false },
     products: Array,
+    // The warehouses this user can fill orders from, and the one to start on.
+    warehouses: { type: Array, default: () => [] },
+    defaultWarehouseId: { type: Number, default: null },
     // The organization's currency, and the currencies an order can be in.
     defaultCurrency: { type: String, default: 'USD' },
     currencies: { type: Array, default: () => [] },
 });
 
 const form = useForm({
+    warehouse_id: props.defaultWarehouseId ?? '',
     customer_id: null,
     customer_name: '',
     customer_email: '',
@@ -60,6 +64,7 @@ const errorTargets = computed(() => ({
     order_date: 'order_date',
     currency: 'currency',
     status: 'status',
+    warehouse_id: 'order_warehouse',
     notes: 'notes',
     shipping: 'shipping',
     tax: 'tax',
@@ -493,6 +498,13 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                 </select>
                                 <p v-if="ordersNeedApproval" class="mt-1 text-xs text-text-tertiary">{{ t('orders.approval.statusBlocked') }}</p>
                                 <p v-if="form.errors.status" :class="fieldError" :id="errorId('status')">{{ form.errors.status }}</p>
+                            </div>
+                            <div v-if="warehouses.length">
+                                <label for="order_warehouse" :class="fieldLabel">{{ t('locations.warehouse') }}</label>
+                                <select id="order_warehouse" v-model="form.warehouse_id" :class="fieldInput" v-bind="fieldErrorAttrs('warehouse_id')">
+                                    <option v-for="warehouse in warehouses" :key="warehouse.id" :value="warehouse.id">{{ warehouse.name }}</option>
+                                </select>
+                                <p v-if="form.errors.warehouse_id" :class="fieldError" :id="errorId('warehouse_id')">{{ form.errors.warehouse_id }}</p>
                             </div>
                             <div>
                                 <label for="notes" :class="fieldLabel">{{ t('common.notes') }}</label>
