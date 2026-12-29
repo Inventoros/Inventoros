@@ -143,6 +143,17 @@ final class KitSaleServiceTest extends TestCase
             $kit = $kit->fresh();
         }
 
+        if ($case === 'component_variants') {
+            // Sold by variant needs a variant, not only the flag.
+            ProductVariant::create([
+                'organization_id' => $this->org->id,
+                'product_id' => ProductComponent::where('parent_product_id', $kit->id)->value('component_product_id'),
+                'sku' => 'SHIRT-V1',
+                'option_values' => [],
+                'stock' => 0,
+            ]);
+        }
+
         $problem = $this->service()->problem($kit);
 
         $this->assertNotNull($problem);

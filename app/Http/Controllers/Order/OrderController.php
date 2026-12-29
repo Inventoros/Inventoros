@@ -585,7 +585,9 @@ class OrderController extends Controller
                 }
             })])
             ->orderBy('name')
-            ->get(['id', 'organization_id', 'name', 'sku', 'barcode', 'type', 'price', 'currency', 'price_in_currencies', 'tax_rate', 'stock', 'has_variants', 'category_id', 'location_id']);
+            ->select(['id', 'organization_id', 'name', 'sku', 'barcode', 'type', 'price', 'currency', 'price_in_currencies', 'tax_rate', 'stock', 'has_variants', 'category_id', 'location_id'])
+            ->withExists('variants')
+            ->get();
 
         // A kit's own stock is never sold: it offers how many can be made from
         // its components (0 when it cannot be sold), worked out once for all kits.
@@ -611,8 +613,11 @@ class OrderController extends Controller
                 'limited_by' => $product->type === 'kit'
                     ? collect($makeable[$product->id]['components'] ?? [])->firstWhere('limiting', true)['name'] ?? null
                     : null,
-                'has_variants' => (bool) $product->has_variants,
-                'variants' => $product->has_variants
+                // Sold by variant: flagged and with a variant that is not
+                // deleted (Product::stocksOnVariants()). A flagged product
+                // with no variant is sold by the product.
+                'has_variants' => (bool) $product->has_variants && (bool) $product->variants_exists,
+                'variants' => $product->has_variants && $product->variants_exists
                     ? $product->variants->map(fn (ProductVariant $variant) => [
                         'id' => $variant->id,
                         'title' => $variant->title,

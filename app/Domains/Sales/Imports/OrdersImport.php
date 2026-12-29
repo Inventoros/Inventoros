@@ -356,7 +356,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
                 if ($product === null || $product->organization_id !== $this->organizationId) {
                     return [null, "Unknown SKU '{$productSku}'."];
                 }
-            } elseif ($product->has_variants) {
+            } elseif ($product->stocksOnVariants()) {
                 return [null, "Product '{$productSku}' is sold by variant; add a variant_sku."];
             }
         }

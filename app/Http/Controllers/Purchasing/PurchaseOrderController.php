@@ -568,7 +568,9 @@ class PurchaseOrderController extends Controller
                 }),
             ])
             ->orderBy('name')
-            ->get(['id', 'organization_id', 'name', 'sku', 'barcode', 'price', 'purchase_price', 'currency', 'tax_rate', 'stock', 'has_variants', 'category_id', 'location_id'])
+            ->select(['id', 'organization_id', 'name', 'sku', 'barcode', 'price', 'purchase_price', 'currency', 'tax_rate', 'stock', 'has_variants', 'category_id', 'location_id'])
+            ->withExists('variants')
+            ->get()
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
@@ -592,8 +594,11 @@ class PurchaseOrderController extends Controller
                         'cost_currency' => ProductSupplier::costCurrencyOf($supplier),
                         'supplier_sku' => $supplier->pivot->supplier_sku,
                     ])->values()->all(),
-                'has_variants' => (bool) $product->has_variants,
-                'variants' => $product->has_variants
+                // Bought by variant: flagged and with a variant that is not
+                // deleted (Product::stocksOnVariants()). A flagged product
+                // with no variant is bought by the product.
+                'has_variants' => (bool) $product->has_variants && (bool) $product->variants_exists,
+                'variants' => $product->has_variants && $product->variants_exists
                     ? $product->variants->map(fn (ProductVariant $variant) => [
                         'id' => $variant->id,
                         'title' => $variant->title,

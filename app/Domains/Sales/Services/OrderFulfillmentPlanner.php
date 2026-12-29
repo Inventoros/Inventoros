@@ -82,7 +82,10 @@ final class OrderFulfillmentPlanner
             }
 
             $variant = $variantId !== null ? $product->variants->firstWhere('id', $variantId) : null;
-            if (($variantId !== null && (! $product->has_variants || $variant === null || ! $variant->is_active)) || ($product->has_variants && $variant === null)) {
+            // Sold by variant: flagged and with a variant that is not deleted
+            // (Product::stocksOnVariants(), from the loaded variants).
+            $sellsByVariant = $product->has_variants && $product->variants->isNotEmpty();
+            if (($variantId !== null && (! $sellsByVariant || $variant === null || ! $variant->is_active)) || ($sellsByVariant && $variant === null)) {
                 throw ValidationException::withMessages(["items.{$index}.product_variant_id" => __('Choose an active variant belonging to this product.')]);
             }
             $draws[] = ['product' => $product, 'variant' => $variant, 'quantity' => $quantity, 'kit' => null];

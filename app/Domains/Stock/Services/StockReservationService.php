@@ -146,7 +146,7 @@ final class StockReservationService
                 if ($lockedVariant === null || (int) $lockedVariant->product_id !== (int) $locked->id) {
                     throw new InvalidArgumentException("The variant does not belong to {$locked->name}.");
                 }
-            } elseif ($locked->has_variants) {
+            } elseif ($locked->stocksOnVariants()) {
                 throw new InvalidArgumentException("{$locked->name} is sold by variant; reserve one of its variants.");
             }
 
@@ -332,7 +332,7 @@ final class StockReservationService
             return $this->reservedTotal((int) $product->id, (int) $variant->id);
         }
 
-        if ($product->has_variants) {
+        if ($product->stocksOnVariants()) {
             return (int) $this->activeQuery()
                 ->where('product_id', $product->id)
                 ->whereNotNull('product_variant_id')
@@ -365,8 +365,11 @@ final class StockReservationService
 
     /**
      * Load the reserved figures of a list of products (and their loaded
-     * variants) in one query, so `reserved_stock` and `available_stock` do
-     * not query per row.
+     * variants) in a constant number of queries, so `reserved_stock` and
+     * `available_stock` do not query per row. A product sold by variant
+     * (Product::stocksOnVariants()) counts its active variants' holds; any
+     * other product, including one flagged has_variants that has no variant,
+     * counts its product-level holds, as reserved() does.
      *
      * @param  iterable<Product>  $products
      */
@@ -402,10 +405,22 @@ final class StockReservationService
             ->flip()
             ->all();
 
+        $flaggedIds = $products->filter(fn (Product $product) => (bool) $product->has_variants)
+            ->map(fn (Product $product) => (int) $product->getKey())
+            ->all();
+
+        $sellsByVariant = $flaggedIds === [] ? [] : ProductVariant::query()
+            ->whereIn('product_id', $flaggedIds)
+            ->distinct()
+            ->pluck('product_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip()
+            ->all();
+
         foreach ($products as $product) {
             $variantHolds = $byVariant[(int) $product->id] ?? [];
 
-            $product->setPreloadedReservedStock($product->has_variants
+            $product->setPreloadedReservedStock(isset($sellsByVariant[(int) $product->id])
                 ? array_sum(array_intersect_key($variantHolds, $activeVariantIds))
                 : ($productLevel[(int) $product->id] ?? 0));
 
@@ -722,7 +737,7 @@ final class StockReservationService
             return (int) ProductVariant::withoutGlobalScopes()->whereKey($variant->getKey())->value('stock');
         }
 
-        if ($product->has_variants) {
+        if ($product->stocksOnVariants()) {
             return (int) ProductVariant::withoutGlobalScopes()
                 ->where('product_id', $product->id)
                 ->where('is_active', true)

@@ -98,7 +98,16 @@ class StockTransferController extends Controller
             ->active()
             ->orderBy('name')
             ->with('activeVariants:id,product_id,title,sku,barcode,stock')
-            ->get(['id', 'name', 'sku', 'barcode', 'stock', 'has_variants']);
+            ->select(['id', 'name', 'sku', 'barcode', 'stock', 'has_variants'])
+            ->withExists('variants')
+            ->get();
+
+        // has_variants here means "sold by variant": flagged and with at
+        // least one variant that is not deleted (Product::stocksOnVariants()).
+        // A flagged product with no variant moves on its own stock.
+        $products->each(fn (Product $product) => $product
+            ->setAttribute('has_variants', (bool) $product->has_variants && (bool) $product->variants_exists)
+            ->makeHidden('variants_exists'));
 
         // A suggested transfer (from the order fulfillment plan) opens the
         // form filled in; the source must still be one the user can send from.
