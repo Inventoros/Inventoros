@@ -843,7 +843,8 @@ final class ApprovalService
             'notes' => $subject->approval_notes,
             // A scan station move: approving it also books the transfer.
             'complete_on_approval' => $type === self::STOCK_TRANSFER && (bool) $subject->complete_on_approval,
-            // The transfer's own status (pending, completed, cancelled), so a
+            // The transfer's own status (pending, prepared, in_transit,
+            // completed or cancelled), so a
             // client sees whether approving it also booked it.
             'transfer_status' => $type === self::STOCK_TRANSFER ? $subject->status : null,
         ] + $base;

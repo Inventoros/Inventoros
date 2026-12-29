@@ -1176,7 +1176,7 @@ paths:
     get:
       tags: [Approvals]
       summary: List the requests waiting for the current user's decision
-      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes, and `transfer_status`, the transfer's own status (null for other types)."
+      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes, and `transfer_status`, the transfer's own status (`pending`, `prepared`, `in_transit`, `completed` or `cancelled`; null for other types). `GET /approvals/mine` items carry it too."
       responses: { '200': { description: Pending approval requests } }
 
   /approvals/mine:

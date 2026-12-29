@@ -177,8 +177,8 @@ Call `who_am_i` first to confirm the token works.
 
 | Tool | Permissions | Purpose |
 |---|---|---|
-| `list_pending_approvals` | no single permission | Returns only the purchase orders, stock adjustment requests, stock transfers and sales orders the caller may decide, oldest first, at most 100 (`limited` is true when there may be more). Each item carries the `type` and `id` to pass to `decide_approval`. |
-| `decide_approval` | `approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`, by `type` | Approve or reject a pending request; rejecting needs notes. Approving a scan station move (`complete_on_approval: true`) also completes its transfer, as the caller, and the answer says so ("Request approved and completed: transfer TR-… is booked and its stock has moved.", with `transfer_status: completed`); when it cannot be completed (no access to the source warehouse, or the source bin no longer holds the stock) the tool returns an error with the reason and nothing is approved. **Destructive**. |
+| `list_pending_approvals` | no single permission | Returns only the purchase orders, stock adjustment requests, stock transfers and sales orders the caller may decide, oldest first, at most 100 (`limited` is true when there may be more). Each item carries the `type` and `id` to pass to `decide_approval`, and for a stock transfer `complete_on_approval` and `transfer_status`. |
+| `decide_approval` | `approve_purchase_orders`, `approve_stock_adjustments`, `approve_stock_transfers` or `approve_orders`, by `type` | Approve or reject a pending request; rejecting needs notes. Approving a scan station move (`complete_on_approval: true`) also completes its transfer, as the caller, and the answer says so ("Request approved and completed: transfer ST-… is booked and its stock has moved.", with `transfer_status: completed`); when it cannot be completed (no access to the source warehouse, or the source bin no longer holds the stock) the tool returns an error with the reason and nothing is approved. **Destructive**. |
 
 ### Manufacturing
 
