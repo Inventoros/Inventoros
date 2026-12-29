@@ -6,6 +6,10 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+### Added
+
+- **Choose the warehouse on a new order.** The new order form has a Warehouse field listing the active warehouses you can access. It starts on the warehouse you are working in, or the default warehouse, and never on one you have no access to.
+
 ### Changed
 
 - **The Linux installer backs up before it upgrades.** `install.sh` now downloads the new image first, stops the app, and saves the database, `.env` and Compose files to `backups/` in the installation directory. If the download or the backup fails, nothing is upgraded and the old release keeps running. `--no-backup` skips it. The guide has the [steps to restore one](docs/site/sections/installation-linux.md#restoring-the-backup).
