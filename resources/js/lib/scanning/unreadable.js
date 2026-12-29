@@ -11,10 +11,14 @@ export const SERIAL_REQUIRED = 'serial_required';
 
 /**
  * The refused scan to offer Unreadable for, as `{ url, payload }`, or null
- * when `scan` is anything but a serial_required refusal.
+ * when `scan` is anything but a serial_required refusal or the scan was for
+ * more than one unit (the override covers one unit at a time).
  */
 export function unreadableRetry(scan, url, payload) {
     if (!scan || scan.outcome !== 'refused' || scan.refusal_code !== SERIAL_REQUIRED) {
+        return null;
+    }
+    if ((payload?.quantity ?? 1) !== 1) {
         return null;
     }
 
