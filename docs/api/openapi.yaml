@@ -1192,7 +1192,7 @@ paths:
     post:
       tags: [Approvals]
       summary: Approve a pending request
-      description: "Requires the approve permission for the type: `approve_purchase_orders`, `approve_stock_adjustments` or `approve_stock_transfers`. You cannot approve your own request. Approving a stock transfer held at the scan station (`complete_on_approval: true` on the approval item) also completes the transfer, as the approver, which needs access to both warehouses but not `transfer_stock`. If it cannot be completed (no access to the source or destination warehouse, or the source bin no longer holds the stock), nothing is approved and the transfer keeps waiting."
+      description: "Requires the approve permission for the type: `approve_purchase_orders`, `approve_stock_adjustments` or `approve_stock_transfers`. You cannot approve your own request. Approving a stock transfer held at the scan station (`complete_on_approval: true` on the approval item) also completes the transfer, as the approver, which needs access to the source warehouse but not `transfer_stock`. If it cannot be completed (no access to the source warehouse, or the source bin no longer holds the stock), nothing is approved and the transfer keeps waiting."
       requestBody:
         content:
           application/json:

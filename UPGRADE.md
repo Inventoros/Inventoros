@@ -33,7 +33,7 @@ adjustment, or a second transfer), reject that request instead of approving it, 
 stock moves twice. Transfers created on the transfer screen are approved as before.
 
 Approving a station move can now be refused: when the approver has no access to the
-source or destination warehouse, or the source bin no longer holds the stock. The
+source warehouse, or the source bin no longer holds the stock. The
 request keeps waiting, so it can be rejected instead. The web app shows the reason;
 `POST /api/v1/approvals/stock_transfer/{id}/approve` answers `422` with
 `"error": "invalid_state"`, and the MCP tool `decide_approval` and the GraphQL mutation
