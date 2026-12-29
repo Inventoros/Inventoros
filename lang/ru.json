@@ -323,6 +323,7 @@
     "Picked :item serial :serial from :location for :order.": "Собран :item с серийным номером :serial из :location для :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "Собрано :qty x :item из партии :batch в :location для :order.",
     "Serial :serial is not allocated to :document.": "Серийный номер :serial не назначен :document.",
+    "Serial :serial belongs to :shipment, not :document.": "Серийный номер :serial относится к :shipment, а не к :document.",
     "Batch :batch is not allocated to :document.": "Партия :batch не назначена :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "Этот товар продаётся по вариантам. Выберите вариант, чтобы скорректировать его запас.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "У этого товара есть собственный запас (в наличии, в месте хранения или в резерве). Обнулите его корректировкой запаса, прежде чем продавать товар по вариантам.",

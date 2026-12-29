@@ -831,15 +831,23 @@ class StationService
 
         $line->forceFill(['quantity' => $line->quantity + $quantity])->save();
 
-        // A scanned serial or batch is flagged here only when it is allocated
-        // to no line of the order, so units shipped separately never are. The
-        // summary also compares each batch's total with what is recorded.
+        // A scanned serial or batch is flagged here when it is allocated to no
+        // line of the order. On a shipment, a serial is also flagged when a
+        // station pick put it into another shipment that is not cancelled; units
+        // of shipments created outside the station are not known, so those
+        // pass. The summary also compares each batch's total with what is
+        // recorded.
         $units = [];
         $foreign = false;
+        $elsewhere = null;
         if ($serial !== null || $batch !== null) {
             $units[] = $this->trackedUnits->record($line, $serial, $batch, $quantity)->id;
             $orderId = $this->trackedUnits->orderIdFor($session);
             $foreign = ! $extra && $orderId !== null && ! $this->trackedUnits->allocatedToOrder($orderId, $serial, $batch);
+
+            if (! $extra && ! $foreign && $serial !== null && $session->reference_type === 'shipment') {
+                $elsewhere = $this->trackedUnits->pickedShipmentFor($session, $serial);
+            }
         }
 
         $over = $line->quantity > $line->expected;
@@ -856,6 +864,7 @@ class StationService
                 $extra => __(':item is not on :document.', ['item' => $item, 'document' => $session->reference_label]),
                 $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label]),
                 $foreign => __('Batch :batch is not allocated to :document.', ['batch' => $batch->batch_number, 'document' => $session->reference_label]),
+                $elsewhere !== null => __('Serial :serial belongs to :shipment, not :document.', ['serial' => $serial->serial_number, 'shipment' => $elsewhere['number'], 'document' => $session->reference_label]),
                 $over => __('Too many: :item scanned :scanned, expected :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
                 default => __(':item: :scanned of :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),
             },

@@ -877,6 +877,7 @@ const tool = 'min-h-11';
                         <li v-for="row in finished.summary.extra" :key="`e-${row.label}`">{{ t('scanStation.station.extra') }}: {{ row.label }} ({{ row.scanned }})</li>
                         <li v-for="(unit, index) in finished.summary.mismatched_units ?? []" :key="`m-${unit.kind ?? ''}-${unit.type}-${unit.code}-${index}`" data-testid="mismatched-unit">
                             <template v-if="unit.kind === 'surplus'">{{ t('scanStation.station.batchSurplus', { scanned: unit.scanned, recorded: unit.recorded }) }}</template>
+                            <template v-else-if="unit.kind === 'other_shipment'">{{ t('scanStation.station.otherShipment', { shipment: unit.shipment }) }}</template>
                             <template v-else>{{ t('scanStation.station.notAllocated') }}</template>: {{ unit.code }} <span v-if="unit.label" class="text-text-tertiary">({{ unit.label }})</span>
                         </li>
                     </ul>

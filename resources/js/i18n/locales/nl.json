@@ -4570,6 +4570,7 @@
       "serial": "Serienummer {serial} ({status})",
       "batch": "Batch {batch}",
       "notAllocated": "Niet toegewezen aan deze order",
+      "otherShipment": "Gepickt in {shipment}",
       "batchSurplus": "Meer dan geregistreerd ({scanned} gescand, {recorded} geregistreerd)",
       "documentChanged": "Dit document is gewijzigd nadat de controle begon. Het resultaat vergelijkt met de huidige versie.",
       "rescan": "Maak deze eenheden ongedaan en scan ze opnieuw"

@@ -323,6 +323,7 @@
     "Picked :item serial :serial from :location for :order.": "تم انتقاء :item بالرقم التسلسلي :serial من :location للطلب :order.",
     "Picked :qty x :item from batch :batch at :location for :order.": "تم انتقاء :qty x :item من الدفعة :batch في :location للطلب :order.",
     "Serial :serial is not allocated to :document.": "الرقم التسلسلي :serial غير مخصص لـ :document.",
+    "Serial :serial belongs to :shipment, not :document.": "الرقم التسلسلي :serial ينتمي إلى :shipment، وليس إلى :document.",
     "Batch :batch is not allocated to :document.": "الدفعة :batch غير مخصصة لـ :document.",
     "This product is sold by variant. Choose a variant to adjust its stock.": "يُباع هذا المنتج حسب المتغير. اختر متغيرًا لتعديل مخزونه.",
     "This product holds stock of its own (on hand, in a location or reserved). Bring it to zero with a stock adjustment before selling it by variant.": "لهذا المنتج مخزون خاص به (متوفر أو في موقع أو محجوز). اجعله صفرًا بتعديل مخزون قبل بيعه حسب المتغير.",
