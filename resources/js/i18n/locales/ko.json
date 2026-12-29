@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "비활성화하려면 비워 두세요",
       "inventoryTracking": "재고 추적",
       "inventoryTrackingHint": "이 제품의 개별 단위를 추적할 방법을 선택하세요.",
+      "inventoryTrackingLocked": "이 제품에 재고나 일련번호 또는 배치 기록이 있는 동안에는 추적 방식을 변경할 수 없습니다.",
       "verifySerialScan": "검증 시 일련번호 스캔",
       "verifySerialScanRequired": "필수(기본값)",
       "verifySerialScanOptional": "선택",

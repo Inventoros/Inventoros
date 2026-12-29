@@ -134,8 +134,8 @@ class UpdateProductMutation extends Mutation
             ],
             'tracking_type' => [
                 'type' => Type::string(),
-                'description' => 'Tracking type: none, batch, or serial',
-                'rules' => ['nullable', 'string', 'in:none,batch,serial'],
+                'description' => 'Tracking type: none, batch, or serial. Cannot change while the product has stock or serial or batch records.',
+                'rules' => ['sometimes', 'required', 'string', 'in:none,batch,serial'],
             ],
             'verify_serial_scan' => [
                 'type' => Type::string(),

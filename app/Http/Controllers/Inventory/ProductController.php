@@ -450,6 +450,9 @@ class ProductController extends Controller
             'productTypes' => $productTypes,
             'barcodeTypes' => BarcodeType::options(),
             'backordersEnabled' => BackorderSettings::forOrganization($organizationId)->enabled,
+            // Its stock, serials and batches were booked under the current
+            // type, so the form shows the select disabled with the reason.
+            'trackingLocked' => $product->holdsTrackedUnits(),
             'pluginComponents' => [
                 'header' => get_page_components('products.edit', 'header'),
                 'beforeForm' => get_page_components('products.edit', 'before-form'),
@@ -486,7 +489,8 @@ class ProductController extends Controller
             $this->productService->update($product, $validated);
         } catch (InvalidStateException $e) {
             // The change would hide stock (variants on or off, or a stocked
-            // variant removed). Keep the form and say why, on the field that
+            // variant removed) or change the tracking type of a product
+            // holding units. Keep the form and say why, on the field that
             // changed.
             $field = ProductService::variantModeErrorField($e, $wasFlagged, $validated);
 

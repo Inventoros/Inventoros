@@ -37,6 +37,7 @@ const props = defineProps({
     barcodeTypes: { type: Array, default: () => [] },
     pluginComponents: Object,
     backordersEnabled: { type: Boolean, default: false },
+    trackingLocked: { type: Boolean, default: false },
 });
 
 // Prepare existing options and variants for the variant manager
@@ -535,12 +536,13 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <!-- Tracking Type -->
                             <div>
                                 <label for="tracking_type" :class="fieldLabel">{{ t('products.form.inventoryTracking') }}</label>
-                                <select id="tracking_type" v-model="form.tracking_type" :class="fieldInput">
+                                <select id="tracking_type" v-model="form.tracking_type" :class="[fieldInput, 'disabled:cursor-not-allowed disabled:opacity-50']" :disabled="trackingLocked" :aria-describedby="trackingLocked ? 'tracking_type_locked' : undefined">
                                     <option value="none">{{ t('products.trackingTypes.none') }}</option>
                                     <option value="batch">{{ t('products.trackingTypes.batch') }}</option>
                                     <option value="serial">{{ t('products.trackingTypes.serial') }}</option>
                                 </select>
-                                <p class="mt-1 text-xs text-text-tertiary">{{ t('products.form.inventoryTrackingHint') }}</p>
+                                <p v-if="trackingLocked" id="tracking_type_locked" class="mt-1 text-xs text-text-tertiary">{{ t('products.form.inventoryTrackingLocked') }}</p>
+                                <p v-else class="mt-1 text-xs text-text-tertiary">{{ t('products.form.inventoryTrackingHint') }}</p>
                                 <p v-if="form.errors.tracking_type" :class="fieldError">{{ form.errors.tracking_type }}</p>
                             </div>
 

@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Leer lassen zum Deaktivieren",
       "inventoryTracking": "Bestandsverfolgung",
       "inventoryTrackingHint": "Wählen Sie, wie einzelne Einheiten dieses Produkts verfolgt werden.",
+      "inventoryTrackingLocked": "Die Bestandsverfolgung kann nicht geändert werden, solange dieses Produkt Bestand oder Seriennummern- oder Chargendatensätze hat.",
       "verifySerialScan": "Seriennummer-Scan beim Prüfen",
       "verifySerialScanRequired": "Erforderlich (Standard)",
       "verifySerialScanOptional": "Optional",

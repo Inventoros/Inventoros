@@ -271,6 +271,10 @@ curl -X POST "${APP_URL}/api/v1/products" \
 
 A serial-tracked product (`"tracking_type": "serial"`) also takes `verify_serial_scan`: `"required"` or `null` (the default) makes Verify at the scan station ask for each unit's serial, `"optional"` accepts the product's plain barcode too. Any other value is a `422`.
 
+#### Changing the tracking type
+
+`PUT /products/{id}` (and GraphQL `updateProduct`) can change `tracking_type` only while the product holds no units: no stock of its own, no stock on any variant, and no serial or batch records, since those were booked under the old type. Otherwise the request is a `422` with an error on `tracking_type`: "The tracking type cannot change while the product has stock or serial or batch records." (GraphQL returns it as an error.) Sending the current value again is accepted, and `tracking_type` may be left out; `null` is a `422`. The product edit page shows the select disabled with the same reason, and the CSV import applies the same rule.
+
 #### Adjust stock
 
 ```bash

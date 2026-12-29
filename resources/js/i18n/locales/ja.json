@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "空欄の場合は無効",
       "inventoryTracking": "在庫追跡",
       "inventoryTrackingHint": "この商品の個々の単位を追跡する方法を選択してください。",
+      "inventoryTrackingLocked": "この商品に在庫、シリアル番号またはバッチの記録がある間は、追跡方法を変更できません。",
       "verifySerialScan": "検証時のシリアル番号スキャン",
       "verifySerialScanRequired": "必須（既定）",
       "verifySerialScanOptional": "任意",

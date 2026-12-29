@@ -77,6 +77,14 @@ final class ProductService
     public const VARIANT_HOLDS_STOCK = 'variant_holds_stock';
 
     /**
+     * Why a product's tracking type cannot change: its stock, serials and
+     * batches were booked under the old type.
+     */
+    public const TRACKING_LOCKED_MESSAGE = 'The tracking type cannot change while the product has stock or serial or batch records.';
+
+    public const TRACKING_LOCKED = 'tracking_locked';
+
+    /**
      * Create a product (plus its options/variants) from validated data.
      *
      * A warehouse-restricted user may only place the product, and book its
@@ -146,10 +154,15 @@ final class ProductService
      * (left out of the variants sent, or variants turned off) while it holds
      * stock. Zero-stock changes go through.
      *
+     * The tracking type cannot change while the product holds units
+     * (Product::holdsTrackedUnits()). Sending the current type again is not
+     * a change: the web form resubmits it on every save.
+     *
      * @param  array<string, mixed>  $data
      *
      * @throws AuthorizationException
      * @throws InvalidStateException when the change would hide stock (PRODUCT_HOLDS_STOCK, VARIANT_HOLDS_STOCK)
+     *                               or the product holding units would change tracking type (TRACKING_LOCKED)
      */
     public function update(Product $product, array $data): Product
     {
@@ -198,8 +211,24 @@ final class ProductService
         // on or off, variants added or removed).
         $touchesVariantMode = $syncVariants || array_key_exists('has_variants', $data);
 
+        // An edit that sends a tracking type other than the current one.
+        $requestedTracking = null;
+        if (array_key_exists('tracking_type', $data)) {
+            $requestedTracking = $data['tracking_type'] instanceof \BackedEnum ? $data['tracking_type']->value : $data['tracking_type'];
+        }
+        $changesTracking = $requestedTracking !== null && $requestedTracking !== $product->tracking_type?->value;
+
         try {
-            DB::transaction(function () use ($product, $data, $options, $variants, $syncOptions, $syncVariants, $disablingVariants, $syncSuppliers, $suppliers, $touchesVariantMode) {
+            DB::transaction(function () use ($product, $data, $options, $variants, $syncOptions, $syncVariants, $disablingVariants, $syncSuppliers, $suppliers, $touchesVariantMode, $changesTracking, $requestedTracking) {
+                if ($changesTracking) {
+                    // Hold the product row, as stock adjustments do, and
+                    // check the locked row so no receipt lands in between.
+                    $locked = Product::withoutGlobalScopes()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                    if ($requestedTracking !== $locked->tracking_type?->value && $locked->holdsTrackedUnits()) {
+                        throw new InvalidStateException(__(self::TRACKING_LOCKED_MESSAGE), self::TRACKING_LOCKED);
+                    }
+                }
+
                 $wasOnVariants = false;
                 if ($touchesVariantMode) {
                     // Hold the product row, as stock adjustments do, so no
@@ -889,7 +918,8 @@ final class ProductService
     }
 
     /**
-     * The form field a refused variant mode change belongs to: has_variants
+     * The form field a refused edit belongs to: tracking_type for a refused
+     * tracking type change; for a refused variant mode change, has_variants
      * when the request switched it on, otherwise variants (the list that
      * was sent, or the variants hiding stock).
      *
@@ -898,6 +928,10 @@ final class ProductService
      */
     public static function variantModeErrorField(InvalidStateException $e, bool $wasFlagged, array $data): string
     {
+        if ($e->errorCode === self::TRACKING_LOCKED) {
+            return 'tracking_type';
+        }
+
         $switchedOn = ! $wasFlagged
             && array_key_exists('has_variants', $data)
             && filter_var($data['has_variants'], FILTER_VALIDATE_BOOLEAN);

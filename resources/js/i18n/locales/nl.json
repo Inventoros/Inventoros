@@ -685,6 +685,7 @@
       "leaveEmptyToDisable": "Laat leeg om uit te schakelen",
       "inventoryTracking": "Voorraadregistratie",
       "inventoryTrackingHint": "Kies hoe afzonderlijke eenheden van dit product worden geregistreerd.",
+      "inventoryTrackingLocked": "De voorraadregistratie kan niet worden gewijzigd zolang dit product voorraad of serienummer- of batchrecords heeft.",
       "verifySerialScan": "Serienummer scannen bij Controleren",
       "verifySerialScanRequired": "Verplicht (standaard)",
       "verifySerialScanOptional": "Optioneel",

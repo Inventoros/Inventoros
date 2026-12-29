@@ -56,6 +56,21 @@ trait HasProductVariants
     }
 
     /**
+     * Whether the product holds units booked under its tracking type: stock
+     * of its own, stock on any variant (a product sold by variant keeps its
+     * units there), or any serial or batch record. Its tracking type cannot
+     * change while this is true. Read it on a row taken with lockForUpdate()
+     * so no stock moves between the check and the change.
+     */
+    public function holdsTrackedUnits(): bool
+    {
+        return (int) $this->stock !== 0
+            || $this->variants()->where('stock', '!=', 0)->exists()
+            || $this->serials()->exists()
+            || $this->batches()->exists();
+    }
+
+    /**
      * The stock on hand: the sum of the active variants' stock for a product
      * sold by variant, else the product's own stock. Uses `effective_stock`
      * when the query selected it (withEffectiveStock()), so lists do not
