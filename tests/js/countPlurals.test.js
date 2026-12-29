@@ -46,6 +46,7 @@ const PLURAL_KEYS = {
     'salesUnits.sold': ['1 unit sold', '3 units sold'],
     'admin.roles.create.permissionBreakdown': ['from 1 set)', 'from 3 sets)', 'sets'],
     'workOrders.create.materialsNeeded': ['produce 1 unit of', 'produce 3 units of'],
+    'orderPlanning.shortfall': ['Short by 1 unit', 'Short by 3 units'],
 };
 
 test('count messages read singular for one and plural for more', () => {

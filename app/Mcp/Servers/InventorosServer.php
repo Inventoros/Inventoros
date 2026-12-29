@@ -32,6 +32,7 @@ use App\Mcp\Tools\ListWarehousesTool;
 use App\Mcp\Tools\ListWorkOrdersTool;
 use App\Mcp\Tools\LookupBarcodeTool;
 use App\Mcp\Tools\MarkPurchaseOrderSentTool;
+use App\Mcp\Tools\PlanOrderFulfillmentTool;
 use App\Mcp\Tools\ReceivePurchaseOrderTool;
 use App\Mcp\Tools\RecordPaymentTool;
 use App\Mcp\Tools\SearchProductsTool;
@@ -111,6 +112,7 @@ class InventorosServer extends Server
         ListOrdersTool::class,
         GetOrderTool::class,
         CreateOrderTool::class,
+        PlanOrderFulfillmentTool::class,
         EmailOrderInvoiceTool::class,
         RecordPaymentTool::class,
 

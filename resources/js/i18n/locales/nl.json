@@ -854,6 +854,19 @@
       "description": "Klantbestellingen uit alle kanalen."
     }
   },
+  "orderPlanning": {
+    "title": "Leveringsplan",
+    "hint": "Vergelijkt de magazijnen waartoe u toegang hebt. Dit is een momentopname: er wordt geen voorraad gereserveerd en de voorraad kan veranderen voordat de order wordt opgeslagen.",
+    "check": "Magazijnen vergelijken",
+    "failed": "Het plan kon niet worden geladen. Probeer opnieuw.",
+    "empty": "Geen toegankelijke actieve magazijnen.",
+    "ready": "Alle artikelen beschikbaar",
+    "shortfall": "Er ontbreekt {count} eenheid | Er ontbreken {count} eenheden",
+    "use": "Magazijn gebruiken",
+    "line": "{available} van {requested} beschikbaar; {incoming} onderweg",
+    "transfer": "{count} × {sku} overboeken vanuit {warehouse}",
+    "inKit": "(in set {kits})"
+  },
   "purchaseOrders": {
     "title": "Inkooporders",
     "createPo": "Inkooporder aanmaken",

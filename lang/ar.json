@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "13 رقمًا مع رقم تحقق صحيح",
     "12 digits with a valid check digit": "12 رقمًا مع رقم تحقق صحيح",
     "8 digits with a valid check digit": "8 أرقام مع رقم تحقق صحيح",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "أحرف كبيرة وأرقام ومسافات و - . $ / + % (حتى 43)"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "أحرف كبيرة وأرقام ومسافات و - . $ / + % (حتى 43)",
+    "Choose an active product in this organization.": "اختر منتجاً نشطاً في هذه المؤسسة.",
+    "Choose an active variant belonging to this product.": "اختر متغيراً نشطاً تابعاً لهذا المنتج.",
+    "A kit is sold without a variant.": "يُباع الطقم بدون متغير."
 }

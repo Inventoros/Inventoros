@@ -355,5 +355,8 @@
     "13 digits with a valid check digit": "13 цифр с верной контрольной цифрой",
     "12 digits with a valid check digit": "12 цифр с верной контрольной цифрой",
     "8 digits with a valid check digit": "8 цифр с верной контрольной цифрой",
-    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "заглавные латинские буквы, цифры, пробелы и - . $ / + % (не более 43)"
+    "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "заглавные латинские буквы, цифры, пробелы и - . $ / + % (не более 43)",
+    "Choose an active product in this organization.": "Выберите активный товар этой организации.",
+    "Choose an active variant belonging to this product.": "Выберите активный вариант этого товара.",
+    "A kit is sold without a variant.": "Комплект продаётся без варианта."
 }

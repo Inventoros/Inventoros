@@ -9,6 +9,8 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 ### Added
 
 - **Choose the warehouse on a new order.** The new order form has a Warehouse field listing the active warehouses you can access. It starts on the warehouse you are working in, or the default warehouse, and never on one you have no access to.
+- **Compare warehouses for a new order.** Once a new order has lines, **Compare warehouses** shows which of the warehouses you can access can fill every line from its own bins, what is short, what is already in transit, and which bin transfers from your other warehouses would cover the rest. **Use warehouse** sets the order's warehouse, and users with `transfer_stock` can open a suggested transfer already filled in. Kit lines count as their components. The comparison reserves and moves nothing. It needs both `create_orders` and `view_products`, and is also available as `POST /api/v1/orders/fulfillment-plan` and the MCP tool `plan_order_fulfillment`.
+- **Prefilled stock transfers.** The new stock transfer form accepts `from_location_id`, `to_location_id`, `product_id`, `product_variant_id` and `quantity` in its address and opens filled in, showing the source's stock straight away. The source must be a location you can send from.
 
 ### Changed
 

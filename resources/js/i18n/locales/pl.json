@@ -854,6 +854,19 @@
       "description": "Zamówienia klientów ze wszystkich kanałów."
     }
   },
+  "orderPlanning": {
+    "title": "Plan realizacji",
+    "hint": "Porównuje magazyny, do których masz dostęp. To tylko migawka: nie rezerwuje zapasów, a zapasy mogą się zmienić przed zapisaniem zamówienia.",
+    "check": "Porównaj magazyny",
+    "failed": "Nie udało się wczytać planu. Spróbuj ponownie.",
+    "empty": "Brak dostępnych aktywnych magazynów.",
+    "ready": "Wszystkie pozycje dostępne",
+    "shortfall": "Brakuje {count} sztuki | Brakuje {count} sztuk",
+    "use": "Użyj magazynu",
+    "line": "Dostępne {available} z {requested}; w drodze {incoming}",
+    "transfer": "Przenieś {count} × {sku} z {warehouse}",
+    "inKit": "(w zestawie {kits})"
+  },
   "purchaseOrders": {
     "title": "Zamówienia zakupu",
     "createPo": "Utwórz zamówienie zakupu",

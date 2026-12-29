@@ -114,6 +114,7 @@ All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 - Products: CRUD, plus nested options, variants, components, batches, serials. `verify_serial_scan` (`required`, `optional` or `null`, which means required) says whether Verify at the scan station asks for the serial of a serial-tracked product or also accepts its plain barcode (`optional`); any other value is a `422`. GraphQL `Product`, `createProduct` and `updateProduct` have it too
 - Categories, Locations, Warehouses: CRUD
 - Orders: CRUD with line items; stock is decremented when the order is created. Plus `approve`, `reject` and `invoice/email`. Optional line and order discounts; totals are always computed on the server
+- Order fulfillment plan: `POST /orders/fulfillment-plan` (needs both `create_orders` and `view_products`) compares the warehouses the caller can access for an order before it is created. See below
 - Order payments: `GET /orders/{id}/payments` (`view_payments`), `POST /orders/{id}/payments`, `POST /orders/{id}/refunds` and `POST /orders/{id}/payments/{payment}/void` (`record_payments`)
 - Customers: CRUD plus `GET /customers/{id}/orders`
 - Returns (RMA): list, show, create, then `approve`, `receive` (restocks), `complete` or `reject`
@@ -368,3 +369,7 @@ curl -X POST "${APP_URL}/graphql" \
 ## Versioning
 
 The current API is `v1`, served at `/api/v1`. Future incompatible changes will land at `/api/v2`; `v1` will continue to receive non-breaking additions.
+
+## Order fulfillment plan
+
+`POST /api/v1/orders/fulfillment-plan` compares warehouses for an order before it is created. Send `items` (1 to 100 lines, each with `product_id`, `product_variant_id` for a product sold by variant, and a positive integer `quantity`). It needs both `create_orders` and `view_products`, and returns up to 10 active warehouses the caller can access, ranked by how much of the order each can fill from its own bins, then by warehouse priority. Each candidate has `can_fulfill`, `missing_units` and `uncovered_units`, a line per SKU (`available`, `in_transit`, `shortfall`) and suggested bin transfers from the caller's other warehouses. Lines for the same SKU are combined. A kit line is planned through its components, as the order would take them, and those lines list the kit in `kit_skus`. Incoming stock is not counted as available, and product and bin reservations reduce what is available. The plan reserves and moves nothing; stock can change before the order is saved. The new order screen uses it to pick a warehouse or open a suggested transfer; MCP exposes `plan_order_fulfillment`.

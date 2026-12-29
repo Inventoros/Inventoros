@@ -725,6 +725,19 @@
       "description": "Customer orders from every channel."
     }
   },
+  "orderPlanning": {
+    "title": "Fulfillment plan",
+    "hint": "Compares the warehouses you can access. This is a snapshot: it does not reserve stock, and stock can change before the order is saved.",
+    "check": "Compare warehouses",
+    "failed": "The plan could not be loaded. Try again.",
+    "empty": "No accessible active warehouses.",
+    "ready": "All items available",
+    "shortfall": "Short by {count} unit | Short by {count} units",
+    "use": "Use warehouse",
+    "line": "{available} of {requested} available; {incoming} incoming",
+    "transfer": "Transfer {count} × {sku} from {warehouse}",
+    "inKit": "(in kit {kits})"
+  },
   "purchaseOrders": {
     "title": "Purchase Orders",
     "createPo": "Create Purchase Order",

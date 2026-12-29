@@ -854,6 +854,19 @@
       "description": "Tüm kanallardan gelen müşteri siparişleri."
     }
   },
+  "orderPlanning": {
+    "title": "Sipariş hazırlama planı",
+    "hint": "Erişebildiğiniz depoları karşılaştırır. Yalnızca anlık bir görüntüdür: stok ayırmaz ve sipariş kaydedilmeden önce stok değişebilir.",
+    "check": "Depoları karşılaştır",
+    "failed": "Plan yüklenemedi. Tekrar deneyin.",
+    "empty": "Erişilebilir etkin depo yok.",
+    "ready": "Tüm ürünler mevcut",
+    "shortfall": "{count} birim eksik | {count} birim eksik",
+    "use": "Depoyu kullan",
+    "line": "{requested} birimin {available} birimi mevcut; {incoming} birim yolda",
+    "transfer": "{warehouse} deposundan {count} × {sku} aktar",
+    "inKit": "({kits} setinde)"
+  },
   "purchaseOrders": {
     "title": "Satın Alma Siparişleri",
     "createPo": "Satın Alma Siparişi Oluştur",

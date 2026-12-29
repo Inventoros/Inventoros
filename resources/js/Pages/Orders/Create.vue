@@ -12,6 +12,8 @@ import TaxInput from '@/Components/TaxInput.vue';
 import CustomerPicker from '@/Components/CustomerPicker.vue';
 import ProductPicker from '@/Components/ui/ProductPicker.vue';
 import DiscountInput from '@/Components/DiscountInput.vue';
+import OrderFulfillmentPlanner from '@/Components/OrderFulfillmentPlanner.vue';
+import { usePermissions } from '@/composables/usePermissions';
 import { useOrderTotals, lineNetCents } from '@/composables/useOrderTotals';
 import { formatTaxRate } from '@/lib/lineTax';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -26,6 +28,9 @@ import { ArrowLeft, Plus, Trash2, PackageOpen, ScanLine } from '@lucide/vue';
 const BarcodeScannerModal = defineAsyncComponent(() => import('@/Components/BarcodeScannerModal.vue'));
 
 const { t } = useI18n();
+const { hasAllPermissions } = usePermissions();
+// Comparing warehouses shows stock across them, so it needs both.
+const canPlan = computed(() => hasAllPermissions(['create_orders', 'view_products']));
 
 const props = defineProps({
     // The organization requires order approval: a new order waits for it
@@ -513,6 +518,8 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             </div>
                         </div>
                     </Card>
+
+                    <OrderFulfillmentPlanner v-if="canPlan && warehouses.length && form.items.length" v-model="form.warehouse_id" :items="form.items" />
 
                     <Card :padded="false">
                         <div class="px-5 pt-5"><h3 class="text-sm font-semibold text-text-primary">{{ t('orders.create.orderSummary') }}</h3></div>

@@ -854,6 +854,19 @@
       "description": "모든 채널의 고객 주문입니다."
     }
   },
+  "orderPlanning": {
+    "title": "출고 계획",
+    "hint": "접근 가능한 창고를 비교합니다. 현재 시점의 정보일 뿐 재고를 예약하지 않으며, 주문을 저장하기 전에 재고가 바뀔 수 있습니다.",
+    "check": "창고 비교",
+    "failed": "계획을 불러올 수 없습니다. 다시 시도하세요.",
+    "empty": "접근 가능한 활성 창고가 없습니다.",
+    "ready": "모든 품목 재고 있음",
+    "shortfall": "{count}개 부족 | {count}개 부족",
+    "use": "창고 사용",
+    "line": "{requested}개 중 {available}개 있음, {incoming}개 입고 예정",
+    "transfer": "{warehouse}에서 {sku} {count}개 이동",
+    "inKit": "(키트 {kits} 포함)"
+  },
   "purchaseOrders": {
     "title": "발주",
     "createPo": "발주 생성",

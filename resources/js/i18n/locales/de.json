@@ -854,6 +854,19 @@
       "description": "Kundenbestellungen aus allen Kanälen."
     }
   },
+  "orderPlanning": {
+    "title": "Versandplanung",
+    "hint": "Vergleicht die Lager, auf die Sie zugreifen können. Nur eine Momentaufnahme: Es wird kein Bestand reserviert, und der Bestand kann sich bis zum Speichern des Auftrags ändern.",
+    "check": "Lager vergleichen",
+    "failed": "Plan konnte nicht geladen werden. Erneut versuchen.",
+    "empty": "Keine zugänglichen aktiven Lager.",
+    "ready": "Alle Artikel verfügbar",
+    "shortfall": "Es fehlt {count} Einheit | Es fehlen {count} Einheiten",
+    "use": "Lager verwenden",
+    "line": "{available} von {requested} verfügbar; {incoming} unterwegs",
+    "transfer": "{count} × {sku} aus {warehouse} umlagern",
+    "inKit": "(im Set {kits})"
+  },
   "purchaseOrders": {
     "title": "Einkaufsbestellungen",
     "createPo": "Einkaufsbestellung erstellen",

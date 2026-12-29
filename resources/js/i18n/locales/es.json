@@ -854,6 +854,19 @@
       "description": "Pedidos de clientes de todos los canales."
     }
   },
+  "orderPlanning": {
+    "title": "Plan de preparación",
+    "hint": "Compara los almacenes a los que tienes acceso. Es una instantánea: no reserva existencias y estas pueden cambiar antes de guardar el pedido.",
+    "check": "Comparar almacenes",
+    "failed": "No se pudo cargar el plan. Inténtalo de nuevo.",
+    "empty": "No hay almacenes activos accesibles.",
+    "ready": "Todos los artículos disponibles",
+    "shortfall": "Falta {count} unidad | Faltan {count} unidades",
+    "use": "Usar almacén",
+    "line": "{available} de {requested} disponibles; {incoming} en tránsito",
+    "transfer": "Transferir {count} × {sku} desde {warehouse}",
+    "inKit": "(en el kit {kits})"
+  },
   "purchaseOrders": {
     "title": "Órdenes de compra",
     "createPo": "Crear orden de compra",

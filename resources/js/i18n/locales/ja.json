@@ -854,6 +854,19 @@
       "description": "すべてのチャネルからの顧客注文です。"
     }
   },
+  "orderPlanning": {
+    "title": "出荷計画",
+    "hint": "アクセスできる倉庫を比較します。現時点の情報のみで、在庫は予約されません。注文を保存するまでに在庫が変わることがあります。",
+    "check": "倉庫を比較",
+    "failed": "計画を読み込めませんでした。再試行してください。",
+    "empty": "アクセス可能な有効な倉庫がありません。",
+    "ready": "すべての商品に在庫あり",
+    "shortfall": "{count} 個不足 | {count} 個不足",
+    "use": "この倉庫を使用",
+    "line": "{requested} 個中 {available} 個あり、入荷予定 {incoming} 個",
+    "transfer": "{warehouse} から {sku} を {count} 個移動",
+    "inKit": "(キット {kits} 内)"
+  },
   "purchaseOrders": {
     "title": "発注",
     "createPo": "発注を作成",
