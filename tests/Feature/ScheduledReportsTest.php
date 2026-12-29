@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Organizations\Services\OrganizationMailer;
 use App\Jobs\DeliverScheduledReportJob;
 use App\Mail\ScheduledReportEmail;
 use App\Models\Auth\Organization;
@@ -17,10 +18,13 @@ use App\Models\User;
 use App\Services\Organizations\ActiveOrganization;
 use App\Services\Organizations\OrganizationMembershipService;
 use App\Services\Reports\ScheduledReportRunner;
+use App\Support\PublicHostResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -198,6 +202,84 @@ class ScheduledReportsTest extends TestCase
         $schedule->refresh();
         $this->assertSame('sent', $schedule->last_status);
         $this->assertSame('2026-07-01 08:00:00', $schedule->next_run_at->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * Mail::fake() never builds a transport, so these send for real and stop
+     * each message just before it would leave.
+     *
+     * @return \ArrayObject<int, array{mailer: string, from: string}>
+     */
+    private function interceptOutgoingMail(): \ArrayObject
+    {
+        $outgoing = new \ArrayObject;
+
+        Event::listen(MessageSending::class, function (MessageSending $event) use ($outgoing) {
+            $outgoing[] = ['mailer' => $event->data['mailer'], 'from' => $event->message->getFrom()[0]->getAddress()];
+
+            return false;
+        });
+
+        return $outgoing;
+    }
+
+    private function useSmtp(Organization $org, string $host): void
+    {
+        foreach ([
+            'email.provider' => 'smtp',
+            'email.from_address' => 'reports@tenant.test',
+            'email.smtp.host' => $host,
+            'email.smtp.port' => '587',
+        ] as $key => $value) {
+            Setting::create(['organization_id' => $org->id, 'key' => $key, 'value' => $value, 'encrypted' => false]);
+        }
+    }
+
+    public function test_a_report_goes_out_through_the_organizations_own_mailer(): void
+    {
+        // Not the first organization, so its SMTP host is checked.
+        [$org, , , $colleague, $report] = $this->seedOrg('globex', 'GLOBEX-GADGET');
+        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')->with('smtp.globex.test')->andReturn(['8.8.4.4']);
+        $this->useSmtp($org, 'smtp.globex.test');
+        $schedule = $this->schedule(['recipients' => [$colleague->email]], $report);
+        $outgoing = $this->interceptOutgoingMail();
+
+        $this->runner()->runDue(now());
+
+        $this->assertSame(
+            [['mailer' => OrganizationMailer::PREFIX.$org->id, 'from' => 'reports@tenant.test']],
+            $outgoing->getArrayCopy(),
+        );
+        $this->assertSame('sent', $schedule->fresh()->last_status);
+    }
+
+    public function test_a_report_uses_the_system_mailer_when_the_organization_has_none(): void
+    {
+        config(['mail.from.address' => 'system@instance.test']);
+        app('mail.manager')->forgetMailers();
+        $this->schedule();
+        $outgoing = $this->interceptOutgoingMail();
+
+        $this->runner()->runDue(now());
+
+        $this->assertSame(
+            [['mailer' => config('mail.default'), 'from' => 'system@instance.test']],
+            $outgoing->getArrayCopy(),
+        );
+    }
+
+    public function test_a_refused_smtp_host_fails_the_report_without_using_the_system_mailer(): void
+    {
+        [$org, , , $colleague, $report] = $this->seedOrg('globex', 'GLOBEX-GADGET');
+        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')->with('smtp.globex.test')->andReturn(['127.0.0.1']);
+        $this->useSmtp($org, 'smtp.globex.test');
+        $schedule = $this->schedule(['recipients' => [$colleague->email]], $report);
+        $outgoing = $this->interceptOutgoingMail();
+
+        $this->runner()->runDue(now());
+
+        $this->assertSame([], $outgoing->getArrayCopy());
+        $this->assertSame('failed', $schedule->fresh()->last_status);
     }
 
     public function test_the_queued_delivery_carries_no_report_data(): void
