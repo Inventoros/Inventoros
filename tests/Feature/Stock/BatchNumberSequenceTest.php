@@ -74,6 +74,30 @@ final class BatchNumberSequenceTest extends TestCase
         $this->assertSame($prefix.'10001', ProductBatch::generateBatchNumber($this->organization->id));
     }
 
+    /**
+     * A typed number can start with the day's prefix and end in something
+     * other than the counter. Generation must keep working past it for the
+     * rest of the day, on every product.
+     */
+    public function test_a_typed_number_with_the_day_prefix_does_not_stop_generation(): void
+    {
+        $prefix = 'BATCH-'.now()->format('Ymd').'-';
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson("/api/v1/products/{$this->milk->id}/batches", ['quantity' => 1])->assertCreated()
+            ->assertJsonPath('data.batch_number', $prefix.'0001');
+        $this->postJson("/api/v1/products/{$this->milk->id}/batches", ['batch_number' => $prefix.'0003-B', 'quantity' => 1])->assertCreated();
+        $this->postJson("/api/v1/products/{$this->cream->id}/batches", ['batch_number' => $prefix.'ABCD', 'quantity' => 1])->assertCreated();
+        $this->postJson("/api/v1/products/{$this->cream->id}/batches", ['batch_number' => $prefix.'0007X', 'quantity' => 1])->assertCreated();
+
+        $this->postJson("/api/v1/products/{$this->milk->id}/batches", ['quantity' => 1])->assertCreated()
+            ->assertJsonPath('data.batch_number', $prefix.'0002');
+        $this->postJson("/api/v1/products/{$this->milk->id}/batches", ['quantity' => 1])->assertCreated()
+            ->assertJsonPath('data.batch_number', $prefix.'0003');
+        $this->postJson("/api/v1/products/{$this->cream->id}/batches", ['quantity' => 1])->assertCreated()
+            ->assertJsonPath('data.batch_number', $prefix.'0004');
+    }
+
     public function test_a_duplicate_number_on_the_same_product_is_refused_by_the_database(): void
     {
         $this->batch($this->milk, 'L1');

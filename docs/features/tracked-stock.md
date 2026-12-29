@@ -48,7 +48,9 @@ the destination product.
 
 When no number is entered, one is generated: `BATCH-YYYYMMDD-0001`, then
 `-0002` and so on through the day for the whole organization. Past `-9999` the
-counter carries on to `-10000`. Work orders that produce a batch-tracked
+counter carries on to `-10000`. A number typed by hand with the day's prefix
+but another ending, such as `BATCH-20261229-0003-B`, does not count toward
+the sequence. Work orders that produce a batch-tracked
 product generate a number the same way when none is given.
 
 The database enforces this with a unique index on (organization, product,
