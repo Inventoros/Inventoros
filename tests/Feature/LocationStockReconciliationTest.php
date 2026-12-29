@@ -172,6 +172,34 @@ class LocationStockReconciliationTest extends TestCase
         $this->assertSame('no bin units to remove', $skipped[0]['reason']);
     }
 
+    public function test_command_gives_the_primary_location_hint_only_when_it_applies(): void
+    {
+        $product = $this->product('NEG', 10, 0);
+        Product::whereKey($product->id)->update(['stock' => -2]);
+
+        $this->artisan('inventory:reconcile-location-stock --fix')
+            ->expectsOutputToContain('Skipped NEG: no bin units to remove')
+            ->doesntExpectOutputToContain('primary location')
+            ->assertExitCode(0);
+    }
+
+    public function test_command_gives_the_primary_location_hint_when_a_product_fails(): void
+    {
+        $other = Organization::create([
+            'name' => 'Other Org', 'email' => 'o@org.com', 'currency' => 'USD', 'timezone' => 'UTC',
+        ]);
+        $foreign = ProductLocation::create([
+            'organization_id' => $other->id, 'name' => 'F', 'code' => 'F', 'is_active' => true,
+        ]);
+        $broken = $this->product('BROKEN', 12, 5);
+        Product::whereKey($broken->id)->update(['location_id' => $foreign->id]);
+
+        $this->artisan('inventory:reconcile-location-stock --fix')
+            ->expectsOutputToContain('Skipped BROKEN:')
+            ->expectsOutputToContain('Set a usable primary location on the product, then re-run.')
+            ->assertExitCode(0);
+    }
+
     public function test_receive_counted_returns_the_quantity_booked(): void
     {
         $bins = app(ProductLocationStockService::class);

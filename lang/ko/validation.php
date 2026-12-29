@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => '재주문 수량',
         'stock'                    => '재고',
         'tracking_type'            => '추적 유형',
+        'batch_number'             => '배치 번호',
         'reference'                => '참조 번호',
         'notes'                    => '메모',
         'variants.*.sku'           => '변형 SKU',

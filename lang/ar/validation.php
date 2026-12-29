@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'كمية إعادة الطلب',
         'stock'                    => 'المخزون',
         'tracking_type'            => 'نوع التتبع',
+        'batch_number'             => 'رقم الدفعة',
         'reference'                => 'المرجع',
         'notes'                    => 'الملاحظات',
         'variants.*.sku'           => 'رمز SKU للمتغير',

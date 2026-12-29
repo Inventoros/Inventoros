@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'bestelhoeveelheid',
         'stock'                    => 'voorraad',
         'tracking_type'            => 'trackingtype',
+        'batch_number'             => 'batchnummer',
         'reference'                => 'referentie',
         'notes'                    => 'notities',
         'variants.*.sku'           => 'SKU van variant',

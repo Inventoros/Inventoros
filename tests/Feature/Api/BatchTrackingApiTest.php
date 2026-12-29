@@ -12,6 +12,7 @@ use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BatchTrackingApiTest extends TestCase
@@ -313,6 +314,43 @@ class BatchTrackingApiTest extends TestCase
         $this->putJson("/api/v1/products/{$this->product->id}/batches/{$batch->id}", ['batch_number' => 'LOT-X'])
             ->assertForbidden();
         $this->assertSame('LOT-1', $batch->fresh()->batch_number);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function locales(): array
+    {
+        return array_combine(
+            ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN'],
+            array_map(fn (string $l) => [$l], ['ar', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt-BR', 'ru', 'tr', 'zh-CN']),
+        );
+    }
+
+    #[DataProvider('locales')]
+    public function test_a_duplicate_batch_number_is_named_in_the_users_language(string $locale): void
+    {
+        $label = trans('validation.attributes.batch_number', [], $locale);
+        $this->assertNotSame('validation.attributes.batch_number', $label, $locale);
+        $this->assertNotSame('batch number', $label, $locale);
+
+        $this->admin->forceFill(['notification_preferences' => ['preferences' => ['language' => $locale]]])->save();
+        Sanctum::actingAs($this->admin);
+        $this->makeBatch($this->product, 'LOT-1');
+        $batch = $this->makeBatch($this->product, 'LOT-2');
+
+        $this->postJson("/api/v1/products/{$this->product->id}/batches", ['batch_number' => 'LOT-1', 'quantity' => 1])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.batch_number.0', trans('validation.unique', ['attribute' => $label], $locale));
+
+        // The race path builds its message by hand; it names the field the same way.
+        ProductBatch::updating(function (ProductBatch $updating) {
+            ProductBatch::withoutEvents(fn () => $this->makeBatch($this->product, (string) $updating->batch_number));
+        });
+
+        $this->putJson("/api/v1/products/{$this->product->id}/batches/{$batch->id}", ['batch_number' => 'LOT-9'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.batch_number.0', trans('validation.unique', ['attribute' => $label], $locale));
     }
 
     public function test_cannot_create_batch_for_non_batch_tracked_product(): void

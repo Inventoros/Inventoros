@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'Nachbestellmenge',
         'stock'                    => 'Bestand',
         'tracking_type'            => 'Verfolgungsart',
+        'batch_number'             => 'Chargennummer',
         'reference'                => 'Referenz',
         'notes'                    => 'Notizen',
         'variants.*.sku'           => 'Varianten-SKU',

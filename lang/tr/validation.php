@@ -322,6 +322,7 @@ return [
         'reorder_quantity'         => 'yeniden sipariş miktarı',
         'stock'                    => 'stok',
         'tracking_type'            => 'takip türü',
+        'batch_number'             => 'parti numarası',
         'reference'                => 'referans',
         'notes'                    => 'notlar',
         'variants.*.sku'           => 'varyant SKU',

@@ -28,6 +28,12 @@ use Throwable;
  */
 final class LocationStockReconciliationService
 {
+    /** Skip reason: a shortfall with no primary location to bin it into. */
+    public const SKIPPED_NO_PRIMARY_LOCATION = 'no primary location';
+
+    /** Skip reason: an over-claim with no bin units left to drain. */
+    public const SKIPPED_NO_BIN_UNITS = 'no bin units to remove';
+
     /**
      * Products that have at least one location bin whose bins do not sum to the
      * recorded stock.
@@ -98,7 +104,7 @@ final class LocationStockReconciliationService
 
                     if ($difference > 0) {
                         if ($bins->receiveCounted($product, $difference) === 0) {
-                            return 'no primary location';
+                            return self::SKIPPED_NO_PRIMARY_LOCATION;
                         }
                     } else {
                         // The units are already off the total: held or not,
@@ -106,7 +112,7 @@ final class LocationStockReconciliationService
                         $bins->consume($product, -$difference, respectHolds: false);
 
                         if ($this->binnedTotal($product) === $binned) {
-                            return 'no bin units to remove';
+                            return self::SKIPPED_NO_BIN_UNITS;
                         }
                     }
 

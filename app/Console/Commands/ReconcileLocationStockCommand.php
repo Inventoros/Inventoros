@@ -95,6 +95,16 @@ class ReconcileLocationStockCommand extends Command
             $this->warn("Skipped {$row['product']->sku}: {$row['reason']}");
         }
 
-        $this->line('Set a usable primary location on the product, then re-run.');
+        // The hint fits a missing primary location and a product that failed
+        // (often an unusable one); an over-claim with nothing left to drain
+        // is not fixed by a primary location.
+        $needsLocation = array_filter(
+            $skipped,
+            fn (array $row): bool => $row['reason'] !== LocationStockReconciliationService::SKIPPED_NO_BIN_UNITS,
+        );
+
+        if ($needsLocation !== []) {
+            $this->line('Set a usable primary location on the product, then re-run.');
+        }
     }
 }
