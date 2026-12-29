@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -261,6 +262,46 @@ class UpdateAndBackupAuditTest extends TestCase
         $this->assertSame($this->admin->id, $logs[0]->user_id);
         $this->assertSame('backup_restore_me.zip', $logs[0]->properties['backup']);
         $this->assertStringNotContainsString('bypass-secret-value', ActivityLog::all()->toJson());
+    }
+
+    public function test_a_restore_is_copied_to_the_application_log_with_who_ran_it(): void
+    {
+        [$service] = $this->service();
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => true, 'message' => 'Backup restored successfully']);
+        Log::spy();
+
+        $this->actingAs($this->admin);
+        $service->restoreFromBackup($this->root.'/backup_restore_me.zip', 'bypass-secret-value');
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => ($context['event'] ?? null) === 'backup.restored'
+            && ($context['actor_id'] ?? null) === $this->admin->id
+            && ($context['actor_email'] ?? null) === 'admin@example.com'
+            && ($context['actor_name'] ?? null) === 'Admin'
+            && ($context['properties']['backup'] ?? null) === 'backup_restore_me.zip'
+            && ! str_contains((string) json_encode($context), 'bypass-secret-value'));
+
+        $properties = $this->logs(SecurityEvent::BACKUP_RESTORED)->sole()->properties;
+        $this->assertSame($this->admin->id, $properties['actor_id']);
+        $this->assertSame('admin@example.com', $properties['actor_email']);
+        $this->assertSame('Admin', $properties['actor_name']);
+    }
+
+    public function test_a_restore_from_the_console_records_the_operating_system_user_and_host(): void
+    {
+        [$service] = $this->service();
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => true, 'message' => 'Backup restored successfully']);
+        Log::spy();
+
+        $service->restoreFromBackup($this->root.'/backup_restore_me.zip');
+
+        $properties = $this->logs(SecurityEvent::BACKUP_RESTORED)->sole()->properties;
+        $this->assertNotEmpty($properties['os_user'] ?? null);
+        $this->assertSame(gethostname(), $properties['host'] ?? null);
+        $this->assertArrayNotHasKey('actor_email', $properties);
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => ($context['event'] ?? null) === 'backup.restored'
+            && ($context['os_user'] ?? null) === $properties['os_user']
+            && ($context['host'] ?? null) === $properties['host']);
     }
 
     public function test_a_failed_restore_is_recorded(): void

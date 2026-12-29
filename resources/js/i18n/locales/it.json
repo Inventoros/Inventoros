@@ -2246,7 +2246,11 @@
         "roles_added": "Ruoli aggiunti",
         "roles_removed": "Ruoli rimossi",
         "warehouses_added": "Magazzini aggiunti",
-        "warehouses_removed": "Magazzini rimossi"
+        "warehouses_removed": "Magazzini rimossi",
+        "actor_email": "Email dell’autore",
+        "actor_name": "Nome dell’autore",
+        "os_user": "Utente del sistema operativo",
+        "host": "Host"
       }
     },
     "update": {

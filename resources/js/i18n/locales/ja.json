@@ -2246,7 +2246,11 @@
         "roles_added": "追加されたロール",
         "roles_removed": "削除されたロール",
         "warehouses_added": "追加された倉庫",
-        "warehouses_removed": "削除された倉庫"
+        "warehouses_removed": "削除された倉庫",
+        "actor_email": "実行者のメールアドレス",
+        "actor_name": "実行者の名前",
+        "os_user": "OSユーザー",
+        "host": "ホスト"
       }
     },
     "update": {

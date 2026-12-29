@@ -2246,7 +2246,11 @@
         "roles_added": "Rôles ajoutés",
         "roles_removed": "Rôles retirés",
         "warehouses_added": "Entrepôts ajoutés",
-        "warehouses_removed": "Entrepôts retirés"
+        "warehouses_removed": "Entrepôts retirés",
+        "actor_email": "E-mail de l’auteur",
+        "actor_name": "Nom de l’auteur",
+        "os_user": "Utilisateur du système",
+        "host": "Hôte"
       }
     },
     "update": {

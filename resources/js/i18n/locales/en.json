@@ -2117,7 +2117,11 @@
         "roles_added": "Roles added",
         "roles_removed": "Roles removed",
         "warehouses_added": "Warehouses added",
-        "warehouses_removed": "Warehouses removed"
+        "warehouses_removed": "Warehouses removed",
+        "actor_email": "Actor email",
+        "actor_name": "Actor name",
+        "os_user": "Operating system user",
+        "host": "Host"
       }
     },
     "update": {

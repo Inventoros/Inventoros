@@ -2246,7 +2246,11 @@
         "roles_added": "Eklenen roller",
         "roles_removed": "Kaldırılan roller",
         "warehouses_added": "Eklenen depolar",
-        "warehouses_removed": "Kaldırılan depolar"
+        "warehouses_removed": "Kaldırılan depolar",
+        "actor_email": "İşlemi yapanın e-postası",
+        "actor_name": "İşlemi yapanın adı",
+        "os_user": "İşletim sistemi kullanıcısı",
+        "host": "Ana makine"
       }
     },
     "update": {

@@ -2246,7 +2246,11 @@
         "roles_added": "Hinzugefügte Rollen",
         "roles_removed": "Entfernte Rollen",
         "warehouses_added": "Hinzugefügte Lager",
-        "warehouses_removed": "Entfernte Lager"
+        "warehouses_removed": "Entfernte Lager",
+        "actor_email": "E-Mail des Ausführenden",
+        "actor_name": "Name des Ausführenden",
+        "os_user": "Betriebssystembenutzer",
+        "host": "Host"
       }
     },
     "update": {

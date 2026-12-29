@@ -211,8 +211,8 @@ class PasswordPolicyTest extends TestCase
 
         // One warning line, no reported exception or stack trace, and no part of the hash.
         Exceptions::assertNothingReported();
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
-            && ! str_contains(json_encode($context), $this->hashPrefix()));
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
+            && ! str_contains(json_encode($context), $this->hashPrefix()))->once();
     }
 
     public function test_a_failing_breach_service_still_accepts_new_passwords(): void
@@ -225,8 +225,8 @@ class PasswordPolicyTest extends TestCase
         $this->resetPassword(self::BREACHED)->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check(self::BREACHED, $this->user->fresh()->password));
 
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
-            && ($context['status'] ?? null) === 503);
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'Breached-password lookup failed')
+            && ($context['status'] ?? null) === 503)->once();
     }
 
     private function hashPrefix(): string

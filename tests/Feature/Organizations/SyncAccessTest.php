@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Organizations\OrganizationMembershipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,10 +56,10 @@ final class SyncAccessTest extends TestCase
         $accessLog = ActivityLog::where('action', 'membership.access_changed')->sole();
         $this->assertSame($b->id, $accessLog->organization_id);
         $this->assertSame($actor->id, $accessLog->user_id);
-        $this->assertSame($changes, $accessLog->properties);
+        $this->assertSame($changes, Arr::except($accessLog->properties, ['actor_id', 'actor_email', 'actor_name', 'os_user', 'host']));
         $rolesLog = ActivityLog::where('action', 'user.roles_synced')->sole();
         $this->assertSame($b->id, $rolesLog->organization_id);
-        $this->assertSame(['roles_added' => [$systemRole->name], 'roles_removed' => [$oldRole->name]], $rolesLog->properties);
+        $this->assertSame(['roles_added' => [$systemRole->name], 'roles_removed' => [$oldRole->name]], Arr::except($rolesLog->properties, ['actor_id', 'actor_email', 'actor_name', 'os_user', 'host']));
 
         // The same global role is held in both organizations. Removing it in B must preserve its pivot in A.
         $service->syncAccess($b, $user, [], [], $actor);

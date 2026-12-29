@@ -10,7 +10,6 @@ use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Platform\Models\Plugin;
 use App\Domains\Platform\Support\PluginAdministration;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Records who uploaded, installed, updated, activated, deactivated or
@@ -77,7 +76,7 @@ final class PluginSecurityEvents
         $properties = array_merge($described['properties'], $properties);
 
         if ($subject === null) {
-            Log::info('Plugin change without a signed-in user', ['event' => $event->value] + $properties);
+            $this->logger->copyToApplicationLog($event, $properties, actor: $actor);
 
             return;
         }

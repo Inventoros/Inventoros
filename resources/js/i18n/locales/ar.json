@@ -2246,7 +2246,11 @@
         "roles_added": "الأدوار المضافة",
         "roles_removed": "الأدوار المُزالة",
         "warehouses_added": "المستودعات المضافة",
-        "warehouses_removed": "المستودعات المُزالة"
+        "warehouses_removed": "المستودعات المُزالة",
+        "actor_email": "البريد الإلكتروني للمنفّذ",
+        "actor_name": "اسم المنفّذ",
+        "os_user": "مستخدم نظام التشغيل",
+        "host": "المضيف"
       }
     },
     "update": {
