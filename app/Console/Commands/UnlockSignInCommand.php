@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\AccountLoginLimiter;
+use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Sales\Models\CustomerContact;
 use Illuminate\Console\Command;
 
 /**
@@ -26,7 +30,7 @@ class UnlockSignInCommand extends Command
 
     protected $description = 'Clear the failed sign-in limit for an email';
 
-    public function handle(AccountLoginLimiter $limiter): int
+    public function handle(AccountLoginLimiter $limiter, SecurityEventLogger $security): int
     {
         $email = mb_strtolower(trim((string) $this->argument('email')));
         $reference = trim((string) $this->option('organization'));
@@ -39,6 +43,7 @@ class UnlockSignInCommand extends Command
             }
 
             $limiter->clear($email);
+            $this->recordUnlock($security, SecurityEvent::SIGN_IN_UNLOCKED, $email);
             $this->info('Sign-in limit cleared for '.$email.'.');
 
             return self::SUCCESS;
@@ -56,9 +61,39 @@ class UnlockSignInCommand extends Command
         }
 
         AccountLoginLimiter::forPortal((int) $organization->id)->clear($email);
+        $this->recordUnlock($security, SecurityEvent::PORTAL_SIGN_IN_UNLOCKED, $email, (int) $organization->id);
         $this->info('Customer portal sign-in limit cleared for '.$email.' at '.$organization->name.'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Record the unlock against the account with this email: the staff user,
+     * or with $organizationId that organization's portal contact. With no
+     * such account it goes to the application log only. The limit is already
+     * cleared, so failing to find the account must not fail the command.
+     */
+    private function recordUnlock(SecurityEventLogger $security, SecurityEvent $event, string $email, ?int $organizationId = null): void
+    {
+        try {
+            $account = $organizationId === null
+                ? User::query()->whereRaw('LOWER(email) = ?', [$email])->first()
+                : CustomerContact::query()->where('organization_id', $organizationId)->where('email', $email)->first();
+        } catch (\Throwable) {
+            $account = null;
+        }
+
+        if ($account === null) {
+            $security->copyToApplicationLog($event, ['email' => $email], organizationId: $organizationId);
+
+            return;
+        }
+
+        $properties = $account instanceof CustomerContact
+            ? ['customer_id' => $account->customer_id, 'email' => $email]
+            : ['email' => $email];
+
+        $security->record($event, $account, null, $properties);
     }
 
     /**

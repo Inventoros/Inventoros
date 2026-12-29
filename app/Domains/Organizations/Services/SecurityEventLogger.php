@@ -62,9 +62,10 @@ final class SecurityEventLogger
             return null;
         }
 
-        $properties = $this->attribution($actor) + $properties;
-
         try {
+            // Inside the try: nothing about logging may break the action.
+            $properties = $this->attribution($actor) + $properties;
+
             return ActivityLog::create([
                 'organization_id' => $organizationId,
                 'user_id' => $actor?->getKey(),
@@ -221,29 +222,52 @@ final class SecurityEventLogger
             'actor_name' => $actor->name,
         ];
 
-        // A web request has a route; a command or a queued job has none.
-        if (app()->runningInConsole() && $this->currentRequest()?->route() === null) {
-            $who['os_user'] = self::osUser();
-            $who['host'] = (string) gethostname();
+        try {
+            // A web request has a route; a command or a queued job has none.
+            if (app()->runningInConsole() && $this->currentRequest()?->route() === null) {
+                $who['os_user'] = self::osUser();
+                $who['host'] = self::hostName();
+            }
+        } catch (\Throwable) {
+            // Keep the actor; the console details are extra.
         }
 
         return $who;
     }
 
     /**
-     * The account the process runs as. get_current_user() is the owner of
-     * the script file, so it is only the last resort.
+     * The account the process runs as, or "unknown". A host may disable any
+     * of these functions, which makes calling it an Error. get_current_user()
+     * is the owner of the script file, so it is only the last resort.
      */
     private static function osUser(): string
     {
-        if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
-            $account = posix_getpwuid(posix_geteuid());
+        try {
+            if (function_exists('posix_geteuid') && function_exists('posix_getpwuid')) {
+                $account = posix_getpwuid(posix_geteuid());
 
-            // A container may run under a uid with no passwd entry.
-            return $account === false ? 'uid '.posix_geteuid() : $account['name'];
+                // A container may run under a uid with no passwd entry.
+                return $account === false ? 'uid '.posix_geteuid() : $account['name'];
+            }
+
+            $name = getenv('USERNAME') ?: getenv('USER') ?: getenv('LOGNAME')
+                ?: (function_exists('get_current_user') ? get_current_user() : '');
+
+            return $name === '' ? 'unknown' : $name;
+        } catch (\Throwable) {
+            return 'unknown';
         }
+    }
 
-        return (string) (getenv('USERNAME') ?: getenv('USER') ?: get_current_user());
+    private static function hostName(): string
+    {
+        try {
+            $name = function_exists('gethostname') ? gethostname() : false;
+
+            return $name === false ? 'unknown' : $name;
+        } catch (\Throwable) {
+            return 'unknown';
+        }
     }
 
     private function currentRequest(): ?Request
