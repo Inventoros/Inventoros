@@ -105,6 +105,12 @@ class AccountSettingsController extends Controller
 
         $user->save();
 
+        if ($changesEmail) {
+            // The known-browser entry is filed under the email: file this
+            // browser again under the new one.
+            app(KnownSignInDevice::class)->markKnown($user->fresh(), $request);
+        }
+
         return redirect()->back()->with('success', __('Profile updated successfully.'));
     }
 
