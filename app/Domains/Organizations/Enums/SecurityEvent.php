@@ -20,6 +20,7 @@ enum SecurityEvent: string
     case LOGIN_FAILED = 'auth.failed';
     case LOCKOUT = 'auth.lockout';
     case PASSWORD_CHECK_FAILED = 'auth.password_check_failed';
+    case PASSWORD_CHECK_LOCKED = 'auth.password_check_locked';
     case PASSWORD_RESET_REQUESTED = 'auth.password_reset_requested';
     case PASSWORD_RESET = 'auth.password_reset';
     case TWO_FACTOR_ENABLED = 'two_factor.enabled';
@@ -83,6 +84,7 @@ enum SecurityEvent: string
             self::LOGIN_FAILED => 'Failed sign-in',
             self::LOCKOUT => 'Sign-in locked out',
             self::PASSWORD_CHECK_FAILED => 'Wrong password when confirming identity',
+            self::PASSWORD_CHECK_LOCKED => 'Identity confirmation locked after wrong passwords',
             self::PASSWORD_RESET_REQUESTED => 'Password reset requested',
             self::PASSWORD_RESET => 'Password reset completed',
             self::TWO_FACTOR_ENABLED => 'Two-factor enabled',

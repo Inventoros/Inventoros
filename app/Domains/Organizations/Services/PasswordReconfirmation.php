@@ -20,6 +20,9 @@ use Illuminate\Validation\ValidationException;
  * borrowed session from turning it into lasting control. So wrong passwords
  * share one failure budget per account, across every such endpoint and
  * independent of IP, and each one is recorded as a security event. The
+ * request that first finds the budget spent is recorded as a lockout and
+ * tells the account owner and opted-in administrators, once per window; the
+ * session itself is left alone, so a mistyping owner is not signed out. The
  * budget is separate from sign-in: running it out never stops the owner
  * signing in, and an administrator setting another user's password is not
  * a check of their own password.
@@ -30,7 +33,10 @@ final class PasswordReconfirmation
 
     public const DECAY_SECONDS = 900;
 
-    public function __construct(private readonly SecurityEventLogger $logger) {}
+    public function __construct(
+        private readonly SecurityEventLogger $logger,
+        private readonly UserActivityAlertService $alerts,
+    ) {}
 
     /**
      * Null when $password is $user's current password, otherwise the error
@@ -43,7 +49,16 @@ final class PasswordReconfirmation
 
         // Counted before the hash check, so parallel guesses cannot all slip
         // in before the first failure is recorded.
-        if (RateLimiter::hit($key, self::DECAY_SECONDS) > self::MAX_FAILURES) {
+        $attempts = RateLimiter::hit($key, self::DECAY_SECONDS);
+
+        if ($attempts > self::MAX_FAILURES) {
+            // Only the hit that first goes over the budget: the counter is
+            // atomic, so parallel requests cannot both see this number.
+            if ($attempts === self::MAX_FAILURES + 1) {
+                $this->logger->record(SecurityEvent::PASSWORD_CHECK_LOCKED, $user, $user, $this->context());
+                $this->alerts->notifyPasswordCheckLocked($user);
+            }
+
             return $this->lockoutMessage($user);
         }
 

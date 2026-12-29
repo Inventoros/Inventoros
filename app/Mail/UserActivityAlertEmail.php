@@ -13,8 +13,10 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Alerts an organization admin about account activity: a new user, a user
- * promoted to admin, repeated failed sign-ins against one account, or a bulk
- * user import (one summary for the whole import).
+ * promoted to admin, repeated failed sign-ins against one account (or, with
+ * `while_signed_in`, repeated wrong passwords typed inside a session signed
+ * in as that account), or a bulk user import (one summary for the whole
+ * import).
  */
 class UserActivityAlertEmail extends Mailable
 {
@@ -46,7 +48,9 @@ class UserActivityAlertEmail extends Mailable
         return match ($this->data['type'] ?? null) {
             UserActivityAlertService::TYPE_USER_CREATED => "New user added: {$name}",
             UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN => "User promoted to admin: {$name}",
-            UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS => "Repeated failed sign-ins for {$name}",
+            UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS => ($this->data['while_signed_in'] ?? false)
+                ? "Repeated wrong passwords while signed in as {$name}"
+                : "Repeated failed sign-ins for {$name}",
             UserActivityAlertService::TYPE_USERS_IMPORTED => "{$name} imported",
             default => 'Account activity alert',
         };

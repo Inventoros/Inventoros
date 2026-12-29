@@ -4,7 +4,8 @@
     @php
         $alertType = $type ?? null;
         $isWarning = $alertType === \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS;
-        $heading = match ($alertType) {
+        $whileSignedIn = $isWarning && ! empty($while_signed_in);
+        $heading = $whileSignedIn ? 'Repeated wrong passwords while signed in' : match ($alertType) {
             \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_USER_CREATED => 'A new user was added',
             \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_PROMOTED_TO_ADMIN => 'A user was promoted to admin',
             \App\Domains\Organizations\Services\UserActivityAlertService::TYPE_REPEATED_FAILED_LOGINS => 'Repeated failed sign-ins',
@@ -28,6 +29,10 @@
             @if(($admin_count ?? 0) > 0)
                 {{ $admin_count }} of them {{ $admin_count === 1 ? 'has' : 'have' }} full admin access.
             @endif
+        @elseif($whileSignedIn)
+            someone signed in as this account entered the wrong password {{ $failed_count ?? 0 }} times in {{ $window_minutes ?? 15 }} minutes when asked to confirm it.
+            Confirming the password is paused for {{ $window_minutes ?? 15 }} minutes and the account owner has been told; the session was not ended.
+            If this was not the account owner, someone else may be using the session: review the account and consider resetting its password, which signs out its other sessions.
         @elseif($isWarning)
             there were {{ $failed_count ?? 0 }} failed sign-in attempts for one account in the last {{ $window_minutes ?? 15 }} minutes.
             If this was not the account owner, review the account and consider resetting its password.
