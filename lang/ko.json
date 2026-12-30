@@ -332,6 +332,7 @@
     "Serial :serial is not allocated to :document.": "일련번호 :serial은(는) :document에 할당되지 않았습니다.",
     "It is free: record it on Done.": "사용 가능한 일련번호입니다. 완료할 때 기록하세요.",
     "Scan every unit of :item before recording its serials.": "일련번호를 기록하기 전에 :item의 모든 단위를 스캔하세요.",
+    "A unit of :item was verified without its serial, so its serials cannot be recorded here.": ":item의 단위가 일련번호 없이 검증되어 여기서는 일련번호를 기록할 수 없습니다.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": ":item의 일부가 스캔 스테이션 밖에서 출고되어 여기서는 일련번호를 기록할 수 없습니다.",
     "No scanned serial can be recorded.": "기록할 수 있는 스캔한 일련번호가 없습니다.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": ":item의 재고가 접근할 수 없는 창고에도 있어 여기서는 일련번호를 기록할 수 없습니다.",

@@ -332,6 +332,7 @@
     "Serial :serial is not allocated to :document.": "الرقم التسلسلي :serial غير مخصص لـ :document.",
     "It is free: record it on Done.": "إنه متاح: سجّله عند الضغط على «تم».",
     "Scan every unit of :item before recording its serials.": "امسح كل وحدات :item قبل تسجيل أرقامه التسلسلية.",
+    "A unit of :item was verified without its serial, so its serials cannot be recorded here.": "تم التحقّق من وحدة من :item دون رقمها التسلسلي، لذا لا يمكن تسجيل أرقامه التسلسلية هنا.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": "شُحن جزء من :item خارج محطة المسح، لذا لا يمكن تسجيله هنا.",
     "No scanned serial can be recorded.": "لا يمكن تسجيل أي رقم تسلسلي ممسوح.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": "مخزون :item موجود أيضًا في مستودعات لا يمكنك الوصول إليها، لذا لا يمكن تسجيل أرقامه التسلسلية هنا.",
