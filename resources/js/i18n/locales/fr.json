@@ -2773,6 +2773,7 @@
       "databaseInstalled": "Base de données installée.",
       "unfinishedInstall": "La base de données contient déjà des tables, sans doute d'une installation précédente inachevée, et l'installation par-dessus a échoué : {error}",
       "adminCreated": "Compte administrateur créé.",
+      "envNotWritten": "Le compte administrateur a été créé, mais le fichier .env n'a pas pu être mis à jour : {error}. Dans .env, définissez SESSION_DRIVER, CACHE_STORE et QUEUE_CONNECTION sur database, APP_ENV sur production, APP_DEBUG sur false et INVENTOROS_INSTALLED sur true, puis connectez-vous.",
       "locked": "Déverrouillez d'abord l'installateur avec le jeton d'installation.",
       "invalidToken": "Ce jeton d'installation n'est pas correct.",
       "unlocked": "Installateur déverrouillé."

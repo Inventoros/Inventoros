@@ -2773,6 +2773,7 @@
       "databaseInstalled": "База данных установлена.",
       "unfinishedInstall": "В базе данных уже есть таблицы, вероятно от незавершённой предыдущей установки, и установка поверх них не удалась: {error}",
       "adminCreated": "Учётная запись администратора создана.",
+      "envNotWritten": "Учётная запись администратора создана, но файл .env не удалось обновить: {error}. Укажите в .env SESSION_DRIVER, CACHE_STORE и QUEUE_CONNECTION равными database, APP_ENV равным production, APP_DEBUG равным false и INVENTOROS_INSTALLED равным true, затем войдите.",
       "locked": "Сначала разблокируйте установщик с помощью токена установки.",
       "invalidToken": "Неверный токен установки.",
       "unlocked": "Установщик разблокирован."

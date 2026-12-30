@@ -2773,6 +2773,7 @@
       "databaseInstalled": "Baza danych zainstalowana.",
       "unfinishedInstall": "Baza danych zawiera już tabele, prawdopodobnie z wcześniejszej, niedokończonej instalacji, a instalacja na nich się nie powiodła: {error}",
       "adminCreated": "Utworzono konto administratora.",
+      "envNotWritten": "Konto administratora zostało utworzone, ale nie udało się zaktualizować pliku .env: {error}. W pliku .env ustaw SESSION_DRIVER, CACHE_STORE i QUEUE_CONNECTION na database, APP_ENV na production, APP_DEBUG na false oraz INVENTOROS_INSTALLED na true, a następnie się zaloguj.",
       "locked": "Najpierw odblokuj instalator tokenem instalacyjnym.",
       "invalidToken": "Ten token instalacyjny jest nieprawidłowy.",
       "unlocked": "Instalator odblokowany."

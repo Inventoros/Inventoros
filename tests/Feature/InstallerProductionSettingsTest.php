@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\Install\InstallerController;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\UnlocksInstaller;
 use Tests\TestCase;
@@ -125,5 +127,45 @@ final class InstallerProductionSettingsTest extends TestCase
         $env = (string) file_get_contents($this->envFile);
         $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
         $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
+    }
+
+    public function test_a_failed_commit_leaves_the_environment_unchanged(): void
+    {
+        // The account and the "installed" setting never reach the database,
+        // so .env must not say the installation is finished either.
+        // Only the installer's own transaction: RefreshDatabase keeps one
+        // open around the test, so its commit leaves level 1 behind.
+        $failed = false;
+        Event::listen(TransactionCommitted::class, function (TransactionCommitted $event) use (&$failed): void {
+            if (! $failed && $event->connection->transactionLevel() === 1) {
+                $failed = true;
+                throw new \RuntimeException('commit failed');
+            }
+        });
+
+        $this->createAdmin()->assertStatus(500)->assertJson(['success' => false]);
+
+        $env = (string) file_get_contents($this->envFile);
+        $this->assertDoesNotMatchRegularExpression('/INVENTOROS_INSTALLED/', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
+    }
+
+    public function test_an_unwritable_environment_after_the_commit_says_what_to_set_by_hand(): void
+    {
+        $this->app->bind(InstallerController::class, fn () => new class extends InstallerController
+        {
+            protected function envFilePath(): string
+            {
+                return storage_path('app/testing-production-settings/missing/installer.env');
+            }
+        });
+
+        $this->createAdmin()
+            ->assertStatus(500)
+            ->assertJson(['success' => false, 'message_key' => 'install.server.envNotWritten']);
+
+        // The installation itself is finished: the wizard is closed.
+        $this->assertDatabaseCount('users', 1);
+        $this->get('/install')->assertRedirect('/login');
     }
 }

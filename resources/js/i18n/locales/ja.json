@@ -2773,6 +2773,7 @@
       "databaseInstalled": "データベースをインストールしました。",
       "unfinishedInstall": "データベースには、完了しなかった以前のインストールのものと思われるテーブルがすでにあり、その上へのインストールに失敗しました: {error}",
       "adminCreated": "管理者アカウントを作成しました。",
+      "envNotWritten": "管理者アカウントは作成されましたが、.env ファイルを更新できませんでした: {error}。.env で SESSION_DRIVER、CACHE_STORE、QUEUE_CONNECTION を database、APP_ENV を production、APP_DEBUG を false、INVENTOROS_INSTALLED を true に設定してから、サインインしてください。",
       "locked": "先にセットアップトークンでインストーラーのロックを解除してください。",
       "invalidToken": "セットアップトークンが正しくありません。",
       "unlocked": "インストーラーのロックを解除しました。"

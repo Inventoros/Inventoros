@@ -2773,6 +2773,7 @@
       "databaseInstalled": "Veritabanı kuruldu.",
       "unfinishedInstall": "Veritabanında, muhtemelen tamamlanmamış önceki bir kurulumdan kalan tablolar var ve bunların üzerine kurulum başarısız oldu: {error}",
       "adminCreated": "Yönetici hesabı oluşturuldu.",
+      "envNotWritten": "Yönetici hesabı oluşturuldu, ancak .env dosyası güncellenemedi: {error}. .env dosyasında SESSION_DRIVER, CACHE_STORE ve QUEUE_CONNECTION değerlerini database, APP_ENV değerini production, APP_DEBUG değerini false ve INVENTOROS_INSTALLED değerini true yapın, ardından oturum açın.",
       "locked": "Önce kurulum sihirbazının kilidini kurulum belirteciyle açın.",
       "invalidToken": "Bu kurulum belirteci doğru değil.",
       "unlocked": "Kurulum sihirbazının kilidi açıldı."

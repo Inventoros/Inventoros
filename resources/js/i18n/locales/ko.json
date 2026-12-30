@@ -2773,6 +2773,7 @@
       "databaseInstalled": "데이터베이스를 설치했습니다.",
       "unfinishedInstall": "데이터베이스에 완료되지 않은 이전 설치에서 남은 것으로 보이는 테이블이 이미 있어 그 위에 설치하지 못했습니다: {error}",
       "adminCreated": "관리자 계정을 만들었습니다.",
+      "envNotWritten": "관리자 계정은 만들었지만 .env 파일을 업데이트하지 못했습니다: {error}. .env에서 SESSION_DRIVER, CACHE_STORE, QUEUE_CONNECTION을 database로, APP_ENV를 production으로, APP_DEBUG를 false로, INVENTOROS_INSTALLED를 true로 설정한 후 로그인하세요.",
       "locked": "먼저 설정 토큰으로 설치 프로그램의 잠금을 해제하세요.",
       "invalidToken": "설정 토큰이 올바르지 않습니다.",
       "unlocked": "설치 프로그램의 잠금이 해제되었습니다."

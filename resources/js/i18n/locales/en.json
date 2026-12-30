@@ -2644,6 +2644,7 @@
       "databaseInstalled": "Database installed.",
       "unfinishedInstall": "The database already has tables, probably from an earlier installation that did not finish, and installing on top of them failed: {error}",
       "adminCreated": "Admin account created.",
+      "envNotWritten": "The admin account was created, but the .env file could not be updated: {error}. Set SESSION_DRIVER, CACHE_STORE and QUEUE_CONNECTION to database, APP_ENV to production, APP_DEBUG to false and INVENTOROS_INSTALLED to true in .env, then sign in.",
       "locked": "Unlock the installer with the setup token first.",
       "invalidToken": "That setup token is not correct.",
       "unlocked": "Installer unlocked."
