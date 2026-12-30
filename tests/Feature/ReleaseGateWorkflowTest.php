@@ -239,6 +239,7 @@ class ReleaseGateWorkflowTest extends TestCase
                 *) d=$(printf 'b%.0s' {1..64}) ;;
               esac
               [ -n "${NO_DIGEST:-}" ] || echo "${2##*:}: digest: sha256:$d size: 856"
+              [ -z "${TWO_DIGESTS:-}" ] || echo "${2##*:}: digest: sha256:$d size: 856"
             }
             BASH;
 
@@ -266,9 +267,12 @@ class ReleaseGateWorkflowTest extends TestCase
                 $this->assertSame($ghcr.'hub_name=docker.io/mirror/app'."\n".'hub_digest=sha256:'.str_repeat('b', 64)."\n", $output);
             }
 
-            // No digest to attest fails the job.
-            [$code] = $push('ghcr.io/owner/app:1.2.3', ['NO_DIGEST' => '1']);
-            $this->assertNotSame(0, $code);
+            // No digest to attest fails the job, and so does a second one.
+            foreach (['NO_DIGEST', 'TWO_DIGESTS'] as $answer) {
+                [$code, $output] = $push('ghcr.io/owner/app:1.2.3', [$answer => '1']);
+                $this->assertNotSame(0, $code, $answer);
+                $this->assertSame('', $output, $answer);
+            }
         } finally {
             array_map('unlink', glob($dir.'/*'));
             rmdir($dir);
