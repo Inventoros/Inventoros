@@ -41,18 +41,32 @@ final class ProductVisibility
     }
 
     /**
-     * @return array{id: int, name: string, sku: string|null}|null
+     * A nested product for an API payload: what $full returns when the user
+     * may see products, otherwise id, name and sku.
+     *
+     * @param  \Closure(): mixed  $full
      */
-    public static function summary(?Product $product): ?array
+    public static function forPayload(?User $user, ?Product $product, \Closure $full): mixed
     {
-        return $product?->only(self::SUMMARY_FIELDS);
+        if ($product === null) {
+            return null;
+        }
+
+        return self::allows($user) ? $full() : $product->only(self::SUMMARY_FIELDS);
     }
 
     /**
-     * @return array{id: int, title: string|null, sku: string|null}|null
+     * A nested variant for an API payload: the variant when the user may see
+     * products, otherwise id, title and sku.
+     *
+     * @return ProductVariant|array<string, mixed>|null
      */
-    public static function variantSummary(?ProductVariant $variant): ?array
+    public static function variantForPayload(?User $user, ?ProductVariant $variant): ProductVariant|array|null
     {
-        return $variant?->only(self::VARIANT_SUMMARY_FIELDS);
+        if ($variant === null || self::allows($user)) {
+            return $variant;
+        }
+
+        return $variant->only(self::VARIANT_SUMMARY_FIELDS);
     }
 }

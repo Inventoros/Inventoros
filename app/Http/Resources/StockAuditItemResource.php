@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Stock\Models\StockAuditItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -38,8 +39,13 @@ class StockAuditItemResource extends JsonResource
             'counted_by' => $this->counted_by,
             'counted_at' => $this->counted_at?->toIso8601String(),
             'notes' => $this->notes,
-            'product' => new ProductResource($this->whenLoaded('product')),
-            'variant' => $this->whenLoaded('variant'),
+            // Without view_products (user and token) the product is named only.
+            'product' => $this->whenLoaded('product', fn () => ProductVisibility::forPayload(
+                $request->user(),
+                $this->product,
+                fn () => new ProductResource($this->product),
+            )),
+            'variant' => $this->whenLoaded('variant', fn () => ProductVisibility::variantForPayload($request->user(), $this->variant)),
             'location' => $this->whenLoaded('location', function () {
                 return [
                     'id' => $this->location->id,
