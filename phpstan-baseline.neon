@@ -1,0 +1,151 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Console/Commands/SignUpdateArchiveCommand.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Catalog\\Models\\Product\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Catalog/Models/Product.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Catalog\\Models\\Product\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Catalog/Models/Product.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Catalog\\Models\\ProductVariant\:\:\$total_stock\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Domains/Catalog/Models/ProductVariant.php
+
+		-
+			message: '#^Deprecated in PHP 8\.4\: Parameter \#4 \$description \(string\) is implicitly nullable via default value null\.$#'
+			identifier: parameter.implicitlyNullable
+			count: 1
+			path: app/Domains/Platform/Models/SystemSetting.php
+
+		-
+			message: '#^Anonymous function has an unused use \$actor\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Domains/Sales/Services/OrderService.php
+
+		-
+			message: '#^Access to an undefined property App\\Domains\\Stock\\Models\\StockTransfer\:\:\$approval_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Domains/Stock/Models/StockTransfer.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 2
+			path: app/Http/Controllers/Api/CustomerController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 3
+			path: app/Http/Controllers/Api/OrderController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/ProductCategoryController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/ProductController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/ProductLocationController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 2
+			path: app/Http/Controllers/Api/PurchaseOrderController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 2
+			path: app/Http/Controllers/Api/ReturnOrderController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/ShipmentController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 2
+			path: app/Http/Controllers/Api/StockAdjustmentController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 3
+			path: app/Http/Controllers/Api/StockAuditController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/StockTransferController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/SupplierController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/UserController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/WarehouseController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Unknown parameter \$enum in call to Dedoc\\Scramble\\Attributes\\QueryParameter constructor\.$#'
+			identifier: argument.unknown
+			count: 2
+			path: app/Http/Controllers/Api/WorkOrderController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 5
+			path: app/Http/Controllers/Install/InstallerController.php
+
+		-
+			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Http/Controllers/OrganizationController.php

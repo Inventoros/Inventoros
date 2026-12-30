@@ -105,6 +105,8 @@ final class CpanelPackageVerifierTest extends TestCase
             'HTTPS compose' => ['inventoros/docker-compose.https.yml'],
             'compose override' => ['inventoros/docker-compose.override.yaml'],
             'phpunit.xml' => ['inventoros/phpunit.xml'],
+            'phpstan config' => ['inventoros/phpstan.neon'],
+            'phpstan baseline' => ['inventoros/phpstan-baseline.neon'],
             'playwright config' => ['inventoros/playwright.config.ts'],
             'playwright audit config' => ['inventoros/playwright.audit.config.ts'],
             'named playwright config' => ['inventoros/playwright.smoke.config.js'],
@@ -156,6 +158,7 @@ final class CpanelPackageVerifierTest extends TestCase
         $developmentFiles = [
             'docker-compose.yml', 'docker-compose.prod.yml', 'docker-compose.https.yml', 'docker-compose.override.yaml',
             'playwright.config.ts', 'playwright.audit.config.ts', 'playwright.smoke.config.js',
+            'phpstan.neon', 'phpstan-baseline.neon',
             'database/seeders/E2ETestSeeder.php', 'database/seeders/E2ELayoutSeeder.php',
             'database/seeders/E2EUiAuditSeeder.php', 'database/seeders/E2EStockResetSeeder.php',
             'database/seeders/E2EStockAuditHistorySeeder.php', 'database/seeders/E2EVariantReplenishmentSeeder.php',

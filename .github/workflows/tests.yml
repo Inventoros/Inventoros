@@ -176,7 +176,7 @@ jobs:
         working-directory: ${{ runner.temp }}/app
         run: |
           grep -q '^APP_KEY=base64:' .env
-          test ! -e tests && test ! -e e2e && test ! -e phpunit.xml
+          test ! -e tests && test ! -e e2e && test ! -e phpunit.xml && test ! -e phpstan.neon
           test ! -e database/database.sqlite
           php artisan route:list --path=install | grep -q 'install'
 
@@ -256,6 +256,45 @@ jobs:
           npm run build:plugin:hello-world
           npm run build:plugin:tax-billing
           git diff --exit-code -- plugins/hello-world/dist plugins/tax-billing/dist
+
+  # Larastan at level 1. Findings that existed when it was added are in
+  # phpstan-baseline.neon, so only new ones are reported. It does not fail
+  # the workflow yet.
+  larastan:
+    name: larastan
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, dom, filter, gd, json, libxml, openssl, pcre, phar, tokenizer, zip, bcmath
+          coverage: none
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Run Larastan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G --error-format=github
 
   # The docs promise MySQL, MariaDB and PostgreSQL support, so run the whole
   # suite against real servers too: the oldest supported PostgreSQL and the
