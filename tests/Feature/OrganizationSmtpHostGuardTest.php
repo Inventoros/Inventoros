@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Organizations\Services\PinnedEsmtpTransport;
 use App\Domains\Organizations\Services\PinnedSmtpTransport;
+use App\Domains\Organizations\Services\PinnedSocketStream;
 use App\Models\Auth\Organization;
 use App\Models\Setting;
 use App\Models\System\SystemSetting;
@@ -18,11 +19,14 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\AbstractStream;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\RawMessage;
 use Tests\TestCase;
 
 /**
@@ -227,7 +231,7 @@ class OrganizationSmtpHostGuardTest extends TestCase
     private function tlsOptions(EsmtpTransport $transport): array
     {
         $stream = $transport->getStream();
-        $this->assertInstanceOf(SocketStream::class, $stream);
+        $this->assertTrue($stream instanceof SocketStream || $stream instanceof PinnedSocketStream);
 
         return $stream->getStreamOptions()['ssl'] ?? [];
     }
@@ -336,7 +340,9 @@ class OrganizationSmtpHostGuardTest extends TestCase
     /**
      * Pinning changes where the connection goes, not how long the server may
      * take to answer: with no mail timeout configured, PHP's
-     * default_socket_timeout applies as it does for any other mailer.
+     * default_socket_timeout applies as it does for any other mailer. Only
+     * opening the connection is cut short, so an address that does not
+     * answer leaves time to try the next one.
      */
     public function test_every_pinned_address_keeps_the_mail_timeout_and_the_host_name_for_tls(): void
     {
@@ -351,8 +357,9 @@ class OrganizationSmtpHostGuardTest extends TestCase
 
             foreach ($transport->transports() as $address) {
                 $stream = $address->getStream();
-                $this->assertInstanceOf(SocketStream::class, $stream);
+                $this->assertInstanceOf(PinnedSocketStream::class, $stream);
                 $this->assertSame(45.0, $stream->getTimeout());
+                $this->assertSame((float) OrganizationMailer::PINNED_SMTP_CONNECT_TIMEOUT, $stream->getConnectTimeout());
                 $this->assertSame(587, $stream->getPort());
                 $this->assertSame('smtp.example.com', $stream->getStreamOptions()['ssl']['peer_name'] ?? null);
                 $this->assertTrue($address->isTlsRequired());
@@ -364,10 +371,65 @@ class OrganizationSmtpHostGuardTest extends TestCase
             ini_set('default_socket_timeout', (string) $previous);
         }
 
-        // A configured timeout is kept.
+        // A configured timeout is kept, and connecting never waits longer.
         $stream = OrganizationMailer::pinnedSmtpAddressTransport(['scheme' => 'smtp', 'host' => '8.8.8.8', 'port' => 587, 'timeout' => 7])->getStream();
-        $this->assertInstanceOf(SocketStream::class, $stream);
+        $this->assertInstanceOf(PinnedSocketStream::class, $stream);
         $this->assertSame(7.0, $stream->getTimeout());
+        $this->assertSame(7.0, $stream->getConnectTimeout());
+
+        $this->assertSame(10, OrganizationMailer::PINNED_SMTP_CONNECT_TIMEOUT);
+
+        // No limit on replies (a timeout of -1) still bounds connecting.
+        $stream = OrganizationMailer::pinnedSmtpAddressTransport(['scheme' => 'smtp', 'host' => '8.8.8.8', 'port' => 587, 'timeout' => -1])->getStream();
+        $this->assertInstanceOf(PinnedSocketStream::class, $stream);
+        $this->assertSame(10.0, $stream->getConnectTimeout());
+        $this->assertSame('smtp://8.8.8.8:587', (string) OrganizationMailer::pinnedSmtpAddressTransport(['scheme' => 'smtp', 'host' => '8.8.8.8', 'port' => 587]));
+    }
+
+    /**
+     * Real sockets: the first address never answers the connection (a
+     * documentation-only address, RFC 5737), so it gives up after the
+     * connect timeout and the next address is tried. That one accepts the
+     * connection but never greets, and is waited on for the full mail
+     * timeout: replies keep the read timeout.
+     */
+    public function test_a_dead_address_gives_up_at_the_connect_timeout_and_the_next_keeps_the_read_timeout(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+        $this->assertNotFalse($server, $errstr);
+        $port = (int) substr((string) strrchr((string) stream_socket_get_name($server, false), ':'), 1);
+        Log::spy();
+
+        $transport = OrganizationMailer::pinnedSmtpTransport([
+            'transport' => OrganizationMailer::PINNED_SMTP_TRANSPORT,
+            'scheme' => 'smtp',
+            'host' => '192.0.2.1',
+            'addresses' => ['192.0.2.1', '127.0.0.1'],
+            'peer_name' => 'smtp.tenant.test',
+            'port' => $port,
+            'timeout' => 3,
+            'connect_timeout' => 0.5,
+        ]);
+
+        $started = microtime(true);
+
+        try {
+            $transport->send(new RawMessage('Hi'), new Envelope(new Address('ops@example.com'), [new Address('me@example.com')]));
+            $this->fail('Neither address greets.');
+        } catch (TransportExceptionInterface $e) {
+            $elapsed = microtime(true) - $started;
+            $this->assertStringContainsString('127.0.0.1', $e->getMessage());
+            $this->assertStringContainsString('timed out', $e->getMessage());
+        } finally {
+            fclose($server);
+        }
+
+        // At most 0.5 s for the dead address, then 3 s waiting for a greeting.
+        // Connecting with the 3 s read timeout would take up to 6 s.
+        $this->assertGreaterThanOrEqual(2.9, $elapsed);
+        $this->assertLessThan(4.8, $elapsed);
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => str_contains($message, 'next checked address')
+            && str_contains((string) ($context['address'] ?? ''), '192.0.2.1'))->once();
     }
 
     /**

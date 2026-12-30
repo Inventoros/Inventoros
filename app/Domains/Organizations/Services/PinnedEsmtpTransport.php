@@ -41,4 +41,19 @@ class PinnedEsmtpTransport extends EsmtpTransport
     {
         return $this->greeted;
     }
+
+    /** As SmtpTransport names a SocketStream connection, for logs. */
+    public function __toString(): string
+    {
+        $stream = $this->getStream();
+        if (! $stream instanceof PinnedSocketStream) {
+            return parent::__toString();
+        }
+
+        $tls = $stream->isTLS();
+        $name = sprintf('smtp%s://%s', $tls ? 's' : '', $stream->getHost());
+        $port = $stream->getPort();
+
+        return $port === 25 || ($tls && $port === 465) ? $name : $name.':'.$port;
+    }
 }
