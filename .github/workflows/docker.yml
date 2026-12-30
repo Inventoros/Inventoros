@@ -4,7 +4,8 @@ name: Docker image
 # caught before merge, and publishes it to GHCR on version tags once the
 # commit's tests have passed and the built image has passed the same checks.
 #
-#   v1.2.3 tag -> ghcr.io/inventoros/inventoros:1.2.3, :1.2, :1, :latest
+#   v1.2.3 tag -> ghcr.io/inventoros/inventoros:1.2.3, :1.2, :1, and :latest
+#   when v1.2.3 is the newest release
 #
 # Docker Hub is an optional mirror: set the repository variable
 # DOCKERHUB_IMAGE (for example inventoros/inventoros) and the secrets
@@ -83,7 +84,7 @@ jobs:
             type=ref,event=pr
             type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
           flavor: |
-            latest=auto
+            latest=false
 
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -157,6 +158,16 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # :latest moves only when this tag is the newest vX.Y.Z release, so a
+      # patch on an older line or a pre-release leaves it where it is.
+      - name: Is this the newest release
+        id: latest
+        run: |
+          set -euo pipefail
+          latest="$(git ls-remote --tags --refs origin 'v*' | bash .github/scripts/is-newest-release.sh "$GITHUB_REF_NAME")"
+          echo "$GITHUB_REF_NAME newest release: $latest"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+
       - name: Image metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -170,8 +181,9 @@ jobs:
             type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
             type=ref,event=pr
             type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=raw,value=latest,enable=${{ steps.latest.outputs.latest == 'true' }}
           flavor: |
-            latest=auto
+            latest=false
 
       # Build into the local Docker engine first and run the same checks as
       # a pull request; only an image that passes them is pushed.
