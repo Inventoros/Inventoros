@@ -3,6 +3,7 @@
 use App\Domains\Stock\Models\InventoryResetRun;
 use App\Support\SchedulerHealth;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Queue\Failed\PrunableFailedJobProvider;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -77,6 +78,15 @@ Schedule::command('webhooks:prune')->dailyAt('03:30')->withoutOverlapping(120);
 // Queued export files past config('exports.retention_days'); capped per run
 // (see PruneDataExportsCommand) so a backlog clears over several nights.
 Schedule::command('exports:prune')->dailyAt('03:45')->withoutOverlapping(120);
+
+// Failed jobs older than queue.failed.prune_hours (QUEUE_FAILED_PRUNE_HOURS,
+// 30 days by default), where the failed job store can prune.
+Schedule::command('queue:prune-failed', ['--hours' => (int) config('queue.failed.prune_hours', 720)])
+    ->dailyAt('03:50')->withoutOverlapping(120)
+    ->when(fn (): bool => app('queue.failer') instanceof PrunableFailedJobProvider);
+
+// Expired rows of the database cache store (see PruneExpiredCacheRowsCommand).
+Schedule::command('cache:prune-expired-rows')->dailyAt('03:55')->withoutOverlapping(120);
 
 // Update downloads and extracted packages a crashed or interrupted update
 // left in storage/app/temp (see CleanUpdateTempFilesCommand). A day old at

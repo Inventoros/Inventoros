@@ -344,6 +344,12 @@ link reports the export as expired, and the nightly `exports:prune` command
 deletes the file and its record, at most 1000 per run. Set
 `EXPORT_RETENTION_DAYS=0` to keep exports forever.
 
+The scheduler also deletes failed queue jobs older than 30 days every night
+(`queue:prune-failed`; set `QUEUE_FAILED_PRUNE_HOURS` to keep them longer or
+shorter, and retry a job with `php artisan queue:retry` before then), and the
+expired rows of the database cache store (`cache:prune-expired-rows`), which
+the cache otherwise removes only when the same key is read again.
+
 ## SSL certificate
 
 Ubuntu / Debian:
