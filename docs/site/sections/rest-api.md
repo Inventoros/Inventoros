@@ -65,7 +65,7 @@ Routes are guarded by `api.permission:` middleware, one permission per verb (rea
 
 A request lacking the required permission returns `403 forbidden`.
 
-An order's `invoice_sent_to` is `null` when it is the linked customer record's address and the user and token do not hold `view_customers`. The order's own `customer_email` is order data and always shows.
+An order's `invoice_sent_to` is `null` when it is the linked customer record's address and the user and token do not hold `view_customers`. The response to `POST /orders/{id}/invoice/email` with a `to` always shows the address that was typed. The order's own `customer_email` is order data and always shows.
 
 A product embedded in another record (order, purchase order, stock adjustment, stock audit and transfer lines, a supplier's `products`) carries the full product record only when the user and the token both hold `view_products`. Otherwise it has `id`, `name` and `sku` (a line's `variant`: `id`, `title` and `sku`). GraphQL follows the same rule.
 

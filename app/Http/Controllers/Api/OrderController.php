@@ -371,9 +371,16 @@ class OrderController extends Controller
             return response()->json(['message' => $e->getMessage(), 'error' => $e->reason], $e->status());
         }
 
+        // The address the caller typed is theirs to see again; an address
+        // taken from the customer record follows OrderResource's rule.
+        $data = (new OrderResource($order))->resolve($request);
+        if ($request->recipient() !== null) {
+            $data['invoice_sent_to'] = $order->invoice_sent_to;
+        }
+
         return response()->json([
             'message' => 'Invoice emailed',
-            'data' => new OrderResource($order),
+            'data' => $data,
         ]);
     }
 
