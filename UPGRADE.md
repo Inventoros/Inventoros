@@ -1,5 +1,27 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.7 to v3.3.0
+
+Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
+this for you). They add `approval_kind`, `reversal_transfer_id` and `undo_transfer_id` to
+`stock_transfers`.
+
+- **The scheduler now runs updates you start from the Updates page** when it is running with the
+  same PHP version and OS user as the web server. On cPanel, make sure the cron entry for
+  `schedule:run` uses the same PHP version as the site. To keep updates in the browser request,
+  set `INVENTOROS_UPDATE_VIA_SCHEDULER=false`.
+- **Updates and restores wait for running background jobs** (up to
+  `INVENTOROS_UPDATE_DRAIN_SECONDS`, default 120 seconds) and refuse if they are still running.
+  Try again once the queue is quiet.
+- **Scripts that run `php artisan app:update`:** exit code 2 now also means jobs are running or an
+  update is waiting for the scheduler.
+- **Exports and order imports are not retried** after a failure; start them again.
+- **Database minimums** in the docs are now MySQL 8.4, MariaDB 10.11 and PostgreSQL 15. Older
+  servers keep working for now; plan an upgrade.
+- **Review-after mode** is off; organizations keep "approve before" until an administrator
+  changes it.
+- **Docker:** `docker-compose.prod.yml` now runs `ghcr.io/inventoros/inventoros:3.3.0`.
+
 ## Upgrading from v3.2.6 to v3.2.7
 
 Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
