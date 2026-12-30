@@ -409,5 +409,6 @@
     "Transfer :transfer could not be reversed: :reason": "Não foi possível estornar a transferência :transfer: :reason",
     "This move was reversed when its review was rejected (:transfer).": "Esta movimentação foi estornada quando sua revisão foi rejeitada (:transfer).",
     "Review acknowledged.": "Revisão confirmada.",
-    "Rejected and reversed by transfer :transfer.": "Rejeitado e estornado pela transferência :transfer."
+    "Rejected and reversed by transfer :transfer.": "Rejeitado e estornado pela transferência :transfer.",
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "A transferência :transfer já foi desfeita na estação de leitura (:undo). Confirme-a em vez disso."
 }

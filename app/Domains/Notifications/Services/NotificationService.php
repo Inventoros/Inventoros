@@ -724,7 +724,7 @@ final class NotificationService
             'type' => 'approval_'.$status,
             'title' => match (true) {
                 $review && $status === 'approved' => 'Review Acknowledged',
-                $review => 'Review Rejected',
+                $review => 'Review Rejected and Reversed',
                 default => 'Request '.ucfirst($status),
             },
             'message' => match (true) {

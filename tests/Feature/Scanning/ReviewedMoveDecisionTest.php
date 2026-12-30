@@ -172,6 +172,58 @@ final class ReviewedMoveDecisionTest extends TestCase
         $this->assertSame(4, $this->binQuantity($this->bolt, $this->annexBin));
     }
 
+    public function test_rejecting_is_refused_when_the_move_was_already_undone_at_the_station(): void
+    {
+        // The destination already held the product, so it could cover a
+        // second move back: the books must still match the shelves.
+        StockAdjustment::adjust($this->bolt->fresh(), 5, 'manual', 'Stocked', allowNegative: false, actor: $this->admin, locationId: $this->binB->id);
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binB));
+
+        [$user, $scanId] = $this->reviewedMove(3);
+        $original = StockTransfer::where('approval_kind', StockTransfer::KIND_REVIEW)->sole();
+        $this->assertSame(7, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(8, $this->binQuantity($this->bolt, $this->binB));
+
+        $this->undo($user, $scanId)->assertOk()->assertJsonPath('scan.outcome', 'applied');
+        $undo = StockTransfer::whereKeyNot($original->id)->sole();
+        $this->assertSame($undo->id, $original->fresh()->undo_transfer_id);
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binB));
+
+        $this->assertRefused($original, $this->approver, "Transfer {$original->transfer_number} was already undone at the scan station ({$undo->transfer_number}). Acknowledge it instead.");
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binB));
+        $this->assertSame(15, (int) $this->bolt->fresh()->stock);
+
+        // Acknowledging it still works, and moves nothing.
+        $this->decide($original->id, true);
+        $this->assertSame(StockTransfer::APPROVAL_APPROVED, $original->fresh()->approval_status);
+        $this->assertSame(2, StockTransfer::count());
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(5, $this->binQuantity($this->bolt, $this->binB));
+    }
+
+    public function test_a_rejection_is_allowed_again_once_a_held_undo_is_cancelled(): void
+    {
+        [$user, $scanId] = $this->reviewedMove(3);
+        $original = StockTransfer::sole();
+        // Approve-before is the mode now, so the undo is held, not booked.
+        $this->approvals(['stock_transfers_enabled' => true, 'stock_transfers_mode' => 'before']);
+        $this->undo($user, $scanId)->assertOk()->assertJsonPath('scan.outcome', 'held');
+        $undo = StockTransfer::whereKeyNot($original->id)->sole();
+        $this->assertSame($undo->id, $original->fresh()->undo_transfer_id);
+
+        // While the undo waits, a rejection would move the goods back twice.
+        $this->assertRefused($original, $this->approver, "Transfer {$original->transfer_number} was already undone at the scan station ({$undo->transfer_number}). Acknowledge it instead.");
+
+        // The held undo is rejected: nothing moved back, so the review can be rejected.
+        $this->decide($undo->id, false, 'No');
+        $this->decide($original->id, false, 'Wrong bin');
+        $this->assertSame(StockTransfer::APPROVAL_REJECTED, $original->fresh()->approval_status);
+        $this->assertSame(10, $this->binQuantity($this->bolt, $this->binA));
+        $this->assertSame(0, $this->binQuantity($this->bolt, $this->binB));
+    }
+
     public function test_a_rejected_review_is_rejected_once(): void
     {
         $this->reviewedMove(3);
