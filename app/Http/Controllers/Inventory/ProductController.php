@@ -18,6 +18,7 @@ use App\Domains\Platform\Support\PluginQueryGuard;
 use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Models\SupplierPriceHistory;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\Domains\Sales\Support\BackorderSettings;
 use App\Domains\Stock\Enums\TrackingType;
 use App\Domains\Stock\Models\ProductLocation;
@@ -613,13 +614,7 @@ class ProductController extends Controller
      */
     private function narrowSuppliers(Product $product): void
     {
-        if (auth()->user()?->hasPermission('view_suppliers')) {
-            return;
-        }
-
-        $product->suppliers->each(
-            fn (Supplier $supplier) => $supplier->setVisible(['id', 'name', 'code', 'currency', 'pivot'])
-        );
+        SupplierVisibility::narrow(auth()->user(), $product->suppliers, ['pivot']);
     }
 
     /**
