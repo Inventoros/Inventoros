@@ -403,5 +403,6 @@
     "Another failed job action is still running. Try again in a moment.": "Er loopt nog een andere actie voor mislukte taken. Probeer het zo opnieuw.",
     "Jobs put back on the queue: :count.": "Taken weer in de wachtrij gezet: :count.",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Taken weer in de wachtrij gezet: :count. Resterende taken die opnieuw kunnen: :remaining. Klik opnieuw op ‘Alles opnieuw proberen’.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Taken weer in de wachtrij gezet: :count. Taken die niet opnieuw konden worden uitgevoerd: :failed. Resterende taken die opnieuw kunnen: :remaining. Zie het applicatielogboek."
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Taken weer in de wachtrij gezet: :count. Taken die niet opnieuw konden worden uitgevoerd: :failed. Resterende taken die opnieuw kunnen: :remaining. Zie het applicatielogboek.",
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Verplaatst: :qty x :item van :from naar :to (:transfer). De verplaatsing wacht op controle."
 }

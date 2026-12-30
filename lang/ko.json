@@ -403,5 +403,6 @@
     "Another failed job action is still running. Try again in a moment.": "실패한 작업에 대한 다른 동작이 아직 실행 중입니다. 잠시 후 다시 시도하세요.",
     "Jobs put back on the queue: :count.": "대기열에 다시 넣은 작업: :count.",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "대기열에 다시 넣은 작업: :count. 다시 시도할 수 있는 남은 작업: :remaining. 「모두 다시 시도」를 다시 클릭하세요.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "대기열에 다시 넣은 작업: :count. 다시 시도하지 못한 작업: :failed. 다시 시도할 수 있는 남은 작업: :remaining. 애플리케이션 로그를 확인하세요."
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "대기열에 다시 넣은 작업: :count. 다시 시도하지 못한 작업: :failed. 다시 시도할 수 있는 남은 작업: :remaining. 애플리케이션 로그를 확인하세요.",
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": ":qty x :item을 :from에서 :to로 이동했습니다(:transfer). 검토 대기 중입니다."
 }
