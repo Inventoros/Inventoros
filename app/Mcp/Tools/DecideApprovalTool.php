@@ -18,7 +18,7 @@ class DecideApprovalTool extends McpTool
 {
     protected string $name = 'decide_approval';
 
-    protected string $description = 'Approve or reject a pending request. WARNING: approving a stock adjustment changes stock; rejecting a transfer cancels it; rejecting a sales order cancels it and restocks its goods. Always confirm with the user first. A reason (notes) is required to reject. You cannot decide on your own request unless you are an admin and the organization allows it.';
+    protected string $description = 'Approve or reject a pending request. WARNING: approving a stock adjustment changes stock; rejecting a transfer cancels it, except a scan station move under review (kind review), which was booked already: approving it acknowledges it and rejecting it moves the goods back with a second transfer; rejecting a sales order cancels it and restocks its goods. Always confirm with the user first. A reason (notes) is required to reject. You cannot decide on your own request unless you are an admin and the organization allows it.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -58,10 +58,14 @@ class DecideApprovalTool extends McpTool
             return Response::error($e->getMessage());
         }
 
+        $reversal = ApprovalService::reversedBy($subject);
         $message = match (true) {
+            // Say so plainly, so the caller does not try to move it back too.
+            $reversal !== null => "Rejected and reversed by transfer {$reversal}: its goods are back in the source location.",
             $validated['decision'] !== 'approve' => 'Request rejected.',
             // Say so plainly, so the caller does not try to complete it too.
             ApprovalService::bookedOnApproval($subject) => "Request approved and completed: transfer {$subject->transfer_number} is booked and its stock has moved.",
+            ApprovalService::isReview($subject) => "Review acknowledged: transfer {$subject->transfer_number} stays booked.",
             default => 'Request approved.',
         };
 

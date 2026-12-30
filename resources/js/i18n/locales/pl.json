@@ -3752,7 +3752,12 @@
       "needed": "To wymaga zatwierdzenia, zanim będzie można kontynuować. Prześlij, gdy będzie gotowe.",
       "pending": "Oczekuje na zatwierdzającego. Do tego czasu nie można tego zmienić ani wysłać.",
       "approved": "Zatwierdził: {name}.",
-      "rejected": "Odrzucił: {name}."
+      "rejected": "Odrzucił: {name}.",
+      "review": {
+        "pending": "Zaksięgowano na stanowisku skanowania i czeka na sprawdzenie. Odrzucenie cofa towar drugim przesunięciem.",
+        "approved": "Potwierdził(a) {name}.",
+        "rejected": "Odrzucił(a) {name}, cofnięte przesunięciem {transfer}."
+      }
     },
     "settings": {
       "orders": "Zamówienia sprzedaży wymagają zatwierdzenia przed wysyłką",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Przesunięcie ze stanowiska skanowania czeka na zatwierdzenie jak każde inne przesunięcie i jest księgowane po zatwierdzeniu.",
       "transfersReviewAfter": "Sprawdzaj po przesunięciu (tylko przesunięcia ze stanowiska skanowania)",
       "transfersReviewAfterHelp": "Przesunięcie ze stanowiska skanowania jest księgowane od razu i trafia do sprawdzenia. Potwierdzenie je zostawia; odrzucenie cofa towar drugim przesunięciem. Przesunięcia utworzone gdzie indziej nadal czekają na zatwierdzenie."
-    }
+    },
+    "kind": {
+      "review": "Sprawdzenie"
+    },
+    "reviewHint": "Zaksięgowano na stanowisku skanowania. Potwierdź je albo odrzuć, aby cofnąć towar.",
+    "reviewStatus": {
+      "pending": "Czeka na sprawdzenie",
+      "approved": "Potwierdzone",
+      "rejected": "Odrzucone i cofnięte"
+    },
+    "reviewDecided": {
+      "approved": "Potwierdził(a) {name}",
+      "rejected": "Odrzucił(a) {name}, cofnięte przesunięciem {transfer}"
+    },
+    "acknowledge": "Potwierdź",
+    "rejectAndReverse": "Odrzuć i cofnij",
+    "confirmAcknowledge": "Zatwierdź potwierdzenie",
+    "confirmRejectAndReverse": "Odrzuć i cofnij towar"
   },
   "cycleCounts": {
     "title": "Harmonogramy inwentaryzacji cyklicznych",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Czy na pewno chcesz anulować to przesunięcie?",
       "prepareTransfer": "Przygotuj zapas",
       "shipTransfer": "Wyślij transfer",
-      "receiveTransfer": "Przyjmij transfer"
+      "receiveTransfer": "Przyjmij transfer",
+      "reviewBanner": "To przesunięcie zaksięgowano na stanowisku skanowania w chwili wykonania i jest sprawdzane później.",
+      "openReversal": "Otwórz przesunięcie {transfer}"
     }
   },
   "tax": {

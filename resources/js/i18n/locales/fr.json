@@ -3752,7 +3752,12 @@
       "needed": "Une approbation est nécessaire avant de continuer. Soumettez-le quand il est prêt.",
       "pending": "En attente d'un approbateur. Aucune modification ni envoi n'est possible d'ici là.",
       "approved": "Approuvé par {name}.",
-      "rejected": "Rejeté par {name}."
+      "rejected": "Rejeté par {name}.",
+      "review": {
+        "pending": "Enregistré au poste de scan et en attente de vérification. Le rejeter ramène la marchandise par un second transfert.",
+        "approved": "Confirmé par {name}.",
+        "rejected": "Rejeté par {name} et annulé par le transfert {transfer}."
+      }
     },
     "settings": {
       "orders": "Les commandes clients doivent être approuvées avant l'expédition",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Un déplacement fait au poste de scan attend une approbation comme tout autre transfert et est enregistré une fois approuvé.",
       "transfersReviewAfter": "Vérifier après le déplacement (déplacements au poste de scan uniquement)",
       "transfersReviewAfterHelp": "Un déplacement fait au poste de scan est enregistré tout de suite et soumis à vérification. Le confirmer le conserve ; le rejeter ramène la marchandise par un second transfert. Les transferts faits ailleurs attendent toujours une approbation."
-    }
+    },
+    "kind": {
+      "review": "Vérification"
+    },
+    "reviewHint": "Enregistré au poste de scan. Confirmez-le, ou rejetez-le pour ramener la marchandise.",
+    "reviewStatus": {
+      "pending": "En attente de vérification",
+      "approved": "Confirmé",
+      "rejected": "Rejeté et annulé"
+    },
+    "reviewDecided": {
+      "approved": "Confirmé par {name}",
+      "rejected": "Rejeté par {name} et annulé par le transfert {transfer}"
+    },
+    "acknowledge": "Confirmer",
+    "rejectAndReverse": "Rejeter et annuler",
+    "confirmAcknowledge": "Valider la confirmation",
+    "confirmRejectAndReverse": "Rejeter et ramener la marchandise"
   },
   "cycleCounts": {
     "title": "Planifications d'inventaires tournants",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Êtes-vous sûr de vouloir annuler ce transfert ?",
       "prepareTransfer": "Préparer le stock",
       "shipTransfer": "Expédier le transfert",
-      "receiveTransfer": "Réceptionner le transfert"
+      "receiveTransfer": "Réceptionner le transfert",
+      "reviewBanner": "Ce déplacement a été enregistré au poste de scan au moment où il a eu lieu et est vérifié ensuite.",
+      "openReversal": "Ouvrir le transfert {transfer}"
     }
   },
   "tax": {

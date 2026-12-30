@@ -861,7 +861,7 @@ final class ApprovalService
         $pos = PurchaseOrder::withoutGlobalScope(OrganizationScope::class)->with(['supplier', 'approvalRequester', 'approver'])
             ->where('organization_id', $orgId)->where('approval_requested_by', $user->id)
             ->whereNotNull('approval_status')->latest('approval_requested_at')->limit($limit)->get();
-        $transfers = StockTransfer::withoutGlobalScope(OrganizationScope::class)->with(['fromLocation', 'toLocation', 'transferredBy', 'approver'])->withCount('items')
+        $transfers = StockTransfer::withoutGlobalScope(OrganizationScope::class)->with(['fromLocation', 'toLocation', 'transferredBy', 'approver', 'reversalTransfer:id,transfer_number'])->withCount('items')
             ->where('organization_id', $orgId)->where('approval_requested_by', $user->id)
             ->whereNotNull('approval_status')->latest('approval_requested_at')->limit($limit)->get();
         $adjustments = StockAdjustmentRequest::withoutGlobalScope(OrganizationScope::class)->with(['product', 'variant', 'requester', 'approver'])
@@ -965,6 +965,8 @@ final class ApprovalService
             ],
         };
 
+        $review = $type === self::STOCK_TRANSFER && $subject->isReview();
+
         return [
             'type' => $type,
             'id' => $subject->id,
@@ -974,12 +976,19 @@ final class ApprovalService
             'approver' => $subject->relationLoaded('approver') ? $subject->approver?->name : null,
             'approved_at' => $subject->approved_at?->toIso8601String(),
             'notes' => $subject->approval_notes,
-            // A scan station move: approving it also books the transfer.
-            'complete_on_approval' => $type === self::STOCK_TRANSFER && (bool) $subject->complete_on_approval,
+            // A scan station move held for approval: approving it also books
+            // the transfer. Never for a review, which is booked already.
+            'complete_on_approval' => $type === self::STOCK_TRANSFER && ! $review && (bool) $subject->complete_on_approval,
             // The transfer's own status (pending, prepared, in_transit,
             // completed or cancelled), so a
             // client sees whether approving it also booked it.
             'transfer_status' => $type === self::STOCK_TRANSFER ? $subject->status : null,
+            // `approval`: decided before it goes ahead. `review`: a scan
+            // station move booked at once (review-after mode); approving it
+            // acknowledges it, rejecting it moves the goods back.
+            'kind' => $review ? 'review' : 'approval',
+            // The transfer number that moved a rejected review back.
+            'reversal_transfer' => $review ? self::reversedBy($subject) : null,
         ] + $base;
     }
 
@@ -992,6 +1001,27 @@ final class ApprovalService
     public static function bookedOnApproval(Model $decided): bool
     {
         return $decided instanceof StockTransfer && $decided->bookedByApproval;
+    }
+
+    /**
+     * Whether $decided is a reviewed scan station move: booked when it was
+     * raised, so approving it acknowledges it and rejecting it reverses it.
+     */
+    public static function isReview(Model $decided): bool
+    {
+        return $decided instanceof StockTransfer && $decided->isReview();
+    }
+
+    /**
+     * The number of the transfer that moved a rejected review back, or null.
+     */
+    public static function reversedBy(Model $decided): ?string
+    {
+        if (! $decided instanceof StockTransfer || $decided->reversal_transfer_id === null) {
+            return null;
+        }
+
+        return $decided->reversalTransfer?->transfer_number;
     }
 
     // ==================== NOTIFY / LOG ====================

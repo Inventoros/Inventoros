@@ -1202,7 +1202,7 @@ paths:
     get:
       tags: [Approvals]
       summary: List the requests waiting for the current user's decision
-      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes, and `transfer_status`, the transfer's own status (`pending`, `prepared`, `in_transit`, `completed` or `cancelled`; null for other types). `GET /approvals/mine` items carry it too."
+      description: "Each item has `complete_on_approval`, true for a scan station move that approving also completes, and `transfer_status`, the transfer's own status (`pending`, `prepared`, `in_transit`, `completed` or `cancelled`; null for other types). Each item also has `kind`: `approval`, or `review` for a scan station move booked at once in review-after mode (approving acknowledges it, rejecting moves the goods back), and `reversal_transfer`, the number of the transfer that moved a rejected review back (null otherwise). `GET /approvals/mine` items carry them too."
       responses: { '200': { description: Pending approval requests } }
 
   /approvals/mine:
@@ -1227,7 +1227,7 @@ paths:
               properties:
                 notes: { type: string }
       responses:
-        '200': { description: "Approved. `data` is the approval item, with `complete_on_approval` and, for a stock transfer, `transfer_status` (`completed` when approving it also booked it). `message` is `Request approved and completed` for such a move, otherwise `Request approved`." }
+        '200': { description: "Approved. `data` is the approval item, with `complete_on_approval` and, for a stock transfer, `transfer_status` (`completed` when approving it also booked it). `message` is `Request approved and completed` for such a move, `Review acknowledged` for a review (`kind: review`), otherwise `Request approved`." }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { description: "`invalid_state`: not pending, or a scan station transfer that could not be completed (the message says why)" }
@@ -1239,7 +1239,7 @@ paths:
     post:
       tags: [Approvals]
       summary: Reject a pending request (a reason is required)
-      description: "Requires the approve permission for the type."
+      description: "Requires the approve permission for the type. Rejecting a review (`kind: review`, a scan station move already booked) moves its goods back with a second transfer, as the approver, never held for approval; the answer is `Rejected and reversed by transfer ST-…` and `data.reversal_transfer` names it. If the destination no longer holds the goods, or the approver has no access to its warehouse, the answer is `422` `invalid_state` with the reason and the review stays pending."
       requestBody:
         required: true
         content:

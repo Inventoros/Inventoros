@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "تم النقل: :qty x :item من :from إلى :to (:transfer). وهو في انتظار المراجعة.",
     "Reverses transfer :transfer, whose review was rejected.": "يعكس التحويل :transfer الذي رُفضت مراجعته.",
     "Transfer :transfer could not be reversed: :reason": "تعذّر عكس التحويل :transfer: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "عُكس هذا التحريك عندما رُفضت مراجعته (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "عُكس هذا التحريك عندما رُفضت مراجعته (:transfer).",
+    "Review acknowledged.": "تم الإقرار بالمراجعة.",
+    "Rejected and reversed by transfer :transfer.": "رُفض وعُكس بالتحويل :transfer."
 }

@@ -53,8 +53,13 @@ class ApprovalController extends Controller
         return $this->decide(
             $type,
             fn () => $this->approvals->approve($request->user(), $type, $id, $validated['notes'] ?? null),
-            // A scan station move is booked by its approval.
-            fn ($decided) => ApprovalService::bookedOnApproval($decided) ? 'Request approved and completed' : 'Request approved',
+            fn ($decided) => match (true) {
+                // A scan station move held for approval is booked by it.
+                ApprovalService::bookedOnApproval($decided) => 'Request approved and completed',
+                // A reviewed move was booked already: approving acknowledges it.
+                ApprovalService::isReview($decided) => 'Review acknowledged',
+                default => 'Request approved',
+            },
         );
     }
 
@@ -65,7 +70,14 @@ class ApprovalController extends Controller
     {
         $validated = $request->validate(['notes' => ['required', 'string', 'max:1000']]);
 
-        return $this->decide($type, fn () => $this->approvals->reject($request->user(), $type, $id, $validated['notes']), fn () => 'Request rejected');
+        return $this->decide(
+            $type,
+            fn () => $this->approvals->reject($request->user(), $type, $id, $validated['notes']),
+            // Rejecting a reviewed move moves its goods back.
+            fn ($decided) => ($reversal = ApprovalService::reversedBy($decided)) !== null
+                ? "Rejected and reversed by transfer {$reversal}"
+                : 'Request rejected',
+        );
     }
 
     /**

@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Перемещено: :qty x :item из :from в :to (:transfer). Ожидает проверки.",
     "Reverses transfer :transfer, whose review was rejected.": "Сторнирует перемещение :transfer, проверка которого отклонена.",
     "Transfer :transfer could not be reversed: :reason": "Не удалось сторнировать перемещение :transfer: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "Это перемещение сторнировано, когда его проверка была отклонена (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "Это перемещение сторнировано, когда его проверка была отклонена (:transfer).",
+    "Review acknowledged.": "Проверка подтверждена.",
+    "Rejected and reversed by transfer :transfer.": "Отклонено и сторнировано перемещением :transfer."
 }

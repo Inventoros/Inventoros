@@ -3752,7 +3752,12 @@
       "needed": "Devam edebilmesi için onay gerekiyor. Hazır olduğunda onaya gönderin.",
       "pending": "Onaylayıcı bekleniyor. O zamana kadar değiştirilemez veya gönderilemez.",
       "approved": "{name} tarafından onaylandı.",
-      "rejected": "{name} tarafından reddedildi."
+      "rejected": "{name} tarafından reddedildi.",
+      "review": {
+        "pending": "Tarama istasyonunda kaydedildi ve inceleme bekliyor. Reddetmek malları ikinci bir transferle geri taşır.",
+        "approved": "{name} onayladı.",
+        "rejected": "{name} reddetti, {transfer} transferiyle geri alındı."
+      }
     },
     "settings": {
       "orders": "Satış siparişleri gönderilmeden önce onay gerektirir",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Tarama istasyonunda yapılan bir taşıma, diğer transferler gibi onay bekler ve onaylandığında kaydedilir.",
       "transfersReviewAfter": "Taşımadan sonra incele (yalnızca tarama istasyonu taşımaları)",
       "transfersReviewAfterHelp": "Tarama istasyonunda yapılan bir taşıma hemen kaydedilir ve incelemeye gönderilir. Onaylamak onu korur; reddetmek malları ikinci bir transferle geri taşır. Başka yerde oluşturulan transferler yine onay bekler."
-    }
+    },
+    "kind": {
+      "review": "İnceleme"
+    },
+    "reviewHint": "Tarama istasyonunda kaydedildi. Onaylayın ya da malları geri taşımak için reddedin.",
+    "reviewStatus": {
+      "pending": "İnceleme bekliyor",
+      "approved": "Onaylandı",
+      "rejected": "Reddedildi ve geri alındı"
+    },
+    "reviewDecided": {
+      "approved": "{name} onayladı",
+      "rejected": "{name} reddetti, {transfer} transferiyle geri alındı"
+    },
+    "acknowledge": "Onayla",
+    "rejectAndReverse": "Reddet ve geri al",
+    "confirmAcknowledge": "Onayı gönder",
+    "confirmRejectAndReverse": "Reddet ve malları geri taşı"
   },
   "cycleCounts": {
     "title": "Periyodik sayım zamanlamaları",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Bu transferi iptal etmek istediğinize emin misiniz?",
       "prepareTransfer": "Stoku hazırla",
       "shipTransfer": "Transferi gönder",
-      "receiveTransfer": "Transferi teslim al"
+      "receiveTransfer": "Transferi teslim al",
+      "reviewBanner": "Bu taşıma, tarama istasyonunda yapıldığı anda kaydedildi ve sonradan incelenir.",
+      "openReversal": "{transfer} transferini aç"
     }
   },
   "tax": {

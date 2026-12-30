@@ -3752,7 +3752,12 @@
       "needed": "Dies muss genehmigt werden, bevor es weitergehen kann. Reichen Sie es ein, wenn es bereit ist.",
       "pending": "Wartet auf einen Genehmiger. Bis dahin kann es nicht geändert oder gesendet werden.",
       "approved": "Genehmigt von {name}.",
-      "rejected": "Abgelehnt von {name}."
+      "rejected": "Abgelehnt von {name}.",
+      "review": {
+        "pending": "An der Scan-Station gebucht und wartet auf Prüfung. Ablehnen bringt die Ware mit einer zweiten Umlagerung zurück.",
+        "approved": "Bestätigt von {name}.",
+        "rejected": "Abgelehnt von {name} und rückgängig gemacht mit Umlagerung {transfer}."
+      }
     },
     "settings": {
       "orders": "Verkaufsaufträge müssen vor dem Versand freigegeben werden",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Eine Umlagerung an der Scan-Station wartet wie jede andere Umlagerung auf Genehmigung und wird gebucht, sobald sie genehmigt ist.",
       "transfersReviewAfter": "Nach der Buchung prüfen (nur Umlagerungen an der Scan-Station)",
       "transfersReviewAfterHelp": "Eine Umlagerung an der Scan-Station wird sofort gebucht und zur Prüfung vorgelegt. Bestätigen behält sie bei; Ablehnen bringt die Ware mit einer zweiten Umlagerung zurück. Umlagerungen von anderer Stelle warten weiterhin auf Genehmigung."
-    }
+    },
+    "kind": {
+      "review": "Prüfung"
+    },
+    "reviewHint": "An der Scan-Station gebucht. Bestätigen Sie sie oder lehnen Sie sie ab, um die Ware zurückzubringen.",
+    "reviewStatus": {
+      "pending": "Wartet auf Prüfung",
+      "approved": "Bestätigt",
+      "rejected": "Abgelehnt und rückgängig gemacht"
+    },
+    "reviewDecided": {
+      "approved": "Bestätigt von {name}",
+      "rejected": "Abgelehnt von {name} und rückgängig gemacht mit Umlagerung {transfer}"
+    },
+    "acknowledge": "Bestätigen",
+    "rejectAndReverse": "Ablehnen und rückgängig machen",
+    "confirmAcknowledge": "Bestätigung abschicken",
+    "confirmRejectAndReverse": "Ablehnen und Ware zurückbringen"
   },
   "cycleCounts": {
     "title": "Zeitpläne für permanente Inventur",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Sind Sie sicher, dass Sie diese Umlagerung stornieren möchten?",
       "prepareTransfer": "Bestand reservieren",
       "shipTransfer": "Transfer versenden",
-      "receiveTransfer": "Transfer empfangen"
+      "receiveTransfer": "Transfer empfangen",
+      "reviewBanner": "Diese Umlagerung wurde an der Scan-Station sofort gebucht und wird nachträglich geprüft.",
+      "openReversal": "Umlagerung {transfer} öffnen"
     }
   },
   "tax": {

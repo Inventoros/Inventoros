@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": ":qty x :item을 :from에서 :to로 이동했습니다(:transfer). 검토 대기 중입니다.",
     "Reverses transfer :transfer, whose review was rejected.": "검토가 거부된 이동 :transfer을(를) 되돌립니다.",
     "Transfer :transfer could not be reversed: :reason": "이동 :transfer을(를) 되돌릴 수 없습니다: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "이 이동은 검토가 거부되었을 때 되돌려졌습니다(:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "이 이동은 검토가 거부되었을 때 되돌려졌습니다(:transfer).",
+    "Review acknowledged.": "검토를 확인했습니다.",
+    "Rejected and reversed by transfer :transfer.": "거부했고 이동 :transfer(으)로 되돌렸습니다."
 }

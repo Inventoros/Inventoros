@@ -4,11 +4,18 @@
     @php
         $kind = $kind ?? 'requested';
         $title = ucfirst($item['title'] ?? 'request');
-        $decision = $kind.(! empty($completed) ? ' and completed' : '');
+        // A reviewed scan station move: booked at once, then acknowledged,
+        // or rejected and moved back by a second transfer.
+        $review = ($item['kind'] ?? 'approval') === 'review';
+        $reversal = $item['reversal_transfer'] ?? null;
+        $decision = match (true) {
+            $review && $kind === 'approved' => 'acknowledged',
+            $review && $kind === 'rejected' && $reversal => 'rejected and reversed',
+            default => $kind.(! empty($completed) ? ' and completed' : ''),
+        };
         $heading = match ($kind) {
-            'approved' => $title.' '.$decision,
-            'rejected' => $title.' rejected',
-            default => 'Approval needed: '.($item['title'] ?? 'request'),
+            'approved', 'rejected' => $title.' '.$decision,
+            default => ($review ? 'Review needed: ' : 'Approval needed: ').($item['title'] ?? 'request'),
         };
         $accent = match ($kind) {
             'approved' => '#10b981',
@@ -22,8 +29,12 @@
     </h2>
 
     <p style="margin: 0 0 20px 0; color: #374151; font-size: 16px; line-height: 1.6;">
-        @if($kind === 'requested')
+        @if($kind === 'requested' && $review)
+            {{ $actor }} booked {{ $item['title'] ?? 'a request' }} at the scan station. Review it.
+        @elseif($kind === 'requested')
             {{ $actor }} asked for approval of {{ $item['title'] ?? 'a request' }}.
+        @elseif($review && $kind === 'rejected' && $reversal)
+            {{ $actor }} rejected your {{ $item['title'] ?? 'request' }} and reversed it by transfer {{ $reversal }}.
         @else
             {{ $actor }} {{ $decision }} your {{ $item['title'] ?? 'request' }}.
         @endif

@@ -3752,7 +3752,12 @@
       "needed": "此项需要审批后才能继续。准备就绪后请提交。",
       "pending": "等待审批人处理。在此之前无法修改或发送。",
       "approved": "已由 {name} 批准。",
-      "rejected": "已由 {name} 拒绝。"
+      "rejected": "已由 {name} 拒绝。",
+      "review": {
+        "pending": "已在扫描站记账，正在等待复核。驳回将通过第二张调拨单把货物移回。",
+        "approved": "{name} 已确认。",
+        "rejected": "{name} 已驳回，并由调拨单 {transfer} 冲回。"
+      }
     },
     "settings": {
       "orders": "销售订单发货前需要审批",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "在扫描站完成的移库与其他调拨一样需要等待审批，获批后才记账。",
       "transfersReviewAfter": "移库后复核（仅限扫描站移库）",
       "transfersReviewAfterHelp": "在扫描站完成的移库会立即记账并提交复核。确认后保持不变；驳回则通过第二张调拨单将货物移回。在其他地方创建的调拨仍需等待审批。"
-    }
+    },
+    "kind": {
+      "review": "复核"
+    },
+    "reviewHint": "已在扫描站记账。确认它，或驳回以将货物移回。",
+    "reviewStatus": {
+      "pending": "待复核",
+      "approved": "已确认",
+      "rejected": "已驳回并冲回"
+    },
+    "reviewDecided": {
+      "approved": "{name} 已确认",
+      "rejected": "{name} 已驳回，并由调拨单 {transfer} 冲回"
+    },
+    "acknowledge": "确认",
+    "rejectAndReverse": "驳回并冲回",
+    "confirmAcknowledge": "提交确认",
+    "confirmRejectAndReverse": "驳回并将货物移回"
   },
   "cycleCounts": {
     "title": "循环盘点计划",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "确定要取消此调拨吗？",
       "prepareTransfer": "准备库存",
       "shipTransfer": "发出调拨",
-      "receiveTransfer": "接收调拨"
+      "receiveTransfer": "接收调拨",
+      "reviewBanner": "此移库在扫描站发生时即已记账，之后再进行复核。",
+      "openReversal": "打开调拨单 {transfer}"
     }
   },
   "tax": {

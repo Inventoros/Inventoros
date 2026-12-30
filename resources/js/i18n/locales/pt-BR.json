@@ -3752,7 +3752,12 @@
       "needed": "Isto precisa de aprovação antes de prosseguir. Envie quando estiver pronto.",
       "pending": "Aguardando um aprovador. Até lá, não pode ser alterado nem enviado.",
       "approved": "Aprovado por {name}.",
-      "rejected": "Rejeitado por {name}."
+      "rejected": "Rejeitado por {name}.",
+      "review": {
+        "pending": "Registrado na estação de leitura e aguardando revisão. Rejeitar devolve a mercadoria com uma segunda transferência.",
+        "approved": "Confirmado por {name}.",
+        "rejected": "Rejeitado por {name} e estornado pela transferência {transfer}."
+      }
     },
     "settings": {
       "orders": "Pedidos de venda precisam de aprovação antes do envio",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Uma movimentação feita na estação de leitura aguarda aprovação como qualquer outra transferência e é registrada quando aprovada.",
       "transfersReviewAfter": "Revisar depois da movimentação (somente movimentações da estação de leitura)",
       "transfersReviewAfterHelp": "Uma movimentação feita na estação de leitura é registrada na hora e enviada para revisão. Confirmar a mantém; rejeitar devolve a mercadoria com uma segunda transferência. Transferências feitas em qualquer outro lugar continuam aguardando aprovação."
-    }
+    },
+    "kind": {
+      "review": "Revisão"
+    },
+    "reviewHint": "Registrado na estação de leitura. Confirme, ou rejeite para devolver a mercadoria.",
+    "reviewStatus": {
+      "pending": "Aguardando revisão",
+      "approved": "Confirmado",
+      "rejected": "Rejeitado e estornado"
+    },
+    "reviewDecided": {
+      "approved": "Confirmado por {name}",
+      "rejected": "Rejeitado por {name} e estornado pela transferência {transfer}"
+    },
+    "acknowledge": "Confirmar",
+    "rejectAndReverse": "Rejeitar e estornar",
+    "confirmAcknowledge": "Enviar confirmação",
+    "confirmRejectAndReverse": "Rejeitar e devolver a mercadoria"
   },
   "cycleCounts": {
     "title": "Agendamentos de contagem cíclica",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Tem certeza de que deseja cancelar esta transferência?",
       "prepareTransfer": "Preparar estoque",
       "shipTransfer": "Enviar transferência",
-      "receiveTransfer": "Receber transferência"
+      "receiveTransfer": "Receber transferência",
+      "reviewBanner": "Esta movimentação foi registrada na estação de leitura no momento em que aconteceu e é revisada depois.",
+      "openReversal": "Abrir a transferência {transfer}"
     }
   },
   "tax": {

@@ -7,6 +7,10 @@
  *
  * Who may decide is decided server-side (ApprovalService); `canDecide`
  * only controls whether the buttons are offered.
+ *
+ * A review (`kind` review: a scan station move already booked) is
+ * acknowledged rather than approved, and rejecting it moves the goods back
+ * with the transfer named by `reversalTransfer`.
  */
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
@@ -29,6 +33,8 @@ const props = defineProps({
     canDecide: { type: Boolean, default: false },
     canSubmit: { type: Boolean, default: false },
     submitUrl: { type: String, default: null },
+    kind: { type: String, default: 'approval' },
+    reversalTransfer: { type: String, default: null },
 });
 
 const { t } = useI18n();
@@ -48,7 +54,12 @@ const icon = computed(() => ({
     rejected: ShieldAlert,
 }[props.status] || ShieldQuestion));
 
+const review = computed(() => props.kind === 'review');
+
 const headline = computed(() => {
+    if (review.value && ['pending', 'approved', 'rejected'].includes(props.status)) {
+        return t(`approvals.panel.review.${props.status}`, { name: props.approver || '', transfer: props.reversalTransfer || '' });
+    }
     if (props.status === 'pending') return t('approvals.panel.pending');
     if (props.status === 'approved') return t('approvals.panel.approved', { name: props.approver || '' });
     if (props.status === 'rejected') return t('approvals.panel.rejected', { name: props.approver || '' });
@@ -84,7 +95,7 @@ const formatDate = (value) => displayDateTime(value);
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-sm font-semibold text-text-primary">{{ t('approvals.panel.title') }}</h3>
-                        <Badge :variant="variant" dot>{{ t(`approvals.status.${status || 'required'}`) }}</Badge>
+                        <Badge :variant="variant" dot>{{ review && status ? t(`approvals.reviewStatus.${status}`) : t(`approvals.status.${status || 'required'}`) }}</Badge>
                     </div>
                     <p class="mt-1 text-sm text-text-secondary">{{ headline }}</p>
                     <p v-if="requester && status" class="mt-1 text-xs text-text-tertiary">
@@ -112,8 +123,8 @@ const formatDate = (value) => displayDateTime(value);
                     {{ t('approvals.submit') }}
                 </Button>
                 <template v-if="canDecide && status === 'pending' && !mode">
-                    <Button size="lg" class="min-h-11" @click="mode = 'approve'">{{ t('approvals.approve') }}</Button>
-                    <Button size="lg" variant="danger" class="min-h-11" @click="mode = 'reject'">{{ t('approvals.reject') }}</Button>
+                    <Button size="lg" class="min-h-11" @click="mode = 'approve'">{{ review ? t('approvals.acknowledge') : t('approvals.approve') }}</Button>
+                    <Button size="lg" variant="danger" class="min-h-11" @click="mode = 'reject'">{{ review ? t('approvals.rejectAndReverse') : t('approvals.reject') }}</Button>
                 </template>
             </div>
         </div>
@@ -140,7 +151,8 @@ const formatDate = (value) => displayDateTime(value);
                     :loading="decision.processing"
                     :disabled="decision.processing"
                 >
-                    {{ mode === 'reject' ? t('approvals.confirmReject') : t('approvals.confirmApprove') }}
+                    <template v-if="review">{{ mode === 'reject' ? t('approvals.confirmRejectAndReverse') : t('approvals.confirmAcknowledge') }}</template>
+                    <template v-else>{{ mode === 'reject' ? t('approvals.confirmReject') : t('approvals.confirmApprove') }}</template>
                 </Button>
                 <Button size="lg" variant="secondary" class="min-h-11" @click="mode = null; decision.reset(); decision.clearErrors()">
                     {{ t('common.cancel') }}

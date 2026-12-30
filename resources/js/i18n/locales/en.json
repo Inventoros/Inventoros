@@ -3623,7 +3623,12 @@
       "needed": "This needs approval before it can go ahead. Submit it when it is ready.",
       "pending": "Waiting for an approver. It cannot be changed or sent until then.",
       "approved": "Approved by {name}.",
-      "rejected": "Rejected by {name}."
+      "rejected": "Rejected by {name}.",
+      "review": {
+        "pending": "Booked at the scan station and waiting for review. Rejecting it moves the goods back with a second transfer.",
+        "approved": "Acknowledged by {name}.",
+        "rejected": "Rejected by {name} and reversed by transfer {transfer}."
+      }
     },
     "settings": {
       "tab": "Approvals",
@@ -3650,7 +3655,24 @@
       "transfersBeforeHelp": "A move made at the scan station waits for approval like any other transfer and is booked when it is approved.",
       "transfersReviewAfter": "Review after the move (scan station moves only)",
       "transfersReviewAfterHelp": "A move made at the scan station is booked at once and raised for review. Acknowledging it keeps it; rejecting it moves the goods back with a second transfer. Transfers made anywhere else still wait for approval."
-    }
+    },
+    "kind": {
+      "review": "Review"
+    },
+    "reviewHint": "Booked at the scan station. Acknowledge it, or reject it to move the goods back.",
+    "reviewStatus": {
+      "pending": "Waiting for review",
+      "approved": "Acknowledged",
+      "rejected": "Rejected and reversed"
+    },
+    "reviewDecided": {
+      "approved": "Acknowledged by {name}",
+      "rejected": "Rejected by {name} and reversed by transfer {transfer}"
+    },
+    "acknowledge": "Acknowledge",
+    "rejectAndReverse": "Reject and reverse",
+    "confirmAcknowledge": "Confirm acknowledgement",
+    "confirmRejectAndReverse": "Reject and move the goods back"
   },
   "stockAudits": {
     "history": {
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Are you sure you want to cancel this transfer?",
       "prepareTransfer": "Prepare stock",
       "shipTransfer": "Ship transfer",
-      "receiveTransfer": "Receive transfer"
+      "receiveTransfer": "Receive transfer",
+      "reviewBanner": "This move was booked at the scan station as it happened and is reviewed afterwards.",
+      "openReversal": "Open transfer {transfer}"
     }
   },
   "tax": {

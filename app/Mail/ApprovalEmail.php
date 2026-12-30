@@ -32,11 +32,14 @@ class ApprovalEmail extends Mailable
         $this->applyOrganizationMailConfig();
 
         $reference = $this->data['item']['reference'] ?? '';
+        // A reviewed scan station move (item kind `review`) was booked at
+        // once: it is reviewed, acknowledged, or rejected and reversed.
+        $review = ($this->data['item']['kind'] ?? 'approval') === 'review';
 
         $subject = match ($this->data['kind'] ?? 'requested') {
-            'approved' => "Approved: {$reference}",
-            'rejected' => "Rejected: {$reference}",
-            default => "Approval needed: {$reference}",
+            'approved' => ($review ? 'Acknowledged' : 'Approved').": {$reference}",
+            'rejected' => ($review && ! empty($this->data['item']['reversal_transfer']) ? 'Rejected and reversed' : 'Rejected').": {$reference}",
+            default => ($review ? 'Review needed' : 'Approval needed').": {$reference}",
         };
 
         return $this->subject($subject)

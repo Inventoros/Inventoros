@@ -3752,7 +3752,12 @@
       "needed": "Dit moet worden goedgekeurd voordat het door kan gaan. Dien het in wanneer het klaar is.",
       "pending": "Wacht op een goedkeurder. Tot die tijd kan het niet worden gewijzigd of verzonden.",
       "approved": "Goedgekeurd door {name}.",
-      "rejected": "Afgewezen door {name}."
+      "rejected": "Afgewezen door {name}.",
+      "review": {
+        "pending": "Geboekt bij het scanstation en wacht op controle. Afwijzen brengt de goederen terug met een tweede overboeking.",
+        "approved": "Bevestigd door {name}.",
+        "rejected": "Afgewezen door {name} en teruggedraaid met overboeking {transfer}."
+      }
     },
     "settings": {
       "orders": "Verkooporders moeten worden goedgekeurd voordat ze worden verzonden",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Een verplaatsing bij het scanstation wacht op goedkeuring zoals elke andere overboeking en wordt geboekt zodra ze is goedgekeurd.",
       "transfersReviewAfter": "Achteraf controleren (alleen verplaatsingen bij het scanstation)",
       "transfersReviewAfterHelp": "Een verplaatsing bij het scanstation wordt meteen geboekt en ter controle voorgelegd. Bevestigen laat haar staan; afwijzen brengt de goederen terug met een tweede overboeking. Overboekingen van elders wachten nog steeds op goedkeuring."
-    }
+    },
+    "kind": {
+      "review": "Controle"
+    },
+    "reviewHint": "Geboekt bij het scanstation. Bevestig de verplaatsing, of wijs haar af om de goederen terug te brengen.",
+    "reviewStatus": {
+      "pending": "Wacht op controle",
+      "approved": "Bevestigd",
+      "rejected": "Afgewezen en teruggedraaid"
+    },
+    "reviewDecided": {
+      "approved": "Bevestigd door {name}",
+      "rejected": "Afgewezen door {name} en teruggedraaid met overboeking {transfer}"
+    },
+    "acknowledge": "Bevestigen",
+    "rejectAndReverse": "Afwijzen en terugdraaien",
+    "confirmAcknowledge": "Bevestiging versturen",
+    "confirmRejectAndReverse": "Afwijzen en goederen terugbrengen"
   },
   "cycleCounts": {
     "title": "Schema's voor cyclustellingen",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Weet u zeker dat u deze overboeking wilt annuleren?",
       "prepareTransfer": "Voorraad voorbereiden",
       "shipTransfer": "Transfer verzenden",
-      "receiveTransfer": "Transfer ontvangen"
+      "receiveTransfer": "Transfer ontvangen",
+      "reviewBanner": "Deze verplaatsing is bij het scanstation meteen geboekt en wordt achteraf gecontroleerd.",
+      "openReversal": "Overboeking {transfer} openen"
     }
   },
   "tax": {

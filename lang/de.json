@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Umgelagert: :qty x :item von :from nach :to (:transfer). Die Umlagerung wartet auf Prüfung.",
     "Reverses transfer :transfer, whose review was rejected.": "Macht Umlagerung :transfer rückgängig, deren Prüfung abgelehnt wurde.",
     "Transfer :transfer could not be reversed: :reason": "Umlagerung :transfer konnte nicht rückgängig gemacht werden: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "Diese Umlagerung wurde rückgängig gemacht, als ihre Prüfung abgelehnt wurde (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "Diese Umlagerung wurde rückgängig gemacht, als ihre Prüfung abgelehnt wurde (:transfer).",
+    "Review acknowledged.": "Prüfung bestätigt.",
+    "Rejected and reversed by transfer :transfer.": "Abgelehnt und rückgängig gemacht mit Umlagerung :transfer."
 }

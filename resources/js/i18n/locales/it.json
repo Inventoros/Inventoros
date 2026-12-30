@@ -3752,7 +3752,12 @@
       "needed": "Serve un'approvazione prima di procedere. Invialo quando è pronto.",
       "pending": "In attesa di un approvatore. Fino ad allora non può essere modificato né inviato.",
       "approved": "Approvato da {name}.",
-      "rejected": "Rifiutato da {name}."
+      "rejected": "Rifiutato da {name}.",
+      "review": {
+        "pending": "Registrato alla stazione di scansione e in attesa di verifica. Rifiutarlo riporta indietro la merce con un secondo trasferimento.",
+        "approved": "Confermato da {name}.",
+        "rejected": "Rifiutato da {name} e stornato con il trasferimento {transfer}."
+      }
     },
     "settings": {
       "orders": "Gli ordini di vendita richiedono l'approvazione prima della spedizione",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Uno spostamento fatto alla stazione di scansione attende l'approvazione come ogni altro trasferimento e viene registrato quando è approvato.",
       "transfersReviewAfter": "Verificare dopo lo spostamento (solo spostamenti dalla stazione di scansione)",
       "transfersReviewAfterHelp": "Uno spostamento fatto alla stazione di scansione viene registrato subito e inviato a verifica. Confermarlo lo mantiene; rifiutarlo riporta la merce indietro con un secondo trasferimento. I trasferimenti fatti altrove attendono ancora l'approvazione."
-    }
+    },
+    "kind": {
+      "review": "Verifica"
+    },
+    "reviewHint": "Registrato alla stazione di scansione. Confermalo, oppure rifiutalo per riportare indietro la merce.",
+    "reviewStatus": {
+      "pending": "In attesa di verifica",
+      "approved": "Confermato",
+      "rejected": "Rifiutato e stornato"
+    },
+    "reviewDecided": {
+      "approved": "Confermato da {name}",
+      "rejected": "Rifiutato da {name} e stornato con il trasferimento {transfer}"
+    },
+    "acknowledge": "Conferma",
+    "rejectAndReverse": "Rifiuta e storna",
+    "confirmAcknowledge": "Invia conferma",
+    "confirmRejectAndReverse": "Rifiuta e riporta indietro la merce"
   },
   "cycleCounts": {
     "title": "Pianificazioni degli inventari a rotazione",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "Sei sicuro di voler annullare questo trasferimento?",
       "prepareTransfer": "Prepara scorte",
       "shipTransfer": "Spedisci trasferimento",
-      "receiveTransfer": "Ricevi trasferimento"
+      "receiveTransfer": "Ricevi trasferimento",
+      "reviewBanner": "Questo spostamento è stato registrato alla stazione di scansione nel momento in cui è avvenuto e viene verificato dopo.",
+      "openReversal": "Apri il trasferimento {transfer}"
     }
   },
   "tax": {

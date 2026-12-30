@@ -43,6 +43,18 @@ const statusVariant = (status) => ({
 
 const formatDate = (value) => (value ? displayDateTime(value) : '');
 
+// A review is a scan station move already booked (review-after mode):
+// approving acknowledges it, rejecting moves the goods back.
+const isReview = (item) => item.kind === 'review';
+const statusText = (item) => t(isReview(item) ? `approvals.reviewStatus.${item.status}` : `approvals.status.${item.status}`);
+const decidedText = (item) => (isReview(item)
+    ? t(`approvals.reviewDecided.${item.status}`, { name: item.approver, transfer: item.reversal_transfer || '' })
+    : t(`approvals.decidedBy.${item.status}`, { name: item.approver }));
+const confirmText = (item) => {
+    if (mode.value === 'reject') return isReview(item) ? t('approvals.confirmRejectAndReverse') : t('approvals.confirmReject');
+    return isReview(item) ? t('approvals.confirmAcknowledge') : t('approvals.confirmApprove');
+};
+
 // One decision form at a time, keyed by type:id.
 const open = ref(null);
 const mode = ref(null);
@@ -114,16 +126,18 @@ const decide = (item) => {
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-sm font-semibold text-text-primary">{{ item.reference }}</span>
                                 <Badge size="sm">{{ t(`approvals.types.${item.type}`) }}</Badge>
-                                <Badge :variant="statusVariant(item.status)" size="sm" dot>{{ t(`approvals.status.${item.status}`) }}</Badge>
+                                <Badge v-if="isReview(item)" variant="info" size="sm" data-testid="review-badge">{{ t('approvals.kind.review') }}</Badge>
+                                <Badge :variant="statusVariant(item.status)" size="sm" dot>{{ statusText(item) }}</Badge>
                             </div>
                             <p class="mt-1 wrap-break-word text-sm text-text-secondary">{{ item.summary }}</p>
                             <p v-if="item.complete_on_approval && item.status === 'pending'" class="mt-1 text-xs font-medium text-text-primary" data-testid="completes-on-approval">{{ t('approvals.completesOnApproval') }}</p>
+                            <p v-if="isReview(item) && item.status === 'pending'" class="mt-1 text-xs font-medium text-text-primary" data-testid="review-hint">{{ t('approvals.reviewHint') }}</p>
                             <p class="mt-1 text-xs text-text-tertiary">
                                 <span v-if="item.requester">{{ t('approvals.requestedBy', { name: item.requester }) }}</span>
                                 <span v-if="item.requested_at"> · {{ formatDate(item.requested_at) }}</span>
                             </p>
                             <p v-if="item.status !== 'pending' && item.approver" class="mt-1 text-xs text-text-tertiary">
-                                {{ t(`approvals.decidedBy.${item.status}`, { name: item.approver }) }}
+                                {{ decidedText(item) }}
                             </p>
                             <p v-if="item.notes && item.status !== 'pending'" class="mt-2 rounded-md bg-surface-sunken px-3 py-2 text-sm text-text-primary">
                                 {{ item.notes }}
@@ -144,8 +158,8 @@ const decide = (item) => {
                             {{ t('approvals.open') }}
                         </Button>
                         <template v-if="tab === 'pending' && item.can_decide && open !== keyOf(item)">
-                            <Button size="lg" class="min-h-11" @click="start(item, 'approve')">{{ t('approvals.approve') }}</Button>
-                            <Button size="lg" variant="danger" class="min-h-11" @click="start(item, 'reject')">{{ t('approvals.reject') }}</Button>
+                            <Button size="lg" class="min-h-11" @click="start(item, 'approve')">{{ isReview(item) ? t('approvals.acknowledge') : t('approvals.approve') }}</Button>
+                            <Button size="lg" variant="danger" class="min-h-11" @click="start(item, 'reject')">{{ isReview(item) ? t('approvals.rejectAndReverse') : t('approvals.reject') }}</Button>
                         </template>
                     </div>
                 </div>
@@ -172,7 +186,7 @@ const decide = (item) => {
                             :loading="form.processing"
                             :disabled="form.processing"
                         >
-                            {{ mode === 'reject' ? t('approvals.confirmReject') : t('approvals.confirmApprove') }}
+                            {{ confirmText(item) }}
                         </Button>
                         <Button size="lg" variant="secondary" class="min-h-11" @click="cancel">{{ t('common.cancel') }}</Button>
                     </div>

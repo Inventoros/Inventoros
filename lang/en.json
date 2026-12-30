@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.",
     "Reverses transfer :transfer, whose review was rejected.": "Reverses transfer :transfer, whose review was rejected.",
     "Transfer :transfer could not be reversed: :reason": "Transfer :transfer could not be reversed: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "This move was reversed when its review was rejected (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "This move was reversed when its review was rejected (:transfer).",
+    "Review acknowledged.": "Review acknowledged.",
+    "Rejected and reversed by transfer :transfer.": "Rejected and reversed by transfer :transfer."
 }

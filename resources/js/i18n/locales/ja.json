@@ -3752,7 +3752,12 @@
       "needed": "続行するには承認が必要です。準備ができたら申請してください。",
       "pending": "承認者の対応を待っています。それまでは変更や送信はできません。",
       "approved": "{name}が承認しました。",
-      "rejected": "{name}が却下しました。"
+      "rejected": "{name}が却下しました。",
+      "review": {
+        "pending": "スキャンステーションで計上済みで、確認待ちです。却下すると2件目の移動で商品が元に戻ります。",
+        "approved": "{name} が確認済みにしました。",
+        "rejected": "{name} が却下し、移動 {transfer} で元に戻しました。"
+      }
     },
     "settings": {
       "orders": "販売注文は出荷前に承認が必要",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "スキャンステーションでの移動は、他の移動と同じく承認を待ち、承認されたときに計上されます。",
       "transfersReviewAfter": "移動の後で確認する (スキャンステーションでの移動のみ)",
       "transfersReviewAfterHelp": "スキャンステーションでの移動はすぐに計上され、確認待ちになります。確認済みにするとそのまま残り、却下すると2件目の移動で商品が元に戻ります。それ以外の場所で作成した移動は、引き続き承認を待ちます。"
-    }
+    },
+    "kind": {
+      "review": "確認"
+    },
+    "reviewHint": "スキャンステーションで計上済みです。確認済みにするか、却下して商品を元に戻してください。",
+    "reviewStatus": {
+      "pending": "確認待ち",
+      "approved": "確認済み",
+      "rejected": "却下して戻し済み"
+    },
+    "reviewDecided": {
+      "approved": "{name} が確認済みにしました",
+      "rejected": "{name} が却下し、移動 {transfer} で元に戻しました"
+    },
+    "acknowledge": "確認済みにする",
+    "rejectAndReverse": "却下して戻す",
+    "confirmAcknowledge": "確認済みにする",
+    "confirmRejectAndReverse": "却下して商品を元に戻す"
   },
   "cycleCounts": {
     "title": "循環棚卸しのスケジュール",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "この移動をキャンセルしてもよろしいですか？",
       "prepareTransfer": "在庫を準備",
       "shipTransfer": "移動を出荷",
-      "receiveTransfer": "移動を入荷"
+      "receiveTransfer": "移動を入荷",
+      "reviewBanner": "この移動はスキャンステーションで実施時に計上され、後から確認されます。",
+      "openReversal": "移動 {transfer} を開く"
     }
   },
   "tax": {

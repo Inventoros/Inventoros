@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Movido: :qty x :item de :from para :to (:transfer). Está aguardando revisão.",
     "Reverses transfer :transfer, whose review was rejected.": "Estorna a transferência :transfer, cuja revisão foi rejeitada.",
     "Transfer :transfer could not be reversed: :reason": "Não foi possível estornar a transferência :transfer: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "Esta movimentação foi estornada quando sua revisão foi rejeitada (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "Esta movimentação foi estornada quando sua revisão foi rejeitada (:transfer).",
+    "Review acknowledged.": "Revisão confirmada.",
+    "Rejected and reversed by transfer :transfer.": "Rejeitado e estornado pela transferência :transfer."
 }

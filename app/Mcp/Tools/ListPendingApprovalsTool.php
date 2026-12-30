@@ -18,7 +18,7 @@ class ListPendingApprovalsTool extends McpTool
     /** The oldest requests first, at most this many. */
     private const LIMIT = 100;
 
-    protected string $description = 'List the purchase orders, stock adjustment requests, stock transfers and sales orders waiting for the caller\'s approval. Each item has a type (purchase_order, stock_adjustment, stock_transfer, sales_order) and id to pass to decide_approval. Requests the caller raised themselves are left out unless they may approve their own.';
+    protected string $description = 'List the purchase orders, stock adjustment requests, stock transfers and sales orders waiting for the caller\'s approval. Each item has a type (purchase_order, stock_adjustment, stock_transfer, sales_order) and id to pass to decide_approval, and a kind: approval (decided before it goes ahead) or review (a scan station move already booked; approving acknowledges it, rejecting moves the goods back). Requests the caller raised themselves are left out unless they may approve their own.';
 
     public function schema(JsonSchema $schema): array
     {
