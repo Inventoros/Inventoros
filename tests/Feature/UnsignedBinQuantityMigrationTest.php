@@ -122,7 +122,11 @@ final class UnsignedBinQuantityMigrationTest extends TestCase
     public function test_the_clamp_sets_each_negative_bin_to_zero_and_logs_it_on_any_driver(): void
     {
         // The MySQL path above runs only in the MySQL job; the clamp itself
-        // is plain queries and is checked everywhere.
+        // is plain queries and is checked everywhere. The column is taken
+        // back to signed first, since MySQL refuses a negative value in an
+        // unsigned column.
+        $migration = require database_path(self::MIGRATION);
+        $migration->down();
         $first = $this->bin('A');
         $second = $this->bin('B');
         $kept = $this->bin('C');
@@ -132,7 +136,6 @@ final class UnsignedBinQuantityMigrationTest extends TestCase
 
         Log::spy();
 
-        $migration = require database_path(self::MIGRATION);
         (new \ReflectionMethod($migration, 'clampNegativeBins'))->invoke($migration);
 
         $quantity = fn (int $id) => (int) DB::table('product_location_stocks')->where('id', $id)->value('quantity');
@@ -143,6 +146,8 @@ final class UnsignedBinQuantityMigrationTest extends TestCase
             && $context['product_id'] === $second['product']
             && $context['location_id'] === $second['location']
             && $context['old_quantity'] === -7);
+
+        $migration->up();
     }
 
     public function test_without_negative_bins_nothing_is_logged(): void
