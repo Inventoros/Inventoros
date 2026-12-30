@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Symfony\Component\Process\Process;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -85,6 +86,43 @@ class ReleaseGateWorkflowTest extends TestCase
                 $this->assertLessThan($push, $index, "{$step['name']} runs after the push.");
             }
         }
+    }
+
+    public function test_latest_moves_only_when_the_tag_is_the_newest_release(): void
+    {
+        $jobs = $this->workflow('.github/workflows/docker.yml')['jobs'];
+        $meta = fn (array $job) => collect($job['steps'])->firstWhere('id', 'meta')['with'];
+
+        // docker/metadata-action's latest=auto moves :latest on every semver tag.
+        $this->assertSame('latest=false', trim($meta($jobs['image'])['flavor']));
+        $this->assertSame('latest=false', trim($meta($jobs['publish'])['flavor']));
+        $this->assertStringContainsString(
+            "type=raw,value=latest,enable=\${{ steps.latest.outputs.latest == 'true' }}",
+            $meta($jobs['publish'])['tags'],
+        );
+        $this->assertStringContainsString('is-newest-release.sh', collect($jobs['publish']['steps'])->firstWhere('id', 'latest')['run']);
+    }
+
+    public function test_newest_release_ignores_older_lines_and_pre_releases(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Runs the script with bash; covered on the Linux CI runners.');
+        }
+
+        $newest = function (string $tag, array $tags): string {
+            $process = new Process(['bash', base_path('.github/scripts/is-newest-release.sh'), $tag]);
+            $process->setInput(implode("\n", array_map(fn ($t) => str_repeat('a', 40)."\trefs/tags/{$t}", $tags))."\n");
+            $process->mustRun();
+
+            return trim($process->getOutput());
+        };
+
+        $this->assertSame('false', $newest('v3.1.9', ['v3.1.8', 'v3.1.9', 'v3.2.0']));
+        $this->assertSame('true', $newest('v3.2.0', ['v3.1.9', 'v3.2.0']));
+        $this->assertSame('true', $newest('v3.2.10', ['v3.2.9', 'v3.2.10']));
+        $this->assertSame('false', $newest('v3.3.0-rc.1', ['v3.2.0', 'v3.3.0-rc.1']));
+        $this->assertSame('true', $newest('v3.2.0', ['v3.2.0', 'v3.3.0-rc.1', 'v1.0.0B-CPANEL']));
+        $this->assertSame('true', $newest('v1.0.0', []));
     }
 
     /**
