@@ -125,6 +125,47 @@ class ReportBuilderFilterTest extends TestCase
         $this->assertSame(['EARLY'], $this->report('orders', ['order_number'], [$this->filter('order_date', 'eq', '2026-11-10 08:00:00')]));
     }
 
+    public function test_a_day_on_a_timestamp_is_the_organizations_day(): void
+    {
+        $this->org->update(['timezone' => 'America/New_York']);
+        // 22:00 on 1 December in New York.
+        $this->order('LATE', '2026-12-02 03:00:00');
+
+        foreach (['order_date', 'created_at'] as $field) {
+            $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter($field, 'eq', '2026-12-01')]), $field);
+            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'eq', '2026-12-02')]), $field);
+            $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter($field, 'lt', '2026-12-02')]), $field);
+            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'gte', '2026-12-02')]), $field);
+            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'gt', '2026-12-01')]), $field);
+        }
+    }
+
+    public function test_a_date_and_time_without_an_offset_is_the_organizations_time(): void
+    {
+        $this->org->update(['timezone' => 'America/New_York']);
+        $this->order('LATE', '2026-12-02 03:00:00');
+
+        $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter('created_at', 'gt', '2026-12-01 21:00:00')]));
+        $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter('created_at', 'gt', '2026-12-01 23:00:00')]));
+        $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter('created_at', 'eq', '2026-12-01 22:00:00')]));
+        // A value with its own offset keeps it.
+        $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter('created_at', 'eq', '2026-12-02T03:00:00Z')]));
+    }
+
+    public function test_a_date_only_column_keeps_its_day_in_any_time_zone(): void
+    {
+        $this->org->update(['timezone' => 'America/New_York']);
+        $supplier = Supplier::create(['organization_id' => $this->org->id, 'name' => 'S', 'is_active' => true]);
+        DB::table('purchase_orders')->insert([
+            'organization_id' => $this->org->id, 'supplier_id' => $supplier->id, 'created_by' => $this->admin->id,
+            'po_number' => 'PO-1', 'status' => 'draft', 'currency' => 'USD', 'order_date' => '2026-12-01', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->assertSame(['PO-1'], $this->report('purchase_orders', ['po_number'], [$this->filter('order_date', 'eq', '2026-12-01')]));
+        $this->assertSame([], $this->report('purchase_orders', ['po_number'], [$this->filter('order_date', 'eq', '2026-11-30')]));
+        $this->assertSame(['PO-1'], $this->report('purchase_orders', ['po_number'], [$this->filter('order_date', 'lte', '2026-12-01')]));
+    }
+
     // -------------------------------------------------------------- counts
 
     public function test_customers_filter_and_sort_by_order_count_without_selecting_it(): void
