@@ -50,7 +50,7 @@ class StockAuditController extends Controller
                 in_array($error->errorCode, ['stale_count', 'review_already_decided'], true) ? 409 : 422);
         }
 
-        return response()->json(['item' => $item->fresh(['product', 'countedByUser'])]);
+        return response()->json(['item' => $item->fresh(['product', 'countedByUser:id,name'])]);
     }
 
     public function countHistory(Request $request, StockAudit $stockAudit, StockAuditItem $item): Response
@@ -85,7 +85,7 @@ class StockAuditController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $query = StockAudit::with(['warehouseLocation', 'warehouse', 'creator'])
+        $query = StockAudit::with(['warehouseLocation', 'warehouse', 'creator:id,name'])
             ->withCount('items')
             ->forOrganization($organizationId)
             ->tap(fn ($q) => $this->warehouseAccess->scopeStockAudits($q, $request->user()))
@@ -179,7 +179,7 @@ class StockAuditController extends Controller
     {
         abort_unless((int) $stockAudit->organization_id === (int) $request->user()->organization_id, 403);
         $this->warehouseAccess->authorizeStockAudit($request->user(), $stockAudit);
-        $stockAudit->load(['warehouseLocation', 'warehouse', 'creator']);
+        $stockAudit->load(['warehouseLocation', 'warehouse', 'creator:id,name']);
         $items = $read->paginate($stockAudit, $request->validated());
         $audit = $stockAudit->toArray();
         $audit['items'] = $items->getCollection()->map(fn ($item) => $read->present($item))->all();
