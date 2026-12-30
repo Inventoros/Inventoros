@@ -654,9 +654,11 @@ class ReportDataService
 
     /**
      * Date columns that hold a calendar day rather than a moment, so a day
-     * compares with them as it is, in no time zone.
+     * compares with them as it is, in no time zone. An order's order date is
+     * a timestamp column but holds a day at midnight (the order forms pick a
+     * date, and a new order takes the organization's today).
      */
-    private const DAY_COLUMNS = ['purchase_orders.order_date'];
+    private const DAY_COLUMNS = ['orders.order_date', 'purchase_orders.order_date'];
 
     /**
      * Apply a single filter condition to a query.

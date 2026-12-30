@@ -128,16 +128,46 @@ class ReportBuilderFilterTest extends TestCase
     public function test_a_day_on_a_timestamp_is_the_organizations_day(): void
     {
         $this->org->update(['timezone' => 'America/New_York']);
-        // 22:00 on 1 December in New York.
+        // Created at 22:00 on 1 December in New York.
         $this->order('LATE', '2026-12-02 03:00:00');
 
-        foreach (['order_date', 'created_at'] as $field) {
-            $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter($field, 'eq', '2026-12-01')]), $field);
-            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'eq', '2026-12-02')]), $field);
-            $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter($field, 'lt', '2026-12-02')]), $field);
-            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'gte', '2026-12-02')]), $field);
-            $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter($field, 'gt', '2026-12-01')]), $field);
-        }
+        $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter('created_at', 'eq', '2026-12-01')]));
+        $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter('created_at', 'eq', '2026-12-02')]));
+        $this->assertSame(['LATE'], $this->report('orders', ['order_number'], [$this->filter('created_at', 'lt', '2026-12-02')]));
+        $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter('created_at', 'gte', '2026-12-02')]));
+        $this->assertSame([], $this->report('orders', ['order_number'], [$this->filter('created_at', 'gt', '2026-12-01')]));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function timezonesEitherSideOfUtc(): array
+    {
+        return ['west of UTC' => ['America/New_York'], 'east of UTC' => ['Asia/Tokyo']];
+    }
+
+    /**
+     * An order's order date is a calendar day (stored at midnight), so it
+     * matches its own day in any time zone.
+     */
+    #[DataProvider('timezonesEitherSideOfUtc')]
+    public function test_an_order_date_is_a_calendar_day_in_any_time_zone(string $timezone): void
+    {
+        $this->org->update(['timezone' => $timezone]);
+        DB::table('orders')->insert([
+            'organization_id' => $this->org->id, 'order_number' => 'DEC-1', 'status' => 'pending',
+            'subtotal' => 10, 'tax' => 0, 'total' => 10, 'currency' => 'USD',
+            'order_date' => '2026-12-01 00:00:00', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $orders = fn (string $operator, string $day): array => $this->report('orders', ['order_number'], [$this->filter('order_date', $operator, $day)]);
+
+        $this->assertSame(['DEC-1'], $orders('eq', '2026-12-01'));
+        $this->assertSame([], $orders('eq', '2026-11-30'));
+        $this->assertSame([], $orders('eq', '2026-12-02'));
+        $this->assertSame([], $orders('neq', '2026-12-01'));
+        $this->assertSame(['DEC-1'], $orders('gte', '2026-12-01'));
+        $this->assertSame(['DEC-1'], $orders('lte', '2026-12-01'));
+        $this->assertSame([], $orders('lt', '2026-12-01'));
+        $this->assertSame([], $orders('gt', '2026-12-01'));
     }
 
     public function test_a_date_and_time_without_an_offset_is_the_organizations_time(): void

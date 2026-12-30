@@ -52,7 +52,7 @@
 
 ### Reports & Analytics
 - Valuation, stock movement, sales analysis, low stock, dead stock, inventory turnover, profit margin, sales by location and ABC analysis
-- **Custom report builder** over 6 data sources with columns, filters, sorting and shared templates. Product, order and purchase order amounts are shown in their own currency, not converted, and exports add a Currency column beside them. A date filter such as "Created = 2026-12-01" means that day in the organization's time zone; a purchase order's order date is a calendar day and is compared as it is
+- **Custom report builder** over 6 data sources with columns, filters, sorting and shared templates. Product, order and purchase order amounts are shown in their own currency, not converted, and exports add a Currency column beside them. A date filter such as "Created = 2026-12-01" means that day in the organization's time zone; the order date of an order or purchase order is a calendar day and is compared as it is
 - Export any report to CSV, Excel or PDF, and email saved reports on a daily, weekly or monthly schedule
 
 ### User & Access Management
