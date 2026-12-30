@@ -1,4 +1,6 @@
-This guide installs Inventoros from source on a VPS with full root access. Examples cover Ubuntu 22.04+, CentOS / RHEL, and Debian, then the scheduler and queue worker, SSL and firewall setup. Inventoros needs PHP 8.4.1 or newer (8.4 and 8.5) and Node.js 22.12 or newer to build the frontend.
+This guide installs Inventoros from source on a VPS with full root access. Examples cover Ubuntu 22.04+, CentOS / RHEL, and Debian, then the scheduler and queue worker, SSL and firewall setup. Inventoros needs PHP 8.4.1 or newer (8.4 and 8.5), Node.js 22.12 or newer to build the frontend, and MySQL 8.4+, MariaDB 10.11+ or PostgreSQL 15+.
+
+Distribution packages are often older than that. Ubuntu's `mysql-server` package is MySQL 8.0, so on Ubuntu either add [MySQL's APT repository](https://dev.mysql.com/downloads/repo/apt/) before installing it, or on Ubuntu 24.04 use its MariaDB (10.11) or PostgreSQL (16) packages instead. On any system, check the version with `mysql --version` (or `psql --version`) before creating the database.
 
 ## Ubuntu 22.04+
 
@@ -279,7 +281,7 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
-6. Set up the MariaDB database:
+6. Set up the MariaDB database (Debian 12 ships MariaDB 10.11; older Debian releases need [MariaDB's repository](https://mariadb.org/download/?t=repo-config)):
 
 ```bash
 sudo mysql_secure_installation
