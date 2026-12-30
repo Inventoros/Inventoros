@@ -3773,7 +3773,12 @@
       "stockTransfers": "在庫移動は出荷前に承認が必要",
       "stockTransfersHelp": "新しい移動は、輸送中または完了にする前に承認を待ちます。",
       "adminsSelfApprove": "管理者は自分の申請を承認できる",
-      "adminsSelfApproveHelp": "他のユーザーは自分が出した申請を承認できません。オフにすると管理者にも同じルールが適用されます。"
+      "adminsSelfApproveHelp": "他のユーザーは自分が出した申請を承認できません。オフにすると管理者にも同じルールが適用されます。",
+      "stationMoves": "スキャンステーションでの移動",
+      "transfersBefore": "計上する前に承認する",
+      "transfersBeforeHelp": "スキャンステーションでの移動は、他の移動と同じく承認を待ち、承認されたときに計上されます。",
+      "transfersReviewAfter": "移動の後で確認する (スキャンステーションでの移動のみ)",
+      "transfersReviewAfterHelp": "スキャンステーションでの移動はすぐに計上され、確認待ちになります。確認済みにするとそのまま残り、却下すると2件目の移動で商品が元に戻ります。それ以外の場所で作成した移動は、引き続き承認を待ちます。"
     }
   },
   "cycleCounts": {

@@ -3773,7 +3773,12 @@
       "stockTransfers": "Las transferencias de stock necesitan aprobación antes de enviarse",
       "stockTransfersHelp": "Las nuevas transferencias esperan aprobación antes de poder marcarse en tránsito o completarse.",
       "adminsSelfApprove": "Los administradores pueden aprobar sus propias solicitudes",
-      "adminsSelfApproveHelp": "Nadie más puede aprobar una solicitud que haya creado. Desactiva esta opción para aplicar la misma regla a los administradores."
+      "adminsSelfApproveHelp": "Nadie más puede aprobar una solicitud que haya creado. Desactiva esta opción para aplicar la misma regla a los administradores.",
+      "stationMoves": "Movimientos de la estación de escaneo",
+      "transfersBefore": "Aprobar antes de registrar el movimiento",
+      "transfersBeforeHelp": "Un movimiento hecho en la estación de escaneo espera aprobación como cualquier otra transferencia y se registra cuando se aprueba.",
+      "transfersReviewAfter": "Revisar después del movimiento (solo movimientos de la estación de escaneo)",
+      "transfersReviewAfterHelp": "Un movimiento hecho en la estación de escaneo se registra de inmediato y se envía a revisión. Confirmarlo lo mantiene; rechazarlo devuelve la mercancía con una segunda transferencia. Las transferencias hechas en cualquier otro lugar siguen esperando aprobación."
     }
   },
   "cycleCounts": {

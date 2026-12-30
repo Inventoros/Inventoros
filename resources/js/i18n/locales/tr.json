@@ -3773,7 +3773,12 @@
       "stockTransfers": "Stok transferleri sevk edilmeden önce onay gerektirir",
       "stockTransfersHelp": "Yeni transferler, yolda olarak işaretlenebilmesi veya tamamlanabilmesi için onay bekler.",
       "adminsSelfApprove": "Yöneticiler kendi taleplerini onaylayabilir",
-      "adminsSelfApproveHelp": "Başka hiç kimse kendi oluşturduğu bir talebi onaylayamaz. Yöneticileri de aynı kurala tabi tutmak için bunu kapatın."
+      "adminsSelfApproveHelp": "Başka hiç kimse kendi oluşturduğu bir talebi onaylayamaz. Yöneticileri de aynı kurala tabi tutmak için bunu kapatın.",
+      "stationMoves": "Tarama istasyonu taşımaları",
+      "transfersBefore": "Kaydedilmeden önce onayla",
+      "transfersBeforeHelp": "Tarama istasyonunda yapılan bir taşıma, diğer transferler gibi onay bekler ve onaylandığında kaydedilir.",
+      "transfersReviewAfter": "Taşımadan sonra incele (yalnızca tarama istasyonu taşımaları)",
+      "transfersReviewAfterHelp": "Tarama istasyonunda yapılan bir taşıma hemen kaydedilir ve incelemeye gönderilir. Onaylamak onu korur; reddetmek malları ikinci bir transferle geri taşır. Başka yerde oluşturulan transferler yine onay bekler."
     }
   },
   "cycleCounts": {

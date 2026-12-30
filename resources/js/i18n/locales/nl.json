@@ -3773,7 +3773,12 @@
       "stockTransfers": "Voorraadoverboekingen moeten worden goedgekeurd voordat ze worden verzonden",
       "stockTransfersHelp": "Nieuwe overboekingen wachten op goedkeuring voordat ze als onderweg of voltooid kunnen worden gemarkeerd.",
       "adminsSelfApprove": "Beheerders kunnen hun eigen aanvragen goedkeuren",
-      "adminsSelfApproveHelp": "Niemand anders kan een aanvraag goedkeuren die hij of zij zelf heeft ingediend. Schakel dit uit om beheerders aan dezelfde regel te houden."
+      "adminsSelfApproveHelp": "Niemand anders kan een aanvraag goedkeuren die hij of zij zelf heeft ingediend. Schakel dit uit om beheerders aan dezelfde regel te houden.",
+      "stationMoves": "Verplaatsingen bij het scanstation",
+      "transfersBefore": "Goedkeuren voordat de verplaatsing wordt geboekt",
+      "transfersBeforeHelp": "Een verplaatsing bij het scanstation wacht op goedkeuring zoals elke andere overboeking en wordt geboekt zodra ze is goedgekeurd.",
+      "transfersReviewAfter": "Achteraf controleren (alleen verplaatsingen bij het scanstation)",
+      "transfersReviewAfterHelp": "Een verplaatsing bij het scanstation wordt meteen geboekt en ter controle voorgelegd. Bevestigen laat haar staan; afwijzen brengt de goederen terug met een tweede overboeking. Overboekingen van elders wachten nog steeds op goedkeuring."
     }
   },
   "cycleCounts": {

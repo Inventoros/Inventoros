@@ -3773,7 +3773,12 @@
       "stockTransfers": "Przesunięcia magazynowe wymagają zatwierdzenia przed wysyłką",
       "stockTransfersHelp": "Nowe przesunięcia czekają na zatwierdzenie, zanim będzie można oznaczyć je jako w transporcie lub zakończone.",
       "adminsSelfApprove": "Administratorzy mogą zatwierdzać własne wnioski",
-      "adminsSelfApproveHelp": "Nikt inny nie może zatwierdzić wniosku, który sam złożył. Wyłącz, aby administratorów obowiązywała ta sama zasada."
+      "adminsSelfApproveHelp": "Nikt inny nie może zatwierdzić wniosku, który sam złożył. Wyłącz, aby administratorów obowiązywała ta sama zasada.",
+      "stationMoves": "Przesunięcia ze stanowiska skanowania",
+      "transfersBefore": "Zatwierdzaj przed zaksięgowaniem",
+      "transfersBeforeHelp": "Przesunięcie ze stanowiska skanowania czeka na zatwierdzenie jak każde inne przesunięcie i jest księgowane po zatwierdzeniu.",
+      "transfersReviewAfter": "Sprawdzaj po przesunięciu (tylko przesunięcia ze stanowiska skanowania)",
+      "transfersReviewAfterHelp": "Przesunięcie ze stanowiska skanowania jest księgowane od razu i trafia do sprawdzenia. Potwierdzenie je zostawia; odrzucenie cofa towar drugim przesunięciem. Przesunięcia utworzone gdzie indziej nadal czekają na zatwierdzenie."
     }
   },
   "cycleCounts": {

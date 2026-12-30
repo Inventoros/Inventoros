@@ -106,6 +106,7 @@ class OrganizationSettingsController extends Controller
             'stock_adjustments_quantity_threshold' => 'nullable|integer|min:0|max:999999999',
             'stock_adjustments_value_threshold' => 'nullable|numeric|min:0|max:999999999',
             'stock_transfers_enabled' => 'boolean',
+            'stock_transfers_mode' => ['sometimes', 'string', Rule::in(ApprovalSettings::TRANSFER_MODES)],
             'admins_can_self_approve' => 'boolean',
             'orders_enabled' => 'boolean',
         ]);

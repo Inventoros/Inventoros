@@ -177,6 +177,11 @@ final class ApprovalService
      */
     public function assertTransferMayProceed(StockTransfer $transfer): void
     {
+        // A review is raised after the move: it never holds the transfer.
+        if ($transfer->isReview()) {
+            return;
+        }
+
         if ($transfer->approval_status === StockTransfer::APPROVAL_PENDING) {
             throw ApprovalException::invalidState("Transfer {$transfer->transfer_number} is waiting for approval.");
         }

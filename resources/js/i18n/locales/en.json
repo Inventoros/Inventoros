@@ -3644,7 +3644,12 @@
       "orders": "Sales orders need approval before they ship",
       "ordersHelp": "New orders wait for approval. They can be processed, but not shipped or delivered, until someone with the approve orders permission approves them. When this is off, orders never wait for approval.",
       "adminsSelfApprove": "Admins can approve their own requests",
-      "adminsSelfApproveHelp": "Nobody else can approve a request they raised. Turn this off to hold admins to the same rule."
+      "adminsSelfApproveHelp": "Nobody else can approve a request they raised. Turn this off to hold admins to the same rule.",
+      "stationMoves": "Scan station moves",
+      "transfersBefore": "Approve before the move is booked",
+      "transfersBeforeHelp": "A move made at the scan station waits for approval like any other transfer and is booked when it is approved.",
+      "transfersReviewAfter": "Review after the move (scan station moves only)",
+      "transfersReviewAfterHelp": "A move made at the scan station is booked at once and raised for review. Acknowledging it keeps it; rejecting it moves the goods back with a second transfer. Transfers made anywhere else still wait for approval."
     }
   },
   "stockAudits": {

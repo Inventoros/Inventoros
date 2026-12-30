@@ -19,6 +19,17 @@ final class ApprovalSettings
 {
     public const KEY = 'approvals';
 
+    /** Stock transfers wait for approval before they move (the default). */
+    public const TRANSFERS_BEFORE = 'before';
+
+    /**
+     * Scan station moves post at once and are raised for review; rejecting
+     * the review reverses the move. Every other transfer is still held.
+     */
+    public const TRANSFERS_REVIEW_AFTER = 'review_after';
+
+    public const TRANSFER_MODES = [self::TRANSFERS_BEFORE, self::TRANSFERS_REVIEW_AFTER];
+
     public function __construct(
         public readonly bool $purchaseOrdersEnabled = false,
         public readonly ?float $purchaseOrdersThreshold = null,
@@ -28,6 +39,7 @@ final class ApprovalSettings
         public readonly bool $stockTransfersEnabled = false,
         public readonly bool $adminsCanSelfApprove = true,
         public readonly bool $ordersEnabled = false,
+        public readonly string $stockTransfersMode = self::TRANSFERS_BEFORE,
     ) {}
 
     public static function forOrganization(Organization|int|null $organization): self
@@ -57,6 +69,9 @@ final class ApprovalSettings
             stockTransfersEnabled: (bool) ($raw['stock_transfers_enabled'] ?? false),
             adminsCanSelfApprove: (bool) ($raw['admins_can_self_approve'] ?? true),
             ordersEnabled: (bool) ($raw['orders_enabled'] ?? false),
+            stockTransfersMode: in_array($raw['stock_transfers_mode'] ?? null, self::TRANSFER_MODES, true)
+                ? $raw['stock_transfers_mode']
+                : self::TRANSFERS_BEFORE,
         );
     }
 
@@ -72,6 +87,7 @@ final class ApprovalSettings
             'stock_adjustments_quantity_threshold' => $this->stockAdjustmentsQuantityThreshold,
             'stock_adjustments_value_threshold' => $this->stockAdjustmentsValueThreshold,
             'stock_transfers_enabled' => $this->stockTransfersEnabled,
+            'stock_transfers_mode' => $this->stockTransfersMode,
             'admins_can_self_approve' => $this->adminsCanSelfApprove,
             'orders_enabled' => $this->ordersEnabled,
         ];
@@ -84,6 +100,15 @@ final class ApprovalSettings
     public function initialOrderApprovalStatus(): OrderApprovalStatus
     {
         return $this->ordersEnabled ? OrderApprovalStatus::PENDING : OrderApprovalStatus::NOT_REQUIRED;
+    }
+
+    /**
+     * Whether a scan station move posts at once and is raised for review,
+     * rather than held until it is approved.
+     */
+    public function reviewsStationTransfers(): bool
+    {
+        return $this->stockTransfersEnabled && $this->stockTransfersMode === self::TRANSFERS_REVIEW_AFTER;
     }
 
     /**

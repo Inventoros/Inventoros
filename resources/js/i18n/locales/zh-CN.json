@@ -3773,7 +3773,12 @@
       "stockTransfers": "库存调拨发货前需要审批",
       "stockTransfersHelp": "新调拨单需获批后才能标记为运输中或已完成。",
       "adminsSelfApprove": "管理员可以批准自己的申请",
-      "adminsSelfApproveHelp": "其他人都不能批准自己提交的申请。关闭此项可让管理员遵守相同规则。"
+      "adminsSelfApproveHelp": "其他人都不能批准自己提交的申请。关闭此项可让管理员遵守相同规则。",
+      "stationMoves": "扫描站移库",
+      "transfersBefore": "记账前审批",
+      "transfersBeforeHelp": "在扫描站完成的移库与其他调拨一样需要等待审批，获批后才记账。",
+      "transfersReviewAfter": "移库后复核（仅限扫描站移库）",
+      "transfersReviewAfterHelp": "在扫描站完成的移库会立即记账并提交复核。确认后保持不变；驳回则通过第二张调拨单将货物移回。在其他地方创建的调拨仍需等待审批。"
     }
   },
   "cycleCounts": {

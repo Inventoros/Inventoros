@@ -3773,7 +3773,12 @@
       "stockTransfers": "Les transferts de stock doivent être approuvés avant leur expédition",
       "stockTransfersHelp": "Les nouveaux transferts attendent une approbation avant de pouvoir être marqués en transit ou terminés.",
       "adminsSelfApprove": "Les administrateurs peuvent approuver leurs propres demandes",
-      "adminsSelfApproveHelp": "Personne d'autre ne peut approuver une demande qu'il a émise. Désactivez cette option pour appliquer la même règle aux administrateurs."
+      "adminsSelfApproveHelp": "Personne d'autre ne peut approuver une demande qu'il a émise. Désactivez cette option pour appliquer la même règle aux administrateurs.",
+      "stationMoves": "Déplacements au poste de scan",
+      "transfersBefore": "Approuver avant d'enregistrer le déplacement",
+      "transfersBeforeHelp": "Un déplacement fait au poste de scan attend une approbation comme tout autre transfert et est enregistré une fois approuvé.",
+      "transfersReviewAfter": "Vérifier après le déplacement (déplacements au poste de scan uniquement)",
+      "transfersReviewAfterHelp": "Un déplacement fait au poste de scan est enregistré tout de suite et soumis à vérification. Le confirmer le conserve ; le rejeter ramène la marchandise par un second transfert. Les transferts faits ailleurs attendent toujours une approbation."
     }
   },
   "cycleCounts": {

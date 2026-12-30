@@ -3773,7 +3773,12 @@
       "stockTransfers": "I trasferimenti di scorte richiedono approvazione prima della spedizione",
       "stockTransfersHelp": "I nuovi trasferimenti attendono l'approvazione prima di poter essere segnati come in transito o completati.",
       "adminsSelfApprove": "Gli amministratori possono approvare le proprie richieste",
-      "adminsSelfApproveHelp": "Nessun altro può approvare una richiesta che ha creato. Disattiva questa opzione per applicare la stessa regola agli amministratori."
+      "adminsSelfApproveHelp": "Nessun altro può approvare una richiesta che ha creato. Disattiva questa opzione per applicare la stessa regola agli amministratori.",
+      "stationMoves": "Spostamenti dalla stazione di scansione",
+      "transfersBefore": "Approvare prima di registrare lo spostamento",
+      "transfersBeforeHelp": "Uno spostamento fatto alla stazione di scansione attende l'approvazione come ogni altro trasferimento e viene registrato quando è approvato.",
+      "transfersReviewAfter": "Verificare dopo lo spostamento (solo spostamenti dalla stazione di scansione)",
+      "transfersReviewAfterHelp": "Uno spostamento fatto alla stazione di scansione viene registrato subito e inviato a verifica. Confermarlo lo mantiene; rifiutarlo riporta la merce indietro con un secondo trasferimento. I trasferimenti fatti altrove attendono ancora l'approvazione."
     }
   },
   "cycleCounts": {
