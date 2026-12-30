@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Organizations\Support\UserVisibility;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Domains\Stock\Services\WarehouseDeletionService;
@@ -94,7 +95,8 @@ class WarehouseController extends Controller
 
         app(WarehouseAccessService::class)->authorizeWarehouse($request->user(), $warehouse->id);
 
-        $warehouse->load(['locations', 'users:id,name,email']);
+        // Assigned users by name; their email needs view_users (user and token).
+        $warehouse->load(['locations', 'users' => fn ($query) => $query->select(UserVisibility::columns($request->user()))]);
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([

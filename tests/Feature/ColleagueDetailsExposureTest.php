@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Auth\Organization;
-use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\StockAdjustment;
 use App\Models\Inventory\StockAudit;
 use App\Models\Inventory\StockTransfer;
@@ -14,6 +13,7 @@ use App\Models\Order\Order;
 use App\Models\Order\ReturnOrder;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -136,5 +136,61 @@ final class ColleagueDetailsExposureTest extends TestCase
         $this->assertNameOnly($this->actingAs($viewer)->get(route('stock-audits.show', $audit)), 'audit.creator');
         $this->assertNameOnly($this->actingAs($viewer)->get(route('returns.index')), 'returns.data.0.processor');
         $this->assertNameOnly($this->actingAs($viewer)->get(route('returns.show', $return)), 'returnOrder.processor');
+    }
+
+    // ---- Warehouse pages --------------------------------------------------
+
+    private function warehouseWithColleague(): Warehouse
+    {
+        $warehouse = Warehouse::create(['organization_id' => $this->org->id, 'name' => 'Main', 'code' => 'MAIN', 'is_active' => true]);
+        $warehouse->users()->attach($this->colleague->id);
+
+        return $warehouse;
+    }
+
+    public function test_the_warehouse_edit_page_lists_members_only_for_users_who_manage_warehouse_access(): void
+    {
+        $warehouse = $this->warehouseWithColleague();
+
+        $this->actingAs($this->makeMember($this->org, ['view_warehouses', 'edit_warehouses']))
+            ->get(route('warehouses.edit', $warehouse))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('users', []))
+            ->assertDontSee(self::EMAIL, false);
+
+        $this->actingAs($this->makeMember($this->org, ['view_warehouses', 'manage_warehouse_users']))
+            ->get(route('warehouses.edit', $warehouse))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('users', 3)->where('users.0.email', self::EMAIL));
+    }
+
+    public function test_the_warehouse_page_names_assigned_users_without_their_email_without_view_users(): void
+    {
+        $warehouse = $this->warehouseWithColleague();
+
+        $this->actingAs($this->makeMember($this->org, ['view_warehouses']))
+            ->get(route('warehouses.show', $warehouse))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('assignedUsers.0.name', 'Colleague Name')
+                ->missing('assignedUsers.0.email'))
+            ->assertDontSee(self::EMAIL, false);
+
+        $this->actingAs($this->makeMember($this->org, ['view_warehouses', 'view_users']))
+            ->get(route('warehouses.show', $warehouse))
+            ->assertInertia(fn (Assert $page) => $page->where('assignedUsers.0.email', self::EMAIL));
+    }
+
+    public function test_rest_warehouse_names_assigned_users_without_their_email_without_view_users(): void
+    {
+        $warehouse = $this->warehouseWithColleague();
+        $user = $this->makeMember($this->org, ['view_warehouses', 'view_users']);
+
+        $this->withToken($user->createToken('wh', ['view_warehouses'])->plainTextToken)
+            ->getJson("/api/v1/warehouses/{$warehouse->id}")
+            ->assertOk()
+            ->assertJsonPath('data.users.0.name', 'Colleague Name')
+            ->assertJsonMissingPath('data.users.0.email')
+            ->assertDontSee(self::EMAIL, false);
     }
 }

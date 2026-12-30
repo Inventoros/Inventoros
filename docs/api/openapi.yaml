@@ -813,7 +813,7 @@ paths:
   /warehouses/{warehouse}:
     parameters:
       - { name: warehouse, in: path, required: true, schema: { type: integer } }
-    get: { tags: [Warehouses], summary: Show a warehouse, responses: { '200': { description: Warehouse }, '404': { $ref: '#/components/responses/NotFound' } } }
+    get: { tags: [Warehouses], summary: Show a warehouse, description: "`users` lists the assigned users' `id` and `name`, plus `email` when the user and token hold `view_users`.", responses: { '200': { description: Warehouse }, '404': { $ref: '#/components/responses/NotFound' } } }
     put:
       tags: [Warehouses]
       summary: Update a warehouse
