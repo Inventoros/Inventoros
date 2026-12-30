@@ -8,11 +8,13 @@
 #   IMAGE_TAGS="<docker/metadata-action tags>" IMAGE=ghcr.io/inventoros/inventoros \
 #     .github/scripts/image-checks.sh <command>
 #
-# Commands: start-slow, smoke, db-unreachable, installer, check-slow, logs.
-# The first line of IMAGE_TAGS is the image under test.
+# Commands: record, start-slow, smoke, db-unreachable, installer,
+# check-slow, verify-tags, logs. The first line of IMAGE_TAGS is the image
+# under test. Every file a check writes goes to $RUNNER_TEMP, never into the
+# checkout, which is the build context.
 set -euo pipefail
 
-command="${1:?usage: image-checks.sh start-slow|smoke|db-unreachable|installer|check-slow|logs}"
+command="${1:?usage: image-checks.sh record|start-slow|smoke|db-unreachable|installer|check-slow|verify-tags|logs}"
 
 image_under_test() {
   : "${IMAGE_TAGS:?IMAGE_TAGS is required}"
@@ -20,6 +22,36 @@ image_under_test() {
 }
 
 case "$command" in
+  # Right after the build: remember the ID of the image the checks run on.
+  record)
+    image="$(image_under_test)"
+    docker image inspect --format '{{.Id}}' "$image" > "$RUNNER_TEMP/tested-image-id"
+    echo "Image under test: $image = $(cat "$RUNNER_TEMP/tested-image-id")"
+    ;;
+
+  # After the checks: every tag still names the image that was checked (so
+  # pushing the tags pushes exactly that image), and no check left a file
+  # in the checkout.
+  verify-tags)
+    tested="$(cat "$RUNNER_TEMP/tested-image-id")"
+    test -n "$tested"
+    while IFS= read -r tag; do
+      [ -n "$tag" ] || continue
+      id="$(docker image inspect --format '{{.Id}}' "$tag")"
+      if [ "$id" != "$tested" ]; then
+        echo "::error::$tag is $id, not the tested image $tested."
+        exit 1
+      fi
+      echo "$tag = $id"
+    done <<< "$IMAGE_TAGS"
+    stray="$(git status --porcelain --untracked-files=all)"
+    if [ -n "$stray" ]; then
+      echo "::error::The checks changed the checkout:"
+      printf '%s\n' "$stray"
+      exit 1
+    fi
+    ;;
+
   # Migrations run before /up answers. A start that takes longer than the
   # old 60 s start period plus five failed probes (210 s) must still end
   # healthy, not unhealthy. Started early so it runs alongside the next
@@ -85,12 +117,12 @@ case "$command" in
     image="$(image_under_test)"
     if timeout 60 docker run --rm -e APP_KEY="base64:$(openssl rand -base64 32)" \
         -e DB_CONNECTION=pgsql -e DB_HOST=10.255.255.1 -e DB_WAIT_SECONDS=3 \
-        "$image" > db-wait.log 2>&1; then
-      cat db-wait.log
+        "$image" > "$RUNNER_TEMP/db-wait.log" 2>&1; then
+      cat "$RUNNER_TEMP/db-wait.log"
       exit 1
     fi
-    cat db-wait.log
-    grep -q "not reachable after 3s" db-wait.log
+    cat "$RUNNER_TEMP/db-wait.log"
+    grep -q "not reachable after 3s" "$RUNNER_TEMP/db-wait.log"
     ;;
 
   installer)
