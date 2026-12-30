@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Sales\Models\OrderItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -56,7 +57,12 @@ class OrderItemResource extends JsonResource
             'tax' => $this->tax,
             'total' => $this->total,
             'metadata' => $this->metadata,
-            'product' => new ProductResource($this->whenLoaded('product')),
+            // Without view_products (user and token) the product is named only.
+            'product' => $this->whenLoaded('product', fn () => ProductVisibility::forPayload(
+                $request->user(),
+                $this->product,
+                fn () => new ProductResource($this->product),
+            )),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

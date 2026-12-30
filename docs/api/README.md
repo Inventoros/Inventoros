@@ -445,6 +445,8 @@ A return always carries its order's `order_number` and `customer_name`, as over 
 
 A supplier reached through another type (`Product.suppliers`, `PurchaseOrder.supplier`) always has its name, code and currency, but its contact details, address, website, payment terms, notes and rating are `null` unless the user and token both hold `view_suppliers`.
 
+Over REST, a product embedded in an order, purchase order, stock adjustment or stock audit line, or in a supplier's `products`, is the full product record only when the user and token hold `view_products`; otherwise it has `id`, `name` and `sku`. A transfer or audit line's `variant` is likewise narrowed to `id`, `title` and `sku`.
+
 Over REST, a purchase order's `supplier` is the full supplier record only when the user and token hold `view_suppliers`. Otherwise it has `id`, `name`, `code` and `currency`, plus `email` for a user and token holding `edit_purchase_orders`.
 
 A purchase order's `sent_to` (normally the supplier's email) follows the same rule as that email: it is left out over REST, and `null` over GraphQL, unless the user and token hold `view_suppliers` or `edit_purchase_orders`.

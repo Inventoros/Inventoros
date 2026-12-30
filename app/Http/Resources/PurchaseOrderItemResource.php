@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Purchasing\Models\PurchaseOrderItem;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -44,7 +45,12 @@ class PurchaseOrderItemResource extends JsonResource
             'total' => $this->total,
             'notes' => $this->notes,
             'metadata' => $this->metadata,
-            'product' => new ProductResource($this->whenLoaded('product')),
+            // Without view_products (user and token) the product is named only.
+            'product' => $this->whenLoaded('product', fn () => ProductVisibility::forPayload(
+                $request->user(),
+                $this->product,
+                fn () => new ProductResource($this->product),
+            )),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

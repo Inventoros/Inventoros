@@ -65,6 +65,8 @@ Routes are guarded by `api.permission:` middleware, one permission per verb (rea
 
 A request lacking the required permission returns `403 forbidden`.
 
+A product embedded in another record (order, purchase order, stock adjustment, stock audit and transfer lines, a supplier's `products`) carries the full product record only when the user and the token both hold `view_products`. Otherwise it has `id`, `name` and `sku` (a line's `variant`: `id`, `title` and `sku`). GraphQL follows the same rule.
+
 A purchase order's `supplier` carries the supplier's full record only when the user and the token both hold `view_suppliers`. Otherwise it has `id`, `name`, `code` and `currency`, plus `email` when the user and token hold `edit_purchase_orders` (the permission that sends purchase orders). The purchase order pages follow the same rule. A purchase order's `sent_to`, normally the supplier's email, is left out under the same condition as that email.
 
 ## Rate limits
