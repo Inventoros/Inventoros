@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Manufacturing\Models\WorkOrder;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
@@ -76,6 +77,8 @@ class StockAdjustmentController extends Controller
             ->latest();
 
         $adjustments = $query->paginate(20)->withQueryString();
+        // Without view_products, each adjustment's product is named only.
+        ProductVisibility::narrowModels($request->user(), $adjustments->getCollection()->pluck('product'));
 
         // Get filter options
         $products = Product::withTrashed()->forOrganization($organizationId)
@@ -251,6 +254,7 @@ class StockAdjustmentController extends Controller
         // Who made the adjustment: by name, and by email for users who may
         // view users. The rest of their account is not this page's.
         $stockAdjustment->load(['product', $request->user()->hasPermission('view_users') ? 'user:id,name,email' : 'user:id,name', 'location']);
+        ProductVisibility::narrowModels($request->user(), $stockAdjustment->product);
 
         return Inertia::render('StockAdjustments/Show', [
             'adjustment' => $stockAdjustment,

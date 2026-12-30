@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Inventory;
 
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Platform\Support\PluginQueryGuard;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Http\Controllers\Controller;
@@ -134,6 +135,9 @@ class SupplierController extends Controller
         }
 
         $supplier->load('products');
+        // Without view_products the products are named, with this supplier's
+        // terms for them (the pivot).
+        ProductVisibility::narrowModels($request->user(), $supplier->products, ['pivot']);
 
         // Hook: Before showing supplier
         $supplier = apply_filters('supplier_before_show', $supplier, $request);
