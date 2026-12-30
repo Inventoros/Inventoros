@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $complete_on_approval completed as soon as its approval is granted (scan station moves)
  * @property string|null $approval_kind null for approval before the move; 'review' for a move that posted and is reviewed afterwards
  * @property int|null $reversal_transfer_id the transfer that moved the goods back when its review was rejected
+ * @property int|null $undo_transfer_id the transfer that undid this reviewed move at the scan station
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Domains\Organizations\Models\Organization $organization
@@ -201,6 +202,17 @@ class StockTransfer extends Model
     public function reversalTransfer(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reversal_transfer_id');
+    }
+
+    /**
+     * The transfer that undid this reviewed move at the scan station. While
+     * it stands, rejecting the review must not move the goods back again.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Domains\Stock\Models\StockTransfer, $this>
+     */
+    public function undoTransfer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'undo_transfer_id');
     }
 
     /**

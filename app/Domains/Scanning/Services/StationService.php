@@ -40,6 +40,7 @@ use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Models\StockAuditItem;
 use App\Domains\Stock\Models\StockTransfer;
+use App\Domains\Stock\Services\InventoryWorkflowLock;
 use App\Domains\Stock\Services\StockAuditService;
 use App\Domains\Stock\Services\StockTransferService;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -1359,10 +1360,14 @@ class StationService
 
     private function undoMove(User $user, Scan $original, Scan $scan): void
     {
+        // Serialize with a review decision, which takes the same lock before
+        // it reverses a move: whichever comes second sees the first.
+        InventoryWorkflowLock::acquire((int) $user->organization_id);
+
         // A reviewed move whose review was rejected has been moved back
         // already, by the approver's reversing transfer.
         $moved = $original->effect_type === 'stock_transfer'
-            ? StockTransfer::withoutGlobalScopes()->where('organization_id', $user->organization_id)->find($original->effect_id)
+            ? StockTransfer::withoutGlobalScopes()->where('organization_id', $user->organization_id)->lockForUpdate()->find($original->effect_id)
             : null;
         if ($moved?->reversal_transfer_id !== null) {
             throw StationRefusal::because('This move was reversed when its review was rejected (:transfer).', [
@@ -1375,6 +1380,12 @@ class StationService
 
         $transfer = $this->transferAndMaybeComplete($user, $product, $variant, (int) $original->to_location_id, (int) $original->location_id, $original->quantity);
         $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING && ! $transfer->isReview();
+
+        // A reviewed move undone here must not be moved back again by
+        // rejecting its review (see ApprovalService::decide()).
+        if ($moved !== null && $moved->isReview()) {
+            $moved->forceFill(['undo_transfer_id' => $transfer->id])->save();
+        }
 
         $scan->forceFill([
             'outcome' => $held ? Scan::HELD : Scan::APPLIED,

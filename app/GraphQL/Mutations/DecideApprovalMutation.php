@@ -21,7 +21,7 @@ class DecideApprovalMutation extends Mutation
 
     protected $attributes = [
         'name' => 'decideApproval',
-        'description' => 'Approve or reject a pending purchase order, stock adjustment request or stock transfer',
+        'description' => 'Approve or reject a pending purchase order, stock adjustment request or stock transfer. For a review (kind review, a scan station move already booked), approving acknowledges it and rejecting moves the goods back with a second transfer',
     ];
 
     /**

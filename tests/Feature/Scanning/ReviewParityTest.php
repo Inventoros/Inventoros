@@ -243,7 +243,7 @@ final class ReviewParityTest extends TestCase
         $reversal = $this->reversal()->transfer_number;
 
         $notice = Notification::where('user_id', $this->mover->id)->where('type', 'approval_rejected')->sole();
-        $this->assertSame('Review Rejected', $notice->title);
+        $this->assertSame('Review Rejected and Reversed', $notice->title);
         $this->assertSame("Transfer {$number} was rejected by {$this->approver->name} and reversed by transfer {$reversal}: Wrong bin", $notice->message);
         $this->assertSame('review', $notice->data['kind']);
         $this->assertSame($reversal, $notice->data['reversal_transfer']);

@@ -473,6 +473,7 @@ final class ApprovalService
                 // the goods cannot be moved back the whole decision rolls
                 // back, so the review stays open.
                 if (! $approve) {
+                    $this->assertReviewNotUndone($locked);
                     $reversal = $this->reverseReviewedTransfer($locked, $user);
                     $decision['reversal_transfer_id'] = $reversal->id;
                 }
@@ -547,6 +548,34 @@ final class ApprovalService
                 'reason' => $reason,
             ]));
         }
+    }
+
+    /**
+     * A reviewed move undone at the scan station has had its goods moved
+     * back already (or will have, once a held undo is approved). Reversing
+     * it again would book the goods back twice whenever the destination bin
+     * holds other units, so the rejection is refused while that undo stands;
+     * it can be acknowledged instead. A cancelled or rejected undo moved
+     * nothing back and does not count. Called under the workflow lock the
+     * station's undo takes too.
+     *
+     * @throws ApprovalException when the move was already undone
+     */
+    private function assertReviewNotUndone(StockTransfer $transfer): void
+    {
+        if ($transfer->undo_transfer_id === null) {
+            return;
+        }
+
+        $undo = StockTransfer::withoutGlobalScope(OrganizationScope::class)->find($transfer->undo_transfer_id);
+        if ($undo === null || $undo->status === 'cancelled' || $undo->approval_status === StockTransfer::APPROVAL_REJECTED) {
+            return;
+        }
+
+        throw ApprovalException::invalidState(__('Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.', [
+            'transfer' => $transfer->transfer_number,
+            'undo' => $undo->transfer_number,
+        ]));
     }
 
     /**
