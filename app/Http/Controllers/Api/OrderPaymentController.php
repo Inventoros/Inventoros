@@ -8,6 +8,7 @@ use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\OrderPayment;
 use App\Domains\Sales\Services\OrderPaymentService;
 use App\Domains\Sales\Support\PaymentVisibility;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Order\RecordOrderPaymentRequest;
 use App\Http\Resources\OrderPaymentResource;
@@ -34,6 +35,7 @@ class OrderPaymentController extends Controller
     public function index(Request $request, Order $order): AnonymousResourceCollection
     {
         $this->ensureOrganization($request, $order);
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
 
         return OrderPaymentResource::collection(
             $order->payments()->with(['user', 'voider'])->orderBy('paid_at')->orderBy('id')->get()

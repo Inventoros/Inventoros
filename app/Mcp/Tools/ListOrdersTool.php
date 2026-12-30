@@ -55,6 +55,7 @@ class ListOrdersTool extends McpTool
 
         $query = Order::withCount('items')
             ->forOrganization($orgId)
+            ->tap(fn ($query) => $this->warehouseAccess()->scopeOrders($query, $this->user()))
             ->when($request->get('warehouse_id'), fn ($q, $id) => $q->where('warehouse_id', $id))
             ->when($request->get('search'), function ($q, $search) {
                 $q->where(function ($q) use ($search) {

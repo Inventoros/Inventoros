@@ -49,6 +49,7 @@ class EmailOrderInvoiceTool extends McpTool
         ]);
 
         $order = $this->findInOrganization(Order::class, $request->get('id'), 'Order');
+        $this->warehouseAccess()->authorizeOrder($this->user(), $order->warehouse_id);
 
         // With no `to`, the invoice goes to the order's customer email (or
         // its customer's): that address is checked like an explicit one.

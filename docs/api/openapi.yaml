@@ -884,6 +884,7 @@ paths:
     get:
       tags: [Orders]
       summary: List orders
+      description: "A user limited to some warehouses gets only orders bound to those warehouses and orders with no warehouse."
       parameters:
         - { name: search, in: query, schema: { type: string } }
         - { name: status, in: query, schema: { type: string, enum: [pending, processing, shipped, delivered, cancelled] } }
@@ -932,8 +933,10 @@ paths:
     get:
       tags: [Orders]
       summary: Show an order
+      description: "An order bound to a warehouse the user cannot access returns 403."
       responses:
         '200': { description: Order, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Order' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [Orders]

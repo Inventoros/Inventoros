@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Queries;
 
 use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -58,8 +59,13 @@ class OrderQuery extends Query
         $user = auth()->user();
         $organizationId = $user->organization_id;
 
-        return Order::with(ListResourceLimits::eager('items.product'))
+        $order = Order::with(ListResourceLimits::eager('items.product'))
             ->forOrganization($organizationId)
             ->findOrFail($args['id']);
+
+        // Same warehouse rule as the order changes and the REST endpoint.
+        app(WarehouseAccessService::class)->authorizeOrder($user, $order->warehouse_id);
+
+        return $order;
     }
 }

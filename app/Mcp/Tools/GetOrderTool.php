@@ -32,6 +32,7 @@ class GetOrderTool extends McpTool
         $request->validate(['id' => ['required', 'integer']]);
 
         $order = $this->findInOrganization(Order::query()->with('items'), $request->get('id'), 'Order');
+        $this->warehouseAccess()->authorizeOrder($this->user(), $order->warehouse_id);
 
         $payload = [
             'id' => $order->id,
