@@ -179,7 +179,11 @@ final class VerifyFreeSerialTest extends TestCase
         $session = $this->sessionId($user, 'verify', 'order', $order->id);
         $before = $this->serialState();
 
-        $this->verifySerial($user, $session, $serials[1])->assertOk();
+        // The button is not offered: the server would refuse.
+        $this->verifySerial($user, $session, $serials[1])
+            ->assertOk()
+            ->assertJsonPath('session.record_serials.free', 1)
+            ->assertJsonPath('session.record_serials.allowed', false);
 
         $this->complete($user, $session, ['record_serials' => true])
             ->assertStatus(422)
