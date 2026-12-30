@@ -31,11 +31,18 @@ final class HealthEndpointTest extends TestCase
 
     public function test_up_fails_when_the_database_cannot_be_reached(): void
     {
+        // Whatever the suite runs on (SQLite, MySQL or PostgreSQL), the
+        // default connection becomes one that cannot open.
         config([
             'app.debug' => false,
-            'database.connections.sqlite.database' => storage_path('app/no-such-directory/missing.sqlite'),
+            'database.connections.unreachable' => [
+                'driver' => 'sqlite',
+                'database' => storage_path('app/no-such-directory/missing.sqlite'),
+                'prefix' => '',
+            ],
+            'database.default' => 'unreachable',
         ]);
-        DB::purge('sqlite');
+        DB::purge('unreachable');
 
         $this->get('/up')->assertStatus(500);
     }
