@@ -93,4 +93,23 @@ class CompositeIndexesTest extends TestCase
 
         $this->assertCount($before, $this->customerOrderIndexes());
     }
+
+    public function test_scan_sessions_org_shipment_index_exists(): void
+    {
+        $this->assertIndexExists('scan_sessions', ['organization_id', 'shipment_id']);
+    }
+
+    public function test_the_scan_session_shipment_index_migration_reverses_and_reruns(): void
+    {
+        $migration = require base_path('database/migrations/2026_12_29_000002_index_scan_sessions_by_shipment.php');
+
+        $migration->down();
+        $this->assertFalse(Schema::hasIndex('scan_sessions', 'scan_sessions_org_shipment_idx'));
+
+        $migration->up();
+        // A second run (an install that added the index by hand) does not fail.
+        $migration->up();
+
+        $this->assertIndexExists('scan_sessions', ['organization_id', 'shipment_id']);
+    }
 }
