@@ -24,10 +24,20 @@ use Inertia\Response;
  */
 class FailedJobsController extends Controller
 {
+    /** Most jobs one "Retry all" puts back, so the request ends in time. */
+    public const RETRY_BATCH = 50;
+
+    /** "Retry all" starts no further job after this long (hosts allow 30 s). */
+    private const RETRY_SECONDS = 15;
+
     /** One retry or delete at a time, so a job is never queued twice. */
     private const LOCK = 'inventoros:failed-jobs';
 
-    private const LOCK_SECONDS = 300;
+    /**
+     * Longer than a batch takes, and short enough that a request the host
+     * killed does not block the page for long.
+     */
+    private const LOCK_SECONDS = self::RETRY_BATCH * 2;
 
     public function __construct(
         private readonly FailedJobs $failedJobs,
@@ -75,15 +85,32 @@ class FailedJobsController extends Controller
         return $this->exclusively(function () use ($request) {
             $retried = 0;
             $failed = 0;
+            $deadline = now()->addSeconds(self::RETRY_SECONDS);
 
+            // Only jobs put back count towards the batch, so ones that keep
+            // failing do not stop the rest from being reached.
             foreach ($this->failedJobs->retryable() as $job) {
                 $this->requeue($request, $job) ? $retried++ : $failed++;
+
+                if ($retried >= self::RETRY_BATCH || now()->greaterThanOrEqualTo($deadline)) {
+                    break;
+                }
             }
 
+            $remaining = $this->failedJobs->retryableCount();
+
             if ($failed > 0) {
-                return back()->with('error', __('Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.', [
+                return back()->with('error', __('Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.', [
                     'count' => $retried,
                     'failed' => $failed,
+                    'remaining' => $remaining,
+                ]));
+            }
+
+            if ($remaining > 0) {
+                return back()->with('success', __('Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.', [
+                    'count' => $retried,
+                    'remaining' => $remaining,
                 ]));
             }
 
@@ -133,6 +160,11 @@ class FailedJobsController extends Controller
     {
         try {
             Artisan::call('queue:retry', ['id' => [$job['uuid']]]);
+
+            // The command exits 0 even when the row has gone meanwhile.
+            if (str_contains(Artisan::output(), 'Unable to find')) {
+                return false;
+            }
         } catch (\Throwable $e) {
             Log::warning('A failed job could not be retried', [
                 'job' => $job['name'],

@@ -402,5 +402,6 @@
     "The failed job was deleted.": "The failed job was deleted.",
     "Another failed job action is still running. Try again in a moment.": "Another failed job action is still running. Try again in a moment.",
     "Jobs put back on the queue: :count.": "Jobs put back on the queue: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log."
 }

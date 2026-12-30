@@ -53,10 +53,10 @@ php artisan view:cache
 
 A queued job (an email, a webhook, an export or import) that fails for good is kept in the `failed_jobs` table. Open Settings, then **Failed jobs** (`/settings/failed-jobs`) to see them; the dashboard warning about failed jobs links there too. The table holds the jobs of every organization, so only the administrators who can use the Updates page can open it.
 
-Each row shows the job's name, connection and queue, when it failed and the first line of the error, with email addresses, the query values of database errors and server paths left out. The job's contents (recipients, message text) are never shown; the full error is in the application log.
+Each row shows the job's name, connection and queue, when it failed and the first line of the error, with email addresses, the path and credentials of links, the query values of database errors and server paths left out. The job's contents (recipients, message text) are never shown; the full error is in the application log.
 
 - **Retry** puts the job back on its queue.
-- **Retry all** does the same for every job that can be retried.
+- **Retry all** does the same for the jobs that can be retried, up to 50 at a time (fewer on a slow server). The page says how many are left; click it again for the next batch.
 - **Delete** removes the job for good.
 
 A job whose class no longer exists, for example one that came from a plugin that has been removed, cannot be retried; delete it. Retries and deletions are recorded in the activity log (`queue.failed_job_retried`, `queue.failed_job_deleted`). Failed jobs are deleted after 30 days (`QUEUE_FAILED_PRUNE_HOURS` in `.env`).

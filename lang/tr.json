@@ -402,5 +402,6 @@
     "The failed job was deleted.": "Başarısız iş silindi.",
     "Another failed job action is still running. Try again in a moment.": "Başka bir başarısız iş işlemi hâlâ sürüyor. Birazdan yeniden deneyin.",
     "Jobs put back on the queue: :count.": "Kuyruğa geri alınan işler: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Kuyruğa geri alınan işler: :count. Yeniden denenemeyen işler: :failed. Uygulama günlüğüne bakın."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Kuyruğa geri alınan işler: :count. Yeniden denenebilecek kalan işler: :remaining. “Tümünü yeniden dene” düğmesine tekrar tıklayın.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Kuyruğa geri alınan işler: :count. Yeniden denenemeyen işler: :failed. Yeniden denenebilecek kalan işler: :remaining. Uygulama günlüğüne bakın."
 }

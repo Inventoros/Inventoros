@@ -402,5 +402,6 @@
     "The failed job was deleted.": "تم حذف المهمة الفاشلة.",
     "Another failed job action is still running. Try again in a moment.": "لا يزال إجراء آخر على المهام الفاشلة قيد التنفيذ. أعد المحاولة بعد قليل.",
     "Jobs put back on the queue: :count.": "المهام المعادة إلى قائمة الانتظار: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "المهام المعادة إلى قائمة الانتظار: :count. المهام التي تعذرت إعادة محاولتها: :failed. راجع سجل التطبيق."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "المهام المعادة إلى قائمة الانتظار: :count. المهام القابلة لإعادة المحاولة المتبقية: :remaining. انقر على «إعادة محاولة الكل» مرة أخرى.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "المهام المعادة إلى قائمة الانتظار: :count. المهام التي تعذرت إعادة محاولتها: :failed. المهام القابلة لإعادة المحاولة المتبقية: :remaining. راجع سجل التطبيق."
 }

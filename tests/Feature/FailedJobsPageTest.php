@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\SecurityEvent;
+use App\Http\Controllers\Admin\FailedJobsController;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Role;
@@ -12,9 +13,14 @@ use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\SendQueuedMailable;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Queue\Events\JobRetryRequested;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -207,7 +213,7 @@ class FailedJobsPageTest extends TestCase
 
         $this->assertSame(str_repeat('é', 300), $errors[0]);
         $this->assertSame(
-            'PDOException: Duplicate entry \'[email]\' at app'.DIRECTORY_SEPARATOR.'x.php calling https://hooks.test/in',
+            'PDOException: Duplicate entry \'[email]\' at app'.DIRECTORY_SEPARATOR.'x.php calling https://hooks.test',
             str_replace('app/x.php', 'app'.DIRECTORY_SEPARATOR.'x.php', $errors[1]),
         );
     }
@@ -291,6 +297,109 @@ class FailedJobsPageTest extends TestCase
         $this->assertSame([$gone], DB::table('failed_jobs')->pluck('uuid')->all());
         $this->assertLogged(SecurityEvent::FAILED_JOB_RETRIED, FailedJobsFixtureJob::class, $first);
         $this->assertLogged(SecurityEvent::FAILED_JOB_RETRIED, FailedJobsFixtureJob::class, $second);
+    }
+
+    public function test_one_click_retries_one_batch_and_says_what_is_left(): void
+    {
+        $batch = FailedJobsController::RETRY_BATCH;
+        for ($i = 0; $i < $batch + 3; $i++) {
+            $this->failJob();
+        }
+        $gone = $this->failJob(alter: $this->missingClass());
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertRedirect()
+            ->assertSessionHas('success', "Jobs put back on the queue: {$batch}. Retryable jobs left: 3. Click Retry all again.");
+
+        $this->assertDatabaseCount('jobs', $batch);
+        $this->assertDatabaseCount('failed_jobs', 4);
+        $this->assertTrue(Cache::lock('inventoros:failed-jobs', 1)->get(), 'The lock was not released.');
+        Cache::lock('inventoros:failed-jobs')->forceRelease();
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: 3.');
+
+        $this->assertSame([$gone], DB::table('failed_jobs')->pluck('uuid')->all());
+    }
+
+    public function test_retry_all_stops_when_its_time_is_up(): void
+    {
+        $this->failJob();
+        $this->failJob();
+        Event::listen(JobRetryRequested::class, fn () => $this->travel(1)->minutes());
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: 1. Retryable jobs left: 1. Click Retry all again.');
+
+        $this->assertDatabaseCount('jobs', 1);
+    }
+
+    public function test_jobs_that_cannot_be_read_do_not_hold_up_the_batch(): void
+    {
+        for ($i = 0; $i < FailedJobsController::RETRY_BATCH; $i++) {
+            $this->failJob(alter: function (array $payload): array {
+                $payload['data']['command'] = 'not-a-command';
+
+                return $payload;
+            });
+        }
+        $this->failJob();
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('error', 'Jobs put back on the queue: 1. Jobs that could not be retried: 50. Retryable jobs left: 50. See the application log.');
+
+        $this->assertDatabaseCount('jobs', 1);
+    }
+
+    public function test_a_job_removed_during_retry_all_is_not_reported_as_retried(): void
+    {
+        $first = $this->failJob();
+        $second = $this->failJob();
+        Event::listen(JobRetryRequested::class, fn () => DB::table('failed_jobs')->where('uuid', $second)->delete());
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))->assertSessionHas('error');
+
+        $this->assertLogged(SecurityEvent::FAILED_JOB_RETRIED, FailedJobsFixtureJob::class, $first);
+        $this->assertSame(1, ActivityLog::where('action', SecurityEvent::FAILED_JOB_RETRIED->value)->count());
+    }
+
+    public function test_names_and_links_are_cleaned(): void
+    {
+        $this->failJob('RuntimeException: redis://:hunter2@cache.test:6379/0 and https://hooks.test/services/T000/SECRET', function (array $payload): array {
+            $payload['displayName'] = 'Mail to jane@customer.test';
+
+            return $payload;
+        });
+
+        $job = $this->actingAs($this->admin)->get(route('settings.failed-jobs.index'))
+            ->viewData('page')['props']['jobs']['data'][0];
+
+        $this->assertSame('Mail to [email]', $job['name']);
+        $this->assertSame('RuntimeException: redis://cache.test:6379 and https://hooks.test', $job['error']);
+    }
+
+    /** @return array<string, array{class-string}> */
+    public static function wrappers(): array
+    {
+        return [
+            'mail' => [SendQueuedMailable::class],
+            'notification' => [SendQueuedNotifications::class],
+            'listener' => [CallQueuedListener::class],
+        ];
+    }
+
+    #[DataProvider('wrappers')]
+    public function test_a_queued_wrapper_needs_the_class_it_wraps(string $wrapper): void
+    {
+        $this->failJob(alter: function (array $payload) use ($wrapper): array {
+            $payload['displayName'] = 'Plugins\\Gone\\Thing';
+            $payload['data']['commandName'] = $wrapper;
+
+            return $payload;
+        });
+
+        $this->actingAs($this->admin)->get(route('settings.failed-jobs.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('jobs.data.0.retryable', false));
     }
 
     public function test_delete_removes_the_job_and_records_it(): void

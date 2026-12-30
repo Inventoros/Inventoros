@@ -402,5 +402,6 @@
     "The failed job was deleted.": "Il job non riuscito è stato eliminato.",
     "Another failed job action is still running. Try again in a moment.": "Un’altra azione sui job non riusciti è ancora in corso. Riprova tra poco.",
     "Jobs put back on the queue: :count.": "Job rimessi in coda: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Job rimessi in coda: :count. Job che non è stato possibile riprovare: :failed. Consulta il log dell’applicazione."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Job rimessi in coda: :count. Job ancora da riprovare: :remaining. Fai di nuovo clic su «Riprova tutti».",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Job rimessi in coda: :count. Job che non è stato possibile riprovare: :failed. Job ancora da riprovare: :remaining. Consulta il log dell’applicazione."
 }

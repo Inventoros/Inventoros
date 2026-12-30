@@ -402,5 +402,6 @@
     "The failed job was deleted.": "El trabajo fallido se ha eliminado.",
     "Another failed job action is still running. Try again in a moment.": "Todavía se está ejecutando otra acción sobre trabajos fallidos. Inténtalo de nuevo en un momento.",
     "Jobs put back on the queue: :count.": "Trabajos devueltos a la cola: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Trabajos devueltos a la cola: :count. Trabajos que no se pudieron reintentar: :failed. Consulta el registro de la aplicación."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Trabajos devueltos a la cola: :count. Trabajos pendientes que se pueden reintentar: :remaining. Vuelve a pulsar «Reintentar todos».",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Trabajos devueltos a la cola: :count. Trabajos que no se pudieron reintentar: :failed. Trabajos pendientes que se pueden reintentar: :remaining. Consulta el registro de la aplicación."
 }
