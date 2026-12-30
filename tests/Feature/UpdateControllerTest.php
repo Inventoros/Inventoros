@@ -275,7 +275,7 @@ class UpdateControllerTest extends TestCase
         });
         $this->actingAs($admin);
 
-        foreach (['index', 'check', 'backups.list'] as $route) {
+        foreach (['index', 'check', 'status', 'backups.list'] as $route) {
             $this->get(route('admin.update.'.$route))->assertForbidden();
         }
         foreach (['prepare', 'perform', 'backup', 'restore', 'recover', 'discard'] as $route) {

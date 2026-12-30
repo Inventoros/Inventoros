@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Http\Controllers\Controller;
 use App\Services\Update\UpdateSecurityEvents;
+use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,33 @@ class UpdateController extends Controller
             'backups' => $backups,
             'githubRepo' => config('app.github_repo'),
             'interruptedUpdate' => $this->updateService->interruptedOperation(),
+        ]);
+    }
+
+    /**
+     * Where the running (or last) update, restore or recovery is, for the
+     * Updates page to poll while its long request runs: a request cut off
+     * by a proxy or the browser is not a failed update. Never holds the
+     * bypass secret or a server path.
+     */
+    public function status(Request $request, UpdateState $state): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can manage updates.');
+        }
+
+        $record = $state->read();
+        if ($record !== null) {
+            $backupPath = $record['backup_path'] ?? null;
+            $record['backup_path'] = is_string($backupPath) ? basename($backupPath) : null;
+        }
+
+        return response()->json([
+            'record' => $record,
+            'running' => $state->isRunning(),
+            'progress' => $state->progress(),
+            'last_result' => $state->lastResult(),
+            'current_version' => $this->updateService->getCurrentVersion(),
         ]);
     }
 
