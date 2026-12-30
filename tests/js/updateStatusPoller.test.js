@@ -1,7 +1,7 @@
 // Runs with Node's built-in test runner: `npm run test:js`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followHandOff, followRun, requestWasCutOff, runFinished, GIVE_UP_MS, PICKUP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
+import { canWithdrawRequest, followHandOff, followRun, requestWasCutOff, runFinished, GIVE_UP_MS, PICKUP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
 
 const SERVER_TIME = '2026-12-30T10:00:00+00:00';
 const aborted = () => Object.assign(new Error('timeout of 600000ms exceeded'), { code: 'ECONNABORTED' });
@@ -188,4 +188,12 @@ test('a withdrawal refused because the scheduler started meanwhile keeps followi
     assert.equal(calls.withdraw, 1);
     assert.equal(outcome.outcome, 'status');
     assert.equal(outcome.result.success, true);
+});
+
+test('a waiting request can be withdrawn by hand once the pickup window has passed', () => {
+    assert.equal(canWithdrawRequest(null), false);
+    assert.equal(canWithdrawRequest({ age_seconds: 179, pickup_seconds: 180 }), false);
+    assert.equal(canWithdrawRequest({ age_seconds: 180, pickup_seconds: 180 }), true);
+    // The page has been open a while since the age was read.
+    assert.equal(canWithdrawRequest({ age_seconds: 170, pickup_seconds: 180 }, 10_000), true);
 });

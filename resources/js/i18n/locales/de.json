@@ -2335,7 +2335,12 @@
       "phpMismatch": "Der Scheduler verwendet PHP {scheduler}, der Webserver PHP {web}. Richten Sie den Cron-Eintrag auf dieselbe PHP-Version aus: Der Scheduler führt damit die geplanten Aufgaben aus.",
       "handedOff": "Der Scheduler startet das Update innerhalb einer Minute. Diese Seite verfolgt es; Sie können sie schließen.",
       "runningInRequest": "Der Scheduler hat das Update nicht innerhalb von 3 Minuten gestartet, daher läuft es jetzt in dieser Anfrage.",
-      "phpMismatchUpdates": "Solange sie sich unterscheiden, laufen Updates in der Browser-Anfrage statt im Scheduler."
+      "phpMismatchUpdates": "Solange sie sich unterscheiden, laufen Updates in der Browser-Anfrage statt im Scheduler.",
+      "waitingTitle": "Ein Update wartet auf den Scheduler",
+      "waitingBody": "{name} hat ein Update an den Scheduler übergeben, der es innerhalb einer Minute starten sollte. Hat es nach {minutes} Minuten nicht begonnen, ziehen Sie es zurück und installieren Sie das Update erneut.",
+      "withdraw": "Zurückziehen",
+      "withdrawing": "Wird zurückgezogen...",
+      "withdrawFailed": "Das Update konnte nicht zurückgezogen werden."
     },
     "createRole": "Rolle erstellen",
     "createUser": "Benutzer erstellen",

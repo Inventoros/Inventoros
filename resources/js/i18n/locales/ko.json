@@ -2335,7 +2335,12 @@
       "phpMismatch": "스케줄러는 PHP {scheduler}, 웹 서버는 PHP {web}을(를) 사용합니다. cron 항목이 같은 PHP 버전을 사용하도록 설정하세요. 스케줄러는 이 버전으로 예약 작업을 실행합니다.",
       "handedOff": "스케줄러가 1분 안에 업데이트를 시작합니다. 이 페이지에서 진행 상황을 볼 수 있으며, 닫아도 됩니다.",
       "runningInRequest": "스케줄러가 3분 안에 업데이트를 시작하지 않아 이 요청에서 실행합니다.",
-      "phpMismatchUpdates": "두 버전이 같아질 때까지 업데이트는 스케줄러 대신 브라우저 요청에서 실행됩니다."
+      "phpMismatchUpdates": "두 버전이 같아질 때까지 업데이트는 스케줄러 대신 브라우저 요청에서 실행됩니다.",
+      "waitingTitle": "업데이트가 스케줄러를 기다리고 있습니다",
+      "waitingBody": "{name} 님이 업데이트를 스케줄러에 넘겼으며, 보통 1분 안에 시작됩니다. {minutes}분이 지나도 시작되지 않으면 철회한 뒤 업데이트를 다시 설치하세요.",
+      "withdraw": "철회",
+      "withdrawing": "철회하는 중...",
+      "withdrawFailed": "업데이트를 철회하지 못했습니다."
     },
     "createRole": "역할 생성",
     "createUser": "사용자 생성",

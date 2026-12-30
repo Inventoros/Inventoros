@@ -174,3 +174,19 @@ export async function followHandOff({ withdraw, pickupMs = PICKUP_MS, ...options
 
     return follow();
 }
+
+/**
+ * Whether the Updates page offers Withdraw for an update waiting for the
+ * scheduler: once it has waited the pickup window (pickup_seconds), as the
+ * page that asked for it would withdraw it then too.
+ *
+ * @param {{age_seconds: number|null, pickup_seconds: number}|null} waiting  The waitingUpdate prop.
+ * @param {number} [elapsedMs]  Time since the page was loaded.
+ */
+export function canWithdrawRequest(waiting, elapsedMs = 0) {
+    if (!waiting) {
+        return false;
+    }
+
+    return (waiting.age_seconds ?? Infinity) * 1000 + elapsedMs >= waiting.pickup_seconds * 1000;
+}

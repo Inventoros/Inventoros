@@ -2335,7 +2335,12 @@
       "phpMismatch": "Harmonogram używa PHP {scheduler}, a serwer WWW PHP {web}. Ustaw wpis cron na tę samą wersję PHP: harmonogram wykonuje z nią zaplanowane zadania.",
       "handedOff": "Harmonogram uruchomi aktualizację w ciągu minuty. Ta strona ją śledzi; możesz ją zamknąć.",
       "runningInRequest": "Harmonogram nie uruchomił aktualizacji w ciągu 3 minut, więc działa ona teraz w tym żądaniu.",
-      "phpMismatchUpdates": "Dopóki się różnią, aktualizacje działają w żądaniu przeglądarki zamiast w harmonogramie."
+      "phpMismatchUpdates": "Dopóki się różnią, aktualizacje działają w żądaniu przeglądarki zamiast w harmonogramie.",
+      "waitingTitle": "Aktualizacja czeka na harmonogram",
+      "waitingBody": "{name} przekazał aktualizację harmonogramowi, który powinien ją uruchomić w ciągu minuty. Jeśli po {minutes} min nie wystartowała, wycofaj ją i zainstaluj aktualizację ponownie.",
+      "withdraw": "Wycofaj",
+      "withdrawing": "Wycofywanie...",
+      "withdrawFailed": "Nie udało się wycofać aktualizacji."
     },
     "createRole": "Utwórz rolę",
     "createUser": "Utwórz użytkownika",

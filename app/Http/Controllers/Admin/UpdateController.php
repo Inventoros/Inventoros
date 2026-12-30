@@ -73,6 +73,8 @@ class UpdateController extends Controller
             'backups' => $backups,
             'githubRepo' => config('app.github_repo'),
             'interruptedUpdate' => $this->updateService->interruptedOperation(),
+            // An update handed to the scheduler and not started yet.
+            'waitingUpdate' => $this->updateService->waitingRequest(),
             // The cron PHP may be another version than the web PHP.
             'schedulerPhpVersion' => $this->schedulerHealth->schedulerPhpVersion(),
             'webPhpVersion' => SchedulerHealth::phpVersion(),
@@ -91,15 +93,18 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can manage updates.');
         }
 
+        // A request the scheduler never picked up must not keep blocking.
+        $this->updateService->expireStaleRequest();
+
         $record = $state->read();
         if ($record !== null) {
             $backupPath = $record['backup_path'] ?? null;
             $record['backup_path'] = is_string($backupPath) ? basename($backupPath) : null;
 
             // How long an update has waited for the scheduler.
-            $requestedAt = UpdateState::isRequested($record) && is_string($record['requested_at'] ?? null) ? strtotime($record['requested_at']) : false;
-            if ($requestedAt !== false) {
-                $record['age_seconds'] = max(0, now()->getTimestamp() - $requestedAt);
+            $age = UpdateService::requestAge($record);
+            if ($age !== null) {
+                $record['age_seconds'] = $age;
             }
         }
 

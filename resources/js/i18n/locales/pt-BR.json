@@ -2335,7 +2335,12 @@
       "phpMismatch": "O agendador usa o PHP {scheduler} e o servidor web o PHP {web}. Aponte a entrada do cron para a mesma versão do PHP: o agendador executa as tarefas agendadas com ela.",
       "handedOff": "O agendador inicia a atualização em até um minuto. Esta página a acompanha; você pode fechá-la.",
       "runningInRequest": "O agendador não iniciou a atualização em 3 minutos, então ela agora é executada nesta requisição.",
-      "phpMismatchUpdates": "Enquanto forem diferentes, as atualizações são executadas na requisição do navegador em vez do agendador."
+      "phpMismatchUpdates": "Enquanto forem diferentes, as atualizações são executadas na requisição do navegador em vez do agendador.",
+      "waitingTitle": "Uma atualização aguarda o agendador",
+      "waitingBody": "{name} entregou uma atualização ao agendador, que deve iniciá-la em até um minuto. Se ela não começar após {minutes} minutos, retire-a e instale a atualização novamente.",
+      "withdraw": "Retirar",
+      "withdrawing": "Retirando...",
+      "withdrawFailed": "Não foi possível retirar a atualização."
     },
     "createRole": "Criar Função",
     "createUser": "Criar Usuário",

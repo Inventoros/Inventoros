@@ -2335,7 +2335,12 @@
       "phpMismatch": "De scheduler gebruikt PHP {scheduler} en de webserver PHP {web}. Laat de cron-regel dezelfde PHP-versie gebruiken: de scheduler voert er de geplande taken mee uit.",
       "handedOff": "De scheduler start de update binnen een minuut. Deze pagina volgt hem; u kunt hem sluiten.",
       "runningInRequest": "De scheduler heeft de update niet binnen 3 minuten gestart, dus hij draait nu in dit verzoek.",
-      "phpMismatchUpdates": "Zolang ze verschillen, draaien updates in het browserverzoek in plaats van in de scheduler."
+      "phpMismatchUpdates": "Zolang ze verschillen, draaien updates in het browserverzoek in plaats van in de scheduler.",
+      "waitingTitle": "Een update wacht op de scheduler",
+      "waitingBody": "{name} heeft een update aan de scheduler overgedragen, die hem binnen een minuut zou moeten starten. Is hij na {minutes} minuten niet begonnen, trek hem dan in en installeer de update opnieuw.",
+      "withdraw": "Intrekken",
+      "withdrawing": "Bezig met intrekken...",
+      "withdrawFailed": "De update kon niet worden ingetrokken."
     },
     "createRole": "Rol aanmaken",
     "createUser": "Gebruiker aanmaken",

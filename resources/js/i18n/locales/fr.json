@@ -2335,7 +2335,12 @@
       "phpMismatch": "Le planificateur utilise PHP {scheduler} et le serveur web PHP {web}. Faites pointer la tâche cron vers la même version de PHP : le planificateur exécute les tâches planifiées avec elle.",
       "handedOff": "Le planificateur lance la mise à jour d'ici une minute. Cette page la suit ; vous pouvez la fermer.",
       "runningInRequest": "Le planificateur n'a pas lancé la mise à jour en 3 minutes : elle s'exécute maintenant dans cette requête.",
-      "phpMismatchUpdates": "Tant qu'elles diffèrent, les mises à jour s'exécutent dans la requête du navigateur et non dans le planificateur."
+      "phpMismatchUpdates": "Tant qu'elles diffèrent, les mises à jour s'exécutent dans la requête du navigateur et non dans le planificateur.",
+      "waitingTitle": "Une mise à jour attend le planificateur",
+      "waitingBody": "{name} a confié une mise à jour au planificateur, qui devrait la lancer d'ici une minute. Si elle n'a pas commencé après {minutes} minutes, retirez-la et relancez l'installation.",
+      "withdraw": "Retirer",
+      "withdrawing": "Retrait...",
+      "withdrawFailed": "Impossible de retirer la mise à jour."
     },
     "createRole": "Créer un rôle",
     "createUser": "Créer un utilisateur",

@@ -2335,7 +2335,12 @@
       "phpMismatch": "El programador usa PHP {scheduler} y el servidor web PHP {web}. Configure la entrada de cron con la misma versión de PHP: el programador ejecuta las tareas programadas con ella.",
       "handedOff": "El programador inicia la actualización en menos de un minuto. Esta página la sigue; puede cerrarla.",
       "runningInRequest": "El programador no inició la actualización en 3 minutos, así que ahora se ejecuta en esta solicitud.",
-      "phpMismatchUpdates": "Mientras no coincidan, las actualizaciones se ejecutan en la solicitud del navegador en lugar del programador."
+      "phpMismatchUpdates": "Mientras no coincidan, las actualizaciones se ejecutan en la solicitud del navegador en lugar del programador.",
+      "waitingTitle": "Una actualización espera al programador",
+      "waitingBody": "{name} entregó una actualización al programador, que debería iniciarla en menos de un minuto. Si no ha empezado tras {minutes} minutos, retírela e instale la actualización de nuevo.",
+      "withdraw": "Retirar",
+      "withdrawing": "Retirando...",
+      "withdrawFailed": "No se pudo retirar la actualización."
     },
     "createRole": "Crear rol",
     "createUser": "Crear usuario",
