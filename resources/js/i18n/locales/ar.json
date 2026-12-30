@@ -2773,6 +2773,7 @@
       "databaseInstalled": "تم تثبيت قاعدة البيانات.",
       "unfinishedInstall": "تحتوي قاعدة البيانات بالفعل على جداول، ربما من تثبيت سابق لم يكتمل، وفشل التثبيت فوقها: {error}",
       "adminCreated": "تم إنشاء حساب المسؤول.",
+      "envNotWritten": "تم إنشاء حساب المسؤول، لكن تعذّر تحديث ملف .env: {error}. في .env اضبط SESSION_DRIVER وCACHE_STORE وQUEUE_CONNECTION على database، وAPP_ENV على production، وAPP_DEBUG على false، وINVENTOROS_INSTALLED على true، ثم سجّل الدخول.",
       "locked": "افتح قفل معالج التثبيت برمز الإعداد أولاً.",
       "invalidToken": "رمز الإعداد هذا غير صحيح.",
       "unlocked": "تم فتح قفل معالج التثبيت."

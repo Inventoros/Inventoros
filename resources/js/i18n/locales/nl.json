@@ -2773,6 +2773,7 @@
       "databaseInstalled": "Database geïnstalleerd.",
       "unfinishedInstall": "De database bevat al tabellen, waarschijnlijk van een eerdere installatie die niet is voltooid, en installeren daaroverheen is mislukt: {error}",
       "adminCreated": "Beheerdersaccount aangemaakt.",
+      "envNotWritten": "Het beheerdersaccount is aangemaakt, maar het bestand .env kon niet worden bijgewerkt: {error}. Zet in .env SESSION_DRIVER, CACHE_STORE en QUEUE_CONNECTION op database, APP_ENV op production, APP_DEBUG op false en INVENTOROS_INSTALLED op true, en meld je daarna aan.",
       "locked": "Ontgrendel eerst het installatieprogramma met het installatietoken.",
       "invalidToken": "Dat installatietoken is niet juist.",
       "unlocked": "Installatieprogramma ontgrendeld."

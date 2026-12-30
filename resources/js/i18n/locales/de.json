@@ -2773,6 +2773,7 @@
       "databaseInstalled": "Datenbank installiert.",
       "unfinishedInstall": "Die Datenbank enthält bereits Tabellen, vermutlich aus einer früheren, nicht abgeschlossenen Installation, und die Installation darüber ist fehlgeschlagen: {error}",
       "adminCreated": "Administratorkonto erstellt.",
+      "envNotWritten": "Das Administratorkonto wurde erstellt, aber die Datei .env konnte nicht aktualisiert werden: {error}. Setzen Sie in .env SESSION_DRIVER, CACHE_STORE und QUEUE_CONNECTION auf database, APP_ENV auf production, APP_DEBUG auf false und INVENTOROS_INSTALLED auf true und melden Sie sich dann an.",
       "locked": "Entsperren Sie den Installer zuerst mit dem Setup-Token.",
       "invalidToken": "Dieses Setup-Token ist nicht korrekt.",
       "unlocked": "Installer entsperrt."

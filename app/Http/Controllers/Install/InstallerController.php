@@ -526,26 +526,9 @@ class InstallerController extends Controller
             SystemSetting::set('installed_at', now()->toDateTimeString(), 'string', 'Installation date');
             SystemSetting::set('app_version', AppVersion::current(), 'string', 'Application version');
 
-            // Switch back to database sessions now that tables exist, and
-            // leave the development defaults of .env.example: in debug mode
-            // every error page shows a stack trace (paths, queries, settings)
-            // to whoever hit it. APP_URL and SESSION_SECURE_COOKIE (set on
-            // the database step) are left as they are.
-            $this->updateEnvFile([
-                'SESSION_DRIVER' => 'database',
-                'CACHE_STORE' => 'database',
-                'QUEUE_CONNECTION' => 'database',
-                'APP_ENV' => 'production',
-                'APP_DEBUG' => 'false',
-                'INVENTOROS_INSTALLED' => 'true',
-            ]);
-
+            // .env is written only once the installation is in the database:
+            // a failed commit must not leave .env saying it is finished.
             DB::commit();
-
-            // The token has done its job: the installer is closed for good.
-            $this->setupToken()->retire($request);
-
-            return $this->answer(true, 'install.server.adminCreated', 'Admin account created successfully!');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Admin account creation failed during installation', [
@@ -556,6 +539,44 @@ class InstallerController extends Controller
 
             return $this->answer(false, 'install.admin.createFailed', 'Failed to create admin account: '.$e->getMessage(), 500, $e->getMessage());
         }
+
+        // The token has done its job: the installer is closed for good.
+        $this->setupToken()->retire($request);
+
+        // Switch back to database sessions now that tables exist, and leave
+        // the development defaults of .env.example: in debug mode every error
+        // page shows a stack trace (paths, queries, settings) to whoever hit
+        // it. APP_URL and SESSION_SECURE_COOKIE (set on the database step)
+        // are left as they are. The installed marker goes last.
+        $settings = [
+            'SESSION_DRIVER' => 'database',
+            'CACHE_STORE' => 'database',
+            'QUEUE_CONNECTION' => 'database',
+            'APP_ENV' => 'production',
+            'APP_DEBUG' => 'false',
+            'INVENTOROS_INSTALLED' => 'true',
+        ];
+
+        try {
+            $this->updateEnvFile($settings);
+        } catch (\Throwable $e) {
+            // The installation is finished; only the settings file is not.
+            Log::error('The installation finished but .env could not be updated', [
+                'settings' => array_keys($settings),
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->answer(
+                false,
+                'install.server.envNotWritten',
+                'The admin account was created, but the .env file could not be updated: '.$e->getMessage()
+                    .'. Set SESSION_DRIVER, CACHE_STORE and QUEUE_CONNECTION to database, APP_ENV to production, APP_DEBUG to false and INVENTOROS_INSTALLED to true in .env, then sign in.',
+                500,
+                $e->getMessage(),
+            );
+        }
+
+        return $this->answer(true, 'install.server.adminCreated', 'Admin account created successfully!');
     }
 
     /**
@@ -668,7 +689,10 @@ class InstallerController extends Controller
     protected function updateEnvFile(array $data): void
     {
         $envFile = $this->envFilePath();
-        $envContent = file_get_contents($envFile);
+        $envContent = is_file($envFile) ? @file_get_contents($envFile) : false;
+        if ($envContent === false) {
+            throw new \RuntimeException("Could not read {$envFile}");
+        }
 
         foreach ($data as $key => $value) {
             // Always quote + escape the value so passwords containing $, ",
@@ -707,7 +731,58 @@ class InstallerController extends Controller
             }
         }
 
-        file_put_contents($envFile, $envContent);
+        $this->writeEnvFile($envFile, $envContent);
+    }
+
+    /**
+     * Replace the file in one step: write a temporary file next to it, then
+     * rename it over the original, so a failed or interrupted write never
+     * leaves a truncated .env. A symlinked .env is written where it points,
+     * keeping the link. Where the directory itself is not writable (the
+     * Docker image owns only .env), the file is written in place.
+     */
+    protected function writeEnvFile(string $path, string $content): void
+    {
+        $target = realpath($path) ?: $path;
+        $temp = dirname($target).'/.env.'.bin2hex(random_bytes(6)).'.tmp';
+
+        $handle = @fopen($temp, 'x');
+        if ($handle === false) {
+            if (! $this->putContents($target, $content, LOCK_EX)) {
+                throw new \RuntimeException("Could not write {$path}");
+            }
+
+            return;
+        }
+        fclose($handle);
+
+        try {
+            if (! $this->putContents($temp, $content)) {
+                throw new \RuntimeException("Could not write {$path}");
+            }
+
+            $mode = @fileperms($target);
+            if ($mode !== false) {
+                @chmod($temp, $mode & 0777);
+            }
+
+            // Windows cannot always rename over an existing file: copy then.
+            if (! @rename($temp, $target) && ! @copy($temp, $target)) {
+                throw new \RuntimeException("Could not replace {$path}");
+            }
+        } finally {
+            if (is_file($temp)) {
+                @unlink($temp);
+            }
+        }
+    }
+
+    /**
+     * Write a whole file; false unless every byte was written.
+     */
+    protected function putContents(string $path, string $content, int $flags = 0): bool
+    {
+        return @file_put_contents($path, $content, $flags) === strlen($content);
     }
 
     /**

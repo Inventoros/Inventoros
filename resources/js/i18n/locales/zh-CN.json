@@ -2773,6 +2773,7 @@
       "databaseInstalled": "数据库已安装。",
       "unfinishedInstall": "数据库中已有表，可能来自一次未完成的安装，在其上安装失败：{error}",
       "adminCreated": "管理员账户已创建。",
+      "envNotWritten": "管理员账户已创建，但无法更新 .env 文件：{error}。请在 .env 中将 SESSION_DRIVER、CACHE_STORE 和 QUEUE_CONNECTION 设为 database，将 APP_ENV 设为 production，APP_DEBUG 设为 false，INVENTOROS_INSTALLED 设为 true，然后登录。",
       "locked": "请先使用安装令牌解锁安装程序。",
       "invalidToken": "安装令牌不正确。",
       "unlocked": "安装程序已解锁。"
