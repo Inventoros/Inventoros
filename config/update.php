@@ -124,6 +124,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Updates run by the scheduler
+    |--------------------------------------------------------------------------
+    |
+    | An update started on the Updates page is handed to the scheduler (the
+    | schedule:run cron entry), which starts it within a minute in CLI PHP,
+    | with no web time limit or proxy timeout. Only while the scheduler has
+    | run in the last 3 minutes with the same PHP major.minor version as the
+    | web server; otherwise, and with this off, the update runs in the web
+    | request as before.
+    |
+    */
+
+    'via_scheduler' => filter_var(env('INVENTOROS_UPDATE_VIA_SCHEDULER', true), FILTER_VALIDATE_BOOL),
+
+    /*
+    |--------------------------------------------------------------------------
     | Interrupted updates
     |--------------------------------------------------------------------------
     |

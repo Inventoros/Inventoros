@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Stock\Models\InventoryResetRun;
+use App\Services\UpdateService;
 use App\Support\SchedulerHealth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Queue\Failed\PrunableFailedJobProvider;
@@ -103,3 +104,15 @@ Schedule::command('marketplace:refresh-entitlements')->dailyAt('04:15')->without
 // are untouched; open sessions are kept whatever their age.
 Schedule::command('scan:prune-history', ['--days' => (int) config('scanning.history_days', 180)])
     ->dailyAt('04:20')->withoutOverlapping(120);
+
+// An update started on the Updates page and handed to the scheduler (see
+// UpdateController::update()): run in CLI PHP, with no web time limit or
+// proxy timeout. In this process rather than a child one, so hosts that
+// disable proc_open still run it; even in maintenance mode, since the update
+// puts the site there itself; with no overlap lock, as the update's run lock
+// guards it. Kept last: after an update nothing else should run in this
+// process, which still holds the old code.
+Schedule::call(fn (): bool => Artisan::call('app:update', ['--run-requested' => true]) === 0)
+    ->everyMinute()
+    ->evenInMaintenanceMode()
+    ->name(UpdateService::RUN_REQUESTED_TASK);

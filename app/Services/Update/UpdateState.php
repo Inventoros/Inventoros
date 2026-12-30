@@ -19,8 +19,8 @@ use RuntimeException;
  *     {
  *         "format": 1,
  *         "operation": "update" | "restore",
- *         "phase": "maintenance" | "backup" | "install" | "migrate" | "optimize"
- *                  | "complete" | "rollback" | "restore",
+ *         "phase": "requested" | "maintenance" | "backup" | "install" | "migrate"
+ *                  | "optimize" | "complete" | "rollback" | "restore",
  *         "backup_path": "/abs/path/backup_....zip" | null,
  *         "from_version": "3.1.0",
  *         "to_version": "3.1.1" | null,
@@ -30,6 +30,12 @@ use RuntimeException;
  *
  * It is always written to a new file and renamed into place, so a reader
  * never sees half a record. It never holds the maintenance bypass secret.
+ *
+ * An update handed to the scheduler (request()) is recorded in phase
+ * `requested`, with `requested_by` (the user id) and `requested_at`, before
+ * anything runs. Its bypass secret, which `down --secret` needs in plain
+ * text, waits in temp/update-request.secret (mode 0600, left out of
+ * backups) until the scheduler has put the site into maintenance mode.
  *
  * Beside it, for the Updates page to poll (GET admin/update/status):
  *
@@ -56,6 +62,9 @@ class UpdateState
 
     protected string $path;
 
+    /** The phase of an update handed to the scheduler and not started yet. */
+    public const REQUESTED = 'requested';
+
     /** Progress lines the status shows. */
     public const PROGRESS_LINES = 50;
 
@@ -68,6 +77,8 @@ class UpdateState
 
     protected string $progressPath;
 
+    protected string $secretPath;
+
     /** @var resource|null */
     private $lock = null;
 
@@ -77,6 +88,92 @@ class UpdateState
         $this->lockPath = $lockPath ?? (string) config('update.lock_file', storage_path('app/temp/update.lock'));
         $this->resultPath = dirname($this->path).'/update-result.json';
         $this->progressPath = dirname($this->lockPath).'/update-progress.log';
+        $this->secretPath = dirname($this->lockPath).'/update-request.secret';
+    }
+
+    /**
+     * Record an update handed to the scheduler (see the class comment),
+     * replacing any earlier record.
+     *
+     * @throws RuntimeException When it cannot be written.
+     */
+    public function request(string $fromVersion, int|string|null $requestedBy): void
+    {
+        $now = now()->toIso8601String();
+
+        $this->write([
+            'format' => self::FORMAT,
+            'operation' => 'update',
+            'phase' => self::REQUESTED,
+            'backup_path' => null,
+            'from_version' => $fromVersion,
+            'to_version' => null,
+            'requested_by' => $requestedBy,
+            'requested_at' => $now,
+            'started_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    /**
+     * Whether $record is an update waiting for the scheduler.
+     *
+     * @param  array<string, mixed>|null  $record
+     */
+    public static function isRequested(?array $record): bool
+    {
+        return ($record['phase'] ?? null) === self::REQUESTED;
+    }
+
+    /**
+     * Keep the bypass secret of a requested update for the scheduler, in a
+     * file only this user can read.
+     *
+     * @throws RuntimeException When it cannot be written.
+     */
+    public function storeRequestSecret(#[\SensitiveParameter] string $secret): void
+    {
+        $this->ensureDirectory($this->secretPath);
+        $temporary = $this->secretPath.'.'.bin2hex(random_bytes(4)).'.tmp';
+
+        // Created unreadable to others before the secret goes in.
+        $previous = umask(0077);
+        try {
+            $written = @file_put_contents($temporary, $secret);
+        } finally {
+            umask($previous);
+        }
+        @chmod($temporary, 0600);
+
+        if ($written === false || ! @rename($temporary, $this->secretPath)) {
+            @unlink($temporary);
+
+            throw new RuntimeException('Could not store the maintenance bypass secret for the scheduler in '.$this->secretPath.'.');
+        }
+    }
+
+    /**
+     * The bypass secret of the requested update; null when there is none.
+     */
+    public function requestSecret(): ?string
+    {
+        if (! is_file($this->secretPath)) {
+            return null;
+        }
+
+        $secret = trim((string) @file_get_contents($this->secretPath));
+
+        return $secret === '' ? null : $secret;
+    }
+
+    /**
+     * Delete the bypass secret of a requested update. Best effort.
+     */
+    public function forgetRequestSecret(): void
+    {
+        if (is_file($this->secretPath) && ! @unlink($this->secretPath) && is_file($this->secretPath)) {
+            Log::warning('Could not delete the maintenance bypass secret of a requested update', ['file' => $this->secretPath]);
+        }
     }
 
     public function path(): string

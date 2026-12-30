@@ -27,6 +27,9 @@ class UpdateController extends Controller
     /** Session key holding the maintenance bypass secret prepare() handed out. */
     private const BYPASS_SECRET = 'update_bypass_secret';
 
+    /** An update is handed to a scheduler that ran within this many minutes. */
+    private const HANDOFF_HEARTBEAT_MINUTES = 3;
+
     /**
      * @var UpdateService The update service instance
      */
@@ -92,6 +95,12 @@ class UpdateController extends Controller
         if ($record !== null) {
             $backupPath = $record['backup_path'] ?? null;
             $record['backup_path'] = is_string($backupPath) ? basename($backupPath) : null;
+
+            // How long an update has waited for the scheduler.
+            $requestedAt = UpdateState::isRequested($record) && is_string($record['requested_at'] ?? null) ? strtotime($record['requested_at']) : false;
+            if ($requestedAt !== false) {
+                $record['age_seconds'] = max(0, now()->getTimestamp() - $requestedAt);
+            }
         }
 
         return response()->json([
@@ -192,6 +201,12 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can perform updates.');
         }
 
+        // The scheduler runs it in CLI PHP, with no web time limit or proxy
+        // timeout. in_request: the page's fallback when it was not picked up.
+        if (! $request->boolean('in_request') && $this->schedulerCanRunUpdates()) {
+            return response()->json($this->updateService->requestUpdate($user->id, $this->bypassSecret($request)));
+        }
+
         // A browser or proxy that gives up must not stop the update halfway.
         ignore_user_abort(true);
         set_time_limit(config('limits.timeouts.update_operation'));
@@ -199,6 +214,44 @@ class UpdateController extends Controller
         $result = $this->updateService->update(null, null, $this->bypassSecret($request));
 
         return response()->json($result);
+    }
+
+    /**
+     * Whether to hand an update to the scheduler: turned on
+     * (update.via_scheduler), the scheduler ran in the last
+     * HANDOFF_HEARTBEAT_MINUTES, with the same PHP major.minor version as
+     * this web server, and the site is not already down (a bypass session
+     * finishing an earlier run).
+     */
+    private function schedulerCanRunUpdates(): bool
+    {
+        if (! config('update.via_scheduler') || app()->isDownForMaintenance()) {
+            return false;
+        }
+
+        $heartbeat = $this->schedulerHealth->lastHeartbeat();
+        if ($heartbeat === null || $heartbeat->lessThan(now()->subMinutes(self::HANDOFF_HEARTBEAT_MINUTES))) {
+            return false;
+        }
+
+        $minor = fn (?string $version): string => implode('.', array_slice(explode('.', (string) $version), 0, 2));
+
+        return $this->schedulerHealth->schedulerPhpVersion() !== null
+            && $minor($this->schedulerHealth->schedulerPhpVersion()) === $minor(SchedulerHealth::phpVersion());
+    }
+
+    /**
+     * Withdraw an update handed to the scheduler that it has not started
+     * (see UpdateService::withdrawRequest()), so the page can run it in its
+     * own request instead.
+     */
+    public function withdraw(Request $request): JsonResponse
+    {
+        if (! $request->user()->is_admin) {
+            abort(403, 'Only administrators can perform updates.');
+        }
+
+        return response()->json($this->updateService->withdrawRequest());
     }
 
     /**

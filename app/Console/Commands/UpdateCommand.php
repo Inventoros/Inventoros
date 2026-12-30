@@ -33,7 +33,7 @@ class UpdateCommand extends Command
      * The error codes of the updater's results that mean it refused to
      * start (see REFUSED).
      */
-    private const REFUSALS = ['update_in_progress', 'interrupted_update_pending', 'insufficient_disk_space', 'jobs_running', 'site_running'];
+    private const REFUSALS = ['update_in_progress', 'update_requested', 'interrupted_update_pending', 'insufficient_disk_space', 'jobs_running', 'site_running'];
 
     /**
      * The name and signature of the console command.
@@ -47,7 +47,8 @@ class UpdateCommand extends Command
                             {--restore= : Restore from a specific backup file}
                             {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}
                             {--force : With --recover, restore the backup even though the site is running; with --restore, do not ask for confirmation}
-                            {--discard : Forget the record of an interrupted update or restore without restoring anything}';
+                            {--discard : Forget the record of an interrupted update or restore without restoring anything}
+                            {--run-requested : Run an update requested on the Updates page, if one is waiting (the scheduler runs this every minute)}';
 
     /**
      * The console command description.
@@ -100,6 +101,10 @@ class UpdateCommand extends Command
 
         if ($this->option('discard')) {
             return $this->discard();
+        }
+
+        if ($this->option('run-requested')) {
+            return $this->runRequested();
         }
 
         // Handle --restore option
@@ -289,6 +294,34 @@ class UpdateCommand extends Command
         }
 
         $this->error($result['message']);
+
+        return $this->failureCode($result);
+    }
+
+    /**
+     * Run the update handed to the scheduler. Quiet when none is waiting.
+     */
+    protected function runRequested(): int
+    {
+        $result = $this->updateService->runRequestedUpdate(function ($message) {
+            $this->line("  → {$message}");
+        });
+
+        if ($result === null) {
+            return self::SUCCESS;
+        }
+
+        foreach ($result['warnings'] ?? [] as $warning) {
+            $this->warn($warning);
+        }
+
+        if ($result['success']) {
+            $this->info('✓ '.$result['message']);
+
+            return self::SUCCESS;
+        }
+
+        $this->error('✗ '.$result['message']);
 
         return $this->failureCode($result);
     }

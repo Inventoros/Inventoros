@@ -269,7 +269,7 @@ class UpdateControllerTest extends TestCase
             'organization_id' => $tenant->id, 'role' => 'admin',
         ]);
         $this->mock(UpdateService::class, function ($mock) {
-            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup', 'recover', 'interruptedOperation', 'discardInterrupted', 'isRecordedBackup'] as $method) {
+            foreach (['getCurrentVersion', 'getLatestRelease', 'isUpdateAvailable', 'listBackups', 'update', 'createBackup', 'restoreFromBackup', 'recover', 'interruptedOperation', 'discardInterrupted', 'isRecordedBackup', 'requestUpdate', 'withdrawRequest'] as $method) {
                 $mock->shouldNotReceive($method);
             }
         });
@@ -278,7 +278,7 @@ class UpdateControllerTest extends TestCase
         foreach (['index', 'check', 'status', 'backups.list'] as $route) {
             $this->get(route('admin.update.'.$route))->assertForbidden();
         }
-        foreach (['prepare', 'perform', 'backup', 'restore', 'recover', 'discard'] as $route) {
+        foreach (['prepare', 'perform', 'withdraw', 'backup', 'restore', 'recover', 'discard'] as $route) {
             $this->postJson(route('admin.update.'.$route), ['backup_file' => 'backup_known.zip'])->assertForbidden();
         }
         $this->deleteJson(route('admin.update.backup.delete'), ['backup_file' => 'backup_known.zip'])->assertForbidden();

@@ -2332,7 +2332,10 @@
       "schedulerPhp": "PHP del programador: {version}",
       "schedulerPhpUnknown": "PHP del programador: aún desconocido (el programador no se ha ejecutado)",
       "webPhp": "PHP del servidor web: {version}",
-      "phpMismatch": "El programador usa PHP {scheduler} y el servidor web PHP {web}. Configure la entrada de cron con la misma versión de PHP: el programador ejecuta las tareas programadas con ella."
+      "phpMismatch": "El programador usa PHP {scheduler} y el servidor web PHP {web}. Configure la entrada de cron con la misma versión de PHP: el programador ejecuta las tareas programadas con ella.",
+      "handedOff": "El programador inicia la actualización en menos de un minuto. Esta página la sigue; puede cerrarla.",
+      "runningInRequest": "El programador no inició la actualización en 3 minutos, así que ahora se ejecuta en esta solicitud.",
+      "phpMismatchUpdates": "Mientras no coincidan, las actualizaciones se ejecutan en la solicitud del navegador en lugar del programador."
     },
     "createRole": "Crear rol",
     "createUser": "Crear usuario",

@@ -20,7 +20,7 @@ import {
 
 import { useI18n } from 'vue-i18n';
 import { displayDateTime } from '@/lib/dates';
-import { followRun } from '@/lib/updateStatusPoller';
+import { followHandOff, followRun } from '@/lib/updateStatusPoller';
 const props = defineProps({
     currentVersion: String,
     latestRelease: Object,
@@ -66,22 +66,21 @@ const connectionLost = (error) => !error.response;
 // request cut off by a proxy still ends with the real outcome. Resolves to
 // the POST's answer or the result the status recorded; null when there was
 // none after 30 minutes (the connection was lost).
-const followOperation = async (send, { showProgress = false } = {}) => {
-    const { outcome, result } = await followRun({
-        send,
-        getStatus: () => axios.get(route('admin.update.status'), { timeout: 15000 }),
-        // Sets the maintenance bypass cookie, so later polls get through.
-        openBypass: () => axios.get(bypassUrl.value),
-        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-        now: () => Date.now(),
-        serverTime: serverTime.value,
-        onProgress: (lines) => {
-            if (showProgress) {
-                updateProgress.value = lines.map((line) => line.message);
-            }
-        },
-    });
+const pollOptions = (showProgress) => ({
+    getStatus: () => axios.get(route('admin.update.status'), { timeout: 15000 }),
+    // Sets the maintenance bypass cookie, so later polls get through.
+    openBypass: () => axios.get(bypassUrl.value),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => Date.now(),
+    serverTime: serverTime.value,
+    onProgress: (lines) => {
+        if (showProgress) {
+            updateProgress.value = lines.map((line) => line.message);
+        }
+    },
+});
 
+const outcomeResult = ({ outcome, result }) => {
     if (outcome === 'timeout') {
         return null;
     }
@@ -91,6 +90,25 @@ const followOperation = async (send, { showProgress = false } = {}) => {
 
     return result;
 };
+
+const followOperation = async (send, { showProgress = false } = {}) => outcomeResult(
+    await followRun({ send, ...pollOptions(showProgress) }),
+);
+
+// The update was handed to the scheduler (see followHandOff()). Resolves
+// like followOperation(), or to 'withdrawn' when it was not picked up.
+const followScheduledUpdate = async () => {
+    const outcome = await followHandOff({
+        ...pollOptions(true),
+        withdraw: async () => (await axios.post(route('admin.update.withdraw'))).data,
+    });
+
+    return outcome.outcome === 'withdrawn' ? 'withdrawn' : outcomeResult(outcome);
+};
+
+// Shown while the update waits for the scheduler, or once it runs in this
+// request because the scheduler did not pick it up.
+const updateNotice = ref(null);
 
 const formatBytes = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -127,12 +145,29 @@ const performUpdate = async () => {
     isUpdating.value = true;
     updateProgress.value = [];
     updateResult.value = null;
+    updateNotice.value = null;
+
+    const perform = (data) => followOperation(() => axios.post(route('admin.update.perform'), data, {
+        timeout: 600000, // 10 minutes
+    }), { showProgress: true });
 
     try {
         await prepareMaintenanceAccess();
-        const result = await followOperation(() => axios.post(route('admin.update.perform'), {}, {
-            timeout: 600000, // 10 minutes
-        }), { showProgress: true });
+        let result = await perform({});
+
+        // Handed to the scheduler: follow it there. If it was not picked up,
+        // run it here once (with a new bypass link, the old one went with
+        // the request).
+        if (result?.handed_off) {
+            updateNotice.value = t('admin.update.handedOff');
+            result = await followScheduledUpdate();
+
+            if (result === 'withdrawn') {
+                updateNotice.value = t('admin.update.runningInRequest');
+                await prepareMaintenanceAccess();
+                result = await perform({ in_request: true });
+            }
+        }
 
         updateResult.value = result ?? { success: false, message: t('admin.update.connectionLost') };
 
@@ -521,6 +556,8 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                     <h3 class="text-sm font-semibold text-text-primary">{{ t('admin.update.updateProgress') }}</h3>
                 </div>
                 <div class="p-5">
+                    <p v-if="updateNotice" class="mb-3 text-sm text-text-secondary">{{ updateNotice }}</p>
+
                     <div v-if="isUpdating" class="space-y-3">
                         <div class="flex items-center gap-3">
                             <span class="h-4 w-4 animate-spin rounded-full border-2 border-brand border-e-transparent"></span>
@@ -680,7 +717,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                         class="mt-4 flex items-start gap-2.5 rounded-lg border border-status-warning/30 bg-status-warning-soft p-3 text-sm text-text-secondary"
                     >
                         <TriangleAlert :size="16" class="mt-0.5 shrink-0 text-status-warning" />
-                        <span>{{ t('admin.update.phpMismatch', { scheduler: schedulerPhpVersion, web: webPhpVersion }) }}</span>
+                        <span>{{ t('admin.update.phpMismatch', { scheduler: schedulerPhpVersion, web: webPhpVersion }) }} {{ t('admin.update.phpMismatchUpdates') }}</span>
                     </div>
                 </div>
             </Card>

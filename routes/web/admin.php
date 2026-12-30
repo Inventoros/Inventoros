@@ -192,6 +192,7 @@ Route::prefix('admin/update')->name('admin.update.')->middleware(['permission:ma
     Route::get('/status', [UpdateController::class, 'status'])->name('status');
     Route::post('/prepare', [UpdateController::class, 'prepare'])->name('prepare');
     Route::post('/perform', [UpdateController::class, 'update'])->name('perform');
+    Route::post('/withdraw', [UpdateController::class, 'withdraw'])->name('withdraw');
     Route::post('/backup', [UpdateController::class, 'backup'])->name('backup');
     Route::get('/backups', [UpdateController::class, 'listBackups'])->name('backups.list');
     Route::post('/restore', [UpdateController::class, 'restore'])->name('restore');

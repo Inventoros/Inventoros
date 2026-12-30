@@ -2332,7 +2332,10 @@
       "schedulerPhp": "スケジューラーの PHP: {version}",
       "schedulerPhpUnknown": "スケジューラーの PHP: まだ不明です (スケジューラーが実行されていません)",
       "webPhp": "Web サーバーの PHP: {version}",
-      "phpMismatch": "スケジューラーは PHP {scheduler}、Web サーバーは PHP {web} を使用しています。cron エントリーを同じ PHP バージョンに合わせてください。スケジューラーはそのバージョンで定期タスクを実行します。"
+      "phpMismatch": "スケジューラーは PHP {scheduler}、Web サーバーは PHP {web} を使用しています。cron エントリーを同じ PHP バージョンに合わせてください。スケジューラーはそのバージョンで定期タスクを実行します。",
+      "handedOff": "スケジューラーが 1 分以内に更新を開始します。このページで進行を確認できます。閉じても構いません。",
+      "runningInRequest": "スケジューラーが 3 分以内に更新を開始しなかったため、このリクエストで実行しています。",
+      "phpMismatchUpdates": "一致するまで、更新はスケジューラーではなくブラウザーのリクエストで実行されます。"
     },
     "createRole": "ロールを作成",
     "createUser": "ユーザーを作成",

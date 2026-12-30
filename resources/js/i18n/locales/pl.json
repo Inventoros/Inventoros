@@ -2332,7 +2332,10 @@
       "schedulerPhp": "PHP harmonogramu: {version}",
       "schedulerPhpUnknown": "PHP harmonogramu: jeszcze nieznany (harmonogram jeszcze się nie uruchomił)",
       "webPhp": "PHP serwera WWW: {version}",
-      "phpMismatch": "Harmonogram używa PHP {scheduler}, a serwer WWW PHP {web}. Ustaw wpis cron na tę samą wersję PHP: harmonogram wykonuje z nią zaplanowane zadania."
+      "phpMismatch": "Harmonogram używa PHP {scheduler}, a serwer WWW PHP {web}. Ustaw wpis cron na tę samą wersję PHP: harmonogram wykonuje z nią zaplanowane zadania.",
+      "handedOff": "Harmonogram uruchomi aktualizację w ciągu minuty. Ta strona ją śledzi; możesz ją zamknąć.",
+      "runningInRequest": "Harmonogram nie uruchomił aktualizacji w ciągu 3 minut, więc działa ona teraz w tym żądaniu.",
+      "phpMismatchUpdates": "Dopóki się różnią, aktualizacje działają w żądaniu przeglądarki zamiast w harmonogramie."
     },
     "createRole": "Utwórz rolę",
     "createUser": "Utwórz użytkownika",
