@@ -15,6 +15,9 @@ const { t } = useI18n();
 
 const props = defineProps({
     adjustment: Object,
+    // { id, number, url }: the record behind the adjustment, by number; url
+    // only when the viewer may open it.
+    reference: { type: Object, default: null },
 });
 
 const typeVariant = (type) =>
@@ -162,7 +165,9 @@ const changeTextClass = computed(() => isIncrease.value ? 'text-status-success' 
                         <dt class="mb-1 text-xs text-text-tertiary">{{ t('stockAdjustments.show.reference') }}</dt>
                         <dd class="rounded-lg border border-border-subtle bg-surface-canvas p-3">
                             <p class="text-sm text-text-primary">
-                                {{ adjustment.reference_type }} #{{ adjustment.reference_id }}
+                                <Link v-if="reference?.url" :href="reference.url" class="text-brand hover:underline">{{ reference.number }}</Link>
+                                <template v-else-if="reference?.number">{{ reference.number }}</template>
+                                <template v-else>{{ adjustment.reference_type }} #{{ adjustment.reference_id }}</template>
                             </p>
                         </dd>
                     </div>
