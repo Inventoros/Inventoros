@@ -6,6 +6,19 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-30
+
+Large exports that stay within memory, signed provenance on Docker images, and a stable line order. No migrations.
+
+### Changed
+
+- **Product, order, order-line and user exports are written row by row**, both direct downloads and queued exports, so memory stays flat: a 50,000-line export fits in a 192 MB PHP memory limit (it ran out of memory before). Headings, cell types, values and formula escaping are unchanged; whole numbers are stored as `10` rather than `10.0`, the same value. Uses the new dependency openspout/openspout (MIT). Imports, report exports and the activity log export are unchanged, and `EXCEL_CACHE_DRIVER` now only affects those.
+- **Lines of orders, purchase orders and shipments are always listed by id** on GraphQL, REST, MCP, the order page and packing slips. Before, the database could return them in any order. An order's shipments are still listed newest first.
+
+### Added
+
+- **Docker images carry a signed build provenance attestation again**, for the exact image that was tested and pushed, on GHCR and the Docker Hub mirror. Verify with `gh attestation verify oci://ghcr.io/inventoros/inventoros:3.3.2 --owner Inventoros`.
+
 ## [3.3.1] - 2026-12-30
 
 A PostgreSQL fix and dependency updates. No migrations.

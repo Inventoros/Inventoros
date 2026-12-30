@@ -1,5 +1,23 @@
 # Upgrade Guide
 
+## Upgrading from v3.3.1 to v3.3.2
+
+No migrations and no configuration changes.
+
+- **Source installs:** run `composer install`; exports now use openspout/openspout. It needs no
+  new PHP extensions.
+- **`EXCEL_CACHE_DRIVER=batch`** is no longer needed for product, order or user exports; it still
+  applies to imports, report exports and the activity log export.
+- **Plugins and custom code:** `items()` on `Order`, `PurchaseOrder` and `Shipment` is now ordered
+  by id. Code that needs another order must call `reorder()` first. That covers `orderBy`, `latest`,
+  `oldest` or `orderByDesc` chained on these relations or added in an eager-load closure,
+  `lazyByIdDesc` and `chunkByIdDesc`, and `groupBy`, `distinct()->pluck()` or raw aggregate selects
+  (PostgreSQL and strict MySQL reject those without `reorder()`). Plain `count`, `sum`, `max`,
+  `exists`, `withCount` and `whereHas` are unaffected.
+- **Docker:** `docker-compose.prod.yml` now runs `ghcr.io/inventoros/inventoros:3.3.2`. Images
+  from 3.3.2 on can be verified with `gh attestation verify`; GHCR may also list a
+  `sha256-<digest>` tag that holds the attestation.
+
 ## Upgrading from v3.3.0 to v3.3.1
 
 No migrations and no configuration changes. **Docker:** `docker-compose.prod.yml` now runs
