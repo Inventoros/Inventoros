@@ -70,7 +70,7 @@
   </tr>
 </table>
 
-## Several companies, one install
+## Several companies, one install (3PL Support)
 
 Run each company, or each client you hold stock for, as its own organization with its own stock, warehouses and settings. One account can work in several, with a different role and warehouses in each. Switch from the top bar, and add colleagues or invite people by email. [Organizations and members](docs/site/sections/organizations.md) covers setup, including who may create an organization.
 
