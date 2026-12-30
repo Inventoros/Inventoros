@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Şimdi kurtarılsın mı? Güncellemeden önce alınan yedek, dosyalar ve veritabanı ile birlikte geri yüklenir. {started} tarihinden beri girilen her şey kaybolur.",
       "confirmRecoverRestore": "Şimdi kurtarılsın mı? {file} dosyalar ve veritabanı ile birlikte yeniden geri yüklenir.",
       "confirmRecoverUp": "Şimdi kurtarılsın mı? Henüz hiçbir dosya değişmemişti veya işlem bitmişti, bu yüzden yalnızca site bakım modundan çıkarılır.",
-      "confirmDeleteRecordedBackup": "{file}, tamamlanmayan güncelleme veya geri yüklemenin kurtarma için ihtiyaç duyduğu yedektir. Bu yedek olmadan Kurtar siteyi geri getiremez. Yine de silinsin mi?"
+      "confirmDeleteRecordedBackup": "{file}, tamamlanmayan güncelleme veya geri yüklemenin kurtarma için ihtiyaç duyduğu yedektir. Bu yedek olmadan Kurtar siteyi geri getiremez. Yine de silinsin mi?",
+      "schedulerPhp": "Zamanlayıcı PHP: {version}",
+      "schedulerPhpUnknown": "Zamanlayıcı PHP: henüz bilinmiyor (zamanlayıcı henüz çalışmadı)",
+      "webPhp": "Web sunucusu PHP: {version}",
+      "phpMismatch": "Zamanlayıcı PHP {scheduler}, web sunucusu PHP {web} kullanıyor. Cron girdisini aynı PHP sürümüne yönlendirin: zamanlayıcı zamanlanmış görevleri bu sürümle çalıştırır."
     },
     "createRole": "Rol Oluştur",
     "createUser": "Kullanıcı Oluştur",

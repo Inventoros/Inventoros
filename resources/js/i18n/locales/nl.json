@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Nu repareren? Dit zet de back-up terug die voor de update is gemaakt, bestanden en database. Alles wat sinds {started} is ingevoerd, gaat verloren.",
       "confirmRecoverRestore": "Nu repareren? Dit zet {file} opnieuw terug, bestanden en database.",
       "confirmRecoverUp": "Nu repareren? Er waren nog geen bestanden gewijzigd of het werk was al klaar, dus dit haalt de site alleen uit onderhoudsmodus.",
-      "confirmDeleteRecordedBackup": "{file} is de back-up die de onafgemaakte update of het onafgemaakte herstel nodig heeft om te repareren. Zonder deze back-up kan Repareren de site niet herstellen. Toch verwijderen?"
+      "confirmDeleteRecordedBackup": "{file} is de back-up die de onafgemaakte update of het onafgemaakte herstel nodig heeft om te repareren. Zonder deze back-up kan Repareren de site niet herstellen. Toch verwijderen?",
+      "schedulerPhp": "PHP van de scheduler: {version}",
+      "schedulerPhpUnknown": "PHP van de scheduler: nog onbekend (de scheduler heeft nog niet gedraaid)",
+      "webPhp": "PHP van de webserver: {version}",
+      "phpMismatch": "De scheduler gebruikt PHP {scheduler} en de webserver PHP {web}. Laat de cron-regel dezelfde PHP-versie gebruiken: de scheduler voert er de geplande taken mee uit."
     },
     "createRole": "Rol aanmaken",
     "createUser": "Gebruiker aanmaken",

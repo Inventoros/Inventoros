@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "¿Recuperar ahora? Se restaurará la copia de seguridad hecha antes de la actualización, archivos y base de datos. Se perderá todo lo introducido desde el {started}.",
       "confirmRecoverRestore": "¿Recuperar ahora? Se restaurará {file} de nuevo, archivos y base de datos.",
       "confirmRecoverUp": "¿Recuperar ahora? No se había cambiado ningún archivo o el proceso ya había terminado, así que solo se sacará el sitio del modo de mantenimiento.",
-      "confirmDeleteRecordedBackup": "{file} es la copia de seguridad que necesita la actualización o restauración sin terminar para recuperarse. Sin ella, Recuperar no puede restaurar el sitio. ¿Eliminarla de todos modos?"
+      "confirmDeleteRecordedBackup": "{file} es la copia de seguridad que necesita la actualización o restauración sin terminar para recuperarse. Sin ella, Recuperar no puede restaurar el sitio. ¿Eliminarla de todos modos?",
+      "schedulerPhp": "PHP del programador: {version}",
+      "schedulerPhpUnknown": "PHP del programador: aún desconocido (el programador no se ha ejecutado)",
+      "webPhp": "PHP del servidor web: {version}",
+      "phpMismatch": "El programador usa PHP {scheduler} y el servidor web PHP {web}. Configure la entrada de cron con la misma versión de PHP: el programador ejecuta las tareas programadas con ella."
     },
     "createRole": "Crear rol",
     "createUser": "Crear usuario",

@@ -10,6 +10,8 @@ The license changes with this upgrade: Inventoros is licensed under AGPL-3.0-onl
 
 To update an existing installation, sign in as an administrator and open Settings, then Updates (the System Update page at `/admin/update`). Updates and backups affect the whole installation, so only administrators with the `manage_organization` permission in the installation's administrator organization (`INVENTOROS_PLUGIN_ADMIN_ORG`, or the first organization when unset) can use this page. The updater checks for the latest published release, shows you the current and available versions, and applies the update in place. The page reuses GitHub's answer for an hour (a failed lookup for five minutes) and gives up on GitHub after 10 seconds; **Check for updates** asks GitHub again straight away, and an update always looks the release up afresh.
 
+The page also shows the PHP version of the web server and the one the scheduler (the `schedule:run` cron entry) last ran with. On shared hosting the cron entry often runs another PHP binary than the website; when the two differ in their minor version (8.3 and 8.4, say), the page warns you. Point the cron entry at the same PHP version as the site.
+
 An update runs in this order:
 
 1. Download the release package (`inventoros-cpanel-<version>.zip`) and its signature, verify the signature, extract it to a temporary folder and check the package (version, layout, supported PHP range). A bad package is refused while the site is still up.

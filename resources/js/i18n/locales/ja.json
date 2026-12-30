@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "今すぐ回復しますか? 更新前に作成したバックアップ (ファイルとデータベース) が復元されます。{started} 以降に入力された内容はすべて失われます。",
       "confirmRecoverRestore": "今すぐ回復しますか? {file} (ファイルとデータベース) がもう一度復元されます。",
       "confirmRecoverUp": "今すぐ回復しますか? まだファイルは変更されていないか、処理は完了していたため、サイトのメンテナンスモードを解除するだけです。",
-      "confirmDeleteRecordedBackup": "{file} は、完了していない更新または復元の回復に必要なバックアップです。これがないと「回復」でサイトを元に戻せません。それでも削除しますか?"
+      "confirmDeleteRecordedBackup": "{file} は、完了していない更新または復元の回復に必要なバックアップです。これがないと「回復」でサイトを元に戻せません。それでも削除しますか?",
+      "schedulerPhp": "スケジューラーの PHP: {version}",
+      "schedulerPhpUnknown": "スケジューラーの PHP: まだ不明です (スケジューラーが実行されていません)",
+      "webPhp": "Web サーバーの PHP: {version}",
+      "phpMismatch": "スケジューラーは PHP {scheduler}、Web サーバーは PHP {web} を使用しています。cron エントリーを同じ PHP バージョンに合わせてください。スケジューラーはそのバージョンで定期タスクを実行します。"
     },
     "createRole": "ロールを作成",
     "createUser": "ユーザーを作成",

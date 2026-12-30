@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Update\UpdateSecurityEvents;
 use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
+use App\Support\SchedulerHealth;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -36,8 +37,9 @@ class UpdateController extends Controller
      *
      * @param  UpdateService  $updateService  The update service instance
      * @param  UpdateSecurityEvents  $securityEvents  Records deleted backups in the security log
+     * @param  SchedulerHealth  $schedulerHealth  The scheduler's heartbeat and PHP version
      */
-    public function __construct(UpdateService $updateService, protected UpdateSecurityEvents $securityEvents)
+    public function __construct(UpdateService $updateService, protected UpdateSecurityEvents $securityEvents, protected SchedulerHealth $schedulerHealth)
     {
         $this->updateService = $updateService;
     }
@@ -68,6 +70,9 @@ class UpdateController extends Controller
             'backups' => $backups,
             'githubRepo' => config('app.github_repo'),
             'interruptedUpdate' => $this->updateService->interruptedOperation(),
+            // The cron PHP may be another version than the web PHP.
+            'schedulerPhpVersion' => $this->schedulerHealth->schedulerPhpVersion(),
+            'webPhpVersion' => SchedulerHealth::phpVersion(),
         ]);
     }
 

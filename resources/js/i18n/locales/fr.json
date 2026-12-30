@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Récupérer maintenant ? La sauvegarde faite avant la mise à jour sera restaurée, fichiers et base de données. Tout ce qui a été saisi depuis le {started} sera perdu.",
       "confirmRecoverRestore": "Récupérer maintenant ? {file} sera restauré à nouveau, fichiers et base de données.",
       "confirmRecoverUp": "Récupérer maintenant ? Aucun fichier n'avait été modifié, ou l'opération était terminée : le site sera seulement sorti du mode maintenance.",
-      "confirmDeleteRecordedBackup": "{file} est la sauvegarde dont la mise à jour ou la restauration inachevée a besoin pour la récupération. Sans elle, Récupérer ne peut pas rétablir le site. La supprimer quand même ?"
+      "confirmDeleteRecordedBackup": "{file} est la sauvegarde dont la mise à jour ou la restauration inachevée a besoin pour la récupération. Sans elle, Récupérer ne peut pas rétablir le site. La supprimer quand même ?",
+      "schedulerPhp": "PHP du planificateur : {version}",
+      "schedulerPhpUnknown": "PHP du planificateur : encore inconnu (le planificateur n'a pas encore été exécuté)",
+      "webPhp": "PHP du serveur web : {version}",
+      "phpMismatch": "Le planificateur utilise PHP {scheduler} et le serveur web PHP {web}. Faites pointer la tâche cron vers la même version de PHP : le planificateur exécute les tâches planifiées avec elle."
     },
     "createRole": "Créer un rôle",
     "createUser": "Créer un utilisateur",

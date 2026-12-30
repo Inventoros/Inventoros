@@ -2199,7 +2199,11 @@
       "confirmRecoverUpdate": "Recover now? This restores the backup taken before the update started, files and database. Everything entered since {started} is lost.",
       "confirmRecoverRestore": "Recover now? This restores {file} again, files and database.",
       "confirmRecoverUp": "Recover now? No files had been changed, or the work had finished, so this only takes the site out of maintenance mode.",
-      "confirmDeleteRecordedBackup": "{file} is the backup the unfinished update or restore needs for recovery. Without it, Recover cannot restore the site. Delete it anyway?"
+      "confirmDeleteRecordedBackup": "{file} is the backup the unfinished update or restore needs for recovery. Without it, Recover cannot restore the site. Delete it anyway?",
+      "schedulerPhp": "Scheduler PHP: {version}",
+      "schedulerPhpUnknown": "Scheduler PHP: not known yet (the scheduler has not run)",
+      "webPhp": "Web server PHP: {version}",
+      "phpMismatch": "The scheduler runs PHP {scheduler} and the web server runs PHP {web}. Point the cron entry at the same PHP version: the scheduler runs scheduled tasks with it."
     },
     "createRole": "Create Role",
     "createUser": "Create User",
