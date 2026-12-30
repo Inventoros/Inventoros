@@ -64,6 +64,8 @@ A serial scanned at Verify that the order does not hold, but that is free (avail
 
 If a unit's serial label cannot be read, a user with `verify_without_serial` (Administrators and Managers have it) can press **Unreadable** or scan `CMD:UNREADABLE` right after the refusal. The unit is verified without its serial, and the activity log records who did it, in which session and for which product. Undoing that scan adds a second entry saying who undid it; the first one stays as it was. Others are refused with "You may not verify without the serial." When the session is done, its summary lists how many units of each line were verified without their serial.
 
+If the serial of such a unit turns up after the session is finished, a user with `verify_without_serial` and `edit_products` can record it from **History**: **Record serial** on that scan. A serial the line already holds is confirmed. Another free serial is recorded on the line by the rules of Record scanned serials, so a swap is refused while another unit of the same line is still without its serial. It is also refused on a cancelled order or shipment and on a line with a return. The activity log gets a `serial_unreadable_resolved` entry that points at the original one, and the session summary no longer counts the unit.
+
 ## Lookups outside the station
 
 The REST endpoint `GET /api/v1/barcode/{code}` and the MCP tool `lookup_barcode` resolve codes the same way as the in-app scanner. They now also find batch and serial numbers and return the product with `batch` or `serial` filled in. They never match document numbers. A code that matched a product before still matches the same product.
