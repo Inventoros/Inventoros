@@ -12,7 +12,7 @@ While the portal is off, every page under `/portal/your-organization-slug` answe
 
 ## Inviting contacts
 
-A customer company can have several contacts. To invite one, open the customer's page and use Invite contact in the Portal access card. You need the Edit Customers permission.
+A customer company can have several contacts. To invite one, open the customer's page and use Invite contact in the Portal access card. You need the Edit Customers permission. An address that belongs to a member of your organization (in any letter case) cannot be a contact, and an existing contact with such an address cannot be re-invited: the portal would show that member the customer's orders and payments whatever their role allows.
 
 - The contact receives an email, branded with your organization's name, with a link to set their password.
 - The link is signed and expires after 7 days. It works once: after the password is set, or once a newer invitation is sent, it is refused.
