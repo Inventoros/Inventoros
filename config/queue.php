@@ -131,12 +131,16 @@ return [
     |
     | Supported drivers: "database-uuids", "dynamodb", "file", "null"
     |
+    | The scheduler deletes failed jobs older than `prune_hours` every night
+    | (30 days by default), so the table does not grow for ever.
+    |
     */
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
         'database' => env('DB_CONNECTION', 'sqlite'),
         'table' => 'failed_jobs',
+        'prune_hours' => max(1, (int) env('QUEUE_FAILED_PRUNE_HOURS', 720)),
     ],
 
 ];
