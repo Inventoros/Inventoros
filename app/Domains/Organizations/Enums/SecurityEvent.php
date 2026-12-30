@@ -27,7 +27,7 @@ enum SecurityEvent: string
     case TWO_FACTOR_DISABLED = 'two_factor.disabled';
     case TWO_FACTOR_FAILED = 'two_factor.failed';
     case SIGN_IN_UNLOCKED = 'auth.sign_in_unlocked';
-    case TWO_FACTOR_UNLOCKED = 'auth.2fa_unlocked';
+    case TWO_FACTOR_UNLOCKED = 'two_factor.unlocked';
     case API_TOKEN_CREATED = 'api_token.created';
     case API_TOKEN_REVOKED = 'api_token.revoked';
     case PERMISSION_DENIED = 'authz.denied';

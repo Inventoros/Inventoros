@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "Błędne hasło przy potwierdzaniu tożsamości",
         "auth_password_check_locked": "Potwierdzanie tożsamości zablokowane po błędnych hasłach",
         "auth_sign_in_unlocked": "Wyczyszczono limit logowania",
-        "auth_2fa_unlocked": "Zdjęto blokadę dwuskładnikową",
+        "two_factor_unlocked": "Zdjęto blokadę dwuskładnikową",
         "portal_sign_in_unlocked": "Wyczyszczono limit logowania do portalu klienta",
         "user_password_changed": "Zmieniono hasło",
         "user_email_changed": "Zmieniono adres e-mail do logowania",

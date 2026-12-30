@@ -36,7 +36,7 @@ test('every locale labels the actor and console fields', () => {
 
 test('every locale labels the unlock events', () => {
     const locales = new URL('../../resources/js/i18n/locales/', import.meta.url);
-    const events = ['auth.sign_in_unlocked', 'auth.2fa_unlocked', 'portal.sign_in_unlocked'];
+    const events = ['auth.sign_in_unlocked', 'two_factor.unlocked', 'portal.sign_in_unlocked'];
 
     for (const event of events) assert.ok(ACTION_KEYS.includes(event), event);
 

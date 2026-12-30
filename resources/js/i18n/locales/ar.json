@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "كلمة مرور خاطئة عند تأكيد الهوية",
         "auth_password_check_locked": "تم قفل تأكيد الهوية بعد كلمات مرور خاطئة",
         "auth_sign_in_unlocked": "تم مسح حد تسجيل الدخول",
-        "auth_2fa_unlocked": "تم مسح قفل المصادقة الثنائية",
+        "two_factor_unlocked": "تم مسح قفل المصادقة الثنائية",
         "portal_sign_in_unlocked": "تم مسح حد تسجيل الدخول لبوابة العملاء",
         "user_password_changed": "تم تغيير كلمة المرور",
         "user_email_changed": "تم تغيير البريد الإلكتروني لتسجيل الدخول",

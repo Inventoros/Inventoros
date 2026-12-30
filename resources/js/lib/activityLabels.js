@@ -48,7 +48,7 @@ export const ACTION_KEYS = [
     'auth.password_check_failed',
     'auth.password_check_locked',
     'auth.sign_in_unlocked',
-    'auth.2fa_unlocked',
+    'two_factor.unlocked',
     'portal.sign_in_unlocked',
     'user.password_changed',
     'user.email_changed',

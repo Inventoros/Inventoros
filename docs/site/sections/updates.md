@@ -110,7 +110,7 @@ Restoring a backup replaces the activity log with the backup's copy, so security
 - On cPanel and manual installs the default is `storage/logs/laravel.log`, on the same machine as the database. Restoring a backup in Inventoros leaves `storage/` alone, but putting back your own file snapshot of `storage/` replaces the log too, and anyone who can write to the server can edit it. To keep the trail elsewhere, point `LOG_CHANNEL` or `LOG_STACK` at `syslog`, `papertrail` or another remote channel.
 - `LOG_LEVEL` set to `error` or higher drops these lines.
 - The lines contain names, email addresses and IP addresses; include the log in your retention and access rules.
-- Clearing a lockout from the command line is recorded too: `auth.sign_in_unlocked` or, with `--portal`, `portal.sign_in_unlocked` for `inventoros:unlock-sign-in`, and `auth.2fa_unlocked` for `inventoros:2fa-unlock`. An email with no account is written to the application log only.
+- Clearing a lockout from the command line is recorded too: `auth.sign_in_unlocked` or, with `--portal`, `portal.sign_in_unlocked` for `inventoros:unlock-sign-in`, and `two_factor.unlocked` for `inventoros:2fa-unlock`. An email with no account is written to the application log only.
 
 ## Manual backups
 

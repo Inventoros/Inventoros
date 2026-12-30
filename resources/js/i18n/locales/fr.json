@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "Mot de passe incorrect lors de la confirmation d’identité",
         "auth_password_check_locked": "Confirmation d’identité bloquée après des mots de passe incorrects",
         "auth_sign_in_unlocked": "Limite de connexion réinitialisée",
-        "auth_2fa_unlocked": "Blocage à deux facteurs levé",
+        "two_factor_unlocked": "Blocage à deux facteurs levé",
         "portal_sign_in_unlocked": "Limite de connexion du portail client réinitialisée",
         "user_password_changed": "Mot de passe modifié",
         "user_email_changed": "Adresse e-mail de connexion modifiée",

@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "Falsches Passwort bei der Identitätsbestätigung",
         "auth_password_check_locked": "Identitätsbestätigung nach falschen Passwörtern gesperrt",
         "auth_sign_in_unlocked": "Anmeldelimit zurückgesetzt",
-        "auth_2fa_unlocked": "Zwei-Faktor-Sperre aufgehoben",
+        "two_factor_unlocked": "Zwei-Faktor-Sperre aufgehoben",
         "portal_sign_in_unlocked": "Anmeldelimit im Kundenportal zurückgesetzt",
         "user_password_changed": "Passwort geändert",
         "user_email_changed": "Anmelde-E-Mail-Adresse geändert",
