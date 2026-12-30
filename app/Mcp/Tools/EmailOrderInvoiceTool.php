@@ -8,6 +8,7 @@ use App\Domains\Documents\Exceptions\DocumentEmailException;
 use App\Domains\Documents\Services\DocumentRecipients;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderInvoiceEmailService;
+use App\Domains\Sales\Support\CustomerVisibility;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -78,12 +79,20 @@ class EmailOrderInvoiceTool extends McpTool
             return Response::error($e->getMessage());
         }
 
+        // With no `to` and no email on the order, the invoice went to the
+        // customer record's address: named only for users who may see it.
+        $sentTo = $request->get('to')
+            || strcasecmp((string) $order->invoice_sent_to, (string) $order->customer_email) === 0
+            || CustomerVisibility::allows($this->user())
+            ? $order->invoice_sent_to
+            : null;
+
         return $this->json([
-            'message' => "Invoice {$order->invoice_number} queued for {$order->invoice_sent_to}.",
+            'message' => "Invoice {$order->invoice_number} queued for ".($sentTo ?? "the customer's address on file").'.',
             'id' => $order->id,
             'order_number' => $order->order_number,
             'invoice_number' => $order->invoice_number,
-            'invoice_sent_to' => $order->invoice_sent_to,
+            'invoice_sent_to' => $sentTo,
             'invoice_queued_at' => $order->invoice_queued_at?->toIso8601String(),
             'invoice_sent_at' => $order->invoice_sent_at?->toIso8601String(),
         ]);
