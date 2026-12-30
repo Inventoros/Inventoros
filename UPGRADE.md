@@ -1,5 +1,20 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.2 to v3.2.3
+
+No migrations, commands or settings. This release fixes four access checks, so some
+users and integrations will see less data than before:
+
+- Users restricted to some warehouses no longer see shipments from other warehouses, or
+  shipments with no warehouse, through REST, GraphQL or MCP. The web order page still
+  lists an order's shipments.
+- Without `view_suppliers`, the purchase order pages, `GET /api/v1/purchase-orders` and
+  the MCP purchase order tool return only the supplier's id, name, code and currency (plus the email for
+  users who can send purchase orders). API tokens need the `view_suppliers` ability as
+  well as the role permission, in REST and GraphQL.
+- The order edit page sends the customer's picker fields only. A plugin page that read
+  other customer fields from the `order.customer` prop must load them itself.
+
 ## Upgrading from v3.2.1 to v3.2.2
 
 One migration adds a unique index on batch numbers per product. After updating, run
