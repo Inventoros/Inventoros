@@ -17,6 +17,7 @@ use App\Domains\Platform\Services\PluginUIService;
 use App\Domains\Purchasing\Services\ReorderService;
 use App\Domains\Reporting\Services\InventoryAnalyticsService;
 use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\CustomerVisibility;
 use App\Domains\Sales\Support\PaymentVisibility;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
@@ -236,13 +237,18 @@ class DashboardController extends Controller
         // Recent orders: the ones most recently entered (created_at), so a
         // backdated or imported order just added still shows; each row
         // displays its order date.
+        // Only orders the user may open (their warehouses' and those with
+        // none), and the invoice address only where the order page shows it.
         $recentOrders = ! $canViewOrders ? collect() : Order::where('organization_id', $user->organization_id)
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $user))
             ->with('items')
             ->latest('created_at')
             ->latest('id')
             ->limit(5)
             ->get();
         PaymentVisibility::hideOnOrders($user, $recentOrders);
+        $recentOrders->reject(fn (Order $order) => CustomerVisibility::allowsInvoiceRecipient($user, $order))
+            ->each->makeHidden('invoice_sent_to');
 
         // Get stock value by category. This is reports.category-performance
         // in miniature, so it takes the same permission that page does.

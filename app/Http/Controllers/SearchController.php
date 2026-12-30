@@ -11,6 +11,7 @@ use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,9 @@ class SearchController extends Controller
             ]);
 
         $orders = ! $user->hasPermission(Permission::VIEW_ORDERS) ? collect() : Search::apply(
-            Order::where('organization_id', $organizationId),
+            // Only orders the user may open (WarehouseAccessService::canAccessOrder).
+            Order::where('organization_id', $organizationId)
+                ->tap(fn ($q) => app(WarehouseAccessService::class)->scopeOrders($q, $user)),
             ['order_number', 'customer_name', 'external_id', 'external_reference', 'metadata->channel_order_number', 'metadata->shopify->name'],
             $query,
         )
