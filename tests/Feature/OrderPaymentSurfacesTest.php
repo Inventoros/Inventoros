@@ -269,6 +269,59 @@ class OrderPaymentSurfacesTest extends TestCase
             ->assertJsonPath('data.amount_paid', '50.00')->assertJsonPath('data.payment_status', 'partial');
     }
 
+    public function test_rest_payment_writes_leave_out_the_payment_position_for_a_token_without_view_payments(): void
+    {
+        $order = $this->order();
+        $existing = app(OrderPaymentService::class)->record($order, $this->admin, ['amount' => 40, 'method' => 'cheque', 'reference' => 'CHQ-991', 'notes' => 'internal note']);
+        $token = $this->admin->createToken('gateway', ['record_payments'])->plainTextToken;
+
+        $this->withToken($token)->postJson("/api/v1/orders/{$order->id}/payments", ['amount' => 0.01, 'method' => 'cash'])
+            ->assertCreated()
+            ->assertJsonPath('order.id', $order->id)
+            ->assertJsonMissingPath('order.amount_paid')
+            ->assertJsonMissingPath('order.balance_due')
+            ->assertJsonMissingPath('order.payment_status');
+
+        $this->withToken($token)->postJson("/api/v1/orders/{$order->id}/refunds", ['amount' => 0.01, 'method' => 'cash'])
+            ->assertCreated()
+            ->assertJsonMissingPath('order.amount_paid');
+
+        $void = $this->withToken($token)->postJson("/api/v1/orders/{$order->id}/payments/{$existing->id}/void", ['reason' => 'bounced'])
+            ->assertOk()
+            ->assertJsonPath('data.id', $existing->id)
+            ->assertJsonMissingPath('data.amount')
+            ->assertJsonMissingPath('data.reference')
+            ->assertJsonMissingPath('data.notes')
+            ->assertJsonMissingPath('order.amount_paid')
+            ->assertJsonMissingPath('order.balance_due');
+        $this->assertNotNull($void->json('data.voided_at'));
+        $void->assertDontSee('CHQ-991', false)->assertDontSee('internal note', false);
+    }
+
+    public function test_rest_payment_writes_keep_the_payment_position_with_view_payments(): void
+    {
+        $order = $this->order();
+        $token = $this->admin->createToken('gateway', ['record_payments', 'view_payments'])->plainTextToken;
+
+        $this->withToken($token)->postJson("/api/v1/orders/{$order->id}/payments", ['amount' => 60, 'method' => 'cash'])
+            ->assertCreated()
+            ->assertJsonPath('order.amount_paid', '60.00')
+            ->assertJsonPath('order.balance_due', '40.00');
+    }
+
+    public function test_mcp_record_payment_leaves_out_the_payment_position_without_view_payments(): void
+    {
+        $order = $this->order();
+        app(OrderPaymentService::class)->record($order, $this->admin, ['amount' => 40, 'method' => 'card']);
+        $cashier = $this->user('cashier', 'member', ['view_orders', 'record_payments']);
+
+        InventorosServer::actingAs($cashier)
+            ->tool(RecordPaymentTool::class, ['order_id' => $order->id, 'amount' => 0.01, 'method' => 'cash'])
+            ->assertOk()
+            ->assertDontSee('amount_paid')
+            ->assertDontSee('balance_due');
+    }
+
     public function test_rest_rejects_payments_on_cancelled_orders(): void
     {
         $order = $this->order();

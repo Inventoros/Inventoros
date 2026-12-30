@@ -151,7 +151,7 @@ Call `who_am_i` first to confirm the token works.
 | `create_order` | `create_orders` | Create an order; decrements stock per item; fails if any line is short. Accepts optional line and order discounts (applied before tax), and per-line `tax_rate` (the server computes the line tax) or `tax` amounts. **Destructive**. |
 | `plan_order_fulfillment` | `create_orders` and `view_products` | Compare the warehouses you can access for an order before creating it: which can fill every line, shortages, incoming transfers and suggested bin transfers. Kit lines are planned through their components. Reserves and changes nothing. |
 | `email_order_invoice` | `edit_orders` | Email the order's invoice PDF to the customer, with optional CC and message. `to` and CC must be addresses on file for the order's customer or users of the organization; pass a customer contact as `to` to reach someone else at the customer. Other recipients need the web UI. Assigns the invoice number on first use. **Destructive**. |
-| `record_payment` | `record_payments` | Record a payment against an order. Partial payments are fine; a payment above the balance due needs `allow_overpayment`; cancelled orders are refused. **Destructive**. |
+| `record_payment` | `record_payments` | Record a payment against an order. Partial payments are fine; a payment above the balance due needs `allow_overpayment`; cancelled orders are refused. The reply includes the order's amount paid, balance due and payment status only with `view_payments`. **Destructive**. |
 
 ### Shipping
 

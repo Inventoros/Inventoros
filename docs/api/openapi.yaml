@@ -1474,7 +1474,7 @@ paths:
     post:
       tags: [Order Payments]
       summary: Record a payment against an order
-      description: "Requires `record_payments`. Partial payments are fine. The order row is locked and what has been paid is re-summed inside the transaction. A payment above the balance due is rejected unless `allow_overpayment` is true (the order then becomes `overpaid`). Cancelled orders take no payments."
+      description: "Requires `record_payments`. Partial payments are fine. The order row is locked and what has been paid is re-summed inside the transaction. A payment above the balance due is rejected unless `allow_overpayment` is true (the order then becomes `overpaid`). Cancelled orders take no payments. The `order` in the response has `amount_paid`, `balance_due` and `payment_status` only when the user and token hold `view_payments`."
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/OrderPaymentInput' } } }
@@ -1600,7 +1600,7 @@ paths:
     post:
       tags: [Order Payments]
       summary: Record a refund given back to the customer
-      description: "Requires `record_payments`. A refund cannot exceed what is currently paid. Refunds are allowed on cancelled orders."
+      description: "Requires `record_payments`. A refund cannot exceed what is currently paid. Refunds are allowed on cancelled orders. The `order` in the response has the payment position only with `view_payments`."
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/OrderPaymentInput' } } }
@@ -1617,7 +1617,7 @@ paths:
     post:
       tags: [Order Payments]
       summary: Void a payment or refund
-      description: "Requires `record_payments`. The row is kept, marked voided, and stops counting toward what was paid. A payment cannot be voided while refunds against it still stand. Voiding a refund that would leave the order paid more than its total needs `allow_overpayment`."
+      description: "Requires `record_payments`. Without `view_payments` (user and token) the response has the payment's `id` and `voided_at` and the order's `id` and `total` only. The row is kept, marked voided, and stops counting toward what was paid. A payment cannot be voided while refunds against it still stand. Voiding a refund that would leave the order paid more than its total needs `allow_overpayment`."
       requestBody:
         content:
           application/json:

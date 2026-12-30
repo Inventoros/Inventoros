@@ -206,7 +206,7 @@ curl -X POST "${APP_URL}/api/v1/orders/1234/payments" \
   -d '{ "amount": 50.00, "method": "card", "reference": "ch_123" }'
 ```
 
-`method` is one of `cash`, `card`, `bank_transfer`, `cheque`, `other`. The order then reports `amount_paid`, `balance_due` and `payment_status` (`unpaid`, `partial`, `paid`, `overpaid`, `refunded`, or `untracked` for orders from before payment tracking that have no payments yet), visible to tokens with `view_payments`. Refunds cannot exceed what was paid. Payments are never edited or deleted, only voided, and each change fires a `payment.recorded` or `payment.voided` webhook.
+`method` is one of `cash`, `card`, `bank_transfer`, `cheque`, `other`. The order then reports `amount_paid`, `balance_due` and `payment_status` (`unpaid`, `partial`, `paid`, `overpaid`, `refunded`, or `untracked` for orders from before payment tracking that have no payments yet), visible to tokens with `view_payments`. The responses to recording, refunding and voiding include that position (and, for a void, the voided row) only when the user and token also hold `view_payments`; otherwise the order is `id` and `total` and a void returns the payment's `id` and `voided_at`. Refunds cannot exceed what was paid. Payments are never edited or deleted, only voided, and each change fires a `payment.recorded` or `payment.voided` webhook.
 
 ### Adjust stock
 
