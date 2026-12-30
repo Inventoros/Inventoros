@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "Contraseña incorrecta al confirmar la identidad",
         "auth_password_check_locked": "Confirmación de identidad bloqueada tras contraseñas incorrectas",
         "auth_sign_in_unlocked": "Límite de inicio de sesión restablecido",
-        "auth_2fa_unlocked": "Bloqueo de dos factores retirado",
+        "two_factor_unlocked": "Bloqueo de dos factores retirado",
         "portal_sign_in_unlocked": "Límite de inicio de sesión del portal de clientes restablecido",
         "user_password_changed": "Contraseña cambiada",
         "user_email_changed": "Correo de inicio de sesión cambiado",

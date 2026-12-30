@@ -2059,7 +2059,7 @@
         "auth_password_check_failed": "Wrong password when confirming identity",
         "auth_password_check_locked": "Identity confirmation locked after wrong passwords",
         "auth_sign_in_unlocked": "Sign-in limit cleared",
-        "auth_2fa_unlocked": "Two-factor lockout cleared",
+        "two_factor_unlocked": "Two-factor lockout cleared",
         "portal_sign_in_unlocked": "Customer portal sign-in limit cleared",
         "user_password_changed": "Password changed",
         "user_email_changed": "Sign-in email changed",

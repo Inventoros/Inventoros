@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "本人確認でパスワードが正しくありませんでした",
         "auth_password_check_locked": "誤ったパスワードにより本人確認がロックされました",
         "auth_sign_in_unlocked": "サインイン制限を解除",
-        "auth_2fa_unlocked": "二要素認証のロックを解除",
+        "two_factor_unlocked": "二要素認証のロックを解除",
         "portal_sign_in_unlocked": "顧客ポータルのサインイン制限を解除",
         "user_password_changed": "パスワードを変更",
         "user_email_changed": "サインイン用メールアドレスを変更",

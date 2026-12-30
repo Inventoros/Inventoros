@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "Onjuist wachtwoord bij het bevestigen van de identiteit",
         "auth_password_check_locked": "Identiteitsbevestiging vergrendeld na onjuiste wachtwoorden",
         "auth_sign_in_unlocked": "Aanmeldlimiet gewist",
-        "auth_2fa_unlocked": "Tweefactorblokkade opgeheven",
+        "two_factor_unlocked": "Tweefactorblokkade opgeheven",
         "portal_sign_in_unlocked": "Aanmeldlimiet van klantenportaal gewist",
         "user_password_changed": "Wachtwoord gewijzigd",
         "user_email_changed": "Aanmeld-e-mailadres gewijzigd",

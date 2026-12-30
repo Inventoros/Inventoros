@@ -2163,7 +2163,7 @@
         "auth_password_check_failed": "确认身份时密码错误",
         "auth_password_check_locked": "因密码错误，身份确认已锁定",
         "auth_sign_in_unlocked": "已清除登录限制",
-        "auth_2fa_unlocked": "已解除两步验证锁定",
+        "two_factor_unlocked": "已解除两步验证锁定",
         "portal_sign_in_unlocked": "已清除客户门户登录限制",
         "user_password_changed": "已更改密码",
         "user_email_changed": "已更改登录邮箱",
