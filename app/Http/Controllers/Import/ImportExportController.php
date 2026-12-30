@@ -535,17 +535,21 @@ class ImportExportController extends Controller
         // cross-tenant id already 404s.
         $user = $request->user();
 
-        // A user export needs view_users to create (see the route), so the
-        // stored file needs it to download too.
-        abort_if(
-            $dataExport->type === 'users' && ! $user->hasPermission('view_users'),
-            403,
-        );
-
         // An export belongs to whoever requested it (it may hold data they
         // filtered for themselves); only they or an admin may fetch it. 404
         // rather than 403 so ids of colleagues' exports are not confirmed.
         abort_unless((int) $dataExport->user_id === (int) $user->id || $user->isAdmin(), 404);
+
+        // Each export needs its data's view permission to create (see the
+        // routes), so the stored file needs it to download too. An unknown
+        // type is refused rather than served.
+        $viewPermission = match ($dataExport->type) {
+            'products' => 'view_products',
+            'orders', 'order_lines' => 'view_orders',
+            'users' => 'view_users',
+            default => null,
+        };
+        abort_if($viewPermission === null || ! $user->hasPermission($viewPermission), 403);
 
         // Past config('exports.retention_days') the file is no longer served,
         // even if exports:prune has not removed it yet.
