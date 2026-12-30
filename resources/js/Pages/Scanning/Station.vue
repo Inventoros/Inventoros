@@ -23,6 +23,7 @@ import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/sc
 import { openedFeedback } from '@/lib/scanning/opened';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { pickUnit } from '@/lib/scanning/pickUnit';
+import { awaitsReceiveLocation } from '@/lib/scanning/receive';
 import { createSender } from '@/lib/scanning/sender';
 import { offersUnreadable, unreadableRequest, unreadableRetry } from '@/lib/scanning/unreadable';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
@@ -96,7 +97,7 @@ const prompt = computed(() => {
     switch (w) {
         case 'receive':
             if (!session.value) return t('scanStation.prompts.receiveDocument');
-            if (!session.value.reference && !pending.location) return t('scanStation.prompts.receiveLocation');
+            if (awaitsReceiveLocation({ reference: session.value.reference, location: pending.location })) return t('scanStation.prompts.receiveLocation');
             return t('scanStation.prompts.receiveItem');
         case 'identify':
             return t('scanStation.prompts.identify');
@@ -567,7 +568,7 @@ async function onProduct(found) {
         pending.batch = found.batch ?? null;
     }
 
-    if (w === 'receive' && !session.value.reference && !pending.location && !found.variant) {
+    if (w === 'receive' && awaitsReceiveLocation({ reference: session.value.reference, location: pending.location })) {
         return say('error', t('scanStation.prompts.receiveLocation'));
     }
 
