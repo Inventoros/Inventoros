@@ -9,6 +9,7 @@ use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\EmailOrderInvoiceTool;
 use App\Mcp\Tools\GetOrderTool;
 use App\Mcp\Tools\ListOrdersTool;
+use App\Models\Customer;
 use App\Models\Order\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -65,6 +66,19 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
         $this->getJson("/api/v1/orders/{$this->orderB->id}/payments")->assertForbidden();
         $this->getJson("/api/v1/orders/{$this->orderNone->id}")->assertOk();
         $this->getJson("/api/v1/orders/{$this->orderA->id}/payments")->assertOk();
+    }
+
+    public function test_rest_customer_orders_follow_the_users_warehouses(): void
+    {
+        $customer = Customer::create(['organization_id' => $this->organization->id, 'name' => 'Casey Co']);
+        foreach ([$this->orderA, $this->orderB, $this->orderNone] as $order) {
+            $order->forceFill(['customer_id' => $customer->id])->save();
+        }
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $numbers = array_column($this->getJson("/api/v1/customers/{$customer->id}/orders")->assertOk()->json('data'), 'order_number');
+        sort($numbers);
+        $this->assertSame(['ORD-ALPHA', 'ORD-NOWHERE'], $numbers);
     }
 
     public function test_rest_invoice_email_for_an_order_of_another_warehouse_is_refused(): void

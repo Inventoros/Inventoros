@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Domains\Sales\Models\Customer;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreCustomerRequest;
@@ -120,7 +121,10 @@ class CustomerController extends Controller
     {
         $this->ensureOwned($request, $customer, 'Customer');
 
+        // Orders of the caller's warehouses and orders with none, as on
+        // GET /orders (WarehouseAccessService::scopeOrders).
         $orders = $customer->orders()
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $request->user()))
             ->withCount('items')
             ->latest('order_date')
             ->latest('id')
