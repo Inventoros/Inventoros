@@ -26,7 +26,8 @@ The updater records its progress in `storage/app/update-state.json`. If the host
 
 - If the site is still in maintenance mode, open the Updates page through the bypass link and choose **Recover**, or run `php artisan app:update --recover`. Recover puts back the backup taken before the update (files and database) if the update had already started changing things, then brings the site back up.
 - If the site is already running again (someone repaired it by hand), Recover refuses, because restoring the pre-update backup would replace everything entered since. Choose **Discard record** on the Updates page, or run `php artisan app:update --discard`. To restore the pre-update backup anyway, run `php artisan app:update --recover --force`.
-- If Recover says an update is still running although none is, the server's file system cannot lock files and the killed update still holds the update lock, which lasts three hours. Run `php artisan cache:clear` and recover again.
+- An update or restore killed before it changed anything (during the download, say) leaves no record to recover and does not block the next one: the next update or restore notices the killed run is gone and goes ahead.
+- If Recover says an update is still running although none is, the server's file system cannot lock files and the killed update still holds the update lock, which lasts three hours. Run `php artisan cache:clear` and recover again. On such a server an update killed before it changed anything also blocks the next update for up to three hours, unless you clear the cache the same way.
 
 Restoring a backup from the list also clears the record and brings the site back up.
 

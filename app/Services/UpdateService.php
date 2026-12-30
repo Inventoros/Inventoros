@@ -266,9 +266,7 @@ class UpdateService
         // The run lock as well: it survives a cache:clear and is dropped
         // when a killed process dies, which is how --recover tells the two
         // apart.
-        if (! $lock->get() || ! $this->state->acquireRunLock()) {
-            $lock->release();
-
+        if (! $this->acquireLocks($lock)) {
             return [
                 'success' => false,
                 'message' => 'An update is already in progress. Please wait for it to finish.',
@@ -561,9 +559,7 @@ class UpdateService
 
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
 
-        if (! $lock->get() || ! $this->state->acquireRunLock()) {
-            $lock->release();
-
+        if (! $this->acquireLocks($lock)) {
             return [
                 'success' => false,
                 'message' => 'An update or restore is already in progress. Please wait for it to finish.',
@@ -732,6 +728,48 @@ class UpdateService
             $this->state->releaseRunLock();
             $lock->release();
         }
+    }
+
+    /**
+     * Take the cache lock and the run lock for an update or restore.
+     *
+     * A busy cache lock is stale when this process can take the run lock: a
+     * live update or restore would hold it. That happens when one is killed
+     * before it records anything (during the download, say), which leaves
+     * no record for Recover and the cache lock for LOCK_SECONDS; it is
+     * released here, as recover() does. Without working flock() the cache
+     * lock is all that shows a live run, so it is respected.
+     */
+    private function acquireLocks(Lock $lock): bool
+    {
+        if ($lock->get()) {
+            if ($this->state->acquireRunLock()) {
+                return true;
+            }
+
+            $lock->release();
+
+            return false;
+        }
+
+        if (! $this->state->acquireRunLock()) {
+            return false;
+        }
+
+        if (! $this->state->holdsRunLock()) {
+            return false;
+        }
+
+        Log::warning('Releasing the update lock of an update or restore that was interrupted', ['component' => 'update_service']);
+        $lock->forceRelease();
+
+        if ($lock->get()) {
+            return true;
+        }
+
+        $this->state->releaseRunLock();
+
+        return false;
     }
 
     /**
