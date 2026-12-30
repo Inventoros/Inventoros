@@ -61,7 +61,7 @@ docker compose -f docker-compose.prod.yml up -d
 | `scheduler` | `php artisan schedule:work` | Reorder-point checks, retention pruning and other scheduled jobs. No health check. Given 120 seconds to finish a running task when stopped |
 | `db` | PostgreSQL 17 | Data in the `db-data` volume, health check with `pg_isready` |
 
-`docker compose ps` shows `app` and `db` as `healthy` once they are ready. The worker and scheduler start only after `app` is healthy and have no health check of their own, so they show as plain `Up`.
+`docker compose ps` shows `app` and `db` as `healthy` once they are ready. The `app` health check allows a ten-minute start period, because migrations run before the web server starts: failed checks in that time do not count, and the app turns healthy at the first check that passes, so a normal start is not slowed down. The worker and scheduler start only after `app` is healthy and have no health check of their own, so they show as plain `Up`.
 
 Uploads, logs and backups live in `/app/storage`, which is the `storage` volume shared by the three Inventoros containers. Installed plugin code lives in the shared `plugins` volume (`/app/plugins`) and published plugin UI assets in `plugin-assets` (`/app/public/plugin-assets`). Back up these three volumes and `db-data`. Keeping plugin code shared lets queued jobs and the scheduler use the same plugins as the web app, and preserves installations when containers are recreated.
 
