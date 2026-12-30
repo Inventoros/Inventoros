@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Services\Update\GitHubReleaseService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -46,6 +47,15 @@ final class GitHubReleaseServiceTest extends TestCase
             $release['download_url']
         );
         $this->assertSame('inventoros-cpanel-2.0.0.zip', $release['asset_name']);
+    }
+
+    public function test_an_unreachable_cache_does_not_stop_the_lookup(): void
+    {
+        $this->fakeRelease(['inventoros-cpanel-2.0.0.zip']);
+        Cache::shouldReceive('get')->andThrow(new \RuntimeException('cache database down'));
+        Cache::shouldReceive('put')->andThrow(new \RuntimeException('cache database down'));
+
+        $this->assertSame('v2.0.0', (new GitHubReleaseService)->getLatestRelease()['version'] ?? null);
     }
 
     public function test_never_falls_back_to_the_source_zipball(): void

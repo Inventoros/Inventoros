@@ -56,8 +56,10 @@ class GitHubReleaseService
     {
         $key = 'inventoros:latest-release:'.$this->githubRepo;
 
+        // The cache only saves a request: when it cannot be read or written,
+        // GitHub is asked as before.
         if (! $fresh) {
-            $cached = Cache::get($key);
+            $cached = rescue(fn () => Cache::get($key), null, false);
 
             if (is_array($cached) && array_key_exists('release', $cached)) {
                 return $cached['release'];
@@ -66,7 +68,7 @@ class GitHubReleaseService
 
         $release = $this->fetchLatestRelease();
 
-        Cache::put($key, ['release' => $release], $release === null ? self::FAILURE_CACHE_SECONDS : self::CACHE_SECONDS);
+        rescue(fn () => Cache::put($key, ['release' => $release], $release === null ? self::FAILURE_CACHE_SECONDS : self::CACHE_SECONDS), null, false);
 
         return $release;
     }
