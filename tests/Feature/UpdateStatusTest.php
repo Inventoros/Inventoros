@@ -127,6 +127,21 @@ final class UpdateStatusTest extends TestCase
         $this->assertStringNotContainsString(str_replace('\\', '/', base_path()), $plain);
     }
 
+    public function test_the_status_never_shows_the_web_root_of_a_split_install(): void
+    {
+        $webRoot = dirname(base_path()).DIRECTORY_SEPARATOR.'public_html';
+        $this->app->usePublicPath($webRoot);
+        $state = $this->state();
+        $state->startProgress();
+        $state->appendProgress("Could not find the web root (no index.php in {$webRoot}).");
+        $state->recordResult('update', ['success' => false, 'message' => "Not writable: {$webRoot}".DIRECTORY_SEPARATOR.'index.php'], now()->toIso8601String(), '3.2.7', '3.3.0');
+
+        $plain = str_replace(['\\\\', '\\/', '\\'], '/', $this->actingAs($this->admin)->getJson(route('admin.update.status'))->assertOk()->getContent());
+
+        $this->assertStringNotContainsString(str_replace('\\', '/', $webRoot), $plain);
+        $this->assertStringContainsString('Not writable: public/index.php', $plain);
+    }
+
     public function test_only_installation_administrators_see_the_status(): void
     {
         $this->actingAs($this->member)->getJson(route('admin.update.status'))->assertForbidden();

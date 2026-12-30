@@ -207,3 +207,32 @@ test('a request the scheduler could not start for want of its secret is run by t
     assert.equal(outcome.outcome, 'withdrawn');
     assert.equal(calls.withdraw, 0);
 });
+
+test('503s that go on after the bypass link was opened (a proxy 503 used it up early) open it again', async () => {
+    const { run, calls } = harness({
+        send: never,
+        statuses: [...Array(5).fill(httpError(503)), finished(result('2026-12-30T10:00:30+00:00'))],
+    });
+
+    await run;
+
+    // The first 503, then again after 3 more in a row.
+    assert.equal(calls.bypass, 2);
+});
+
+test('progress lines of an earlier run are not shown', async () => {
+    const lines = (...entries) => entries.map(([at, message]) => ({ at, message }));
+    const { run, calls } = harness({
+        send: never,
+        statuses: [
+            { running: false, record: null, progress: lines(['2026-12-30T09:00:00+00:00', 'Update completed successfully!']), last_result: null },
+            { running: true, record: { phase: 'backup' }, progress: lines(['2026-12-30T10:00:01+00:00', 'Starting update process...']), last_result: null },
+            finished(result('2026-12-30T10:00:01+00:00')),
+        ],
+    });
+
+    await run;
+
+    assert.deepEqual(calls.progress[0], []);
+    assert.deepEqual(calls.progress[1], ['Starting update process...']);
+});

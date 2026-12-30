@@ -12,6 +12,9 @@ export const POLL_INTERVAL_MS = 3000;
 // and points at the bypass link.
 export const GIVE_UP_MS = 30 * 60 * 1000;
 
+// 503s in a row after which the bypass link is opened again.
+const BYPASS_RETRY_AFTER = 3;
+
 // How long an update handed to the scheduler may wait to be picked up
 // before the page withdraws it and runs it in its own request.
 export const PICKUP_MS = 3 * 60 * 1000;
@@ -84,7 +87,11 @@ export async function followRun({
 }) {
     const startedAt = now();
     let post = { settled: false };
-    let bypassOpened = false;
+    // 503s in a row. The bypass link is opened on the first, and again
+    // after every BYPASS_RETRY_AFTER more: a proxy's 503 before maintenance
+    // mode began would otherwise use up the only attempt.
+    let unavailable = 0;
+    const since = Date.parse(serverTime);
 
     const posted = send().then(
         (response) => {
@@ -115,8 +122,7 @@ export async function followRun({
             status = (await getStatus()).data;
         } catch (error) {
             // Maintenance mode answers 503 until the bypass cookie is set.
-            if (error?.response?.status === 503 && !bypassOpened) {
-                bypassOpened = true;
+            if (error?.response?.status === 503 && unavailable++ % (BYPASS_RETRY_AFTER + 1) === 0) {
                 try {
                     await openBypass();
                 } catch {
@@ -127,8 +133,13 @@ export async function followRun({
             continue;
         }
 
+        unavailable = 0;
+
+        // Lines older than this run belong to an earlier one.
         if (Array.isArray(status?.progress)) {
-            onProgress(status.progress);
+            onProgress(Number.isNaN(since)
+                ? status.progress
+                : status.progress.filter((line) => !line.at || Date.parse(line.at) >= since));
         }
 
         if (runFinished(status, serverTime)) {
