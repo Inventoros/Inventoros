@@ -6,6 +6,32 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-31
+
+Updates that survive a cut-off request, a failed jobs page, review-after approval for scan station moves, and a release pipeline that waits for green tests. Two migrations. Read [UPGRADE.md](UPGRADE.md) before updating: updates can now run from the scheduler and wait for running background jobs.
+
+### Added
+
+- **Updates follow through a cut-off request.** The Updates page polls a new status endpoint while an update, restore or recovery runs, so a proxy timeout or closed connection no longer ends in "connection lost". It gets through maintenance mode with the bypass link.
+- **Updates run from the scheduler** when it ran in the last 3 minutes with the same PHP major.minor version and OS user as the web server. The page hands the update over and follows it; a request not picked up within 3 minutes runs in the browser request instead, and a waiting request can be withdrawn (it is withdrawn automatically after 5 minutes). Turn it off with `INVENTOROS_UPDATE_VIA_SCHEDULER=false`. The Updates page shows the scheduler's PHP version next to the web server's.
+- **Updates and restores wait for running background jobs** on database queues for up to `INVENTOROS_UPDATE_DRAIN_SECONDS` (default 120) and otherwise refuse with nothing changed. Redis and SQS queues only get a warning.
+- **Failed jobs page** under Settings for installation administrators: see, retry (50 at a time) and delete failed background jobs without a shell. Job contents never reach the browser. Failed imports cannot be retried, since the upload is deleted when an import fails.
+- **Review-after approval for scan station moves.** With stock transfer approval on, **Settings > Organization > Approvals** can be set to "Review after the move (scan station moves only)": station moves are booked at once and raised for review. Acknowledging accepts the move; rejecting reverses it with a second transfer, refused if the stock has moved on or the move was already undone at the station. Everything else keeps "approve before". REST, GraphQL, MCP and hook payloads gain `kind` (`approval` or `review`) and `reversal_transfer`.
+- `app:update --run-requested` runs an update the page handed to the scheduler.
+
+### Changed
+
+- **Exports and order imports fail after one try** instead of being retried, with a clear "ran out of memory or was stopped" error for an export whose worker died. The spreadsheet cell cache stays in memory by default; `EXCEL_CACHE_DRIVER=batch` moves it to files (one per cell above the batch limit, so mind inode quotas).
+- **`app:update` exit code 2** also covers jobs still running, an update waiting for the scheduler, and a handed-off update whose bypass secret is missing.
+- **Documented database minimums** are MySQL 8.4, MariaDB 10.11 and PostgreSQL 15. Nothing refuses older servers yet.
+- **PHP 8.5 is the newest supported version**; the installer refuses 8.6 until CI tests it.
+- **Release pipeline:** a release is published only after the required checks pass on its commit; the Docker image pushed is the one that was smoke-tested; `latest`, `3` and `3.3` move only for the newest release of their line; the base image is pinned by digest. Images no longer carry a provenance attestation.
+- CI tests MySQL 8.4, MariaDB 11.4, PostgreSQL 15 and 17, PHP 8.5, static analysis, workflow linting and upgrading from the previous release.
+
+### Fixed
+
+- A test of scheduled task failures could fail when the first run crossed a second.
+
 ## [3.2.7] - 2026-12-30
 
 Reliability of updates, the scheduler, Docker and the installers, plus small fixes. One migration (an index for scan history pruning). Read [UPGRADE.md](UPGRADE.md) before updating: `app:update` exit codes, the Docker image pin and SQLite defaults change.

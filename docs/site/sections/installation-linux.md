@@ -31,7 +31,7 @@ sudo grep DB_PASSWORD /opt/inventoros/.env
 
 Then create your organization and the administrator account.
 
-`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.2.7/install.sh`.
+`https://inventoros.com/install.sh` always serves the installer from the latest release. A specific release's copy is attached to that release on GitHub, for example `https://github.com/Inventoros/Inventoros/releases/download/v3.3.0/install.sh`.
 
 ## HTTPS with your own domain
 
@@ -91,7 +91,7 @@ Run the installer again. It keeps your secrets and settings, backs up the databa
 
 ```bash
 sudo bash install.sh                    # latest release
-sudo bash install.sh --version 3.2.7    # a specific release
+sudo bash install.sh --version 3.3.0    # a specific release
 sudo bash install.sh --allow-major      # latest release, even a new major version
 ```
 

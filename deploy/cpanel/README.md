@@ -19,7 +19,7 @@ php deploy/cpanel/build-release.php --verify=dist/inventoros-cpanel-2.0.0.zip --
 ```
 
 It writes `release.json` (version, layout `cpanel-v1`, `min_php` from
-composer.json, `max_php` from the locked dependencies) for the in-app updater,
+composer.json, `max_php` from `InstallerController::PHP_MAX_EXCLUSIVE`, the newest PHP CI tests) for the in-app updater,
 and fails if the zip holds `.env` files, tests, dev dependencies, runtime
 state or is missing a required file. On Windows use a short `--out` path.
 
