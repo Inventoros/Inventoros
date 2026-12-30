@@ -252,7 +252,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                                 </div>
                                 <div class="min-w-0">
                                     <div class="truncate text-sm font-medium text-text-primary">{{ user.name }}</div>
-                                    <div class="truncate text-xs text-text-tertiary">{{ user.email }}</div>
+                                    <div v-if="user.email" class="truncate text-xs text-text-tertiary">{{ user.email }}</div>
                                 </div>
                             </div>
                         </div>

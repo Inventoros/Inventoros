@@ -11,6 +11,7 @@ use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Rules\OrganizationMember;
 use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Services\SecurityEventLogger;
+use App\Domains\Organizations\Support\UserVisibility;
 use App\Domains\Stock\Models\ProductLocationStock;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -207,8 +208,9 @@ class WarehouseController extends Controller
                 ? (int) $locations->sum(fn ($location) => (int) $location->capacity)
                 : null);
 
+        // Assigned users by name; their email needs view_users.
         $assignedUsers = $warehouse->users()
-            ->select(['users.id', 'users.name', 'users.email'])
+            ->select(UserVisibility::columns($request->user()))
             ->orderBy('users.name')
             ->get();
 
@@ -257,15 +259,18 @@ class WarehouseController extends Controller
         // Every member of the organization (added members included), flagged
         // when an assignment would not restrict them: admins and
         // access_all_warehouses holders, in THIS organization, see every
-        // warehouse.
-        $users = app(ActiveOrganization::class)->membersIn((int) $request->user()->organization_id)
-            ->map(fn (User $user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'has_all_warehouse_access' => $user->isAdmin() || $user->hasPermission(Permission::ACCESS_ALL_WAREHOUSES),
-            ])
-            ->values();
+        // warehouse. Only for users who manage warehouse access: the list
+        // feeds that form, and a details-only editor has no use for it.
+        $users = $request->user()->hasPermission(Permission::MANAGE_WAREHOUSE_USERS)
+            ? app(ActiveOrganization::class)->membersIn((int) $request->user()->organization_id)
+                ->map(fn (User $user) => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'has_all_warehouse_access' => $user->isAdmin() || $user->hasPermission(Permission::ACCESS_ALL_WAREHOUSES),
+                ])
+                ->values()
+            : collect();
 
         return Inertia::render('Warehouses/Edit', [
             'warehouse' => $warehouse,

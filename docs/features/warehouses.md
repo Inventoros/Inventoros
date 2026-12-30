@@ -42,7 +42,7 @@ Denied requests return 403 (web and REST), an error (GraphQL), or a tool error (
 
 ## Assigning users and the default warehouse
 
-The warehouse edit page has a **User access** section (`manage_warehouse_users`) that saves through `POST /warehouses/{warehouse}/users`. Users who are never restricted (admins, `access_all_warehouses`) are labelled "All warehouses". Saving an empty list removes every assignment.
+The warehouse edit page has a **User access** section (`manage_warehouse_users`) that saves through `POST /warehouses/{warehouse}/users`. Users who are never restricted (admins, `access_all_warehouses`) are labelled "All warehouses". Saving an empty list removes every assignment. The member list is sent only to users who hold `manage_warehouse_users`. The warehouse page (and `GET /api/v1/warehouses/{id}`) names the assigned users; their email addresses need `view_users`.
 
 The warehouse page and the warehouse list have **Make default** (`edit_warehouses`). The default warehouse is preselected for new orders.
 
