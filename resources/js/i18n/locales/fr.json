@@ -447,7 +447,7 @@
       "schedulerStale": "Le planificateur a été exécuté pour la dernière fois le {date}. Les e-mails, webhooks, alertes de réapprovisionnement et rapports planifiés sont en attente.",
       "queueBacklog": "Tâches en file d'attente depuis plus de 15 minutes : {count}. Les e-mails et webhooks ne partent pas.",
       "failedJobs": "Tâches en arrière-plan en échec au cours des dernières 24 heures : {count}.",
-      "scheduledTaskFailing": "La tâche planifiée {task} a échoué lors de ses {count} dernières exécutions, la dernière le {date}. Le journal de l'application contient l'erreur.",
+      "scheduledTaskFailing": "La tâche planifiée {task} échoue de façon répétée ; dernier échec le {date}. Le journal de l'application contient l'erreur.",
       "help": "Vérifiez que la tâche cron exécute php artisan schedule:run chaque minute. Consultez le guide cPanel pour plus de détails."
     },
     "description": "Aperçu de l'inventaire, des commandes et des priorités de réapprovisionnement.",

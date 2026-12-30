@@ -281,7 +281,7 @@
       "schedulerStale": "The scheduler last ran at {date}. Emails, webhooks, reorder alerts and scheduled reports are waiting.",
       "queueBacklog": "Queued jobs waiting more than 15 minutes: {count}. Emails and webhooks are not going out.",
       "failedJobs": "Background jobs that failed in the last 24 hours: {count}.",
-      "scheduledTaskFailing": "The scheduled task {task} failed its last {count} runs, most recently at {date}. The application log has the error.",
+      "scheduledTaskFailing": "The scheduled task {task} keeps failing; it last failed at {date}. The application log has the error.",
       "help": "Check that the cron job runs php artisan schedule:run every minute. See the cPanel guide for details."
     },
     "atSellingPrice": "at selling price",
