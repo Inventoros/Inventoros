@@ -140,4 +140,14 @@ final class UpdateStatusTest extends TestCase
         $tenantAdmin = User::create(['name' => 'Tenant admin', 'email' => 'tenant-admin@test.com', 'password' => bcrypt('password'), 'organization_id' => $tenant->id, 'role' => 'admin']);
         $this->actingAs($tenantAdmin)->getJson(route('admin.update.status'))->assertForbidden();
     }
+
+    public function test_prepare_tells_the_page_the_server_time(): void
+    {
+        // A result started from then on belongs to the run the page starts.
+        $this->freezeSecond();
+
+        $this->actingAs($this->admin)->postJson(route('admin.update.prepare'))
+            ->assertOk()
+            ->assertJson(['server_time' => now()->toIso8601String()]);
+    }
 }

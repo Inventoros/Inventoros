@@ -1,0 +1,137 @@
+// Runs with Node's built-in test runner: `npm run test:js`.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { followRun, requestWasCutOff, runFinished, GIVE_UP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
+
+const SERVER_TIME = '2026-12-30T10:00:00+00:00';
+const aborted = () => Object.assign(new Error('timeout of 600000ms exceeded'), { code: 'ECONNABORTED' });
+const httpError = (status, data = {}) => Object.assign(new Error(`HTTP ${status}`), { response: { status, data } });
+const never = () => new Promise(() => {});
+
+// A clock moved on by the injected sleep, and a status endpoint answering
+// from a list (the last answer repeats).
+function harness({ send, statuses }) {
+    let clock = 0;
+    const calls = { status: 0, bypass: 0, sleeps: [], progress: [] };
+
+    const run = followRun({
+        send,
+        getStatus: async () => {
+            const next = statuses[Math.min(calls.status++, statuses.length - 1)];
+            if (next instanceof Error) throw next;
+            return { data: next };
+        },
+        openBypass: async () => {
+            calls.bypass++;
+        },
+        sleep: async (ms) => {
+            calls.sleeps.push(ms);
+            clock += ms;
+        },
+        now: () => clock,
+        serverTime: SERVER_TIME,
+        onProgress: (lines) => calls.progress.push(lines.map((line) => line.message)),
+    });
+
+    return { run, calls };
+}
+
+const running = (lines = []) => ({ running: true, record: { phase: 'install' }, progress: lines.map((message) => ({ at: null, message })), last_result: null });
+const finished = (result) => ({ running: false, record: null, progress: [], last_result: result });
+const result = (startedAt, extra = {}) => ({ operation: 'update', success: true, message: 'Update completed successfully', started_at: startedAt, ...extra });
+
+test('a POST cut off with ECONNABORTED keeps polling and shows the result from the status', async () => {
+    const { run, calls } = harness({
+        send: async () => {
+            throw aborted();
+        },
+        statuses: [running(['Creating backup...']), running(['Creating backup...', 'Running database migrations...']), finished(result('2026-12-30T10:00:01+00:00', { to_version: '3.3.0' }))],
+    });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'status');
+    assert.equal(outcome.result.success, true);
+    assert.equal(outcome.result.to_version, '3.3.0');
+    assert.equal(calls.status, 3);
+    assert.deepEqual(calls.progress[1], ['Creating backup...', 'Running database migrations...']);
+    assert.ok(calls.sleeps.every((ms) => ms === POLL_INTERVAL_MS));
+});
+
+test('no response, 502 and 504 are cut-off requests; a 500 or 422 is a real answer', () => {
+    assert.equal(requestWasCutOff(aborted()), true);
+    assert.equal(requestWasCutOff(new Error('Network Error')), true);
+    for (const status of [502, 503, 504]) {
+        assert.equal(requestWasCutOff(httpError(status)), true);
+    }
+    assert.equal(requestWasCutOff(httpError(500)), false);
+    assert.equal(requestWasCutOff(httpError(422)), false);
+});
+
+test('a 503 from maintenance mode opens the bypass link exactly once, then polling goes on', async () => {
+    const { run, calls } = harness({
+        send: never,
+        statuses: [httpError(503), httpError(503), httpError(503), running(), finished(result('2026-12-30T10:00:05+00:00'))],
+    });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'status');
+    assert.equal(calls.bypass, 1);
+});
+
+test('the result of an earlier run is ignored until this run has its own', async () => {
+    const { run, calls } = harness({
+        send: never,
+        statuses: [
+            finished(result('2026-12-30T09:00:00+00:00', { success: false })),
+            running(),
+            finished(result('2026-12-30T10:00:00+00:00')),
+        ],
+    });
+
+    const outcome = await run;
+
+    assert.equal(calls.status, 3);
+    assert.equal(outcome.result.success, true);
+});
+
+test('the POST answer wins when it arrives', async () => {
+    const { run, calls } = harness({
+        send: async () => ({ data: { success: false, message: 'Update failed: bad package', error: 'bad package' } }),
+        statuses: [running()],
+    });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'response');
+    assert.equal(outcome.result.message, 'Update failed: bad package');
+    assert.equal(calls.status, 0);
+});
+
+test('a POST that fails with a real error is reported, not followed', async () => {
+    const { run } = harness({
+        send: async () => {
+            throw httpError(500, { message: 'Server Error' });
+        },
+        statuses: [running()],
+    });
+
+    await assert.rejects(run, (error) => error.response.status === 500);
+});
+
+test('without an outcome the page gives up after thirty minutes', async () => {
+    const { run, calls } = harness({ send: never, statuses: [running()] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'timeout');
+    assert.equal(calls.sleeps.reduce((total, ms) => total + ms, 0), GIVE_UP_MS);
+});
+
+test('a run is finished only when nothing runs and its result is not older than the request', () => {
+    assert.equal(runFinished(finished(result(SERVER_TIME)), SERVER_TIME), true);
+    assert.equal(runFinished(finished(result('2026-12-30T09:59:59+00:00')), SERVER_TIME), false);
+    assert.equal(runFinished({ ...finished(result(SERVER_TIME)), running: true }, SERVER_TIME), false);
+    assert.equal(runFinished(finished(null), SERVER_TIME), false);
+});

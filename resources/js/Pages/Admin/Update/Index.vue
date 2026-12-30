@@ -20,6 +20,7 @@ import {
 
 import { useI18n } from 'vue-i18n';
 import { displayDateTime } from '@/lib/dates';
+import { followRun } from '@/lib/updateStatusPoller';
 const props = defineProps({
     currentVersion: String,
     latestRelease: Object,
@@ -44,15 +45,49 @@ const isRecovering = ref(false);
 // Shown before the long request starts, so it stays on screen if that
 // request is cut off.
 const bypassUrl = ref(null);
+// The server's clock just before the run starts: a result recorded from
+// then on belongs to this run.
+const serverTime = ref(null);
 
 const prepareMaintenanceAccess = async () => {
     const response = await axios.post(route('admin.update.prepare'));
     bypassUrl.value = response.data.bypass_url;
+    serverTime.value = response.data.server_time;
 };
 
 // No response at all: a proxy or the browser gave up, but the server may
 // still be working.
 const connectionLost = (error) => !error.response;
+
+// Send the long POST and follow the run through the status endpoint, so a
+// request cut off by a proxy still ends with the real outcome. Resolves to
+// the POST's answer or the result the status recorded; null when there was
+// none after 30 minutes (the connection was lost).
+const followOperation = async (send, { showProgress = false } = {}) => {
+    const { outcome, result } = await followRun({
+        send,
+        getStatus: () => axios.get(route('admin.update.status'), { timeout: 15000 }),
+        // Sets the maintenance bypass cookie, so later polls get through.
+        openBypass: () => axios.get(bypassUrl.value),
+        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        now: () => Date.now(),
+        serverTime: serverTime.value,
+        onProgress: (lines) => {
+            if (showProgress) {
+                updateProgress.value = lines.map((line) => line.message);
+            }
+        },
+    });
+
+    if (outcome === 'timeout') {
+        return null;
+    }
+    if (outcome === 'status') {
+        return { success: result.success, message: result.message, new_version: result.success ? result.to_version : null };
+    }
+
+    return result;
+};
 
 const formatBytes = (bytes) => {
     if (bytes === 0) return '0 B';
@@ -92,13 +127,13 @@ const performUpdate = async () => {
 
     try {
         await prepareMaintenanceAccess();
-        const response = await axios.post(route('admin.update.perform'), {}, {
+        const result = await followOperation(() => axios.post(route('admin.update.perform'), {}, {
             timeout: 600000, // 10 minutes
-        });
+        }), { showProgress: true });
 
-        updateResult.value = response.data;
+        updateResult.value = result ?? { success: false, message: t('admin.update.connectionLost') };
 
-        if (response.data.success) {
+        if (updateResult.value.success) {
             setTimeout(() => {
                 window.location.reload();
             }, 3000);
@@ -147,19 +182,21 @@ const restoreBackup = async (backupFile) => {
 
     try {
         await prepareMaintenanceAccess();
-        const response = await axios.post(route('admin.update.restore'), {
+        const result = await followOperation(() => axios.post(route('admin.update.restore'), {
             backup_file: backupFile,
         }, {
             timeout: 600000, // 10 minutes
-        });
+        }));
 
-        if (response.data.success) {
+        if (result === null) {
+            alert(t('admin.update.connectionLost'));
+        } else if (result.success) {
             alert(t('admin.update.restoreCompleted'));
             setTimeout(() => {
                 window.location.reload();
             }, 2000);
         } else {
-            alert(response.data.message || t('admin.update.restoreFailed'));
+            alert(result.message || t('admin.update.restoreFailed'));
         }
     } catch (error) {
         console.error('Restore failed:', error);
@@ -205,15 +242,17 @@ const recoverInterrupted = async () => {
 
     try {
         await prepareMaintenanceAccess();
-        const response = await axios.post(route('admin.update.recover'), {}, {
+        const result = await followOperation(() => axios.post(route('admin.update.recover'), {}, {
             timeout: 600000, // 10 minutes
-        });
+        }));
 
-        if (response.data.success) {
+        if (result === null) {
+            alert(t('admin.update.connectionLost'));
+        } else if (result.success) {
             alert(t('admin.update.recoverCompleted'));
             window.location.reload();
         } else {
-            alert(response.data.message || t('admin.update.recoverFailed'));
+            alert(result.message || t('admin.update.recoverFailed'));
         }
     } catch (error) {
         console.error('Recovery failed:', error);
@@ -482,7 +521,14 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                         </div>
                     </div>
 
-                    <div v-if="updateResult" :class="isUpdating ? 'mt-4' : ''">
+                    <ol
+                        v-if="updateProgress.length > 0"
+                        class="mt-4 max-h-60 space-y-1 overflow-y-auto rounded-lg border border-border-subtle bg-surface-canvas p-3 font-mono text-xs text-text-secondary"
+                    >
+                        <li v-for="(line, index) in updateProgress" :key="index">{{ line }}</li>
+                    </ol>
+
+                    <div v-if="updateResult" :class="isUpdating || updateProgress.length > 0 ? 'mt-4' : ''">
                         <div
                             v-if="updateResult.success"
                             class="rounded-lg border border-status-success/20 bg-status-success-soft p-4"

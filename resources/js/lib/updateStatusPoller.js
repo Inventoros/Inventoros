@@ -1,0 +1,131 @@
+// Follows an update, restore or recovery on the Updates page.
+//
+// The long POST that runs it can be cut off by a proxy (Cloudflare gives up
+// after 100 s, nginx after 60 s) or the browser while the server keeps
+// working. So from the moment the POST is sent the page also polls
+// GET admin/update/status, and a POST that ends without an answer is not a
+// failure: the outcome is read from the status instead.
+
+export const POLL_INTERVAL_MS = 3000;
+
+// After this long without an outcome the page says the connection was lost
+// and points at the bypass link.
+export const GIVE_UP_MS = 30 * 60 * 1000;
+
+// Answers a proxy gives while the server is busy or in maintenance mode.
+const CUT_OFF_STATUSES = [502, 503, 504];
+
+/**
+ * Whether a failed request may have been cut off while the server goes on:
+ * no response at all, an axios timeout, or a proxy's 502/503/504.
+ */
+export function requestWasCutOff(error) {
+    if (!error) {
+        return false;
+    }
+    if (error.code === 'ECONNABORTED' || !error.response) {
+        return true;
+    }
+
+    return CUT_OFF_STATUSES.includes(error.response.status);
+}
+
+/**
+ * Whether the status shows the run this page started has ended: nothing
+ * holds the run lock and the last result began no earlier than the server
+ * time prepare() reported just before the POST. An older result belongs to
+ * an earlier run.
+ */
+export function runFinished(status, serverTime) {
+    if (!status || status.running) {
+        return false;
+    }
+
+    const startedAt = Date.parse(status.last_result?.started_at ?? '');
+    const since = Date.parse(serverTime ?? '');
+
+    return Number.isFinite(startedAt) && Number.isFinite(since) && startedAt >= since;
+}
+
+/**
+ * Send the POST and follow the run until it ends.
+ *
+ * @param {object} options
+ * @param {() => Promise<{data: object}>} options.send          The POST.
+ * @param {() => Promise<{data: object}>} options.getStatus     GET admin/update/status.
+ * @param {() => Promise<unknown>} options.openBypass           GET the bypass link (sets the bypass cookie).
+ * @param {(ms: number) => Promise<void>} options.sleep
+ * @param {() => number} options.now                            Milliseconds.
+ * @param {string} options.serverTime                           prepare()'s server_time.
+ * @param {(lines: Array<{at: string|null, message: string}>) => void} [options.onProgress]
+ * @returns {Promise<{outcome: 'response'|'status'|'timeout', result: object|null}>}
+ *          'response': the POST answered (result is its body);
+ *          'status': the POST was cut off and the status had the result;
+ *          'timeout': no outcome within GIVE_UP_MS.
+ * @throws The POST's error when it failed with a real answer (a 422, a 500).
+ */
+export async function followRun({
+    send,
+    getStatus,
+    openBypass,
+    sleep,
+    now,
+    serverTime,
+    onProgress = () => {},
+    intervalMs = POLL_INTERVAL_MS,
+    giveUpMs = GIVE_UP_MS,
+}) {
+    const startedAt = now();
+    let post = { settled: false };
+    let bypassOpened = false;
+
+    const posted = send().then(
+        (response) => {
+            post = { settled: true, response };
+        },
+        (error) => {
+            post = { settled: true, error };
+        },
+    );
+
+    for (;;) {
+        // Woken early by the POST's answer; once it has ended, by the timer only.
+        await (post.settled ? sleep(intervalMs) : Promise.race([posted, sleep(intervalMs)]));
+
+        if (post.settled && post.response) {
+            return { outcome: 'response', result: post.response.data };
+        }
+        if (post.settled && post.error && !requestWasCutOff(post.error)) {
+            throw post.error;
+        }
+
+        if (now() - startedAt >= giveUpMs) {
+            return { outcome: 'timeout', result: null };
+        }
+
+        let status;
+        try {
+            status = (await getStatus()).data;
+        } catch (error) {
+            // Maintenance mode answers 503 until the bypass cookie is set.
+            if (error?.response?.status === 503 && !bypassOpened) {
+                bypassOpened = true;
+                try {
+                    await openBypass();
+                } catch {
+                    // The next poll tells whether it worked.
+                }
+            }
+            // Anything else (the code being swapped, a proxy hiccup): poll again.
+            continue;
+        }
+
+        if (Array.isArray(status?.progress)) {
+            onProgress(status.progress);
+        }
+
+        if (runFinished(status, serverTime)) {
+            return { outcome: 'status', result: status.last_result };
+        }
+    }
+}
