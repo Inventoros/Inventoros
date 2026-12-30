@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Facture :number envoyée à :to.",
     "Invoice :number emailed to the customer's address on file.": "Facture :number envoyée à l'adresse enregistrée du client.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Cette adresse appartient à un membre de votre organisation et ne peut pas être un contact du portail.",
-    "Sign-in limit cleared for :email.": "La limite de connexion de :email a été levée."
+    "Sign-in limit cleared for :email.": "La limite de connexion de :email a été levée.",
+    "The job was put back on the queue.": "La tâche a été remise dans la file d’attente.",
+    "This job cannot be retried: its class no longer exists.": "Impossible de relancer cette tâche : sa classe n’existe plus.",
+    "The job could not be retried. See the application log.": "La tâche n’a pas pu être relancée. Consultez le journal de l’application.",
+    "That failed job is no longer in the list.": "Cette tâche en échec n’est plus dans la liste.",
+    "The failed job was deleted.": "La tâche en échec a été supprimée.",
+    "Another failed job action is still running. Try again in a moment.": "Une autre action sur les tâches en échec est en cours. Réessayez dans un instant.",
+    "Jobs put back on the queue: :count.": "Tâches remises dans la file d’attente : :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Tâches remises dans la file d’attente : :count. Tâches impossibles à relancer : :failed. Consultez le journal de l’application."
 }

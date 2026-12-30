@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook verwijderd",
         "settings_shipping_changed": "Verzendinstellingen gewijzigd",
         "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd",
+        "queue_failed_job_retried": "Mislukte taak opnieuw geprobeerd",
+        "queue_failed_job_deleted": "Mislukte taak verwijderd",
         "serial_unreadable": "Gecontroleerd zonder serienummer (onleesbaar)",
         "serial_unreadable_undone": "Controle zonder serienummer ongedaan gemaakt",
         "serial_unreadable_resolved": "Serienummer vastgelegd voor een eenheid die zonder serienummer is gecontroleerd"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Vrije serienummers vastleggen die bij Controleren zijn gescand",
       "verifySerialSubstitutionHelp": "Als dit aan staat, kan een bij Controleren gescand serienummer dat de order niet heeft, maar dat vrij is, op de orderregel worden vastgelegd met Gescande serienummers vastleggen bij Klaar. Het vervangt een toegewezen serienummer dat niet is gescand. Vereist toestemming om producten te bewerken."
     }
+  },
+  "failedJobs": {
+    "title": "Mislukte taken",
+    "hubDescription": "Voer mislukte achtergrondtaken opnieuw uit of verwijder ze.",
+    "description": "Mislukte achtergrondtaken van de hele installatie.",
+    "view": "Mislukte taken bekijken",
+    "retention": "Mislukte taken worden na {days} dagen verwijderd.",
+    "unsupported": "Deze installatie bewaart mislukte taken niet in de database. Voer dit uit op de server om ze opnieuw te proberen:",
+    "job": "Taak",
+    "unknownJob": "Onbekende taak",
+    "queue": "Wachtrij",
+    "failedAt": "Mislukt op",
+    "error": "Fout",
+    "retry": "Opnieuw proberen",
+    "retryAll": "Alles opnieuw proberen",
+    "cannotRetry": "Kan niet opnieuw worden uitgevoerd: de klasse bestaat niet meer.",
+    "confirmRetryAll": "Alle mislukte taken die dat toelaten opnieuw uitvoeren?",
+    "confirmDelete": "Deze mislukte taak verwijderen? Daarna kan ze niet meer opnieuw worden uitgevoerd.",
+    "emptyTitle": "Geen mislukte taken",
+    "emptyDescription": "Taken die mislukken verschijnen hier."
   }
 }

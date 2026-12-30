@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook excluído",
         "settings_shipping_changed": "Configurações de envio alteradas",
         "settings_exchange_rates_changed": "Configurações de taxas de câmbio alteradas",
+        "queue_failed_job_retried": "Tarefa com falha repetida",
+        "queue_failed_job_deleted": "Tarefa com falha excluída",
         "serial_unreadable": "Verificado sem número de série (ilegível)",
         "serial_unreadable_undone": "Verificação sem número de série desfeita",
         "serial_unreadable_resolved": "Número de série registrado para uma unidade verificada sem ele"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Registrar números de série livres escaneados na verificação",
       "verifySerialSubstitutionHelp": "Quando ativado, um número de série escaneado na verificação que o pedido não tem, mas que está livre, pode ser registrado na linha do pedido com Registrar números de série escaneados em Concluído. Ele substitui um número de série atribuído que não foi escaneado. Exige permissão para editar produtos."
     }
+  },
+  "failedJobs": {
+    "title": "Tarefas com falha",
+    "hubDescription": "Tente novamente ou exclua tarefas em segundo plano que falharam.",
+    "description": "Tarefas em segundo plano que falharam, de toda a instalação.",
+    "view": "Ver tarefas com falha",
+    "retention": "Tarefas com falha são excluídas após {days} dias.",
+    "unsupported": "Esta instalação não guarda tarefas com falha no banco de dados. Para tentar novamente, execute no servidor:",
+    "job": "Tarefa",
+    "unknownJob": "Tarefa desconhecida",
+    "queue": "Fila",
+    "failedAt": "Falhou em",
+    "error": "Erro",
+    "retry": "Tentar novamente",
+    "retryAll": "Tentar todas novamente",
+    "cannotRetry": "Não é possível tentar novamente: a classe não existe mais.",
+    "confirmRetryAll": "Tentar novamente todas as tarefas com falha que permitirem?",
+    "confirmDelete": "Excluir esta tarefa com falha? Depois não será possível tentá-la novamente.",
+    "emptyTitle": "Nenhuma tarefa com falha",
+    "emptyDescription": "As tarefas que falharem aparecerão aqui."
   }
 }

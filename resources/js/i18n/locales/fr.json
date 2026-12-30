@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook supprimé",
         "settings_shipping_changed": "Paramètres d’expédition modifiés",
         "settings_exchange_rates_changed": "Paramètres des taux de change modifiés",
+        "queue_failed_job_retried": "Tâche en échec relancée",
+        "queue_failed_job_deleted": "Tâche en échec supprimée",
         "serial_unreadable": "Vérifié sans numéro de série (illisible)",
         "serial_unreadable_undone": "Vérification sans numéro de série annulée",
         "serial_unreadable_resolved": "Numéro de série enregistré pour une unité vérifiée sans lui"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Enregistrer les numéros de série libres scannés lors de la vérification",
       "verifySerialSubstitutionHelp": "Si activé, un numéro de série scanné lors de la vérification que la commande ne détient pas, mais qui est libre, peut être enregistré sur sa ligne de commande avec Enregistrer les numéros de série scannés à Terminé. Il remplace un numéro de série attribué qui n'a pas été scanné. Nécessite l'autorisation de modifier les produits."
     }
+  },
+  "failedJobs": {
+    "title": "Tâches en échec",
+    "hubDescription": "Relancez ou supprimez les tâches en arrière-plan en échec.",
+    "description": "Tâches en arrière-plan en échec, pour toute l’installation.",
+    "view": "Voir les tâches en échec",
+    "retention": "Les tâches en échec sont supprimées après {days} jours.",
+    "unsupported": "Cette installation ne conserve pas les tâches en échec dans la base de données. Pour les relancer, exécutez ceci sur le serveur :",
+    "job": "Tâche",
+    "unknownJob": "Tâche inconnue",
+    "queue": "File d’attente",
+    "failedAt": "Échec le",
+    "error": "Erreur",
+    "retry": "Relancer",
+    "retryAll": "Tout relancer",
+    "cannotRetry": "Impossible de relancer : sa classe n’existe plus.",
+    "confirmRetryAll": "Relancer toutes les tâches en échec qui peuvent l’être ?",
+    "confirmDelete": "Supprimer cette tâche en échec ? Elle ne pourra plus être relancée.",
+    "emptyTitle": "Aucune tâche en échec",
+    "emptyDescription": "Les tâches en échec apparaîtront ici."
   }
 }

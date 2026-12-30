@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook silindi",
         "settings_shipping_changed": "Gönderim ayarları değiştirildi",
         "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi",
+        "queue_failed_job_retried": "Başarısız iş yeniden denendi",
+        "queue_failed_job_deleted": "Başarısız iş silindi",
         "serial_unreadable": "Seri numarası olmadan doğrulandı (okunamıyor)",
         "serial_unreadable_undone": "Seri numarasız doğrulama geri alındı",
         "serial_unreadable_resolved": "Seri numarası olmadan doğrulanan birimin seri numarası kaydedildi"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Doğrulamada taranan boştaki seri numaralarını kaydet",
       "verifySerialSubstitutionHelp": "Açıkken, doğrulamada taranan ve siparişte olmayan ama boşta olan bir seri numarası, Bitti'de Taranan seri numaralarını kaydet ile sipariş satırına kaydedilebilir. Taranmamış atanmış bir seri numarasının yerini alır. Ürün düzenleme izni gerekir."
     }
+  },
+  "failedJobs": {
+    "title": "Başarısız işler",
+    "hubDescription": "Başarısız arka plan işlerini yeniden deneyin veya silin.",
+    "description": "Tüm kurulumda başarısız olan arka plan işleri.",
+    "view": "Başarısız işleri görüntüle",
+    "retention": "Başarısız işler {days} gün sonra silinir.",
+    "unsupported": "Bu kurulum başarısız işleri veritabanında tutmuyor. Yeniden denemek için sunucuda şunu çalıştırın:",
+    "job": "İş",
+    "unknownJob": "Bilinmeyen iş",
+    "queue": "Kuyruk",
+    "failedAt": "Başarısız olduğu zaman",
+    "error": "Hata",
+    "retry": "Yeniden dene",
+    "retryAll": "Tümünü yeniden dene",
+    "cannotRetry": "Yeniden denenemez: sınıfı artık yok.",
+    "confirmRetryAll": "Yeniden denenebilen tüm başarısız işler yeniden denensin mi?",
+    "confirmDelete": "Bu başarısız iş silinsin mi? Sonrasında yeniden denenemez.",
+    "emptyTitle": "Başarısız iş yok",
+    "emptyDescription": "Başarısız olan işler burada listelenir."
   }
 }

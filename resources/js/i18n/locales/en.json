@@ -2076,6 +2076,8 @@
         "webhook_deleted": "Webhook deleted",
         "settings_shipping_changed": "Shipping settings changed",
         "settings_exchange_rates_changed": "Exchange rate settings changed",
+        "queue_failed_job_retried": "Failed job retried",
+        "queue_failed_job_deleted": "Failed job deleted",
         "serial_unreadable": "Verified without serial (unreadable)",
         "serial_unreadable_undone": "Undid a verify without serial",
         "serial_unreadable_resolved": "Serial recorded for a unit verified without it"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Record free serials scanned at Verify",
       "verifySerialSubstitutionHelp": "When on, a serial scanned at Verify that the order does not hold, but that is free, can be recorded on its order line with Record scanned serials on Done. It replaces an assigned serial that was not scanned. Needs permission to edit products."
     }
+  },
+  "failedJobs": {
+    "title": "Failed jobs",
+    "hubDescription": "Retry or delete background jobs that failed.",
+    "description": "Background jobs that failed, for the whole installation.",
+    "view": "View failed jobs",
+    "retention": "Failed jobs are deleted after {days} days.",
+    "unsupported": "This installation does not keep failed jobs in the database. To retry them, run this on the server:",
+    "job": "Job",
+    "unknownJob": "Unknown job",
+    "queue": "Queue",
+    "failedAt": "Failed at",
+    "error": "Error",
+    "retry": "Retry",
+    "retryAll": "Retry all",
+    "cannotRetry": "Cannot be retried: its class no longer exists.",
+    "confirmRetryAll": "Retry every failed job that can be retried?",
+    "confirmDelete": "Delete this failed job? It cannot be retried afterwards.",
+    "emptyTitle": "No failed jobs",
+    "emptyDescription": "Jobs that fail will be listed here."
   }
 }

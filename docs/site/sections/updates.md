@@ -49,6 +49,20 @@ php artisan route:cache
 php artisan view:cache
 ```
 
+## Failed background jobs
+
+A queued job (an email, a webhook, an export or import) that fails for good is kept in the `failed_jobs` table. Open Settings, then **Failed jobs** (`/settings/failed-jobs`) to see them; the dashboard warning about failed jobs links there too. The table holds the jobs of every organization, so only the administrators who can use the Updates page can open it.
+
+Each row shows the job's name, connection and queue, when it failed and the first line of the error, with email addresses, the query values of database errors and server paths left out. The job's contents (recipients, message text) are never shown; the full error is in the application log.
+
+- **Retry** puts the job back on its queue.
+- **Retry all** does the same for every job that can be retried.
+- **Delete** removes the job for good.
+
+A job whose class no longer exists, for example one that came from a plugin that has been removed, cannot be retried; delete it. Retries and deletions are recorded in the activity log (`queue.failed_job_retried`, `queue.failed_job_deleted`). Failed jobs are deleted after 30 days (`QUEUE_FAILED_PRUNE_HOURS` in `.env`).
+
+The page lists failed jobs kept in the database, which is the default. With another `QUEUE_FAILED_DRIVER`, use `php artisan queue:retry` on the server.
+
 ## Signed releases
 
 Releases ship with a detached Ed25519 signature alongside the archive (an `<asset>.zip.sig` file next to the `.zip`). Before extracting anything, the updater downloads the signature and verifies the archive bytes against the configured public key. If verification fails, the update is refused and nothing is written.

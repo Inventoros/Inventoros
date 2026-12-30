@@ -74,6 +74,8 @@ enum SecurityEvent: string
     case WEBHOOK_DELETED = 'webhook.deleted';
     case SHIPPING_SETTINGS_CHANGED = 'settings.shipping_changed';
     case EXCHANGE_RATE_SETTINGS_CHANGED = 'settings.exchange_rates_changed';
+    case FAILED_JOB_RETRIED = 'queue.failed_job_retried';
+    case FAILED_JOB_DELETED = 'queue.failed_job_deleted';
 
     /**
      * Human-readable label for display.
@@ -140,6 +142,8 @@ enum SecurityEvent: string
             self::WEBHOOK_DELETED => 'Webhook deleted',
             self::SHIPPING_SETTINGS_CHANGED => 'Shipping settings changed',
             self::EXCHANGE_RATE_SETTINGS_CHANGED => 'Exchange rate settings changed',
+            self::FAILED_JOB_RETRIED => 'Failed job retried',
+            self::FAILED_JOB_DELETED => 'Failed job deleted',
         };
     }
 

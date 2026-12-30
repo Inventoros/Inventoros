@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook eliminato",
         "settings_shipping_changed": "Impostazioni di spedizione modificate",
         "settings_exchange_rates_changed": "Impostazioni dei tassi di cambio modificate",
+        "queue_failed_job_retried": "Job non riuscito riprovato",
+        "queue_failed_job_deleted": "Job non riuscito eliminato",
         "serial_unreadable": "Verificato senza numero di serie (illeggibile)",
         "serial_unreadable_undone": "Verifica senza numero di serie annullata",
         "serial_unreadable_resolved": "Numero di serie registrato per un'unità verificata senza di esso"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Registra i numeri di serie liberi scansionati durante la verifica",
       "verifySerialSubstitutionHelp": "Se attivo, un numero di serie scansionato durante la verifica che l'ordine non contiene, ma che è libero, può essere registrato sulla sua riga d'ordine con Registra i numeri di serie scansionati a Fatto. Sostituisce un numero di serie assegnato che non è stato scansionato. Richiede il permesso di modificare i prodotti."
     }
+  },
+  "failedJobs": {
+    "title": "Job non riusciti",
+    "hubDescription": "Riprova o elimina i job in background non riusciti.",
+    "description": "Job in background non riusciti, per l’intera installazione.",
+    "view": "Vedi i job non riusciti",
+    "retention": "I job non riusciti vengono eliminati dopo {days} giorni.",
+    "unsupported": "Questa installazione non conserva i job non riusciti nel database. Per riprovarli, esegui sul server:",
+    "job": "Job",
+    "unknownJob": "Job sconosciuto",
+    "queue": "Coda",
+    "failedAt": "Non riuscito il",
+    "error": "Errore",
+    "retry": "Riprova",
+    "retryAll": "Riprova tutti",
+    "cannotRetry": "Non può essere riprovato: la sua classe non esiste più.",
+    "confirmRetryAll": "Riprovare tutti i job non riusciti che lo consentono?",
+    "confirmDelete": "Eliminare questo job non riuscito? Non potrà più essere riprovato.",
+    "emptyTitle": "Nessun job non riuscito",
+    "emptyDescription": "I job non riusciti verranno elencati qui."
   }
 }

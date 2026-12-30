@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Factuur :number verzonden naar :to.",
     "Invoice :number emailed to the customer's address on file.": "Factuur :number verzonden naar het bekende adres van de klant.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Dit adres hoort bij een lid van je organisatie en kan geen portaalcontact zijn.",
-    "Sign-in limit cleared for :email.": "Aanmeldlimiet voor :email opgeheven."
+    "Sign-in limit cleared for :email.": "Aanmeldlimiet voor :email opgeheven.",
+    "The job was put back on the queue.": "De taak is weer in de wachtrij gezet.",
+    "This job cannot be retried: its class no longer exists.": "Deze taak kan niet opnieuw worden uitgevoerd: de klasse bestaat niet meer.",
+    "The job could not be retried. See the application log.": "De taak kon niet opnieuw worden uitgevoerd. Zie het applicatielogboek.",
+    "That failed job is no longer in the list.": "Die mislukte taak staat niet meer in de lijst.",
+    "The failed job was deleted.": "De mislukte taak is verwijderd.",
+    "Another failed job action is still running. Try again in a moment.": "Er loopt nog een andere actie voor mislukte taken. Probeer het zo opnieuw.",
+    "Jobs put back on the queue: :count.": "Taken weer in de wachtrij gezet: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Taken weer in de wachtrij gezet: :count. Taken die niet opnieuw konden worden uitgevoerd: :failed. Zie het applicatielogboek."
 }

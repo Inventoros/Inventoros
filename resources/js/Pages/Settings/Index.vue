@@ -19,6 +19,7 @@ import {
     ArrowLeftRight,
     RefreshCw,
     HardDrive,
+    CircleAlert,
     ChevronRight,
 } from '@lucide/vue';
 
@@ -110,6 +111,14 @@ const allSections = computed(() => ([
         icon: RefreshCw,
         title: t('nav.updates'),
         description: t('settings.hub.updatesDescription'),
+        perm: 'manage_organization',
+        updatesOnly: true,
+    },
+    {
+        href: route('settings.failed-jobs.index'),
+        icon: CircleAlert,
+        title: t('failedJobs.title'),
+        description: t('failedJobs.hubDescription'),
         perm: 'manage_organization',
         updatesOnly: true,
     },

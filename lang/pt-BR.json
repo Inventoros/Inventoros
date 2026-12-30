@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Fatura :number enviada para :to.",
     "Invoice :number emailed to the customer's address on file.": "Fatura :number enviada para o endereço cadastrado do cliente.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Este endereço pertence a um membro da sua organização e não pode ser um contato do portal.",
-    "Sign-in limit cleared for :email.": "Limite de login removido para :email."
+    "Sign-in limit cleared for :email.": "Limite de login removido para :email.",
+    "The job was put back on the queue.": "A tarefa voltou para a fila.",
+    "This job cannot be retried: its class no longer exists.": "Não é possível tentar novamente esta tarefa: a classe não existe mais.",
+    "The job could not be retried. See the application log.": "Não foi possível tentar a tarefa novamente. Veja o log da aplicação.",
+    "That failed job is no longer in the list.": "Essa tarefa com falha não está mais na lista.",
+    "The failed job was deleted.": "A tarefa com falha foi excluída.",
+    "Another failed job action is still running. Try again in a moment.": "Outra ação em tarefas com falha ainda está em andamento. Tente novamente em instantes.",
+    "Jobs put back on the queue: :count.": "Tarefas devolvidas à fila: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Tarefas devolvidas à fila: :count. Tarefas que não puderam ser repetidas: :failed. Veja o log da aplicação."
 }

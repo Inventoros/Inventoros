@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AccountSettingsController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ApiTokenController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FailedJobsController;
 use App\Http\Controllers\Admin\OrganizationInvitationController;
 use App\Http\Controllers\Admin\OrganizationLogoController;
 use App\Http\Controllers\Admin\OrganizationMemberController;
@@ -98,6 +99,14 @@ Route::prefix('settings')->name('settings.')->group(function () {
 
     Route::get('/storage', [StorageSettingsController::class, 'index'])->name('storage.index');
     Route::post('/storage/check', [StorageSettingsController::class, 'check'])->middleware('throttle:6,1')->name('storage.check');
+
+    // Failed queue jobs of the whole installation, so gated like updates.
+    Route::prefix('failed-jobs')->name('failed-jobs.')->middleware(['permission:manage_organization', EnsureUpdateAdministrator::class])->group(function () {
+        Route::get('/', [FailedJobsController::class, 'index'])->name('index');
+        Route::post('/retry-all', [FailedJobsController::class, 'retryAll'])->name('retry-all');
+        Route::post('/{uuid}/retry', [FailedJobsController::class, 'retry'])->where('uuid', '[A-Za-z0-9-]+')->name('retry');
+        Route::delete('/{uuid}', [FailedJobsController::class, 'destroy'])->where('uuid', '[A-Za-z0-9-]+')->name('destroy');
+    });
 
     // Organization Settings
     Route::prefix('organization')->name('organization.')->middleware('permission:view_settings')->group(function () {

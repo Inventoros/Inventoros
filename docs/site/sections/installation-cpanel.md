@@ -168,6 +168,8 @@ Administrators see a warning on the dashboard when the scheduler has stopped, qu
 
 The scheduler also deletes failed queue jobs older than 30 days every night (set `QUEUE_FAILED_PRUNE_HOURS` in `.env` to change that) and expired rows of the database cache.
 
+A job that fails for good can be retried or deleted under Settings, then **Failed jobs**, without shell access. See [Failed background jobs](updates#failed-background-jobs).
+
 ### Step 8: Enable HTTPS
 
 Secure your installation:

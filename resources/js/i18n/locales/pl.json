@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Usunięto webhook",
         "settings_shipping_changed": "Zmieniono ustawienia wysyłki",
         "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut",
+        "queue_failed_job_retried": "Ponowiono nieudane zadanie",
+        "queue_failed_job_deleted": "Usunięto nieudane zadanie",
         "serial_unreadable": "Zweryfikowano bez numeru seryjnego (nieczytelny)",
         "serial_unreadable_undone": "Cofnięto weryfikację bez numeru seryjnego",
         "serial_unreadable_resolved": "Zapisano numer seryjny jednostki zweryfikowanej bez niego"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Zapisuj wolne numery seryjne zeskanowane podczas weryfikacji",
       "verifySerialSubstitutionHelp": "Gdy włączone, numer seryjny zeskanowany podczas weryfikacji, którego zamówienie nie ma, ale który jest wolny, można zapisać na pozycji zamówienia przyciskiem Zapisz zeskanowane numery seryjne przy Gotowe. Zastępuje przypisany numer seryjny, który nie został zeskanowany. Wymaga uprawnienia do edycji produktów."
     }
+  },
+  "failedJobs": {
+    "title": "Nieudane zadania",
+    "hubDescription": "Ponów lub usuń nieudane zadania w tle.",
+    "description": "Nieudane zadania w tle z całej instalacji.",
+    "view": "Zobacz nieudane zadania",
+    "retention": "Nieudane zadania są usuwane po {days} dniach.",
+    "unsupported": "Ta instalacja nie przechowuje nieudanych zadań w bazie danych. Aby je ponowić, uruchom na serwerze:",
+    "job": "Zadanie",
+    "unknownJob": "Nieznane zadanie",
+    "queue": "Kolejka",
+    "failedAt": "Czas niepowodzenia",
+    "error": "Błąd",
+    "retry": "Ponów",
+    "retryAll": "Ponów wszystkie",
+    "cannotRetry": "Nie można ponowić: klasa zadania już nie istnieje.",
+    "confirmRetryAll": "Ponowić wszystkie nieudane zadania, które można ponowić?",
+    "confirmDelete": "Usunąć to nieudane zadanie? Nie będzie można go potem ponowić.",
+    "emptyTitle": "Brak nieudanych zadań",
+    "emptyDescription": "Nieudane zadania pojawią się tutaj."
   }
 }
