@@ -6,11 +6,19 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-30
+
+A PostgreSQL fix and dependency updates. No migrations.
+
 ### Fixed
 
 - **PostgreSQL: permanently deleting an organization.** The security log entry for the deletion was refused by the database and cancelled the rest of the transaction. The entry is now written separately, so the rest of the work is kept.
 
-## [3.3.0] - 2026-12-31
+### Changed
+
+- Dependencies updated within their current versions, including Laravel 13.50, Symfony 8.2.3, Guzzle 8.9, PhpSpreadsheet 5.14 and vue-i18n 11.7. `composer audit` and `npm audit` report nothing.
+
+## [3.3.0] - 2026-12-30
 
 Updates that survive a cut-off request, a failed jobs page, review-after approval for scan station moves, and a release pipeline that waits for green tests. Two migrations. Read [UPGRADE.md](UPGRADE.md) before updating: updates can now run from the scheduler and wait for running background jobs.
 

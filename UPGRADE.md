@@ -1,5 +1,10 @@
 # Upgrade Guide
 
+## Upgrading from v3.3.0 to v3.3.1
+
+No migrations and no configuration changes. **Docker:** `docker-compose.prod.yml` now runs
+`ghcr.io/inventoros/inventoros:3.3.1`.
+
 ## Upgrading from v3.2.7 to v3.3.0
 
 Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
