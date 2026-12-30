@@ -127,8 +127,8 @@ Stock:
 
 Sales:
 
-- `list_orders` (`view_orders`). Paginated orders with status, source, warehouse, and date filters.
-- `get_order` (`view_orders`). Single order with line items.
+- `list_orders` (`view_orders`). Paginated orders with status, source, warehouse, and date filters. A user limited to some warehouses sees only orders bound to those warehouses and orders with no warehouse.
+- `get_order` (`view_orders`). Single order with line items. An order bound to a warehouse the user cannot access is refused.
 - `create_order` (`create_orders`). Create an order; decrements stock; fails if any line is short. Accepts optional line and order discounts (applied before tax), and per-line `tax_rate` (the server computes the line tax) or `tax` amounts. Destructive.
 - `plan_order_fulfillment` (`create_orders` and `view_products`). Compare the warehouses you can access for an order before creating it, with shortages, incoming transfers and suggested bin transfers. Kit lines are planned through their components. Reserves and changes nothing.
 - `email_order_invoice` (`edit_orders`). Email the order's invoice PDF to the customer, with optional CC and message. `to` and CC must be addresses on file for the order's customer or users of the organization; pass a customer contact as `to` to reach someone else at the customer, and use the web UI for anyone else. A refusal does not list the addresses on file, and the reply names the customer record's address only for a user with `view_customers`. Destructive.

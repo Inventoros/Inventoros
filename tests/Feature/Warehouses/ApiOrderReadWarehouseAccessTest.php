@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Warehouses;
+
+use App\Mcp\Resources\RecentOrdersResource;
+use App\Mcp\Servers\InventorosServer;
+use App\Mcp\Tools\EmailOrderInvoiceTool;
+use App\Mcp\Tools\GetOrderTool;
+use App\Mcp\Tools\ListOrdersTool;
+use App\Models\Order\Order;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * REST, GraphQL and MCP order reads follow the same warehouse rule as the
+ * order pages and the order changes: an order bound to a warehouse needs
+ * that warehouse; an order with no warehouse is open to everyone who may see
+ * orders.
+ */
+class ApiOrderReadWarehouseAccessTest extends TestCase
+{
+    use RefreshDatabase;
+    use WarehouseAccessFixture;
+
+    private Order $orderA;
+
+    private Order $orderB;
+
+    private Order $orderNone;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        array_push($this->stockPermissions, 'view_orders', 'edit_orders', 'view_payments', 'view_customers');
+        $this->setUpWarehouseAccess();
+
+        $this->orderA = $this->order('ORD-ALPHA', $this->warehouseA->id);
+        $this->orderB = $this->order('ORD-BRAVO', $this->warehouseB->id);
+        $this->orderNone = $this->order('ORD-NOWHERE', null);
+    }
+
+    private function order(string $number, ?int $warehouseId): Order
+    {
+        return Order::withoutGlobalScopes()->create([
+            'organization_id' => $this->organization->id, 'order_number' => $number, 'source' => 'manual',
+            'customer_name' => 'Casey Co', 'customer_email' => 'casey@customer.test', 'status' => 'processing',
+            'subtotal' => 10, 'tax' => 0, 'shipping' => 0, 'total' => 10, 'currency' => 'USD',
+            'order_date' => now(), 'warehouse_id' => $warehouseId,
+        ]);
+    }
+
+    public function test_rest_order_reads_follow_the_users_warehouses(): void
+    {
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $numbers = array_column($this->getJson('/api/v1/orders')->assertOk()->json('data'), 'order_number');
+        sort($numbers);
+        $this->assertSame(['ORD-ALPHA', 'ORD-NOWHERE'], $numbers);
+
+        $this->getJson("/api/v1/orders/{$this->orderB->id}")->assertForbidden();
+        $this->getJson("/api/v1/orders/{$this->orderB->id}/payments")->assertForbidden();
+        $this->getJson("/api/v1/orders/{$this->orderNone->id}")->assertOk();
+        $this->getJson("/api/v1/orders/{$this->orderA->id}/payments")->assertOk();
+    }
+
+    public function test_rest_invoice_email_for_an_order_of_another_warehouse_is_refused(): void
+    {
+        Mail::fake();
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $this->postJson("/api/v1/orders/{$this->orderB->id}/invoice/email")->assertForbidden();
+        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
+    }
+
+    public function test_graphql_order_reads_follow_the_users_warehouses(): void
+    {
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $numbers = array_column($this->postJson('/graphql', ['query' => '{ orders { order_number } }'])->json('data.orders'), 'order_number');
+        sort($numbers);
+        $this->assertSame(['ORD-ALPHA', 'ORD-NOWHERE'], $numbers);
+
+        $denied = $this->postJson('/graphql', ['query' => "{ order(id: {$this->orderB->id}) { order_number } }"]);
+        $this->assertNotEmpty($denied->json('errors'));
+        $this->assertNull($denied->json('data.order'));
+
+        $this->postJson('/graphql', ['query' => "{ order(id: {$this->orderNone->id}) { order_number } }"])
+            ->assertJsonPath('data.order.order_number', 'ORD-NOWHERE');
+    }
+
+    public function test_mcp_order_reads_follow_the_users_warehouses(): void
+    {
+        InventorosServer::actingAs($this->restricted)->tool(ListOrdersTool::class)
+            ->assertOk()->assertSee('ORD-ALPHA')->assertSee('ORD-NOWHERE')->assertDontSee('ORD-BRAVO');
+
+        InventorosServer::actingAs($this->restricted)->resource(RecentOrdersResource::class)
+            ->assertOk()->assertSee('ORD-ALPHA')->assertDontSee('ORD-BRAVO');
+
+        InventorosServer::actingAs($this->restricted)->tool(GetOrderTool::class, ['id' => $this->orderB->id])
+            ->assertHasErrors()->assertDontSee('ORD-BRAVO');
+
+        InventorosServer::actingAs($this->restricted)->tool(GetOrderTool::class, ['id' => $this->orderNone->id])
+            ->assertOk()->assertSee('ORD-NOWHERE');
+    }
+
+    public function test_mcp_cannot_email_the_invoice_of_an_order_of_another_warehouse(): void
+    {
+        Mail::fake();
+
+        InventorosServer::actingAs($this->restricted)->tool(EmailOrderInvoiceTool::class, ['id' => $this->orderB->id])
+            ->assertHasErrors();
+        Mail::assertNothingQueued();
+        Mail::assertNothingSent();
+    }
+}

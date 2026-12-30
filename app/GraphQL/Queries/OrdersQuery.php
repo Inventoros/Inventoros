@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Queries;
 
 use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use App\GraphQL\Support\ListResourceLimits;
 use App\Support\ListSortColumns;
@@ -92,7 +93,8 @@ class OrdersQuery extends Query
         $organizationId = $user->organization_id;
 
         $query = Order::with(ListResourceLimits::eager('items'))
-            ->forOrganization($organizationId);
+            ->forOrganization($organizationId)
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $user));
 
         if (! empty($args['search'])) {
             $search = $args['search'];

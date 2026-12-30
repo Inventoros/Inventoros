@@ -34,6 +34,7 @@ class RecentOrdersResource extends Resource
 
         $orders = Order::query()
             ->forOrganization($this->organizationId())
+            ->tap(fn ($query) => $this->warehouseAccess()->scopeOrders($query, $this->user()))
             ->withCount('items')
             ->orderByDesc('created_at')
             ->limit(25)
