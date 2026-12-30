@@ -22,7 +22,9 @@ use Illuminate\Console\Command;
 class UpdateCommand extends Command
 {
     /**
-     * Nothing was changed: the updater would not start in this state.
+     * Nothing was changed: the updater would not start in this state. The
+     * same number as Symfony's Command::INVALID, which this command never
+     * returns: here 2 always means a refusal.
      */
     public const REFUSED = 2;
 

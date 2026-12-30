@@ -100,5 +100,7 @@ php artisan app:update --check        # Check for updates
 php artisan app:update                # Perform update with backup
 php artisan app:update --backup       # Create manual backup
 php artisan app:update --list-backups # List backups
-php artisan app:update --restore=file # Restore from backup
+php artisan app:update --restore=file # Restore from backup (add --force with --no-interaction)
 ```
+
+`app:update` exits 0 when it did what was asked or there was nothing to do, 1 when it failed, and 2 when the updater refused to start (another update or restore running, one to recover first, too little disk space).
