@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "1에서 99999 사이의 수량을 입력하세요.",
     "Choose an adjustment reason.": "조정 이유를 선택하세요.",
     "The destination is the same as the source.": "도착 위치가 출발 위치와 동일합니다.",
-    "Variants have no per-location stock. Move the product instead.": "옵션에는 위치별 재고가 없습니다. 대신 제품을 이동하세요.",
+    ":item is sold by variant. Scan the variant to move it.": ":item은(는) 옵션별로 판매됩니다. 이동할 옵션을 스캔하세요.",
     ":item is not on :po.": ":item은 :po에 없습니다.",
     ":item on :po is already fully received.": ":po의 :item은 이미 전량 입고되었습니다.",
     "Only :remaining left to receive for :item.": ":item에 대해 입고 가능한 남은 수량은 :remaining뿐입니다.",

@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "Введите количество от 1 до 99999.",
     "Choose an adjustment reason.": "Выберите причину корректировки.",
     "The destination is the same as the source.": "Место назначения совпадает с исходным.",
-    "Variants have no per-location stock. Move the product instead.": "У вариантов нет запаса по ячейкам. Переместите товар вместо этого.",
+    ":item is sold by variant. Scan the variant to move it.": ":item продаётся по вариантам. Отсканируйте вариант, чтобы переместить его.",
     ":item is not on :po.": ":item не найден в :po.",
     ":item on :po is already fully received.": ":item по :po уже принят полностью.",
     "Only :remaining left to receive for :item.": "Для :item осталось принять только :remaining.",

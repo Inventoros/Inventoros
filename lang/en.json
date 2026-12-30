@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "Enter a quantity between 1 and 99999.",
     "Choose an adjustment reason.": "Choose an adjustment reason.",
     "The destination is the same as the source.": "The destination is the same as the source.",
-    "Variants have no per-location stock. Move the product instead.": "Variants have no per-location stock. Move the product instead.",
+    ":item is sold by variant. Scan the variant to move it.": ":item is sold by variant. Scan the variant to move it.",
     ":item is not on :po.": ":item is not on :po.",
     ":item on :po is already fully received.": ":item on :po is already fully received.",
     "Only :remaining left to receive for :item.": "Only :remaining left to receive for :item.",

@@ -50,7 +50,7 @@ final class VariantGuardsTest extends TestCase
         $user = $this->restrictTo($this->worker(['view_products', 'manage_stock']), $this->main);
         $session = $this->sessionId($user, 'receive');
 
-        $this->scan($user, $session, ['product_id' => $product->id, 'variant_id' => $variant->id, 'quantity' => 99])
+        $this->scan($user, $session, ['product_id' => $product->id, 'variant_id' => $variant->id, 'location_id' => $this->annexBin->id, 'quantity' => 99])
             ->assertForbidden();
 
         $this->assertSame(5, (int) $variant->fresh()->stock);
@@ -67,7 +67,7 @@ final class VariantGuardsTest extends TestCase
         $user = $this->worker(['view_products', 'manage_stock']);
         $session = $this->sessionId($user, 'receive');
 
-        $this->scan($user, $session, ['product_id' => $product->id, 'variant_id' => $variant->id, 'quantity' => 3])
+        $this->scan($user, $session, ['product_id' => $product->id, 'variant_id' => $variant->id, 'location_id' => $this->binA->id, 'quantity' => 3])
             ->assertOk()
             ->assertJsonPath('scan.outcome', 'applied');
 

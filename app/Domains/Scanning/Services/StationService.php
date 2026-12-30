@@ -460,12 +460,15 @@ class StationService
         }
 
         // Blind receipt: stock arrives without a purchase order, so it is a
-        // manual adjustment, held for approval when the rules say so.
-        $locationId = $variant === null ? $this->requiredLocationId($user, $input, 'location_id') : null;
-
-        // Variants have no location of their own here; the same warehouse rule
-        // as the adjust workflow applies (a restricted user is refused).
-        if ($variant !== null) {
+        // manual adjustment, held for approval when the rules say so. It goes
+        // into the bin scanned. Only a variant that keeps no stock in bins
+        // (none yet, and no product location to start one) may come in
+        // without one, and then, as on the adjustment screen, only for users
+        // not restricted to warehouses.
+        if ($variant === null || ! empty($input['location_id']) || $this->binned($product, $variant)) {
+            $locationId = $this->requiredLocationId($user, $input, 'location_id');
+        } else {
+            $locationId = null;
             $this->warehouseAccess->authorizeLocation($user, null);
         }
 
@@ -581,10 +584,7 @@ class StationService
             throw StationRefusal::because('Choose an adjustment reason.');
         }
 
-        $locationId = null;
-        if ($variant === null && ! empty($input['location_id'])) {
-            $locationId = $this->locationId($user, (int) $input['location_id']);
-        }
+        $locationId = empty($input['location_id']) ? null : $this->locationId($user, (int) $input['location_id']);
 
         // Same rule as the core adjustment form: a restricted user changes
         // stock only in a bin of one of their warehouses.
@@ -612,8 +612,8 @@ class StationService
     private function move(User $user, array $input, Scan $scan): void
     {
         [$product, $variant] = $this->productAndVariant($user, $input);
-        if ($variant !== null) {
-            throw StationRefusal::because('Variants have no per-location stock. Move the product instead.');
+        if ($variant === null && $product->stocksOnVariants()) {
+            throw StationRefusal::because(':item is sold by variant. Scan the variant to move it.', ['item' => $this->label($product, null)]);
         }
 
         $quantity = $this->positiveQuantity($input);
@@ -624,12 +624,12 @@ class StationService
             throw StationRefusal::because('The destination is the same as the source.');
         }
 
-        $transfer = $this->transferAndMaybeComplete($user, $product, $from, $to, $quantity);
+        $transfer = $this->transferAndMaybeComplete($user, $product, $variant, $from, $to, $quantity);
 
         $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
         $replace = [
             'qty' => $quantity,
-            'item' => $this->label($product, null),
+            'item' => $this->label($product, $variant),
             'from' => $this->locationLabel($from),
             'to' => $this->locationLabel($to),
             'transfer' => $transfer->transfer_number,
@@ -639,6 +639,7 @@ class StationService
             'action' => 'move',
             'outcome' => $held ? Scan::HELD : Scan::APPLIED,
             'product_id' => $product->id,
+            'product_variant_id' => $variant?->id,
             'location_id' => $from,
             'to_location_id' => $to,
             'quantity' => $quantity,
@@ -1092,7 +1093,7 @@ class StationService
             type: 'correction',
             reason: __('Undo of scan station scan #:scan', ['scan' => $original->id]),
             notes: __('Scan station session #:session', ['session' => $original->scan_session_id]),
-            locationId: $variant ? null : $adjustment->location_id,
+            locationId: $adjustment->location_id,
         );
 
         $held = $result instanceof StockAdjustmentRequest;
@@ -1108,8 +1109,9 @@ class StationService
     private function undoMove(User $user, Scan $original, Scan $scan): void
     {
         $product = $this->productById($user, (int) $original->product_id);
+        $variant = $original->product_variant_id === null ? null : $this->variantById($product, (int) $original->product_variant_id);
 
-        $transfer = $this->transferAndMaybeComplete($user, $product, (int) $original->to_location_id, (int) $original->location_id, $original->quantity);
+        $transfer = $this->transferAndMaybeComplete($user, $product, $variant, (int) $original->to_location_id, (int) $original->location_id, $original->quantity);
         $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
 
         $scan->forceFill([
@@ -1430,13 +1432,15 @@ class StationService
         return Scan::forOrganization($organizationId)->where('client_id', $clientId)->first();
     }
 
-    private function transferAndMaybeComplete(User $user, Product $product, int $from, int $to, int $quantity): StockTransfer
+    private function transferAndMaybeComplete(User $user, Product $product, ?ProductVariant $variant, int $from, int $to, int $quantity): StockTransfer
     {
+        // A variant line moves the variant's own bins (core's transfer does
+        // the rest, as on the stock transfer screen).
         $transfer = $this->transfers->create((int) $user->organization_id, $user, [
             'from_location_id' => $from,
             'to_location_id' => $to,
             'notes' => __('Moved at the scan station'),
-            'items' => [['product_id' => $product->id, 'quantity' => $quantity]],
+            'items' => [['product_id' => $product->id, 'product_variant_id' => $variant?->id, 'quantity' => $quantity]],
         ]);
 
         if ($transfer->approval_status === StockTransfer::APPROVAL_PENDING) {
@@ -1488,19 +1492,33 @@ class StationService
 
         $product = $this->productById($user, (int) $input['product_id']);
 
-        $variant = null;
-        if (! empty($input['variant_id'])) {
-            $variant = ProductVariant::withoutGlobalScopes()
-                ->where('product_id', $product->id)
-                ->whereNull('deleted_at')
-                ->find((int) $input['variant_id']);
-
-            if ($variant === null) {
-                throw StationRefusal::because('Scan a product first.');
-            }
-        }
+        $variant = empty($input['variant_id']) ? null : $this->variantById($product, (int) $input['variant_id']);
 
         return [$product, $variant];
+    }
+
+    private function variantById(Product $product, int $id): ProductVariant
+    {
+        $variant = ProductVariant::withoutGlobalScopes()
+            ->where('product_id', $product->id)
+            ->whereNull('deleted_at')
+            ->find($id);
+
+        if ($variant === null) {
+            throw StationRefusal::because('Scan a product first.');
+        }
+
+        return $variant;
+    }
+
+    /**
+     * Whether a variant keeps its stock in bins: it has one, or its product
+     * has a location that core seeds the first bin at.
+     */
+    private function binned(Product $product, ProductVariant $variant): bool
+    {
+        return $product->location_id !== null
+            || $variant->locationStocks()->withoutGlobalScopes()->exists();
     }
 
     private function productById(User $user, int $id): Product

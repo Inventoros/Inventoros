@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "请输入 1 到 99999 之间的数量。",
     "Choose an adjustment reason.": "请选择调整原因。",
     "The destination is the same as the source.": "目标库位与来源库位相同。",
-    "Variants have no per-location stock. Move the product instead.": "变体没有按库位区分的库存，请改为移库该产品。",
+    ":item is sold by variant. Scan the variant to move it.": ":item 按变体销售。请扫描要移库的变体。",
     ":item is not on :po.": ":item 不在 :po 上。",
     ":item on :po is already fully received.": ":po 上的 :item 已全部收货。",
     "Only :remaining left to receive for :item.": ":item 仅剩 :remaining 可收货。",

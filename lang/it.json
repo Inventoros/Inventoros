@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "Inserisci una quantità tra 1 e 99999.",
     "Choose an adjustment reason.": "Scegli un motivo di rettifica.",
     "The destination is the same as the source.": "La destinazione è la stessa dell'origine.",
-    "Variants have no per-location stock. Move the product instead.": "Le varianti non hanno stock per ubicazione. Sposta il prodotto invece.",
+    ":item is sold by variant. Scan the variant to move it.": ":item è venduto per varianti. Scansiona la variante per spostarla.",
     ":item is not on :po.": ":item non è su :po.",
     ":item on :po is already fully received.": ":item su :po è già ricevuto completamente.",
     "Only :remaining left to receive for :item.": "Resta solo :remaining da ricevere per :item.",
