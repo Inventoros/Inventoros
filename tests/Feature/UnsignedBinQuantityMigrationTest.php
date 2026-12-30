@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Auth\Organization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,6 +16,10 @@ use Tests\TestCase;
  * There, negative bins are now set to 0 first, and each one is logged so it
  * can be recounted by hand. SQLite and PostgreSQL have no unsigned integers:
  * the migration changes nothing there, so their bins are left as they are.
+ *
+ * On MySQL and MariaDB the ALTER TABLE in down() and up() commits the test's
+ * transaction, so rows made here would outlive the test. Every row gets a
+ * name of its own and is deleted in tearDown().
  */
 final class UnsignedBinQuantityMigrationTest extends TestCase
 {
@@ -24,29 +27,52 @@ final class UnsignedBinQuantityMigrationTest extends TestCase
 
     private const MIGRATION = 'migrations/2026_07_26_000002_make_product_location_stocks_quantity_unsigned.php';
 
+    /** @var array<string, list<int>> Rows this test made, by table, in delete order. */
+    private array $created = ['product_location_stocks' => [], 'products' => [], 'product_locations' => [], 'organizations' => []];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->created as $table => $ids) {
+            if ($ids !== []) {
+                DB::table($table)->whereIn('id', $ids)->delete();
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    private function insert(string $table, array $row): int
+    {
+        $id = DB::table($table)->insertGetId($row + ['created_at' => now(), 'updated_at' => now()]);
+        $this->created[$table][] = $id;
+
+        return $id;
+    }
+
     /**
+     * A product at a location in an organization of its own. Plain inserts:
+     * the organization observer would add rows this test does not track.
+     *
      * @return array{organization: int, product: int, location: int}
      */
-    private function bin(string $sku): array
+    private function bin(string $label): array
     {
-        $organization = Organization::firstOrCreate(['name' => 'Bins'], ['email' => 'bins@org.com', 'timezone' => 'UTC']);
-        $product = DB::table('products')->insertGetId([
-            'organization_id' => $organization->id, 'sku' => $sku, 'name' => $sku, 'price' => 10,
-            'stock' => 0, 'min_stock' => 0, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        $unique = $label.'-'.bin2hex(random_bytes(4));
+        $organization = $this->insert('organizations', ['name' => "Bins {$unique}", 'slug' => strtolower("bins-{$unique}"), 'is_active' => true]);
+        $product = $this->insert('products', [
+            'organization_id' => $organization, 'sku' => $unique, 'name' => $unique, 'price' => 10,
+            'stock' => 0, 'min_stock' => 0, 'is_active' => true,
         ]);
-        $location = DB::table('product_locations')->insertGetId([
-            'organization_id' => $organization->id, 'name' => "Shelf {$sku}", 'code' => $sku,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $location = $this->insert('product_locations', ['organization_id' => $organization, 'name' => "Shelf {$unique}", 'code' => $unique]);
 
-        return ['organization' => $organization->id, 'product' => $product, 'location' => $location];
+        return ['organization' => $organization, 'product' => $product, 'location' => $location];
     }
 
     private function stock(array $bin, int $quantity): int
     {
-        return DB::table('product_location_stocks')->insertGetId([
+        return $this->insert('product_location_stocks', [
             'organization_id' => $bin['organization'], 'product_id' => $bin['product'], 'location_id' => $bin['location'],
-            'quantity' => $quantity, 'created_at' => now(), 'updated_at' => now(),
+            'quantity' => $quantity,
         ]);
     }
 
