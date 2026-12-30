@@ -24,6 +24,16 @@ final class ScheduledTaskFailureTest extends TestCase
 
     private int $runs = 0;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Freeze the clock from the first run: otherwise the first
+        // schedule:run sees real time and travel() freezes a later second,
+        // so a first failure can look a second older than three intervals.
+        $this->travelTo(now()->startOfMinute());
+    }
+
     /**
      * Only the tasks of the test are scheduled, so schedule:run does not
      * start the application's own (queue workers and the like).
