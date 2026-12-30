@@ -36,7 +36,8 @@ final class PruneScanHistoryCommand extends Command
 
     protected $description = 'Delete scan station history (scans and closed sessions) older than the given number of days';
 
-    private const BATCH = 1000;
+    /** Below SQLite's 999 bound parameters before 3.32 (still shipped by some hosts). */
+    private const BATCH = 500;
 
     public function handle(): int
     {

@@ -23,7 +23,8 @@ final class PruneExpiredCacheRowsCommand extends Command
 
     protected $description = 'Delete expired rows from the database cache and cache lock tables';
 
-    private const BATCH = 1000;
+    /** Below SQLite's 999 bound parameters before 3.32 (still shipped by some hosts). */
+    private const BATCH = 500;
 
     public function handle(): int
     {
