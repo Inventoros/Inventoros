@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Update;
 
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -16,6 +17,12 @@ use Illuminate\Support\Facades\Log;
  */
 class GitHubReleaseService
 {
+    /** How long a release looked up on GitHub is reused. */
+    public const CACHE_SECONDS = 3600;
+
+    /** How long a failed lookup is remembered before GitHub is asked again. */
+    public const FAILURE_CACHE_SECONDS = 300;
+
     /**
      * @var string The base URL for GitHub API requests
      */
@@ -38,9 +45,38 @@ class GitHubReleaseService
     /**
      * Get the latest release information from GitHub.
      *
+     * The answer is reused for CACHE_SECONDS (a failure for
+     * FAILURE_CACHE_SECONDS), so the Updates page does not wait on GitHub
+     * at every visit.
+     *
+     * @param  bool  $fresh  Ask GitHub now instead of reusing an earlier answer.
      * @return array|null Release data containing version, name, body, published_at, download_url, and html_url, or null on failure
      */
-    public function getLatestRelease(): ?array
+    public function getLatestRelease(bool $fresh = false): ?array
+    {
+        $key = 'inventoros:latest-release:'.$this->githubRepo;
+
+        if (! $fresh) {
+            $cached = Cache::get($key);
+
+            if (is_array($cached) && array_key_exists('release', $cached)) {
+                return $cached['release'];
+            }
+        }
+
+        $release = $this->fetchLatestRelease();
+
+        Cache::put($key, ['release' => $release], $release === null ? self::FAILURE_CACHE_SECONDS : self::CACHE_SECONDS);
+
+        return $release;
+    }
+
+    /**
+     * Ask GitHub for the latest release.
+     *
+     * @return array|null See getLatestRelease()
+     */
+    protected function fetchLatestRelease(): ?array
     {
         try {
             $response = Http::timeout(config('limits.timeouts.github_api'))

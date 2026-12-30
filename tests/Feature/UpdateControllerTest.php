@@ -11,6 +11,7 @@ use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class UpdateControllerTest extends TestCase
@@ -93,6 +94,57 @@ class UpdateControllerTest extends TestCase
             ->get(route('admin.update.check'));
 
         $response->assertStatus(200);
+    }
+
+    private function fakeLatestRelease(int $status = 200): void
+    {
+        config(['app.github_repo' => 'Inventoros/Inventoros']);
+
+        Http::fake([
+            'api.github.com/repos/Inventoros/Inventoros/releases/latest' => $status === 200
+                ? Http::response(['tag_name' => 'v99.0.0', 'name' => 'v99.0.0', 'body' => 'notes', 'assets' => []])
+                : Http::response('', $status),
+        ]);
+    }
+
+    private function releaseLookups(): int
+    {
+        return count(Http::recorded(fn ($request) => str_contains($request->url(), '/releases/latest')));
+    }
+
+    public function test_the_updates_page_looks_the_release_up_once_and_then_uses_the_cached_answer(): void
+    {
+        $this->fakeLatestRelease();
+
+        $this->actingAs($this->admin)->get(route('admin.update.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('updateAvailable', true)->where('latestRelease.version', 'v99.0.0'));
+        $this->assertSame(1, $this->releaseLookups());
+
+        $this->get(route('admin.update.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('updateAvailable', true));
+        $this->assertSame(1, $this->releaseLookups());
+
+        // The Check button asks GitHub again.
+        $this->getJson(route('admin.update.check'))->assertOk()->assertJson(['updateAvailable' => true]);
+        $this->assertSame(2, $this->releaseLookups());
+    }
+
+    public function test_a_failed_release_lookup_is_retried_after_five_minutes(): void
+    {
+        $this->fakeLatestRelease(500);
+
+        $this->actingAs($this->admin)->get(route('admin.update.index'))->assertOk();
+        $this->get(route('admin.update.index'))->assertOk();
+        $this->assertSame(1, $this->releaseLookups());
+
+        $this->travel(6)->minutes();
+        $this->get(route('admin.update.index'))->assertOk();
+        $this->assertSame(2, $this->releaseLookups());
+    }
+
+    public function test_release_lookups_give_up_after_ten_seconds(): void
+    {
+        $this->assertLessThanOrEqual(10, config('limits.timeouts.github_api'));
     }
 
     public function test_member_cannot_view_update_page(): void

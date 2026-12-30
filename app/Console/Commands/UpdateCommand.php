@@ -118,7 +118,7 @@ class UpdateCommand extends Command
         $currentVersion = $this->updateService->getCurrentVersion();
         $this->line("Current version: <fg=cyan>{$currentVersion}</>");
 
-        $latestRelease = $this->updateService->getLatestRelease();
+        $latestRelease = $this->updateService->getLatestRelease(fresh: true);
 
         if (!$latestRelease) {
             $this->error('Could not fetch latest release information from GitHub.');
@@ -299,7 +299,7 @@ class UpdateCommand extends Command
         $this->newLine();
 
         // Looked up once: the release announced here is the one installed.
-        $latestRelease = $this->updateService->getLatestRelease();
+        $latestRelease = $this->updateService->getLatestRelease(fresh: true);
 
         if (! $latestRelease || empty($latestRelease['version'])) {
             $this->error('Could not fetch the latest release information from GitHub. Check that this server can reach api.github.com and try again.');

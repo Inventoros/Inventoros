@@ -8,7 +8,7 @@ return [
     */
     'timeouts' => [
         'update_operation' => 600,      // 10 minutes for update/restore
-        'github_api' => 30,             // GitHub API requests
+        'github_api' => 10,             // GitHub API requests
         'file_download' => 300,         // Large file downloads (5 min)
     ],
 
