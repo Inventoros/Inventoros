@@ -59,6 +59,34 @@ class ReleaseGateWorkflowTest extends TestCase
         $this->assertSame($cpanel['jobs']['sign-and-release']['if'], $cpanel['jobs']['release-gate']['if']);
     }
 
+    public function test_a_release_image_is_checked_like_a_pull_request_image_before_it_is_pushed(): void
+    {
+        $jobs = $this->workflow('.github/workflows/docker.yml')['jobs'];
+
+        $checks = fn (array $job) => array_values(array_filter(
+            array_map(fn (array $step) => $step['run'] ?? null, $job['steps']),
+            fn (?string $run) => $run !== null && str_contains($run, '.github/scripts/image-checks.sh'),
+        ));
+        $this->assertContains('bash .github/scripts/image-checks.sh smoke', $checks($jobs['image']));
+        $this->assertContains('bash .github/scripts/image-checks.sh installer', $checks($jobs['image']));
+        $this->assertSame($checks($jobs['image']), $checks($jobs['publish']));
+
+        // publish: a local build, then every check, then the only push.
+        $steps = $jobs['publish']['steps'];
+        $pushes = array_keys(array_filter($steps, fn (array $step) => ($step['with']['push'] ?? false) === true));
+        $this->assertCount(1, $pushes);
+        $push = $pushes[0];
+        $build = array_key_first(array_filter($steps, fn (array $step) => ($step['with']['load'] ?? false) === true));
+        $this->assertNotNull($build);
+        $this->assertFalse($steps[$build]['with']['push']);
+        foreach ($steps as $index => $step) {
+            if (str_contains($step['run'] ?? '', 'image-checks.sh') && ! str_contains($step['run'], ' logs')) {
+                $this->assertGreaterThan($build, $index);
+                $this->assertLessThan($push, $index, "{$step['name']} runs after the push.");
+            }
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $job
      */
