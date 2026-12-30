@@ -366,5 +366,6 @@
     "Choose an active variant belonging to this product.": "Escolha uma variante ativa deste produto.",
     "A kit is sold without a variant.": "Um kit é vendido sem variante.",
     "Invoice :number emailed to :to.": "Fatura :number enviada para :to.",
-    "Invoice :number emailed to the customer's address on file.": "Fatura :number enviada para o endereço cadastrado do cliente."
+    "Invoice :number emailed to the customer's address on file.": "Fatura :number enviada para o endereço cadastrado do cliente.",
+    "This address belongs to a member of your organization and cannot be a portal contact.": "Este endereço pertence a um membro da sua organização e não pode ser um contato do portal."
 }

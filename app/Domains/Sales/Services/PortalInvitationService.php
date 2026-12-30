@@ -13,6 +13,7 @@ use App\Mail\PortalInvitationEmail;
 use App\Support\ApplicationUrl;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Invites customer contacts to the portal, and revokes them.
@@ -35,6 +36,8 @@ final class PortalInvitationService
      */
     public function invite(Customer $customer, string $name, string $email, User $inviter): CustomerContact
     {
+        $this->refuseOrganizationMember((int) $customer->organization_id, $email);
+
         $contact = CustomerContact::create([
             'organization_id' => $customer->organization_id,
             'customer_id' => $customer->id,
@@ -52,6 +55,8 @@ final class PortalInvitationService
      */
     public function send(CustomerContact $contact, User $inviter): CustomerContact
     {
+        $this->refuseOrganizationMember((int) $contact->organization_id, (string) $contact->email);
+
         $invitedAt = now()->startOfSecond();
         // A resend inside the same second as the previous invite would keep
         // the old link valid; step past it.
@@ -136,5 +141,26 @@ final class PortalInvitationService
             && $contact->invited_at !== null
             && is_numeric($version)
             && (int) $version === $contact->invited_at->getTimestamp();
+    }
+
+    /**
+     * A portal contact reads the customer's orders, payments and invoices, so
+     * a member of the organization (home or added, any letter case) cannot
+     * be one: they would see through the portal what their role hides.
+     *
+     * @throws ValidationException
+     */
+    private function refuseOrganizationMember(int $organizationId, string $email): void
+    {
+        $isMember = User::query()
+            ->memberOf($organizationId)
+            ->whereRaw('LOWER(users.email) = ?', [mb_strtolower(trim($email))])
+            ->exists();
+
+        if ($isMember) {
+            throw ValidationException::withMessages([
+                'email' => __('This address belongs to a member of your organization and cannot be a portal contact.'),
+            ]);
+        }
     }
 }

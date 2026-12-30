@@ -10,6 +10,7 @@ use App\Domains\Sales\Services\PortalInvitationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Staff management of a customer's portal contacts: invite, resend the
@@ -59,7 +60,12 @@ class CustomerContactController extends Controller
             return back()->with('error', "{$contact->email} has already set a password. They can use Forgot password on the sign-in page.");
         }
 
-        $this->invitations->send($contact, $request->user());
+        try {
+            $this->invitations->send($contact, $request->user());
+        } catch (ValidationException $e) {
+            // An organization member's address (see PortalInvitationService).
+            return back()->with('error', $e->validator->errors()->first('email'));
+        }
 
         return back()->with('success', "Invitation sent to {$contact->email}.");
     }
