@@ -67,7 +67,7 @@ A request lacking the required permission returns `403 forbidden`.
 
 An order's `invoice_sent_to` is `null` when it is the linked customer record's address and the user and token do not hold `view_customers`. The response to `POST /orders/{id}/invoice/email` with a `to` always shows the address that was typed. The order's own `customer_email` is order data and always shows.
 
-A product embedded in another record (order, purchase order, stock adjustment, stock audit and transfer lines, a supplier's `products`) carries the full product record only when the user and the token both hold `view_products`. Otherwise it has `id`, `name` and `sku` (a line's `variant`: `id`, `title` and `sku`). GraphQL follows the same rule.
+A product embedded in another record (order, purchase order, stock adjustment, stock audit and transfer lines, a supplier's `products`) carries the full product record only when the user and the token both hold `view_products`. Otherwise it has `id`, `name` and `sku` (a line's `variant`: `id`, `title` and `sku`). GraphQL follows the same rule. So do the web pages for suppliers, purchase orders (including receiving), transfers, stock adjustments, returns and the stock movement report, for users without `view_products` (a supplier's page keeps its own terms for each product).
 
 A purchase order's `supplier` carries the supplier's full record only when the user and the token both hold `view_suppliers`. Otherwise it has `id`, `name`, `code` and `currency`, plus `email` when the user and token hold `edit_purchase_orders` (the permission that sends purchase orders). The purchase order pages follow the same rule. A purchase order's `sent_to`, normally the supplier's email, is left out under the same condition as that email.
 

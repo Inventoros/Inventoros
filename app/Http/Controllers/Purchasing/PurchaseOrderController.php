@@ -8,10 +8,12 @@ use App\Domains\Approvals\Exceptions\ApprovalException;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Currency\Models\ExchangeRateSetting;
 use App\Domains\Currency\Services\ExchangeRateService;
 use App\Domains\Documents\Exceptions\DocumentEmailException;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
@@ -151,6 +153,7 @@ class PurchaseOrderController extends Controller
         }
 
         $purchaseOrder->load(['supplier', 'creator:id,name', 'items.product', 'items.variant', 'items.receivingLocation.warehouse', 'approver:id,name', 'approvalRequester:id,name', 'exchangeRateSetter:id,name']);
+        $this->narrowLineProducts($request->user(), $purchaseOrder);
         // The page names the supplier; the send dialog starts from its email,
         // so users who may send purchase orders keep that too. Everything
         // else about the supplier needs view_suppliers.
@@ -316,6 +319,7 @@ class PurchaseOrderController extends Controller
         }
 
         $purchaseOrder->load(['supplier', 'items.product', 'items.variant', 'items.receivingLocation.warehouse']);
+        $this->narrowLineProducts($request->user(), $purchaseOrder);
         SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrder->supplier);
         SupplierVisibility::hideRecipientOnPurchaseOrders($request->user(), $purchaseOrder);
 
@@ -623,5 +627,14 @@ class PurchaseOrderController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Without view_products, each line's product and variant are named only.
+     */
+    private function narrowLineProducts(?User $user, PurchaseOrder $purchaseOrder): void
+    {
+        ProductVisibility::narrowModels($user, $purchaseOrder->items->pluck('product'));
+        ProductVisibility::narrowModels($user, $purchaseOrder->items->pluck('variant'));
     }
 }

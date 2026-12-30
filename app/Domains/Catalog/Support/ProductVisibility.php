@@ -9,6 +9,7 @@ use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Whether the acting user may see a full product record (prices, cost,
@@ -68,5 +69,30 @@ final class ProductVisibility
         }
 
         return $variant->only(self::VARIANT_SUMMARY_FIELDS);
+    }
+
+    /**
+     * Narrow loaded Product and ProductVariant models for a page payload:
+     * without view_products they serialize as id, name and sku (a variant as
+     * id, title and sku). $keep adds what the page shows of the link itself,
+     * such as a supplier's `pivot`. Anything else (nulls, other models) is
+     * left alone.
+     *
+     * @param  iterable<mixed>|Model|null  $models
+     * @param  array<int, string>  $keep
+     */
+    public static function narrowModels(?User $user, iterable|Model|null $models, array $keep = []): void
+    {
+        if ($models === null || self::allows($user)) {
+            return;
+        }
+
+        foreach ($models instanceof Model ? [$models] : $models as $model) {
+            if ($model instanceof Product) {
+                $model->setVisible([...self::SUMMARY_FIELDS, ...$keep]);
+            } elseif ($model instanceof ProductVariant) {
+                $model->setVisible([...self::VARIANT_SUMMARY_FIELDS, ...$keep]);
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Order;
 
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\ReturnOrder;
@@ -83,6 +84,8 @@ class ReturnOrderController extends Controller
             ->forOrganization($organizationId)
             ->findOrFail($request->input('order_id'));
         PaymentVisibility::hideOnOrders($request->user(), $order);
+        ProductVisibility::narrowModels($request->user(), $order->items->pluck('product'));
+        ProductVisibility::narrowModels($request->user(), $order->items->pluck('variant'));
 
         $returns = app(ReturnOrderService::class);
         $returnedQuantities = $returns->returnedQuantities($order);
@@ -151,6 +154,10 @@ class ReturnOrderController extends Controller
         app(ReturnOrderService::class)->authorizeView($returnOrder, auth()->user());
 
         $returnOrder->load(['order.items.product', 'items.product', 'items.variant', 'items.orderItem', 'processor:id,name']);
+        // Without view_products, the products and variants are named only.
+        ProductVisibility::narrowModels(request()->user(), $returnOrder->items->pluck('product'));
+        ProductVisibility::narrowModels(request()->user(), $returnOrder->items->pluck('variant'));
+        ProductVisibility::narrowModels(request()->user(), $returnOrder->order?->items->pluck('product'));
         PaymentVisibility::hideOnOrders(auth()->user(), $returnOrder->order);
 
         return Inertia::render('Returns/Show', [

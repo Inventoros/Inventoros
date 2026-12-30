@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Inventory;
 
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockTransfer;
@@ -188,6 +189,9 @@ class StockTransferController extends Controller
         $this->warehouseAccess->authorizeAnyLocation($request->user(), [$stockTransfer->from_location_id, $stockTransfer->to_location_id]);
 
         $stockTransfer->load(['fromLocation', 'toLocation', 'transferredBy:id,name', 'completer:id,name', 'items.product', 'items.variant', 'approver:id,name']);
+        // Without view_products, each line's product and variant are named only.
+        ProductVisibility::narrowModels($request->user(), $stockTransfer->items->pluck('product'));
+        ProductVisibility::narrowModels($request->user(), $stockTransfer->items->pluck('variant'));
 
         return Inertia::render('StockTransfers/Show', [
             'pluginComponents' => plugin_slots('stock-transfers.show', ['header', 'actions', 'footer']),

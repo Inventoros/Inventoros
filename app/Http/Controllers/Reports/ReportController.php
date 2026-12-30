@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Reports;
 
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\Domains\Currency\Support\CurrencyTotals;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
@@ -314,6 +315,8 @@ class ReportController extends Controller
         }
 
         $adjustments = $query->latest()->paginate(50)->withQueryString();
+        // Without view_products, each adjustment's product is named only.
+        ProductVisibility::narrowModels($request->user(), $adjustments->getCollection()->pluck('product'));
 
         // Get products for filter
         $products = Product::forOrganization($organizationId)
