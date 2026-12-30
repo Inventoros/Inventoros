@@ -283,7 +283,16 @@ class UpdateState
      */
     private static function shown(string $message): string
     {
-        return mb_substr(UpdateSecurityEvents::withoutServerPaths($message, storage_path(), base_path()), 0, self::MESSAGE_LENGTH);
+        $message = UpdateSecurityEvents::withoutServerPaths($message, storage_path(), base_path());
+
+        // A split install's web root (public_html, say) lies outside the
+        // install directory: it reads "public".
+        $webRoot = rtrim(public_path(), '/\\');
+        if ($webRoot !== '') {
+            $message = str_replace([$webRoot, str_replace('\\', '/', $webRoot)], 'public', $message);
+        }
+
+        return mb_substr($message, 0, self::MESSAGE_LENGTH);
     }
 
     /**

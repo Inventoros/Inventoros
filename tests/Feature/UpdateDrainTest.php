@@ -298,4 +298,17 @@ final class UpdateDrainTest extends TestCase
         $this->assertCount(1, $result['warnings']);
         $this->assertStringContainsString('redis', $result['warnings'][0]);
     }
+
+    public function test_a_manual_restore_reports_jobs_it_could_not_count(): void
+    {
+        config(['queue.default' => 'redis']);
+        $this->files->shouldReceive('replaceFiles')->once();
+        $this->backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+
+        $result = $this->service()->restoreFromBackup($this->backupZip());
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertCount(1, $result['warnings']);
+        $this->assertStringContainsString('redis', $result['warnings'][0]);
+    }
 }

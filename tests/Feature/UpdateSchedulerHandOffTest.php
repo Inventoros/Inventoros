@@ -82,7 +82,7 @@ final class UpdateSchedulerHandOffTest extends TestCase
      *
      * @return UpdateService&MockInterface
      */
-    private function service(?MockInterface $files = null): UpdateService
+    private function service(?MockInterface $files = null, ?UpdateState $state = null): UpdateService
     {
         $github = Mockery::mock(GitHubReleaseService::class);
         $github->shouldReceive('getLatestRelease')->andReturn(['version' => 'v9.9.9', 'download_url' => 'https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip']);
@@ -107,7 +107,7 @@ final class UpdateSchedulerHandOffTest extends TestCase
         $files->shouldReceive('writeVersion')->byDefault();
 
         /** @var UpdateService&MockInterface $service */
-        $service = Mockery::mock(UpdateService::class, [$github, $backups, $files, $this->state()])
+        $service = Mockery::mock(UpdateService::class, [$github, $backups, $files, $state ?? $this->state()])
             ->makePartial()
             ->shouldAllowMockingProtectedMethods();
         // The post-swap commands do nothing, but up ends maintenance mode.
@@ -186,8 +186,13 @@ final class UpdateSchedulerHandOffTest extends TestCase
 
     public function test_a_requested_update_is_run_by_the_scheduler_and_its_record_removed(): void
     {
+        $secret = null;
+        $downWith = null;
         $files = Mockery::mock(FileUpdateService::class);
-        $files->shouldReceive('installRelease')->once();
+        // The site went down with the secret the admin was shown.
+        $files->shouldReceive('installRelease')->once()->andReturnUsing(function () use (&$downWith): void {
+            $downWith = app()->maintenanceMode()->data()['secret'] ?? null;
+        });
         $files->shouldReceive('writeVersion')->once()->with('9.9.9');
         $service = $this->service($files);
         $this->schedulerRunning();
@@ -209,6 +214,7 @@ final class UpdateSchedulerHandOffTest extends TestCase
 
         $this->runScheduler();
 
+        $this->assertSame($secret, $downWith);
         $this->assertNull($this->state()->read());
         $this->assertFileDoesNotExist($this->secretFile());
         $this->assertFalse(app()->isDownForMaintenance());
@@ -336,6 +342,7 @@ final class UpdateSchedulerHandOffTest extends TestCase
     public function test_a_waiting_request_is_not_an_interrupted_update_and_the_status_shows_its_age(): void
     {
         $service = $this->service();
+        $this->freezeSecond();
         $service->requestUpdate($this->admin->id, 'secret-for-the-test');
         $this->travel(90)->seconds();
 
@@ -558,5 +565,42 @@ final class UpdateSchedulerHandOffTest extends TestCase
 
         $this->assertSame('1001', Cache::get(SchedulerHealth::PROCESS_USER_KEY));
         $this->actingAs($this->admin)->postJson(route('admin.update.perform'))->assertOk()->assertJson(['handed_off' => true]);
+    }
+
+    public function test_a_status_probe_holding_the_run_lock_for_a_moment_does_not_refuse_a_run(): void
+    {
+        /** @var UpdateState&MockInterface $state */
+        $state = Mockery::mock(UpdateState::class, [$this->root.'/update-state.json', $this->root.'/temp/update.lock'])->makePartial();
+        // A status poll has the run lock at the first try.
+        $state->shouldReceive('acquireRunLock')->once()->andReturnFalse();
+        $state->shouldReceive('acquireRunLock')->passthru();
+        $service = $this->service(null, $state);
+
+        $this->assertTrue($service->requestUpdate($this->admin->id, 'secret-for-the-test')['handed_off'] ?? false);
+    }
+
+    public function test_a_new_request_does_not_show_the_progress_of_the_last_run(): void
+    {
+        $service = $this->service();
+        $this->state()->startProgress();
+        $this->state()->appendProgress('Update completed successfully!');
+
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+
+        $this->assertSame([], $this->state()->progress());
+    }
+
+    public function test_recovering_a_waiting_request_just_withdraws_it(): void
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('replaceFiles')->never();
+        $files->shouldReceive('downloadRelease')->never();
+        $this->service($files)->requestUpdate($this->admin->id, 'secret-for-the-test');
+
+        $this->artisan('app:update', ['--recover' => true])->assertExitCode(0);
+
+        $this->assertNull($this->state()->read());
+        $this->assertFileDoesNotExist($this->secretFile());
+        $this->assertFalse(app()->isDownForMaintenance());
     }
 }

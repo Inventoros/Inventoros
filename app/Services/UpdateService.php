@@ -65,6 +65,11 @@ class UpdateService
      */
     public const STALE_REQUEST_SECONDS = 300;
 
+    /** Tries at the run lock, RUN_LOCK_RETRY_MICROSECONDS apart (see acquireRunLockSoon()). */
+    private const RUN_LOCK_ATTEMPTS = 3;
+
+    private const RUN_LOCK_RETRY_MICROSECONDS = 50_000;
+
     /**
      * How long the cache lock lasts. Laravel cannot extend a cache lock, so
      * this covers a slow update: two 300 s downloads and four artisan steps
@@ -895,6 +900,8 @@ class UpdateService
                 throw $e;
             }
 
+            // The page follows the progress: not the last run's.
+            $this->state->startProgress();
             Log::info('Update handed to the scheduler', ['component' => 'update_service', 'requested_by' => $requestedBy]);
 
             return [
@@ -1188,7 +1195,7 @@ class UpdateService
     private function acquireLocks(Lock $lock): bool
     {
         if ($lock->get()) {
-            if ($this->state->acquireRunLock()) {
+            if ($this->acquireRunLockSoon()) {
                 return true;
             }
 
@@ -1197,7 +1204,7 @@ class UpdateService
             return false;
         }
 
-        if (! $this->state->acquireRunLock()) {
+        if (! $this->acquireRunLockSoon()) {
             return false;
         }
 
@@ -1215,6 +1222,24 @@ class UpdateService
         $this->state->releaseRunLock();
 
         return false;
+    }
+
+    /**
+     * Take the run lock, trying again briefly: a status poll
+     * (UpdateState::isRunning()) holds it for a moment to see whether a run
+     * is alive, and must not make a run fail.
+     */
+    private function acquireRunLockSoon(): bool
+    {
+        for ($attempt = 1; ; $attempt++) {
+            if ($this->state->acquireRunLock()) {
+                return true;
+            }
+            if ($attempt >= self::RUN_LOCK_ATTEMPTS) {
+                return false;
+            }
+            usleep(self::RUN_LOCK_RETRY_MICROSECONDS);
+        }
     }
 
     /**
@@ -1326,14 +1351,15 @@ class UpdateService
     /**
      * Whether recovering from a record means restoring its backup: before
      * the backup existed no file had been changed, and after the version was
-     * written the update had finished.
+     * written the update had finished. An update waiting for the scheduler
+     * has changed nothing: recovering just withdraws it.
      *
      * @param  array<string, mixed>  $state
      */
     private function phaseNeedsRestore(array $state): bool
     {
         return ! isset($state['corrupt'])
-            && ! in_array($state['phase'] ?? null, ['maintenance', 'backup', 'complete'], true);
+            && ! in_array($state['phase'] ?? null, [UpdateState::REQUESTED, 'maintenance', 'backup', 'complete'], true);
     }
 
     /**
@@ -1458,7 +1484,7 @@ class UpdateService
     }
 
     /**
-     * @return array{success: bool, message: string, error?: string}
+     * @return array{success: bool, message: string, error?: string, warnings?: list<string>}
      */
     protected function performRestore(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null, bool $recordState = false, bool $drain = false): array
     {
@@ -1468,6 +1494,7 @@ class UpdateService
         $extractPath = null;
         $stateRecorded = false;
         $restored = false;
+        $warnings = [];
         $keepState = false;
         // A record of an earlier interrupted run, put back if this restore
         // stops before changing anything.
@@ -1510,7 +1537,6 @@ class UpdateService
             // as an update does. Never the rollback inside update() or a
             // recovery: a repair must not be refused.
             if ($drain) {
-                $warnings = [];
                 $this->drainBackgroundWork(null, $warnings);
             }
 
@@ -1575,7 +1601,7 @@ class UpdateService
             return [
                 'success' => true,
                 'message' => $message,
-            ];
+            ] + ($warnings === [] ? [] : ['warnings' => $warnings]);
 
         } catch (BackgroundJobsRunningException $e) {
             Log::warning('Restore refused: background jobs are still running', ['component' => 'update_service', 'jobs' => $e->jobs]);
