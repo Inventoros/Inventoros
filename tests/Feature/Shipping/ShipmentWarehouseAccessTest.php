@@ -285,6 +285,16 @@ class ShipmentWarehouseAccessTest extends TestCase
         $list = $this->postJson('/graphql', ['query' => '{ shipments { id tracking_number } }'])->assertJsonMissingPath('errors');
         $this->assertSame($expected, array_column($list->json('data.shipments'), 'tracking_number'));
 
+        // The order is bound to Main, which the clerk cannot access: the
+        // order itself is refused (the #534 order rule).
+        $refused = $this->postJson('/graphql', ['query' => "{ order(id: {$order->id}) { shipments { id tracking_number } } }"]);
+        $this->assertNotEmpty($refused->json('errors'));
+        $this->assertNull($refused->json('data.order'));
+        $refused->assertDontSee('TRACK-LEAK-MAIN');
+
+        // An order with no warehouse is open to the clerk; its nested
+        // shipments are still limited to the clerk's warehouses.
+        $order->forceFill(['warehouse_id' => null])->save();
         $nested = $this->postJson('/graphql', ['query' => "{ order(id: {$order->id}) { shipments { id tracking_number } } }"])
             ->assertJsonMissingPath('errors');
         $this->assertSame($expected, array_column($nested->json('data.order.shipments'), 'tracking_number'));
