@@ -12,6 +12,10 @@ export const POLL_INTERVAL_MS = 3000;
 // and points at the bypass link.
 export const GIVE_UP_MS = 30 * 60 * 1000;
 
+// How long an update handed to the scheduler may wait to be picked up
+// before the page withdraws it and runs it in its own request.
+export const PICKUP_MS = 3 * 60 * 1000;
+
 // Answers a proxy gives while the server is busy or in maintenance mode.
 const CUT_OFF_STATUSES = [502, 503, 504];
 
@@ -58,10 +62,12 @@ export function runFinished(status, serverTime) {
  * @param {() => number} options.now                            Milliseconds.
  * @param {string} options.serverTime                           prepare()'s server_time.
  * @param {(lines: Array<{at: string|null, message: string}>) => void} [options.onProgress]
- * @returns {Promise<{outcome: 'response'|'status'|'timeout', result: object|null}>}
+ * @param {((status: object, elapsedMs: number) => boolean)|null} [options.stopWhen]  Stop following when true.
+ * @returns {Promise<{outcome: 'response'|'status'|'timeout'|'stopped', result: object|null}>}
  *          'response': the POST answered (result is its body);
  *          'status': the POST was cut off and the status had the result;
- *          'timeout': no outcome within GIVE_UP_MS.
+ *          'timeout': no outcome within GIVE_UP_MS;
+ *          'stopped': stopWhen said so (result is the status).
  * @throws The POST's error when it failed with a real answer (a 422, a 500).
  */
 export async function followRun({
@@ -74,6 +80,7 @@ export async function followRun({
     onProgress = () => {},
     intervalMs = POLL_INTERVAL_MS,
     giveUpMs = GIVE_UP_MS,
+    stopWhen = null,
 }) {
     const startedAt = now();
     let post = { settled: false };
@@ -127,5 +134,43 @@ export async function followRun({
         if (runFinished(status, serverTime)) {
             return { outcome: 'status', result: status.last_result };
         }
+
+        if (stopWhen && stopWhen(status, now() - startedAt)) {
+            return { outcome: 'stopped', result: status };
+        }
     }
+}
+
+/**
+ * Follow an update the server handed to the scheduler. If it is still
+ * waiting to be picked up after PICKUP_MS (a fresh heartbeat does not prove
+ * the cron entry runs commands), withdraw it; the caller then runs it in its
+ * own request. A withdrawal the server refuses means the scheduler started
+ * it meanwhile, so following goes on.
+ *
+ * @param {object} options  As followRun(), without send, plus:
+ * @param {() => Promise<{withdrawn: boolean}>} options.withdraw  POST admin/update/withdraw (its body).
+ * @returns {Promise<{outcome: 'status'|'timeout'|'withdrawn', result: object|null}>}
+ */
+export async function followHandOff({ withdraw, pickupMs = PICKUP_MS, ...options }) {
+    const follow = (extra = {}) => followRun({ ...options, ...extra, send: () => new Promise(() => {}) });
+
+    const waiting = await follow({
+        stopWhen: (status, elapsed) => elapsed >= pickupMs && status?.record?.phase === 'requested',
+    });
+    if (waiting.outcome !== 'stopped') {
+        return waiting;
+    }
+
+    let answer = null;
+    try {
+        answer = await withdraw();
+    } catch {
+        // Not withdrawn: keep following.
+    }
+    if (answer?.withdrawn) {
+        return { outcome: 'withdrawn', result: null };
+    }
+
+    return follow();
 }

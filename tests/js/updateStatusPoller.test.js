@@ -1,7 +1,7 @@
 // Runs with Node's built-in test runner: `npm run test:js`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followRun, requestWasCutOff, runFinished, GIVE_UP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
+import { followHandOff, followRun, requestWasCutOff, runFinished, GIVE_UP_MS, PICKUP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
 
 const SERVER_TIME = '2026-12-30T10:00:00+00:00';
 const aborted = () => Object.assign(new Error('timeout of 600000ms exceeded'), { code: 'ECONNABORTED' });
@@ -134,4 +134,58 @@ test('a run is finished only when nothing runs and its result is not older than 
     assert.equal(runFinished(finished(result('2026-12-30T09:59:59+00:00')), SERVER_TIME), false);
     assert.equal(runFinished({ ...finished(result(SERVER_TIME)), running: true }, SERVER_TIME), false);
     assert.equal(runFinished(finished(null), SERVER_TIME), false);
+});
+
+// An update handed to the scheduler: the status shows the request until the
+// scheduler picks it up.
+const requested = () => ({ running: false, record: { phase: 'requested', age_seconds: 1 }, progress: [], last_result: null });
+
+function handOff({ statuses, withdrawAnswer }) {
+    let clock = 0;
+    const calls = { status: 0, withdraw: 0 };
+    const run = followHandOff({
+        getStatus: async () => ({ data: statuses[Math.min(calls.status++, statuses.length - 1)] }),
+        openBypass: async () => {},
+        sleep: async (ms) => {
+            clock += ms;
+        },
+        now: () => clock,
+        serverTime: SERVER_TIME,
+        withdraw: async () => {
+            calls.withdraw++;
+            return withdrawAnswer;
+        },
+    });
+
+    return { run, calls };
+}
+
+test('a request picked up by the scheduler is followed to its result', async () => {
+    const { run, calls } = handOff({ statuses: [requested(), running(), finished(result('2026-12-30T10:01:00+00:00'))] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'status');
+    assert.equal(calls.withdraw, 0);
+});
+
+test('a request still waiting after three minutes is withdrawn so the page can run it itself', async () => {
+    const { run, calls } = handOff({ statuses: [requested()], withdrawAnswer: { success: true, withdrawn: true } });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'withdrawn');
+    assert.equal(calls.withdraw, 1);
+    assert.equal(calls.status, PICKUP_MS / POLL_INTERVAL_MS);
+});
+
+test('a withdrawal refused because the scheduler started meanwhile keeps following', async () => {
+    const statuses = [...Array(PICKUP_MS / POLL_INTERVAL_MS).fill(requested()), running(), finished(result('2026-12-30T10:04:00+00:00'))];
+    const { run, calls } = handOff({ statuses, withdrawAnswer: { success: true, withdrawn: false } });
+
+    const outcome = await run;
+
+    assert.equal(calls.withdraw, 1);
+    assert.equal(outcome.outcome, 'status');
+    assert.equal(outcome.result.success, true);
 });

@@ -2332,7 +2332,10 @@
       "schedulerPhp": "调度器 PHP：{version}",
       "schedulerPhpUnknown": "调度器 PHP：尚不清楚（调度器尚未运行）",
       "webPhp": "Web 服务器 PHP：{version}",
-      "phpMismatch": "调度器使用 PHP {scheduler}，Web 服务器使用 PHP {web}。请让 cron 条目使用相同的 PHP 版本：调度器用它运行定时任务。"
+      "phpMismatch": "调度器使用 PHP {scheduler}，Web 服务器使用 PHP {web}。请让 cron 条目使用相同的 PHP 版本：调度器用它运行定时任务。",
+      "handedOff": "调度器会在一分钟内开始更新。此页面会跟踪进度，您也可以关闭它。",
+      "runningInRequest": "调度器在 3 分钟内没有开始更新，因此现在在此请求中运行。",
+      "phpMismatchUpdates": "在两者一致之前，更新会在浏览器请求中运行，而不是由调度器运行。"
     },
     "createRole": "创建角色",
     "createUser": "创建用户",

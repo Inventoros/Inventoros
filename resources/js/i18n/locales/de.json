@@ -2332,7 +2332,10 @@
       "schedulerPhp": "Scheduler-PHP: {version}",
       "schedulerPhpUnknown": "Scheduler-PHP: noch unbekannt (der Scheduler ist noch nicht gelaufen)",
       "webPhp": "Webserver-PHP: {version}",
-      "phpMismatch": "Der Scheduler verwendet PHP {scheduler}, der Webserver PHP {web}. Richten Sie den Cron-Eintrag auf dieselbe PHP-Version aus: Der Scheduler führt damit die geplanten Aufgaben aus."
+      "phpMismatch": "Der Scheduler verwendet PHP {scheduler}, der Webserver PHP {web}. Richten Sie den Cron-Eintrag auf dieselbe PHP-Version aus: Der Scheduler führt damit die geplanten Aufgaben aus.",
+      "handedOff": "Der Scheduler startet das Update innerhalb einer Minute. Diese Seite verfolgt es; Sie können sie schließen.",
+      "runningInRequest": "Der Scheduler hat das Update nicht innerhalb von 3 Minuten gestartet, daher läuft es jetzt in dieser Anfrage.",
+      "phpMismatchUpdates": "Solange sie sich unterscheiden, laufen Updates in der Browser-Anfrage statt im Scheduler."
     },
     "createRole": "Rolle erstellen",
     "createUser": "Benutzer erstellen",

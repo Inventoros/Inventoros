@@ -2332,7 +2332,10 @@
       "schedulerPhp": "PHP do agendador: {version}",
       "schedulerPhpUnknown": "PHP do agendador: ainda desconhecido (o agendador ainda não foi executado)",
       "webPhp": "PHP do servidor web: {version}",
-      "phpMismatch": "O agendador usa o PHP {scheduler} e o servidor web o PHP {web}. Aponte a entrada do cron para a mesma versão do PHP: o agendador executa as tarefas agendadas com ela."
+      "phpMismatch": "O agendador usa o PHP {scheduler} e o servidor web o PHP {web}. Aponte a entrada do cron para a mesma versão do PHP: o agendador executa as tarefas agendadas com ela.",
+      "handedOff": "O agendador inicia a atualização em até um minuto. Esta página a acompanha; você pode fechá-la.",
+      "runningInRequest": "O agendador não iniciou a atualização em 3 minutos, então ela agora é executada nesta requisição.",
+      "phpMismatchUpdates": "Enquanto forem diferentes, as atualizações são executadas na requisição do navegador em vez do agendador."
     },
     "createRole": "Criar Função",
     "createUser": "Criar Usuário",

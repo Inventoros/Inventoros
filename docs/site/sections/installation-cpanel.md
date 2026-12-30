@@ -162,6 +162,8 @@ In cPanel, open Cron Jobs and add the scheduler. It is required. It runs every m
 
 Replace `/home/username/inventoros` with the folder that contains `artisan`, and keep `QUEUE_CONNECTION=database` in `.env`. If your host does not allow cron at all, set `QUEUE_CONNECTION=sync` so jobs run inside the web request instead; pages that send email or webhooks will be slower, and scheduled reports, cycle counts and shipment tracking will not run.
 
+The scheduler also runs updates started on the Updates page: they start within a minute in the cron entry's PHP, which has no web time limit. Make sure the cron entry uses the same PHP version as the website (the Updates page shows both and warns when they differ; on cPanel the full path is often like `/opt/cpanel/ea-php84/root/usr/bin/php`). While they differ, or the scheduler has not run in the last 3 minutes, updates run in the browser request instead.
+
 When the app reports that an email was sent, it has been queued. It is delivered the next time the queue is processed, within about a minute.
 
 Administrators see a warning on the dashboard when the scheduler has stopped, queued jobs are piling up or failing, or a scheduled task has failed three runs in a row (or has not succeeded for three of its intervals). The warning names the task; the application log (`storage/logs`) has the error. A passing run clears it.

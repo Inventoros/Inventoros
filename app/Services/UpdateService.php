@@ -44,6 +44,12 @@ class UpdateService
     public const LOCK = 'inventoros:update';
 
     /**
+     * The name of the scheduled task that runs an update handed to the
+     * scheduler (routes/console.php, app:update --run-requested).
+     */
+    public const RUN_REQUESTED_TASK = 'inventoros:update-run-requested';
+
+    /**
      * How long the cache lock lasts. Laravel cannot extend a cache lock, so
      * this covers a slow update: two 300 s downloads and four artisan steps
      * at up to 900 s each, with room to spare. Where flock() works the run
@@ -61,6 +67,14 @@ class UpdateService
 
     /** The version the running update installs, once its package was read. */
     private ?string $targetVersion = null;
+
+    /**
+     * Added to the update's security events: who requested an update the
+     * scheduler runs.
+     *
+     * @var array<string, mixed>
+     */
+    private array $eventContext = [];
 
     /**
      * @var string The current installed version of the application
@@ -281,17 +295,18 @@ class UpdateService
      * @param  array<string, mixed>|null  $release
      * @return array{success: bool, message: string, backup_path?: string, new_version?: string, error?: string}
      */
-    private function runUpdate(?string $downloadUrl, ?callable $progressCallback, #[\SensitiveParameter] ?string $bypassSecret, ?array $release): array
+    private function runUpdate(?string $downloadUrl, ?callable $progressCallback, #[\SensitiveParameter] ?string $bypassSecret, ?array $release, ?Lock $lockHeld = null): array
     {
         // Serialize updates: a second admin (or a scheduled trigger) must never run a
         // concurrent update — parallel file replacement + migrations would corrupt the
         // install — so fail fast if another update already holds the lock.
-        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+        // runRequestedUpdate() hands over both locks it already holds.
+        $lock = $lockHeld ?? Cache::lock(self::LOCK, self::LOCK_SECONDS);
 
         // The run lock as well: it survives a cache:clear and is dropped
         // when a killed process dies, which is how --recover tells the two
         // apart.
-        if (! $this->acquireLocks($lock)) {
+        if ($lockHeld === null && ! $this->acquireLocks($lock)) {
             return [
                 'success' => false,
                 'message' => 'An update is already in progress. Please wait for it to finish.',
@@ -322,10 +337,16 @@ class UpdateService
         $warnings = [];
 
         try {
+            // An update handed to the scheduler runs there, once.
+            $record = $this->state->read();
+            if (UpdateState::isRequested($record)) {
+                return self::requestedRefusal();
+            }
+
             // A record left by a killed update or restore means the install
             // may be half-replaced: a new backup of it would be no way back,
             // and the record names the backup that is.
-            if ($this->state->read() !== null) {
+            if ($record !== null) {
                 return [
                     'success' => false,
                     'message' => 'An earlier update or restore did not finish. Recover it first: use Recover on the Updates page, or run php artisan app:update --recover.',
@@ -336,7 +357,7 @@ class UpdateService
             $this->state->startProgress();
             $this->log($progressCallback, 'Starting update process...');
             // Before the backup below, so a rollback keeps this row.
-            $this->securityEvents->record(SecurityEvent::UPDATE_STARTED, ['from_version' => $this->currentVersion]);
+            $this->securityEvents->record(SecurityEvent::UPDATE_STARTED, ['from_version' => $this->currentVersion] + $this->eventContext);
             $started = true;
             $this->sweepStaleTempFiles();
             $this->sweepStagedCopies();
@@ -406,6 +427,9 @@ class UpdateService
                 throw new Exception('Could not enable maintenance mode; the update was not applied.');
             }
             $maintenanceStarted = true;
+
+            // A requested update's secret has done its job.
+            $this->state->forgetRequestSecret();
 
             // Maintenance mode stops workers taking new jobs, but one already
             // running would keep writing through the backup, the file swap
@@ -504,7 +528,7 @@ class UpdateService
                 'from_version' => $this->currentVersion,
                 'to_version' => $newVersion,
                 'backup' => UpdateSecurityEvents::backupName($backupPath),
-            ]);
+            ] + $this->eventContext);
 
             // Only now that the update succeeded: the older pre-update
             // backups are no longer the only way back.
@@ -617,6 +641,11 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
+            // It would take the requested update's record over and drop it.
+            if (UpdateState::isRequested($this->state->read())) {
+                return self::requestedRefusal();
+            }
+
             $this->state->startProgress();
             $this->log(null, 'Restoring '.basename($backupPath).'...');
             $this->sweepStagedCopies();
@@ -776,6 +805,7 @@ class UpdateService
             if (! $this->state->clear()) {
                 throw new Exception('The site was recovered, but the update record '.$this->state->path().' could not be removed. Delete it by hand.');
             }
+            $this->state->forgetRequestSecret();
 
             return [
                 'success' => true,
@@ -798,6 +828,188 @@ class UpdateService
             $this->state->releaseRunLock();
             $lock->release();
         }
+    }
+
+    /**
+     * Hand an update to the scheduler: record it as requested, with the
+     * bypass secret the admin was shown kept for `down --secret` (see
+     * UpdateState). `php artisan app:update --run-requested`, scheduled every
+     * minute, runs it in CLI PHP. Refused while any update or restore is
+     * running, recorded or waiting.
+     *
+     * @return array{success: bool, message: string, handed_off?: bool, error?: string}
+     */
+    public function requestUpdate(int|string|null $requestedBy, #[\SensitiveParameter] string $bypassSecret): array
+    {
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+
+        if (! $this->acquireLocks($lock)) {
+            return [
+                'success' => false,
+                'message' => 'An update is already in progress. Please wait for it to finish.',
+                'error' => 'update_in_progress',
+            ];
+        }
+
+        try {
+            $record = $this->state->read();
+            if (UpdateState::isRequested($record)) {
+                return self::requestedRefusal();
+            }
+            if ($record !== null) {
+                return [
+                    'success' => false,
+                    'message' => 'An earlier update or restore did not finish. Recover it first: use Recover on the Updates page, or run php artisan app:update --recover.',
+                    'error' => 'interrupted_update_pending',
+                ];
+            }
+
+            // The secret first: a record without it would start the update
+            // with a bypass link the admin was never shown.
+            $this->state->storeRequestSecret($bypassSecret);
+            try {
+                $this->state->request($this->currentVersion, $requestedBy);
+            } catch (\Throwable $e) {
+                $this->state->forgetRequestSecret();
+
+                throw $e;
+            }
+
+            Log::info('Update handed to the scheduler', ['component' => 'update_service', 'requested_by' => $requestedBy]);
+
+            return [
+                'success' => true,
+                'handed_off' => true,
+                'message' => 'The scheduler will start the update within a minute.',
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Could not hand the update to the scheduler', ['component' => 'update_service', 'error' => $e->getMessage()]);
+
+            return [
+                'success' => false,
+                'message' => 'Could not hand the update to the scheduler: '.UpdateSecurityEvents::error($e->getMessage()),
+                'error' => 'request_failed',
+            ];
+        } finally {
+            $this->state->releaseRunLock();
+            $lock->release();
+        }
+    }
+
+    /**
+     * Run the update handed to the scheduler, if there is one: the
+     * scheduled `php artisan app:update --run-requested`. Under both locks it
+     * removes the request (so it runs once) and runs the update with the
+     * stored bypass secret, which is deleted once maintenance mode has begun
+     * or the run ends. Null when no update is waiting, or another process
+     * holds the locks (it runs on a later pass if it is still waiting).
+     *
+     * @return array{success: bool, message: string, error?: string}|null
+     */
+    public function runRequestedUpdate(?callable $progressCallback = null): ?array
+    {
+        // Every minute: look before locking anything.
+        if (! UpdateState::isRequested($this->state->read())) {
+            return null;
+        }
+
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+
+        if (! $this->acquireLocks($lock)) {
+            return null;
+        }
+
+        $record = $this->state->read();
+
+        if (! UpdateState::isRequested($record) || ! $this->state->clear()) {
+            $this->state->releaseRunLock();
+            $lock->release();
+
+            return null;
+        }
+
+        $startedAt = now()->toIso8601String();
+        $this->targetVersion = null;
+        $requestedBy = $record['requested_by'] ?? null;
+        $this->eventContext = ['requested_by' => $requestedBy, 'requested_at' => $record['requested_at'] ?? null];
+
+        Log::info('Running the update handed to the scheduler', ['component' => 'update_service', 'requested_by' => $requestedBy]);
+
+        try {
+            // runUpdate() releases both locks when it ends.
+            $result = $this->runUpdate(null, $progressCallback, $this->state->requestSecret() ?? self::newBypassSecret(), null, $lock);
+        } finally {
+            $this->state->forgetRequestSecret();
+            $this->eventContext = [];
+        }
+
+        $this->recordResult('update', $result, $startedAt, $this->currentVersion, $this->targetVersion);
+
+        return $result;
+    }
+
+    /**
+     * Withdraw an update handed to the scheduler that has not started: the
+     * Updates page does so when the scheduler has not picked it up within
+     * three minutes, then runs it in its own request. Under both locks, so
+     * a request the scheduler has started is never withdrawn.
+     *
+     * @return array{success: bool, withdrawn: bool, message: string, error?: string}
+     */
+    public function withdrawRequest(): array
+    {
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+
+        if (! $this->acquireLocks($lock)) {
+            return [
+                'success' => true,
+                'withdrawn' => false,
+                'message' => 'The scheduler has started the update.',
+            ];
+        }
+
+        try {
+            if (! UpdateState::isRequested($this->state->read())) {
+                return [
+                    'success' => true,
+                    'withdrawn' => false,
+                    'message' => 'No update is waiting for the scheduler.',
+                ];
+            }
+
+            if (! $this->state->clear()) {
+                return [
+                    'success' => false,
+                    'withdrawn' => false,
+                    'message' => 'Could not remove the update request.',
+                    'error' => 'withdraw_failed',
+                ];
+            }
+
+            $this->state->forgetRequestSecret();
+            Log::info('Withdrew an update the scheduler had not started', ['component' => 'update_service']);
+
+            return [
+                'success' => true,
+                'withdrawn' => true,
+                'message' => 'The update request was withdrawn.',
+            ];
+        } finally {
+            $this->state->releaseRunLock();
+            $lock->release();
+        }
+    }
+
+    /**
+     * @return array{success: false, message: string, error: string}
+     */
+    private static function requestedRefusal(): array
+    {
+        return [
+            'success' => false,
+            'message' => 'An update is waiting for the scheduler to start it, within a minute. Wait for it to finish.',
+            'error' => 'update_requested',
+        ];
     }
 
     /**
@@ -852,7 +1064,8 @@ class UpdateService
     {
         $state = $this->state->read();
 
-        if ($state === null || $this->state->isRunning()) {
+        // An update waiting for the scheduler is not an interrupted one.
+        if ($state === null || UpdateState::isRequested($state) || $this->state->isRunning()) {
             return null;
         }
 
@@ -917,6 +1130,7 @@ class UpdateService
                 ];
             }
 
+            $this->state->forgetRequestSecret();
             Log::warning('Discarded the record of an unfinished update or restore', ['component' => 'update_service']);
 
             return ['success' => true, 'message' => 'Discarded the record of the unfinished update or restore.'];
@@ -1023,7 +1237,7 @@ class UpdateService
             'rolled_back' => $rolledBack,
             'error_class' => UpdateSecurityEvents::errorClass($e),
             'error' => UpdateSecurityEvents::error($message),
-        ]);
+        ] + $this->eventContext);
     }
 
     /**
@@ -1048,13 +1262,14 @@ class UpdateService
     /**
      * Record how a run ended, for the Updates page (see
      * UpdateState::recordResult()). Not for a refusal because another run
-     * holds the locks: the result file is that run's. Best effort.
+     * holds the locks or an update waits for the scheduler: the result file
+     * is that run's. Best effort.
      *
      * @param  array<string, mixed>  $result
      */
     private function recordResult(string $operation, array $result, string $startedAt, ?string $fromVersion, ?string $toVersion): void
     {
-        if (($result['error'] ?? null) === 'update_in_progress') {
+        if (in_array($result['error'] ?? null, ['update_in_progress', 'update_requested'], true)) {
             return;
         }
 

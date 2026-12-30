@@ -2203,7 +2203,10 @@
       "schedulerPhp": "Scheduler PHP: {version}",
       "schedulerPhpUnknown": "Scheduler PHP: not known yet (the scheduler has not run)",
       "webPhp": "Web server PHP: {version}",
-      "phpMismatch": "The scheduler runs PHP {scheduler} and the web server runs PHP {web}. Point the cron entry at the same PHP version: the scheduler runs scheduled tasks with it."
+      "phpMismatch": "The scheduler runs PHP {scheduler} and the web server runs PHP {web}. Point the cron entry at the same PHP version: the scheduler runs scheduled tasks with it.",
+      "handedOff": "The scheduler starts the update within a minute. This page follows it; you can close it.",
+      "runningInRequest": "The scheduler did not start the update within 3 minutes, so it now runs in this request.",
+      "phpMismatchUpdates": "Until they match, updates run in the browser request instead of the scheduler."
     },
     "createRole": "Create Role",
     "createUser": "Create User",
