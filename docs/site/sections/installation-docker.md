@@ -13,6 +13,16 @@ On a Linux server, the [one-command installer](installation-linux) does everythi
 
 The image runs PHP 8.4 under FrankenPHP (Caddy and PHP in one process), serves the app on port 8080 as a non-root user, and ships with production settings: `APP_ENV=production`, `APP_DEBUG=false`, OPcache on, and config, route, view and event caches built at start. The `mysqldump`, `pg_dump` and `sqlite3` clients are included so the built-in backups can capture the database.
 
+## Verifying the image
+
+Images from 3.3.2 on carry a signed build provenance attestation: a statement that this exact image was built by the repository's release workflow. Check it with the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`:
+
+```bash
+gh attestation verify oci://ghcr.io/inventoros/inventoros:3.3.2 --owner Inventoros
+```
+
+Use the tag you are about to run. The command fails if the image has no attestation from the Inventoros organization. Images before 3.3.2 cannot be verified this way.
+
 ## Prerequisites
 
 - Docker 24.0 or higher

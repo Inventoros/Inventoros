@@ -173,6 +173,108 @@ class ReleaseGateWorkflowTest extends TestCase
         }
     }
 
+    public function test_the_pushed_image_digest_gets_a_build_provenance_attestation(): void
+    {
+        $workflow = $this->workflow('.github/workflows/docker.yml');
+        $publish = $workflow['jobs']['publish'];
+
+        // Only the tag-only publishing job may ask for a signing token.
+        $this->assertSame("startsWith(github.ref, 'refs/tags/v')", $publish['if']);
+        $this->assertEquals(
+            ['contents' => 'read', 'packages' => 'write', 'id-token' => 'write', 'attestations' => 'write'],
+            $publish['permissions'],
+        );
+        foreach (['workflow' => $workflow] + $workflow['jobs'] as $name => $scope) {
+            if ($name !== 'publish') {
+                $this->assertArrayNotHasKey('id-token', $scope['permissions'] ?? [], "{$name} must not request id-token.");
+                $this->assertArrayNotHasKey('attestations', $scope['permissions'] ?? [], "{$name} must not write attestations.");
+            }
+        }
+
+        $steps = $publish['steps'];
+        $pushes = array_keys(array_filter($steps, fn (array $step) => ($step['id'] ?? null) === 'push'));
+        $this->assertCount(1, $pushes);
+        $push = $pushes[0];
+        $this->assertStringContainsString('docker push', $steps[$push]['run']);
+
+        $attests = array_filter($steps, fn (array $step) => str_starts_with($step['uses'] ?? '', 'actions/attest-build-provenance@'));
+        $this->assertCount(2, $attests, 'One attestation for GHCR, one for the Docker Hub mirror.');
+        foreach ($attests as $index => $step) {
+            $this->assertGreaterThan($push, $index, 'Attest what was pushed, after it is pushed.');
+            $this->assertMatchesRegularExpression('/^actions\/attest-build-provenance@[0-9a-f]{40}$/', $step['uses']);
+            $this->assertTrue($step['with']['push-to-registry']);
+            // A storage record would need artifact-metadata: write.
+            $this->assertFalse($step['with']['create-storage-record']);
+        }
+
+        [$ghcr, $hub] = array_values($attests);
+        $this->assertSame('${{ env.IMAGE }}', $ghcr['with']['subject-name']);
+        $this->assertSame('${{ steps.push.outputs.digest }}', $ghcr['with']['subject-digest']);
+        $this->assertArrayNotHasKey('if', $ghcr);
+        $this->assertSame('${{ steps.push.outputs.hub_name }}', $hub['with']['subject-name']);
+        $this->assertSame('${{ steps.push.outputs.hub_digest }}', $hub['with']['subject-digest']);
+        $this->assertSame("steps.push.outputs.hub_digest != ''", $hub['if']);
+    }
+
+    public function test_the_push_step_reports_the_digest_each_registry_received(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Runs the step with bash; covered on the Linux CI runners.');
+        }
+
+        $steps = $this->workflow('.github/workflows/docker.yml')['jobs']['publish']['steps'];
+        $script = collect($steps)->firstWhere('id', 'push')['run'] ?? null;
+        $this->assertNotNull($script, 'publish has no step with id push.');
+
+        $dir = storage_path('app/testing/push_'.uniqid());
+        mkdir($dir, 0777, true);
+        file_put_contents($dir.'/tested-image-id', "sha256:tested\n");
+        // A docker that holds the tested image and answers a push as the CLI does.
+        $docker = <<<'BASH'
+            docker() {
+              if [ "$1" = image ]; then echo sha256:tested; return 0; fi
+              echo "The push refers to repository [${2%:*}]"
+              case "$2" in
+                ghcr.io/*) d=$(printf 'a%.0s' {1..64}) ;;
+                *) d=$(printf 'b%.0s' {1..64}) ;;
+              esac
+              [ -n "${NO_DIGEST:-}" ] || echo "${2##*:}: digest: sha256:$d size: 856"
+            }
+            BASH;
+
+        $push = function (string $tags, array $env = []) use ($dir, $docker, $script): array {
+            file_put_contents($dir.'/output', '');
+            $process = new Process(['bash', '-c', $docker."\n".$script], null, $env + [
+                'IMAGE' => 'ghcr.io/owner/app', 'IMAGE_TAGS' => $tags,
+                'RUNNER_TEMP' => $dir, 'GITHUB_OUTPUT' => $dir.'/output',
+            ]);
+            $process->run();
+
+            return [$process->getExitCode(), (string) file_get_contents($dir.'/output')];
+        };
+
+        try {
+            $ghcr = 'digest=sha256:'.str_repeat('a', 64)."\n";
+
+            [$code, $output] = $push("ghcr.io/owner/app:1.2.3\nghcr.io/owner/app:1.2");
+            $this->assertSame(0, $code);
+            $this->assertSame($ghcr, $output);
+
+            foreach (['mirror/app', 'docker.io/mirror/app', 'index.docker.io/mirror/app'] as $mirror) {
+                [$code, $output] = $push("ghcr.io/owner/app:1.2.3\n{$mirror}:1.2.3");
+                $this->assertSame(0, $code);
+                $this->assertSame($ghcr.'hub_name=docker.io/mirror/app'."\n".'hub_digest=sha256:'.str_repeat('b', 64)."\n", $output);
+            }
+
+            // No digest to attest fails the job.
+            [$code] = $push('ghcr.io/owner/app:1.2.3', ['NO_DIGEST' => '1']);
+            $this->assertNotSame(0, $code);
+        } finally {
+            array_map('unlink', glob($dir.'/*'));
+            rmdir($dir);
+        }
+    }
+
     public function test_image_checks_write_nothing_into_the_build_context(): void
     {
         // A file left in the checkout changes the build context: the next

@@ -136,7 +136,9 @@ jobs:
         if: failure()
         run: bash .github/scripts/image-checks.sh logs
 
-  # Version tags: build and publish. The only job granted packages: write.
+  # Version tags: build and publish. The only job granted packages: write,
+  # and the only one that can sign: id-token and attestations are for the
+  # provenance of the pushed image.
   publish:
     needs: release-gate
     if: startsWith(github.ref, 'refs/tags/v')
@@ -144,6 +146,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout code
@@ -257,15 +261,72 @@ jobs:
 
       # Push the image that was checked, not a new build: the tags were
       # verified above to name the recorded image, and docker push sends
-      # exactly what the local engine holds under each tag.
+      # exactly what the local engine holds under each tag. The digest each
+      # registry reports is what the attestations below are made for.
       - name: Push the tested image
+        id: push
         env:
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           set -euo pipefail
           tested="$(cat "$RUNNER_TEMP/tested-image-id")"
+          digest=""
+          hub_digest=""
+          hub_name=""
           while IFS= read -r tag; do
             [ -n "$tag" ] || continue
             test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$tested"
-            docker push "$tag"
+            docker push "$tag" | tee "$RUNNER_TEMP/push.log"
+            pushed="$(sed -n 's/^.*: digest: \(sha256:[0-9a-f]\{64\}\) size: [0-9]*.*$/\1/p' "$RUNNER_TEMP/push.log")"
+            if [ -z "$pushed" ]; then
+              echo "::error::docker push reported no digest for $tag."
+              exit 1
+            fi
+            case "$tag" in
+              "$IMAGE":*)
+                previous="$digest"
+                digest="$pushed"
+                ;;
+              *)
+                previous="$hub_digest"
+                hub_digest="$pushed"
+                hub_name="${tag%:*}"
+                hub_name="${hub_name#docker.io/}"
+                hub_name="docker.io/${hub_name#index.docker.io/}"
+                ;;
+            esac
+            # One image, one digest per registry: a second one would be
+            # left without an attestation.
+            if [ -n "$previous" ] && [ "$previous" != "$pushed" ]; then
+              echo "::error::$tag was pushed as $pushed, another tag as $previous."
+              exit 1
+            fi
           done <<< "$IMAGE_TAGS"
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if [ -n "$hub_digest" ]; then
+            {
+              echo "hub_name=$hub_name"
+              echo "hub_digest=$hub_digest"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      # Build provenance for the digest just pushed, stored with the
+      # repository and next to the image (`gh attestation verify`). No
+      # storage record: that would need artifact-metadata: write.
+      - name: Attest the GHCR image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Attest the Docker Hub mirror
+        if: steps.push.outputs.hub_digest != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.hub_name }}
+          subject-digest: ${{ steps.push.outputs.hub_digest }}
+          push-to-registry: true
+          create-storage-record: false
