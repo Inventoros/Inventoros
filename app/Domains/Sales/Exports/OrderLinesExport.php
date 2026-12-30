@@ -79,6 +79,13 @@ final class OrderLinesExport implements FromQuery, WithHeadings, WithMapping, Wi
             $query->where('orders.customer_id', $this->filters['customer_id']);
         }
 
+        // A warehouse-restricted exporter: lines of orders of their
+        // warehouses and of orders with none (see OrdersExport).
+        if (is_array($this->filters['warehouse_ids'] ?? null)) {
+            $ids = $this->filters['warehouse_ids'];
+            $query->where(fn ($q) => $q->whereNull('orders.warehouse_id')->orWhereIn('orders.warehouse_id', $ids));
+        }
+
         return $query
             ->orderBy('orders.created_at', 'desc')
             ->orderBy('orders.id', 'desc')

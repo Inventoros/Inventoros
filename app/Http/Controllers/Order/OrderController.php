@@ -67,8 +67,11 @@ class OrderController extends Controller
 
         $activeWarehouseId = session('active_warehouse_id');
 
+        // Orders of the user's warehouses and orders with none, the rule the
+        // order changes apply (WarehouseAccessService::canAccessOrder).
         $orders = Order::with(['items', 'warehouse'])
             ->forOrganization($organizationId)
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $request->user()))
             ->when($activeWarehouseId, function ($query, $warehouseId) {
                 $query->where('warehouse_id', $warehouseId);
             })
@@ -250,6 +253,7 @@ class OrderController extends Controller
         if ($order->organization_id !== auth()->user()->organization_id) {
             abort(403, 'Unauthorized action.');
         }
+        app(WarehouseAccessService::class)->authorizeOrder(auth()->user(), $order->warehouse_id);
 
         $canViewPayments = auth()->user()->hasPermission(Permission::VIEW_PAYMENTS);
         if ($canViewPayments) {
@@ -298,6 +302,7 @@ class OrderController extends Controller
         if ($order->organization_id !== $request->user()->organization_id) {
             abort(403, 'Unauthorized action.');
         }
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
 
         $organizationId = $request->user()->organization_id;
 

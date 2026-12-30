@@ -454,6 +454,12 @@ class ImportExportController extends Controller
     public function exportOrders(Request $request)
     {
         $filters = $request->only(['status', 'date_from', 'date_to', 'customer_id']);
+        // Only orders the user may see: those of their warehouses and those
+        // with none. Kept with the filters so a queued export applies it too.
+        $warehouseIds = app(WarehouseAccessService::class)->accessibleWarehouseIds($request->user());
+        if ($warehouseIds !== null) {
+            $filters['warehouse_ids'] = $warehouseIds;
+        }
 
         // mode=lines exports one row per order line (see OrderLinesExport);
         // the default stays one row per order.

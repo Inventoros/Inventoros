@@ -223,7 +223,8 @@ class FulfillmentDocumentsTest extends TestCase
         $user->warehouses()->attach($annex->id);
         $panel = app(OrderShippingPanel::class);
 
-        $this->assertFalse($panel->forOrder($order, $user)['shipments'][0]['can_print_packing_slip']);
+        // A parcel from a warehouse the user cannot access is not listed.
+        $this->assertSame([], $panel->forOrder($order, $user)['shipments']);
         $user->warehouses()->attach($this->warehouse->id);
         $this->assertTrue($panel->forOrder($order, $user->fresh())['shipments'][0]['can_print_packing_slip']);
         app(ShipmentService::class)->cancel($shipment);
