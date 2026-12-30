@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\User;
 use App\Services\Update\BackgroundJobsRunningException;
 use App\Services\Update\BackgroundWork;
 use App\Services\Update\BackupService;
@@ -48,6 +49,21 @@ class UpdateService
      * scheduler (routes/console.php, app:update --run-requested).
      */
     public const RUN_REQUESTED_TASK = 'inventoros:update-run-requested';
+
+    /**
+     * The scheduler starts a requested update within a minute. After this
+     * long the Updates page may withdraw it (and run it in its own request).
+     */
+    public const PICKUP_SECONDS = 180;
+
+    /**
+     * A request still waiting after this long was never picked up (the
+     * cron entry stopped, say, and the page that asked was closed). It is
+     * withdrawn the next time an update or restore starts, the scheduler
+     * looks, or the Updates page or its status is loaded, so it never
+     * blocks updates and restores for good.
+     */
+    public const STALE_REQUEST_SECONDS = 300;
 
     /**
      * How long the cache lock lasts. Laravel cannot extend a cache lock, so
@@ -337,7 +353,9 @@ class UpdateService
         $warnings = [];
 
         try {
-            // An update handed to the scheduler runs there, once.
+            // An update handed to the scheduler runs there, once; one it
+            // never picked up is withdrawn.
+            $this->dropStaleRequest();
             $record = $this->state->read();
             if (UpdateState::isRequested($record)) {
                 return self::requestedRefusal();
@@ -642,6 +660,7 @@ class UpdateService
 
         try {
             // It would take the requested update's record over and drop it.
+            $this->dropStaleRequest();
             if (UpdateState::isRequested($this->state->read())) {
                 return self::requestedRefusal();
             }
@@ -852,6 +871,7 @@ class UpdateService
         }
 
         try {
+            $this->dropStaleRequest();
             $record = $this->state->read();
             if (UpdateState::isRequested($record)) {
                 return self::requestedRefusal();
@@ -919,6 +939,9 @@ class UpdateService
             return null;
         }
 
+        // Too late: the page that asked has given up on it, and the admin
+        // may no longer expect the site to go down.
+        $this->dropStaleRequest();
         $record = $this->state->read();
 
         if (! UpdateState::isRequested($record) || ! $this->state->clear()) {
@@ -1001,13 +1024,112 @@ class UpdateService
     }
 
     /**
+     * The update waiting for the scheduler, for the Updates page; null when
+     * none is.
+     *
+     * @return array{requested_at: string|null, age_seconds: int|null, requested_by: string|null, pickup_seconds: int}|null
+     */
+    public function waitingRequest(): ?array
+    {
+        $this->expireStaleRequest();
+        $record = $this->state->read();
+
+        if (! UpdateState::isRequested($record)) {
+            return null;
+        }
+
+        $requestedBy = $record['requested_by'] ?? null;
+
+        return [
+            'requested_at' => is_string($record['requested_at'] ?? null) ? $record['requested_at'] : null,
+            'age_seconds' => self::requestAge($record),
+            'requested_by' => $requestedBy === null ? null : User::query()->whereKey($requestedBy)->value('name'),
+            'pickup_seconds' => self::PICKUP_SECONDS,
+        ];
+    }
+
+    /**
+     * How many seconds ago an update was handed to the scheduler; null for
+     * a record that is not a request, or has no readable time.
+     *
+     * @param  array<string, mixed>|null  $record
+     */
+    public static function requestAge(?array $record): ?int
+    {
+        if (! UpdateState::isRequested($record) || ! is_string($record['requested_at'] ?? null)) {
+            return null;
+        }
+
+        $requestedAt = strtotime($record['requested_at']);
+
+        return $requestedAt === false ? null : max(0, now()->getTimestamp() - $requestedAt);
+    }
+
+    /**
+     * Whether $record is a request the scheduler never picked up (see
+     * STALE_REQUEST_SECONDS). One with no readable time counts too, or it
+     * would block updates for good.
+     *
+     * @param  array<string, mixed>|null  $record
+     */
+    private static function isStaleRequest(?array $record): bool
+    {
+        if (! UpdateState::isRequested($record)) {
+            return false;
+        }
+
+        $age = self::requestAge($record);
+
+        return $age === null || $age > self::STALE_REQUEST_SECONDS;
+    }
+
+    /**
+     * Withdraw a request the scheduler never picked up, with its secret.
+     * The caller holds both locks.
+     */
+    private function dropStaleRequest(): void
+    {
+        if (! self::isStaleRequest($this->state->read()) || ! $this->state->clear()) {
+            return;
+        }
+
+        $this->state->forgetRequestSecret();
+        Log::warning('Withdrew an update the scheduler did not start within '.self::STALE_REQUEST_SECONDS.' seconds', ['component' => 'update_service']);
+    }
+
+    /**
+     * Withdraw a request the scheduler never picked up, taking both locks
+     * briefly; nothing when the locks are busy (it is then being run, or
+     * withdrawn by another process).
+     */
+    public function expireStaleRequest(): void
+    {
+        if (! self::isStaleRequest($this->state->read())) {
+            return;
+        }
+
+        $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
+
+        if (! $this->acquireLocks($lock)) {
+            return;
+        }
+
+        try {
+            $this->dropStaleRequest();
+        } finally {
+            $this->state->releaseRunLock();
+            $lock->release();
+        }
+    }
+
+    /**
      * @return array{success: false, message: string, error: string}
      */
     private static function requestedRefusal(): array
     {
         return [
             'success' => false,
-            'message' => 'An update is waiting for the scheduler to start it, within a minute. Wait for it to finish.',
+            'message' => 'An update is waiting for the scheduler to start it. Wait for it to finish, or withdraw it on the Updates page once it has waited 3 minutes.',
             'error' => 'update_requested',
         ];
     }
@@ -1062,6 +1184,7 @@ class UpdateService
      */
     public function interruptedOperation(): ?array
     {
+        $this->expireStaleRequest();
         $state = $this->state->read();
 
         // An update waiting for the scheduler is not an interrupted one.

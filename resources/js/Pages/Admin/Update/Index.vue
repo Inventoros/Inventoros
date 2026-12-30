@@ -6,7 +6,7 @@ import Card from '@/Components/ui/Card.vue';
 import Button from '@/Components/ui/Button.vue';
 import Badge from '@/Components/ui/Badge.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import {
     CircleCheck,
@@ -20,7 +20,7 @@ import {
 
 import { useI18n } from 'vue-i18n';
 import { displayDateTime } from '@/lib/dates';
-import { followHandOff, followRun } from '@/lib/updateStatusPoller';
+import { canWithdrawRequest, followHandOff, followRun } from '@/lib/updateStatusPoller';
 const props = defineProps({
     currentVersion: String,
     latestRelease: Object,
@@ -28,6 +28,7 @@ const props = defineProps({
     backups: Array,
     githubRepo: String,
     interruptedUpdate: { type: Object, default: null },
+    waitingUpdate: { type: Object, default: null },
     // The PHP version the scheduler (cron) last ran with, and this web PHP.
     schedulerPhpVersion: { type: String, default: null },
     webPhpVersion: { type: String, default: null },
@@ -323,6 +324,38 @@ const discardInterrupted = async () => {
     }
 };
 
+// An update handed to the scheduler that it has not started. Withdraw is
+// offered once it has waited the pickup window.
+const loadedAt = Date.now();
+const clock = ref(loadedAt);
+let clockTimer = null;
+onMounted(() => {
+    clockTimer = setInterval(() => {
+        clock.value = Date.now();
+    }, 5000);
+});
+onBeforeUnmount(() => clearInterval(clockTimer));
+const canWithdraw = computed(() => canWithdrawRequest(props.waitingUpdate, clock.value - loadedAt));
+const isWithdrawing = ref(false);
+
+const withdrawWaiting = async () => {
+    isWithdrawing.value = true;
+
+    try {
+        const response = await axios.post(route('admin.update.withdraw'));
+
+        if (!response.data.withdrawn) {
+            alert(response.data.message || t('admin.update.withdrawFailed'));
+        }
+        router.reload();
+    } catch (error) {
+        console.error('Withdrawing the update failed:', error);
+        alert(error.response?.data?.message || t('admin.update.withdrawFailed'));
+    } finally {
+        isWithdrawing.value = false;
+    }
+};
+
 const deleteBackup = async (backupFile) => {
     // The backup an unfinished update or restore needs for recovery gets a
     // stronger warning; the server refuses it without that confirmation.
@@ -450,6 +483,31 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                         >
                             <RotateCcw :size="14" />
                             {{ isRecovering ? t('admin.update.recovering') : t('admin.update.recover') }}
+                        </Button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Update waiting for the scheduler -->
+            <div
+                v-if="waitingUpdate && !isUpdating"
+                class="rounded-lg border border-border-subtle bg-surface-raised p-4"
+            >
+                <div class="flex items-start gap-3">
+                    <Info :size="18" class="mt-0.5 shrink-0 text-brand" />
+                    <div class="min-w-0 flex-1 space-y-2 text-sm">
+                        <p class="font-semibold text-text-primary">{{ t('admin.update.waitingTitle') }}</p>
+                        <p class="text-text-secondary">
+                            {{ t('admin.update.waitingBody', { name: waitingUpdate.requested_by ?? '-', minutes: Math.ceil(waitingUpdate.pickup_seconds / 60) }) }}
+                        </p>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            :loading="isWithdrawing"
+                            :disabled="isWithdrawing || !canWithdraw"
+                            @click="withdrawWaiting"
+                        >
+                            {{ isWithdrawing ? t('admin.update.withdrawing') : t('admin.update.withdraw') }}
                         </Button>
                     </div>
                 </div>

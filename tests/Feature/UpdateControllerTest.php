@@ -439,6 +439,7 @@ class UpdateControllerTest extends TestCase
             $mock->shouldReceive('isUpdateAvailable')->andReturn(false);
             $mock->shouldReceive('listBackups')->andReturn([]);
             $mock->shouldReceive('interruptedOperation')->andReturn($interrupted);
+            $mock->shouldReceive('waitingRequest')->andReturn(null);
         });
 
         $this->actingAs($this->admin)->get(route('admin.update.index'))

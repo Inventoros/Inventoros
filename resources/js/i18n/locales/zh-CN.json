@@ -2335,7 +2335,12 @@
       "phpMismatch": "调度器使用 PHP {scheduler}，Web 服务器使用 PHP {web}。请让 cron 条目使用相同的 PHP 版本：调度器用它运行定时任务。",
       "handedOff": "调度器会在一分钟内开始更新。此页面会跟踪进度，您也可以关闭它。",
       "runningInRequest": "调度器在 3 分钟内没有开始更新，因此现在在此请求中运行。",
-      "phpMismatchUpdates": "在两者一致之前，更新会在浏览器请求中运行，而不是由调度器运行。"
+      "phpMismatchUpdates": "在两者一致之前，更新会在浏览器请求中运行，而不是由调度器运行。",
+      "waitingTitle": "有一个更新正在等待调度器",
+      "waitingBody": "{name} 已将更新交给调度器，通常会在一分钟内开始。如果 {minutes} 分钟后仍未开始，请撤回并重新安装更新。",
+      "withdraw": "撤回",
+      "withdrawing": "正在撤回...",
+      "withdrawFailed": "无法撤回该更新。"
     },
     "createRole": "创建角色",
     "createUser": "创建用户",

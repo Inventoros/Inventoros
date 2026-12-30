@@ -2335,7 +2335,12 @@
       "phpMismatch": "Zamanlayıcı PHP {scheduler}, web sunucusu PHP {web} kullanıyor. Cron girdisini aynı PHP sürümüne yönlendirin: zamanlayıcı zamanlanmış görevleri bu sürümle çalıştırır.",
       "handedOff": "Zamanlayıcı güncellemeyi bir dakika içinde başlatır. Bu sayfa onu izler; sayfayı kapatabilirsiniz.",
       "runningInRequest": "Zamanlayıcı güncellemeyi 3 dakika içinde başlatmadı, bu yüzden güncelleme şimdi bu istekte çalışıyor.",
-      "phpMismatchUpdates": "Sürümler eşleşene kadar güncellemeler zamanlayıcı yerine tarayıcı isteğinde çalışır."
+      "phpMismatchUpdates": "Sürümler eşleşene kadar güncellemeler zamanlayıcı yerine tarayıcı isteğinde çalışır.",
+      "waitingTitle": "Bir güncelleme zamanlayıcıyı bekliyor",
+      "waitingBody": "{name} bir güncellemeyi zamanlayıcıya devretti; zamanlayıcının onu bir dakika içinde başlatması gerekir. {minutes} dakika sonra başlamadıysa geri çekin ve güncellemeyi yeniden yükleyin.",
+      "withdraw": "Geri çek",
+      "withdrawing": "Geri çekiliyor...",
+      "withdrawFailed": "Güncelleme geri çekilemedi."
     },
     "createRole": "Rol Oluştur",
     "createUser": "Kullanıcı Oluştur",

@@ -2206,7 +2206,12 @@
       "phpMismatch": "The scheduler runs PHP {scheduler} and the web server runs PHP {web}. Point the cron entry at the same PHP version: the scheduler runs scheduled tasks with it.",
       "handedOff": "The scheduler starts the update within a minute. This page follows it; you can close it.",
       "runningInRequest": "The scheduler did not start the update within 3 minutes, so it now runs in this request.",
-      "phpMismatchUpdates": "Until they match, updates run in the browser request instead of the scheduler."
+      "phpMismatchUpdates": "Until they match, updates run in the browser request instead of the scheduler.",
+      "waitingTitle": "An update is waiting for the scheduler",
+      "waitingBody": "{name} handed an update to the scheduler, which should start it within a minute. If it has not started after {minutes} minutes, withdraw it and install the update again.",
+      "withdraw": "Withdraw",
+      "withdrawing": "Withdrawing...",
+      "withdrawFailed": "Could not withdraw the update."
     },
     "createRole": "Create Role",
     "createUser": "Create User",

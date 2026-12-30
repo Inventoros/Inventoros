@@ -399,4 +399,109 @@ final class UpdateSchedulerHandOffTest extends TestCase
         $this->assertSame('update_requested', $result['error']);
         $this->assertSame('requested', $this->state()->read()['phase']);
     }
+
+    public function test_a_request_the_scheduler_never_picked_up_no_longer_blocks_a_new_update(): void
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('installRelease')->once();
+        $service = $this->service($files);
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+
+        $result = $service->update();
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertNull($this->state()->read());
+        $this->assertFileDoesNotExist($this->secretFile());
+    }
+
+    public function test_a_request_the_scheduler_never_picked_up_no_longer_blocks_a_restore_or_a_new_request(): void
+    {
+        $service = $this->service();
+        $service->shouldReceive('performRestore')->once()->andReturn(['success' => true, 'message' => 'Restored.']);
+        File::put($this->root.'/backup_1.zip', 'zip');
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+
+        $this->assertTrue($service->restoreFromBackup($this->root.'/backup_1.zip')['success']);
+        $this->assertFileDoesNotExist($this->secretFile());
+
+        $service->requestUpdate($this->admin->id, 'first-secret');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+
+        $this->assertTrue($service->requestUpdate($this->admin->id, 'second-secret')['handed_off'] ?? false);
+        $this->assertSame('second-secret', $this->state()->requestSecret());
+    }
+
+    public function test_the_updates_page_and_the_status_withdraw_a_request_the_scheduler_never_picked_up(): void
+    {
+        $service = $this->service();
+        $this->actingAs($this->admin);
+
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+        $this->getJson(route('admin.update.status'))->assertOk()->assertJson(['record' => null]);
+        $this->assertFileDoesNotExist($this->secretFile());
+
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+        $this->get(route('admin.update.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('interruptedUpdate', null)->where('waitingUpdate', null));
+        $this->assertNull($this->state()->read());
+        $this->assertFileDoesNotExist($this->secretFile());
+    }
+
+    public function test_the_scheduler_does_not_start_a_request_it_picks_up_too_late(): void
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('downloadRelease')->never();
+        $service = $this->service($files);
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
+
+        $this->artisan('app:update', ['--run-requested' => true])->assertExitCode(0);
+
+        $this->assertNull($this->state()->read());
+        $this->assertFileDoesNotExist($this->secretFile());
+        $this->assertFalse(app()->isDownForMaintenance());
+    }
+
+    public function test_a_fresh_request_is_not_withdrawn(): void
+    {
+        $service = $this->service();
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(UpdateService::STALE_REQUEST_SECONDS - 10)->seconds();
+        $this->actingAs($this->admin);
+
+        $this->getJson(route('admin.update.status'))->assertJson(['record' => ['phase' => 'requested']]);
+        $this->assertNull($service->interruptedOperation());
+        $this->assertSame('update_requested', $service->update()['error'] ?? null);
+        $this->assertSame('update_requested', $service->requestUpdate($this->admin->id, 'another')['error'] ?? null);
+
+        $this->assertSame('requested', $this->state()->read()['phase']);
+        $this->assertSame('secret-for-the-test', $this->state()->requestSecret());
+    }
+
+    public function test_the_updates_page_shows_a_waiting_request_that_its_withdraw_button_removes(): void
+    {
+        $service = $this->service();
+        $this->actingAs($this->admin);
+        $this->get(route('admin.update.index'))->assertInertia(fn ($page) => $page->where('waitingUpdate', null));
+
+        $this->freezeSecond();
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        $this->travel(200)->seconds();
+
+        $this->get(route('admin.update.index'))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('waitingUpdate.age_seconds', 200)
+                ->where('waitingUpdate.requested_by', 'Admin')
+                ->where('waitingUpdate.pickup_seconds', UpdateService::PICKUP_SECONDS));
+
+        // The page's Withdraw button.
+        $this->postJson(route('admin.update.withdraw'))->assertOk()->assertJson(['withdrawn' => true]);
+        $this->assertNull($this->state()->read());
+        $this->assertFileDoesNotExist($this->secretFile());
+        $this->get(route('admin.update.index'))->assertInertia(fn ($page) => $page->where('waitingUpdate', null));
+    }
 }
