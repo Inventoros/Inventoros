@@ -224,9 +224,14 @@ class ActivityLog extends Model
             return null;
         }
 
+        // A user deleting their own account is gone by the time the row is
+        // written; naming them would break the user_id foreign key (and, on
+        // PostgreSQL, abort the surrounding transaction).
+        $actorDeleted = $subject instanceof User && ! $subject->exists && $subject->is($user);
+
         return self::create([
             'organization_id' => self::organizationFor($subject),
-            'user_id' => $user->id,
+            'user_id' => $actorDeleted ? null : $user->id,
             'subject_type' => $subject->getMorphClass(),
             'subject_id' => $subject->id ?? $subject->getKey(),
             'action' => $action,

@@ -25,6 +25,7 @@ A security hardening release that closes the remaining items from the December s
 - Changing your own email keeps the browser's known-device mark, so you are not asked to verify the same browser again.
 - When the organization's SMTP host resolves to several checked addresses, sending falls back to the next one (up to three, 10 seconds each) instead of failing on the first.
 - The dark-mode checkbox tick now meets contrast guidelines (5.2:1).
+- Deleting your own account on PostgreSQL no longer leaves the deletion unlogged and the rest of the request failing; the activity log records it without an actor.
 - `inventoros:unlock-sign-in` refuses an `--organization` number that is both an id and another organization's slug, and says which value to pass.
 
 ## [3.2.4] - 2026-12-30
