@@ -129,6 +129,16 @@ We use Laravel Pint for code formatting:
 ./vendor/bin/pint --test
 ```
 
+### Static Analysis
+
+Larastan checks `app/` at level 1. Findings that existed when it was added are listed in `phpstan-baseline.neon`; new code should not add any:
+
+```bash
+./vendor/bin/phpstan analyse
+```
+
+When you fix a baselined finding, regenerate the baseline with `./vendor/bin/phpstan analyse --generate-baseline` so the entry goes away.
+
 ## Coding Standards
 
 ### PHP

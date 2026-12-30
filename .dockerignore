@@ -40,6 +40,7 @@ database/seeders/**/DemoDataSeeder.php
 .phpunit.result.cache
 .phpunit.cache
 phpunit.xml
+phpstan*.neon
 .editorconfig
 .styleci.yml
 .idea
