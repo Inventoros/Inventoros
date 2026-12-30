@@ -98,11 +98,12 @@ class UpdateService
     /**
      * Get the latest release information from GitHub.
      *
+     * @param  bool  $fresh  Ask GitHub now instead of reusing an answer from the last hour.
      * @return array|null Release information containing version, name, body, download_url, etc., or null if unavailable
      */
-    public function getLatestRelease(): ?array
+    public function getLatestRelease(bool $fresh = false): ?array
     {
-        return $this->githubService->getLatestRelease();
+        return $this->githubService->getLatestRelease($fresh);
     }
 
     /**
@@ -318,7 +319,7 @@ class UpdateService
                 $latest = $release;
                 if ($latest === null) {
                     $this->log($progressCallback, 'Fetching latest release information...');
-                    $latest = $this->githubService->getLatestRelease();
+                    $latest = $this->githubService->getLatestRelease(fresh: true);
                 }
 
                 if (! $latest || ! $latest['version']) {

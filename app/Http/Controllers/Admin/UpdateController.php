@@ -57,7 +57,7 @@ class UpdateController extends Controller
 
         $currentVersion = $this->updateService->getCurrentVersion();
         $latestRelease = $this->updateService->getLatestRelease();
-        $updateAvailable = $this->updateService->isUpdateAvailable();
+        $updateAvailable = $this->updateService->isUpdateAvailable($latestRelease);
         $backups = $this->updateService->listBackups();
 
         return Inertia::render('Admin/Update/Index', [
@@ -84,9 +84,10 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can manage updates.');
         }
 
+        // The Check button: ask GitHub now, not the cached answer.
         $currentVersion = $this->updateService->getCurrentVersion();
-        $latestRelease = $this->updateService->getLatestRelease();
-        $updateAvailable = $this->updateService->isUpdateAvailable();
+        $latestRelease = $this->updateService->getLatestRelease(fresh: true);
+        $updateAvailable = $this->updateService->isUpdateAvailable($latestRelease);
 
         return response()->json([
             'success' => true,

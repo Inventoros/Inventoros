@@ -8,7 +8,7 @@ The license changes with this upgrade: Inventoros is licensed under AGPL-3.0-onl
 
 ## Updating from the admin panel
 
-To update an existing installation, sign in as an administrator and open Settings, then Updates (the System Update page at `/admin/update`). Updates and backups affect the whole installation, so only administrators with the `manage_organization` permission in the installation's administrator organization (`INVENTOROS_PLUGIN_ADMIN_ORG`, or the first organization when unset) can use this page. The updater checks for the latest published release, shows you the current and available versions, and applies the update in place.
+To update an existing installation, sign in as an administrator and open Settings, then Updates (the System Update page at `/admin/update`). Updates and backups affect the whole installation, so only administrators with the `manage_organization` permission in the installation's administrator organization (`INVENTOROS_PLUGIN_ADMIN_ORG`, or the first organization when unset) can use this page. The updater checks for the latest published release, shows you the current and available versions, and applies the update in place. The page reuses GitHub's answer for an hour (a failed lookup for five minutes) and gives up on GitHub after 10 seconds; **Check for updates** asks GitHub again straight away, and an update always looks the release up afresh.
 
 An update runs in this order:
 
