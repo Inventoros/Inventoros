@@ -179,6 +179,11 @@ class UpdateController extends Controller
             abort(403, 'Only administrators can create backups.');
         }
 
+        // A browser or proxy that gives up, or the request time limit, must
+        // not stop the backup between the database dump and the archive.
+        ignore_user_abort(true);
+        set_time_limit(config('limits.timeouts.update_operation'));
+
         try {
             $backupPath = $this->updateService->createBackup();
             $method = $this->updateService->lastDatabaseBackupMethod();

@@ -392,6 +392,43 @@ class BackupService
     }
 
     /**
+     * Remove loose database dumps (database_<timestamp>.sql or .sqlite) that
+     * have no backup_<timestamp>.zip and are at least $olderThanSeconds old.
+     *
+     * createBackup() writes the dump first and folds it into the archive at
+     * the end; a request or process killed in between left the database
+     * behind as a loose file outside the backup list. The age bound keeps the
+     * dump of a backup that is still running.
+     *
+     * @return list<string> File names removed
+     */
+    public function removeStrayDatabaseDumps(int $olderThanSeconds): array
+    {
+        if (! File::isDirectory($this->backupPath)) {
+            return [];
+        }
+
+        $removed = [];
+        $cutoff = time() - $olderThanSeconds;
+
+        foreach (File::files($this->backupPath) as $file) {
+            $name = $file->getFilename();
+            if (preg_match('/^database_(\d{4}-\d{2}-\d{2}_\d{6})\.(sql|sqlite)$/', $name, $match) !== 1
+                || $file->isLink()
+                || $file->getMTime() > $cutoff
+                || File::exists("{$this->backupPath}/backup_{$match[1]}.zip")) {
+                continue;
+            }
+
+            if (File::delete($file->getPathname())) {
+                $removed[] = $name;
+            }
+        }
+
+        return $removed;
+    }
+
+    /**
      * Delete a backup file.
      *
      * @param  string  $filename  The backup filename to delete

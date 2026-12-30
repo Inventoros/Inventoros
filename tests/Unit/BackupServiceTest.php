@@ -311,4 +311,32 @@ final class BackupServiceTest extends TestCase
             'backup_pre-update_2026-01-04_000000.zip',
         ], $this->remaining());
     }
+
+    public function test_stray_database_dumps_older_than_a_day_without_an_archive_are_removed(): void
+    {
+        // A request killed after the dump but before the archive was written
+        // left the database behind unencrypted and unlisted.
+        $old = time() - 2 * 86400;
+        $stray = $this->backupDir.'/database_2026-01-01_000000.sql';
+        $straySnapshot = $this->backupDir.'/database_2026-01-02_000000.sqlite';
+        $archived = $this->backupDir.'/database_2026-01-03_000000.sql';
+        $fresh = $this->backupDir.'/database_2026-01-04_000000.sql';
+        $other = $this->backupDir.'/notes.sql';
+        foreach ([$stray, $straySnapshot, $archived, $fresh, $other] as $file) {
+            File::put($file, 'dump');
+        }
+        File::put($this->backupDir.'/backup_2026-01-03_000000.zip', 'archive');
+        foreach ([$stray, $straySnapshot, $archived, $other] as $file) {
+            touch($file, $old);
+        }
+
+        $removed = $this->service()->removeStrayDatabaseDumps(86400);
+
+        $this->assertEqualsCanonicalizing(['database_2026-01-01_000000.sql', 'database_2026-01-02_000000.sqlite'], $removed);
+        $this->assertFileDoesNotExist($stray);
+        $this->assertFileDoesNotExist($straySnapshot);
+        $this->assertFileExists($archived);
+        $this->assertFileExists($fresh);
+        $this->assertFileExists($other);
+    }
 }
