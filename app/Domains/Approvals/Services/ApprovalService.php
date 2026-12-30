@@ -428,6 +428,12 @@ final class ApprovalService
             return $locked;
         });
 
+        // The decision itself says whether it booked the transfer; nothing
+        // re-derives it from the transfer's state afterwards.
+        if ($decided instanceof StockTransfer) {
+            $decided->bookedByApproval = $completed;
+        }
+
         DB::afterCommit(fn () => $this->notifyRequester($type, $decided, $user, $status, $notes, $completed));
         DB::afterCommit(fn () => do_action('approval_decided', $this->describe($type, $decided), $decided, $status, $user, $notes));
 
@@ -852,11 +858,13 @@ final class ApprovalService
 
     /**
      * Whether approving $decided also booked it: a scan station move, whose
-     * goods had already moved, is completed by its approval.
+     * goods had already moved, is completed by its approval. Read from the
+     * model approve() returned; only a stock transfer can be booked, and a
+     * model read back from the database is never reported as booked.
      */
     public static function bookedOnApproval(Model $decided): bool
     {
-        return $decided instanceof StockTransfer && $decided->complete_on_approval && $decided->status === 'completed';
+        return $decided instanceof StockTransfer && $decided->bookedByApproval;
     }
 
     // ==================== NOTIFY / LOG ====================

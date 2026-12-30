@@ -74,6 +74,14 @@ class StockTransfer extends Model
 
     public const APPROVAL_REJECTED = 'rejected';
 
+    /**
+     * Set by the approval that decided this instance: true when approving it
+     * also booked it (a scan station move). Never an attribute, so it is not
+     * saved, serialized or passed to hooks, and a transfer read back from the
+     * database has it false.
+     */
+    public bool $bookedByApproval = false;
+
     protected function casts(): array
     {
         return [
