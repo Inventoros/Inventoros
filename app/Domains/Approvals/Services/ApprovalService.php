@@ -151,10 +151,28 @@ final class ApprovalService
     /**
      * Hold a newly created transfer for approval when the organization
      * requires it. A no-op otherwise.
+     *
+     * $origin is where the caller created it (StockTransfer::ORIGIN_*),
+     * never request data. A reversal is never held. In review-after mode a
+     * scan station move is not held either: it is marked for review here,
+     * so the decision is taken once, and raiseTransferReview() raises the
+     * review after the move is booked.
      */
-    public function holdTransferIfRequired(StockTransfer $transfer, User $user): StockTransfer
+    public function holdTransferIfRequired(StockTransfer $transfer, User $user, string $origin = StockTransfer::ORIGIN_MANUAL): StockTransfer
     {
-        if (! ApprovalSettings::forOrganization($transfer->organization_id)->stockTransfersEnabled) {
+        if ($origin === StockTransfer::ORIGIN_REVERSAL) {
+            return $transfer;
+        }
+
+        $settings = ApprovalSettings::forOrganization($transfer->organization_id);
+
+        if (! $settings->stockTransfersEnabled) {
+            return $transfer;
+        }
+
+        if ($origin === StockTransfer::ORIGIN_STATION && $settings->reviewsStationTransfers()) {
+            $transfer->forceFill(['approval_kind' => StockTransfer::KIND_REVIEW])->save();
+
             return $transfer;
         }
 
@@ -165,6 +183,34 @@ final class ApprovalService
         ])->save();
 
         $this->log($transfer, $user, 'approval_requested', "Transfer {$transfer->transfer_number} is waiting for approval");
+
+        DB::afterCommit(fn () => $this->notifyApprovers(self::STOCK_TRANSFER, $transfer, $user));
+        DB::afterCommit(fn () => $this->announceRequest(self::STOCK_TRANSFER, $transfer, $user));
+
+        return $transfer;
+    }
+
+    /**
+     * Raise a booked scan station move for review (review-after mode): it
+     * goes in front of the approvers like a held transfer, but its goods
+     * have already moved. Approving it acknowledges it; rejecting it moves
+     * the goods back with a second transfer (see decide()). A no-op unless
+     * holdTransferIfRequired() marked the transfer for review. Call it in
+     * the transaction that booked the move; approvers are told after commit.
+     */
+    public function raiseTransferReview(StockTransfer $transfer, User $user): StockTransfer
+    {
+        if (! $transfer->isReview() || $transfer->approval_status !== null) {
+            return $transfer;
+        }
+
+        $transfer->forceFill([
+            'approval_status' => StockTransfer::APPROVAL_PENDING,
+            'approval_requested_by' => $user->id,
+            'approval_requested_at' => now(),
+        ])->save();
+
+        $this->log($transfer, $user, 'approval_requested', "Transfer {$transfer->transfer_number} was booked at the scan station and is waiting for review");
 
         DB::afterCommit(fn () => $this->notifyApprovers(self::STOCK_TRANSFER, $transfer, $user));
         DB::afterCommit(fn () => $this->announceRequest(self::STOCK_TRANSFER, $transfer, $user));

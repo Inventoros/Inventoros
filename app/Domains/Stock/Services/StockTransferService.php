@@ -41,10 +41,23 @@ final class StockTransferService
     /**
      * Create a pending transfer between two locations of the organization.
      *
+     * $origin says where it was made (StockTransfer::ORIGIN_*): `manual` for
+     * the transfer screen and the API, `station` for a scan station move,
+     * `reversal` for the transfer that reverses a rejected review. It is a
+     * PHP argument only, never read from request data; it decides how the
+     * approval workflow treats the transfer (see
+     * ApprovalService::holdTransferIfRequired()).
+     *
      * @param  array{from_location_id: int, to_location_id: int, notes?: string|null, shipping_method?: string|null, tracking_number?: string|null, estimated_arrival?: string|null, items: array<int, array{product_id: int, quantity: int, notes?: string|null}>}  $data
+     *
+     * @throws \InvalidArgumentException when $origin is not one of StockTransfer::ORIGINS
      */
-    public function create(int $organizationId, User $actor, array $data): StockTransfer
+    public function create(int $organizationId, User $actor, array $data, string $origin = StockTransfer::ORIGIN_MANUAL): StockTransfer
     {
+        if (! in_array($origin, StockTransfer::ORIGINS, true)) {
+            throw new \InvalidArgumentException("Unknown transfer origin '{$origin}'.");
+        }
+
         // Verify locations belong to the user's organization
         $fromLocation = ProductLocation::where('id', $data['from_location_id'])
             ->forOrganization($organizationId)
@@ -63,7 +76,7 @@ final class StockTransferService
         $toWarehouseId = $toLocation->warehouse_id;
         $isInterWarehouse = $fromWarehouseId && $toWarehouseId && $fromWarehouseId !== $toWarehouseId;
 
-        $transfer = DB::transaction(function () use ($data, $organizationId, $actor, $isInterWarehouse, $fromWarehouseId, $toWarehouseId) {
+        $transfer = DB::transaction(function () use ($data, $organizationId, $actor, $isInterWarehouse, $fromWarehouseId, $toWarehouseId, $origin) {
             InventoryWorkflowLock::acquire((int) $organizationId);
 
             // Locations are deleted under the same lock, so one may have gone
@@ -118,7 +131,7 @@ final class StockTransferService
             // Held for approval when the organization requires it (no-op
             // otherwise), inside the creating transaction: a transfer is
             // never visible, and so never completable, before its hold.
-            return $this->approvals->holdTransferIfRequired($transfer, $actor);
+            return $this->approvals->holdTransferIfRequired($transfer, $actor, $origin);
         });
 
         return $transfer;

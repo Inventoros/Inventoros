@@ -833,7 +833,7 @@ class StationService
 
         $transfer = $this->transferAndMaybeComplete($user, $product, $variant, $from, $to, $quantity);
 
-        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
+        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING && ! $transfer->isReview();
         $replace = [
             'qty' => $quantity,
             'item' => $this->label($product, $variant),
@@ -853,9 +853,11 @@ class StationService
             'effect_type' => 'stock_transfer',
             'effect_id' => $transfer->id,
             'undo_data' => ['kind' => $held ? 'cancel_transfer' : 'reverse_move'],
-            'message' => $held
-                ? __('Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.', $replace)
-                : __('Moved :qty x :item from :from to :to (:transfer).', $replace),
+            'message' => match (true) {
+                $held => __('Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.', $replace),
+                $transfer->isReview() => __('Moved :qty x :item from :from to :to (:transfer). It is waiting for review.', $replace),
+                default => __('Moved :qty x :item from :from to :to (:transfer).', $replace),
+            },
         ]);
     }
 
@@ -1361,7 +1363,7 @@ class StationService
         $variant = $original->product_variant_id === null ? null : $this->variantById($product, (int) $original->product_variant_id);
 
         $transfer = $this->transferAndMaybeComplete($user, $product, $variant, (int) $original->to_location_id, (int) $original->location_id, $original->quantity);
-        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING;
+        $held = $transfer->approval_status === StockTransfer::APPROVAL_PENDING && ! $transfer->isReview();
 
         $scan->forceFill([
             'outcome' => $held ? Scan::HELD : Scan::APPLIED,
@@ -1699,7 +1701,7 @@ class StationService
             'to_location_id' => $to,
             'notes' => __('Moved at the scan station'),
             'items' => [['product_id' => $product->id, 'product_variant_id' => $variant?->id, 'quantity' => $quantity]],
-        ]);
+        ], StockTransfer::ORIGIN_STATION);
 
         if ($transfer->approval_status === StockTransfer::APPROVAL_PENDING) {
             // The goods have already moved on the floor, so approving the
@@ -1709,7 +1711,11 @@ class StationService
             return $transfer;
         }
 
-        return $this->transfers->complete($transfer, $user);
+        $transfer = $this->transfers->complete($transfer, $user);
+
+        // Review-after mode: booked now, reviewed afterwards. In this scan's
+        // transaction, so a move is never booked without its review.
+        return $this->approvals->raiseTransferReview($transfer, $user);
     }
 
     private function fillAdjustmentResult(Scan $scan, string $action, Product $product, ?ProductVariant $variant, ?int $locationId, int $quantity, StockAdjustment|StockAdjustmentRequest $result): void

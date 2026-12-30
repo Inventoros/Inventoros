@@ -403,5 +403,6 @@
     "Another failed job action is still running. Try again in a moment.": "別の失敗ジョブの操作が実行中です。しばらくしてからもう一度お試しください。",
     "Jobs put back on the queue: :count.": "キューに戻したジョブ: :count。",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "キューに戻したジョブ: :count。再試行できる残りのジョブ: :remaining。もう一度「すべて再試行」をクリックしてください。",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "キューに戻したジョブ: :count。再試行できなかったジョブ: :failed。再試行できる残りのジョブ: :remaining。アプリケーションログを確認してください。"
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "キューに戻したジョブ: :count。再試行できなかったジョブ: :failed。再試行できる残りのジョブ: :remaining。アプリケーションログを確認してください。",
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": ":qty x :item を :from から :to へ移動しました(:transfer)。確認待ちです。"
 }
