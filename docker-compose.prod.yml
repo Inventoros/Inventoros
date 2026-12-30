@@ -30,7 +30,7 @@
 # scheduler wait for it to be healthy so they never race on the schema.
 
 x-inventoros: &inventoros
-  image: ${INVENTOROS_IMAGE:-ghcr.io/inventoros/inventoros:3.2.5}
+  image: ${INVENTOROS_IMAGE:-ghcr.io/inventoros/inventoros:3.2.6}
   build:
     context: .
     dockerfile: Dockerfile
