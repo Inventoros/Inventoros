@@ -6,6 +6,7 @@ namespace App\GraphQL\Types;
 
 use App\Domains\Sales\Models\ReturnOrder;
 use App\Domains\Sales\Support\OrderVisibility;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -48,8 +49,11 @@ class ReturnOrderType extends GraphQLType
             ],
             'order' => [
                 'type' => GraphQL::type('Order'),
-                'description' => 'The sales order. Null unless the user and token hold view_orders',
-                'resolve' => fn (ReturnOrder $r) => OrderVisibility::allows(auth()->user()) ? $r->order : null,
+                'description' => 'The sales order. Null unless the user and token hold view_orders and the user may open the order (its warehouse)',
+                'resolve' => fn (ReturnOrder $r) => OrderVisibility::allows(auth()->user())
+                    && $r->order !== null
+                    && app(WarehouseAccessService::class)->canAccessOrder(auth()->user(), $r->order->warehouse_id)
+                        ? $r->order : null,
             ],
             'items' => [
                 'type' => Type::listOf(GraphQL::type('ReturnOrderItem')),

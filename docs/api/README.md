@@ -443,7 +443,7 @@ A product reached through another type (order, purchase order, return, transfer 
 
 An order's `invoice_sent_to` is `null`, over GraphQL and REST, when it is the linked customer record's address (the order had no email of its own) and the user and token do not hold `view_customers`. The response to `POST /orders/{id}/invoice/email` with a `to` always shows the address that was typed.
 
-A return always carries its order's `order_number` and `customer_name`, as over REST. `ReturnOrder.order`, the full sales order, is `null` unless the user and token hold `view_orders`.
+A return always carries its order's `order_number` and `customer_name`, as over REST. `ReturnOrder.order`, the full sales order, is `null` unless the user and token hold `view_orders` and the user may open that order (an order bound to a warehouse needs that warehouse).
 
 A supplier reached through another type (`Product.suppliers`, `PurchaseOrder.supplier`) always has its name, code and currency, but its contact details, address, website, payment terms, notes and rating are `null` unless the user and token both hold `view_suppliers`.
 
