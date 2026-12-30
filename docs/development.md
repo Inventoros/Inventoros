@@ -73,7 +73,7 @@ php artisan queue:work  # Queue worker
    - Mail settings (for notifications)
    - Queue driver (recommend `redis` for production)
 
-   - With SQLite, the database runs in write-ahead-log mode (`DB_SQLITE_JOURNAL_MODE=wal`) with IMMEDIATE transactions (`DB_SQLITE_TRANSACTION_MODE`) and a 5 second busy timeout (`DB_SQLITE_BUSY_TIMEOUT`, in milliseconds), so a queue worker and web requests can write at the same time without "database is locked" errors. WAL does not work when the database file is on a network file system (NFS, SMB): set `DB_SQLITE_JOURNAL_MODE=delete` there. `DB_SQLITE_SYNCHRONOUS` defaults to `normal`. Stop the queue worker and `composer dev` before `php artisan migrate:fresh` or `db:wipe`: both empty the database file, which a connection still open in WAL mode does not expect.
+   - With SQLite, the database runs in write-ahead-log mode (`DB_SQLITE_JOURNAL_MODE=wal`) with IMMEDIATE transactions (`DB_SQLITE_TRANSACTION_MODE`) and a 5 second busy timeout (`DB_SQLITE_BUSY_TIMEOUT`, in milliseconds), so a queue worker and web requests can write at the same time without "database is locked" errors. WAL does not work when the database file is on a network file system (NFS, SMB): set `DB_SQLITE_JOURNAL_MODE=delete` there. `DB_SQLITE_SYNCHRONOUS` defaults to `normal`. Stop the queue worker and `composer dev` before `php artisan migrate:fresh`, `db:wipe` or restoring a backup: each replaces or empties the database file, which a connection still open in WAL mode does not expect.
 
 2. Run `php artisan migrate` to create the database schema
 
