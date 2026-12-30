@@ -147,6 +147,9 @@ class UpdateController extends Controller
         return response()->json([
             'success' => true,
             'bypass_url' => url('/'.$secret),
+            // A result the status shows that started from now on is the
+            // outcome of the run the page is about to start.
+            'server_time' => now()->toIso8601String(),
         ]);
     }
 
