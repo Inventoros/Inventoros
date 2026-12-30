@@ -97,6 +97,15 @@ services:
       RUN_MIGRATIONS: "true"
     ports:
       - "${APP_PORT:-8080}:8080"
+    # Migrations run before the web server starts. Failed probes in the start
+    # period do not count and the first passing probe marks the app healthy,
+    # so a slow migration gets ten minutes before worker and scheduler give up.
+    healthcheck:
+      test: ["CMD", "inventoros-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 600s
 
   worker:
     <<: *inventoros

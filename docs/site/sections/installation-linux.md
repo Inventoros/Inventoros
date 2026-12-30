@@ -123,7 +123,7 @@ Do not use the in-app updater on a Docker install. It replaces files inside the 
 
 The installer stops with a plain explanation when something is missing: not root, an unsupported architecture, too little disk, a port already in use, or no internet access. Everything it runs is recorded in `/opt/inventoros/install.log` (secrets are never written to it).
 
-If the app does not become healthy, the installer prints the last lines of its output and writes the container status and logs to `install.log`. The most common causes:
+The installer waits up to 11 minutes for the app (`INVENTOROS_HEALTH_TIMEOUT`, in seconds), since migrations of a large upgrade can take several minutes. If the app does not become healthy, the installer prints the last lines of its output and writes the container status and logs to `install.log`. The most common causes:
 
 - **`--domain` and the app stays unhealthy.** DNS for the domain does not point at this server yet, or ports 80 and 443 are blocked, so no certificate can be issued. Fix DNS or the firewall and run the installer again.
 - **Port already in use.** Another web server is listening. Choose another port with `--port`, or stop the other server.

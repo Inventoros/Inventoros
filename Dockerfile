@@ -148,7 +148,10 @@ VOLUME ["/app/storage"]
 EXPOSE 8080
 
 # Probes /up wherever SERVER_NAME makes Caddy listen (docker/healthcheck.sh).
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
+# Migrations run before the web server starts (RUN_MIGRATIONS). Failed probes
+# in the start period do not count and the first passing probe marks the
+# container healthy, so a slow migration on a large database gets ten minutes.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=5 \
     CMD ["inventoros-healthcheck"]
 
 ENTRYPOINT ["inventoros-entrypoint"]

@@ -53,6 +53,32 @@ final class DockerDeploymentDefaultsTest extends TestCase
         $this->assertStringContainsString('SERVER_NAME', file_get_contents(base_path('docker/healthcheck.sh')));
     }
 
+    /**
+     * The app migrates before it serves /up. Failed probes inside the start
+     * period do not count, and the container turns healthy at the first
+     * probe that passes, so a long start period only matters when a
+     * migration is slow: it must not get the container killed or its worker
+     * and scheduler left unstarted.
+     */
+    public function test_a_slow_migration_has_ten_minutes_before_health_checks_count(): void
+    {
+        $dockerfile = (string) file_get_contents(base_path('Dockerfile'));
+        $this->assertMatchesRegularExpression('/HEALTHCHECK [^\n]*--start-period=600s/', $dockerfile);
+
+        $prod = $this->compose('docker-compose.prod.yml')['services']['app']['healthcheck'] ?? [];
+        $this->assertSame(['CMD', 'inventoros-healthcheck'], $prod['test'] ?? null);
+        $this->assertSame('600s', $prod['start_period'] ?? null);
+
+        $coolify = $this->compose('deploy/coolify/docker-compose.yml')['services']['app']['healthcheck'] ?? [];
+        $this->assertSame('600s', $coolify['start_period'] ?? null);
+
+        // The installer waits at least as long before it reports a failure.
+        $installer = (string) file_get_contents(base_path('scripts/install.sh'));
+        $this->assertMatchesRegularExpression('/^HEALTH_TIMEOUT="\$\{INVENTOROS_HEALTH_TIMEOUT:-(\d+)\}"$/m', $installer);
+        preg_match('/^HEALTH_TIMEOUT="\$\{INVENTOROS_HEALTH_TIMEOUT:-(\d+)\}"$/m', $installer, $match);
+        $this->assertGreaterThanOrEqual(600, (int) $match[1]);
+    }
+
     public function test_prod_secure_cookie_default_follows_the_request_scheme(): void
     {
         $env = $this->compose('docker-compose.prod.yml')['services']['app']['environment'];

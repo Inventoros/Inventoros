@@ -62,7 +62,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 20
-      start_period: 60s
+      # Migrations run first; the first passing probe ends the start period.
+      start_period: 600s
 
   worker:
     image: ghcr.io/inventoros/inventoros:${INVENTOROS_VERSION:-3.2.6}

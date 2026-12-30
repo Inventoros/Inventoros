@@ -69,6 +69,25 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Migrations run before /up answers. A start that takes longer than
+      # the old 60 s start period plus five failed probes (210 s) must still
+      # end healthy, not unhealthy. Started here so it runs alongside the
+      # next steps; checked after the installer.
+      - name: Start a slow-starting container
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -eux
+          image="$(printf '%s\n' "$IMAGE_TAGS" | head -n1)"
+          start_period="$(docker inspect --format '{{.Config.Healthcheck.StartPeriod}}' "$image")"
+          test "$start_period" -ge 600000000000
+          docker run -d --name inventoros-slow \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+            -e SESSION_DRIVER=file -e CACHE_STORE=file -e QUEUE_CONNECTION=sync \
+            --entrypoint sh "$image" \
+            -c 'sleep 240; exec inventoros-entrypoint frankenphp run --config /etc/caddy/Caddyfile'
+
       - name: Smoke test the image
         env:
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
@@ -127,6 +146,21 @@ jobs:
           # Moving back to an older release is refused.
           if sudo INVENTOROS_SOURCE_DIR="$PWD" INVENTOROS_SKIP_PULL=true bash scripts/install.sh --version 1.0.0 --dir /tmp/inventoros --yes; then exit 1; fi
 
+      - name: The slow-starting container ends healthy
+        run: |
+          set -eu
+          for _ in $(seq 1 90); do
+            status="$(docker inspect --format '{{.State.Health.Status}}' inventoros-slow)"
+            echo "health: $status"
+            case "$status" in
+              healthy) exit 0 ;;
+              unhealthy) docker logs --tail 50 inventoros-slow; exit 1 ;;
+            esac
+            sleep 10
+          done
+          docker logs --tail 50 inventoros-slow
+          exit 1
+
       - name: Installer logs
         if: failure()
         run: |
@@ -135,7 +169,9 @@ jobs:
 
       - name: Container logs
         if: failure()
-        run: docker logs inventoros-smoke || true
+        run: |
+          docker logs inventoros-smoke || true
+          docker logs inventoros-slow || true
 
   # Version tags: build and publish. The only job granted packages: write.
   publish:

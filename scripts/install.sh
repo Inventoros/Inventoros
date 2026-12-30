@@ -28,7 +28,9 @@ ASSUME_YES="${INVENTOROS_YES:-false}"
 INSTALL_DOCKER=true
 BACKUP="${INVENTOROS_BACKUP:-true}"
 BACKUP_DIR=""
-HEALTH_TIMEOUT="${INVENTOROS_HEALTH_TIMEOUT:-300}"
+# At least the app's health check start period (600 s): a slow migration on
+# an upgrade must not be reported as a failure while it is still running.
+HEALTH_TIMEOUT="${INVENTOROS_HEALTH_TIMEOUT:-660}"
 
 LOG_FILE=""
 
@@ -463,7 +465,7 @@ step "Starting Inventoros"
 
 compose up -d --remove-orphans >> "$LOG_FILE" 2>&1 || die "docker compose up failed. Details: $LOG_FILE"
 
-info "Waiting for the app to become healthy (database setup can take a minute)"
+info "Waiting for the app to become healthy (database setup can take a minute, a large upgrade up to ten)"
 deadline=$((SECONDS + HEALTH_TIMEOUT))
 state="starting"
 while [ $SECONDS -lt $deadline ]; do
