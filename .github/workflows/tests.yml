@@ -209,29 +209,51 @@ jobs:
           npm run build:plugin:tax-billing
           git diff --exit-code -- plugins/hello-world/dist plugins/tax-billing/dist
 
-  # The docs promise MySQL and PostgreSQL support, so run the whole suite
-  # against real servers too. phpunit.<db>.xml force DB_CONNECTION and
-  # DB_DATABASE (phpunit.xml's sqlite values would otherwise win over the job
-  # env); host, port and credentials come from the env below.
+  # The docs promise MySQL, MariaDB and PostgreSQL support, so run the whole
+  # suite against real servers too: the oldest supported PostgreSQL and the
+  # one the compose files ship, MySQL 8.4 LTS, and MariaDB 11.4 LTS.
+  # phpunit.<config>.xml force DB_CONNECTION and DB_DATABASE (phpunit.xml's
+  # sqlite values would otherwise win over the job env); host, port and
+  # credentials come from the env below. MariaDB runs on the mysql driver and
+  # does not fail the workflow until it has a record of passing runs.
   phpunit-database:
-    name: phpunit (${{ matrix.database }})
+    name: phpunit (${{ matrix.leg }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.soft }}
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          - database: mysql
+          - leg: mysql-8.4
+            config: mysql
+            image: mysql:8.4
             port: 3306
             username: root
-          - database: pgsql
+            soft: false
+          - leg: mariadb-11.4
+            config: mysql
+            image: mariadb:11.4
+            port: 3306
+            username: root
+            soft: true
+          - leg: pgsql-15
+            config: pgsql
+            image: postgres:15
             port: 5432
             username: inventoros
+            soft: false
+          - leg: pgsql-17
+            config: pgsql
+            image: postgres:17
+            port: 5432
+            username: inventoros
+            soft: false
 
     services:
       mysql:
-        image: ${{ matrix.database == 'mysql' && 'mysql:8.0' || '' }}
+        image: ${{ startsWith(matrix.image, 'mysql:') && matrix.image || '' }}
         env:
           MYSQL_ROOT_PASSWORD: secret
           MYSQL_DATABASE: inventoros_test
@@ -240,8 +262,19 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
           --health-interval=5s --health-timeout=5s --health-retries=20
+      # The MariaDB 11 image has no mysql* client names, only mariadb-*.
+      mariadb:
+        image: ${{ startsWith(matrix.image, 'mariadb:') && matrix.image || '' }}
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: inventoros_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -psecret"
+          --health-interval=5s --health-timeout=5s --health-retries=20
       postgres:
-        image: ${{ matrix.database == 'pgsql' && 'postgres:16' || '' }}
+        image: ${{ startsWith(matrix.image, 'postgres:') && matrix.image || '' }}
         env:
           POSTGRES_USER: inventoros
           POSTGRES_PASSWORD: secret
@@ -293,4 +326,4 @@ jobs:
       - name: Run PHPUnit tests
         # vendor/bin/phpunit directly: `artisan test --configuration` adds a
         # second --configuration, and the resulting runner warning exits 1.
-        run: vendor/bin/phpunit --colors=always --configuration=phpunit.${{ matrix.database }}.xml
+        run: vendor/bin/phpunit --colors=always --configuration=phpunit.${{ matrix.config }}.xml
