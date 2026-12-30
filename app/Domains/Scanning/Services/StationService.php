@@ -31,6 +31,7 @@ use App\Domains\Scanning\Models\ScanSessionUnit;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
+use App\Domains\Scanning\Support\VariantBins;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
@@ -465,7 +466,7 @@ class StationService
         // (none yet, and no product location to start one) may come in
         // without one, and then, as on the adjustment screen, only for users
         // not restricted to warehouses.
-        if ($variant === null || ! empty($input['location_id']) || $this->binned($product, $variant)) {
+        if ($variant === null || ! empty($input['location_id']) || VariantBins::binned($product, $variant)) {
             $locationId = $this->requiredLocationId($user, $input, 'location_id');
         } else {
             $locationId = null;
@@ -1509,16 +1510,6 @@ class StationService
         }
 
         return $variant;
-    }
-
-    /**
-     * Whether a variant keeps its stock in bins: it has one, or its product
-     * has a location that core seeds the first bin at.
-     */
-    private function binned(Product $product, ProductVariant $variant): bool
-    {
-        return $product->location_id !== null
-            || $variant->locationStocks()->withoutGlobalScopes()->exists();
     }
 
     private function productById(User $user, int $id): Product
