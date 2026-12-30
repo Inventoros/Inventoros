@@ -310,4 +310,26 @@ final class VariantStockTest extends TestCase
         $this->assertSame(5, (int) $red->fresh()->stock);
         $this->assertSame(0, VariantLocationStock::where('product_variant_id', $red->id)->count());
     }
+
+    public function test_a_restricted_user_cannot_receive_a_variant_with_no_bin_without_a_location(): void
+    {
+        $cap = $this->product('CAP-2', 'Cap', 0);
+        $red = $this->variantOf($cap, 'CAP-2-R', 2, []);
+
+        $user = $this->restrictTo($this->worker(['view_products', 'manage_stock']), $this->main);
+        $session = $this->sessionId($user, 'receive');
+
+        // As on the adjustment screen: stock in no bin is only for users not
+        // restricted to warehouses.
+        $this->scan($user, $session, ['product_id' => $cap->id, 'variant_id' => $red->id, 'quantity' => 3])
+            ->assertForbidden();
+        $this->assertSame(2, (int) $red->fresh()->stock);
+
+        // Received into a bin of their warehouse, it is booked there.
+        $this->scan($user, $session, ['product_id' => $cap->id, 'variant_id' => $red->id, 'location_id' => $this->binA->id, 'quantity' => 3])
+            ->assertOk()
+            ->assertJsonPath('scan.outcome', 'applied');
+        $this->assertSame(5, (int) $red->fresh()->stock);
+        $this->assertSame(3, $this->variantBin($red, $this->binA));
+    }
 }
