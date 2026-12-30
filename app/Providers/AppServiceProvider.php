@@ -88,10 +88,12 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -295,6 +297,12 @@ class AppServiceProvider extends ServiceProvider
         // delivered, not when it is queued.
         Event::listen(MessageSent::class, [DocumentEmailDelivered::class, 'record']);
         Event::listen(TransactionRolledBack::class, [DomainHooks::class, 'handleRollback']);
+
+        // The container health check (/up) fails while the database cannot
+        // be reached. The cache and queue are not checked: with the database
+        // drivers they are the same database. /up stays up in maintenance
+        // mode, which the framework exempts it from.
+        Event::listen(DiagnosingHealth::class, fn () => DB::connection()->select('select 1'));
 
         // Scramble API documentation - Bearer token security
         Scramble::afterOpenApiGenerated(function (OpenApi $openApi) {
