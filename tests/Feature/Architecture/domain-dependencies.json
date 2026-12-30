@@ -18,6 +18,7 @@
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockAdjustment",
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockAdjustmentRequest",
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Models\\StockTransfer",
+        "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\InventoryWorkflowLock",
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\StockReservationService",
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\StockTransferService",
         "App\\Domains\\Approvals\\Services\\ApprovalService uses App\\Domains\\Stock\\Services\\WarehouseAccessService"

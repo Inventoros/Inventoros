@@ -404,5 +404,8 @@
     "Jobs put back on the queue: :count.": "المهام المعادة إلى قائمة الانتظار: :count.",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "المهام المعادة إلى قائمة الانتظار: :count. المهام القابلة لإعادة المحاولة المتبقية: :remaining. انقر على «إعادة محاولة الكل» مرة أخرى.",
     "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "المهام المعادة إلى قائمة الانتظار: :count. المهام التي تعذرت إعادة محاولتها: :failed. المهام القابلة لإعادة المحاولة المتبقية: :remaining. راجع سجل التطبيق.",
-    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "تم النقل: :qty x :item من :from إلى :to (:transfer). وهو في انتظار المراجعة."
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "تم النقل: :qty x :item من :from إلى :to (:transfer). وهو في انتظار المراجعة.",
+    "Reverses transfer :transfer, whose review was rejected.": "يعكس التحويل :transfer الذي رُفضت مراجعته.",
+    "Transfer :transfer could not be reversed: :reason": "تعذّر عكس التحويل :transfer: :reason",
+    "This move was reversed when its review was rejected (:transfer).": "عُكس هذا التحريك عندما رُفضت مراجعته (:transfer)."
 }
