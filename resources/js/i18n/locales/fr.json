@@ -4626,7 +4626,12 @@
       "otherShipment": "Préparé dans {shipment}",
       "batchSurplus": "Plus que la quantité enregistrée ({scanned} scannés, {recorded} enregistrés)",
       "documentChanged": "Ce document a changé après le début de la vérification. Le résultat le compare dans son état actuel.",
-      "rescan": "Annulez et scannez à nouveau ces unités"
+      "rescan": "Annulez et scannez à nouveau ces unités",
+      "recordSerials": "Enregistrer les numéros de série scannés",
+      "freeSerial": "Non attribué, peut être enregistré",
+      "recordedSerial": "{serial} enregistré à la place de {replaced}",
+      "recordedSerialAssigned": "{serial} enregistré",
+      "notRecorded": "Ces numéros de série ne peuvent pas être enregistrés. Annulez leurs scans, ou appuyez sur Terminé pour finir sans enregistrer."
     },
     "workflows": {
       "receive": "Réceptionner",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Annuler la session",
       "cancelConfirm": "Annuler la session {workflow} commencée par {user} ? Les changements déjà appliqués restent en place.",
       "cancelFailed": "La session n'a pas pu être annulée."
+    },
+    "settings": {
+      "tab": "Station de scan",
+      "title": "Station de scan",
+      "description": "Ce que la station de scan peut modifier pendant qu'elle vérifie les commandes et les expéditions.",
+      "verifySerialSubstitution": "Enregistrer les numéros de série libres scannés lors de la vérification",
+      "verifySerialSubstitutionHelp": "Si activé, un numéro de série scanné lors de la vérification que la commande ne détient pas, mais qui est libre, peut être enregistré sur sa ligne de commande avec Enregistrer les numéros de série scannés à Terminé. Il remplace un numéro de série attribué qui n'a pas été scanné. Nécessite l'autorisation de modifier les produits."
     }
   }
 }

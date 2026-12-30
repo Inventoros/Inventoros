@@ -4626,7 +4626,12 @@
       "otherShipment": "Gepickt in {shipment}",
       "batchSurplus": "Meer dan geregistreerd ({scanned} gescand, {recorded} geregistreerd)",
       "documentChanged": "Dit document is gewijzigd nadat de controle begon. Het resultaat vergelijkt met de huidige versie.",
-      "rescan": "Maak deze eenheden ongedaan en scan ze opnieuw"
+      "rescan": "Maak deze eenheden ongedaan en scan ze opnieuw",
+      "recordSerials": "Gescande serienummers vastleggen",
+      "freeSerial": "Niet toegewezen, kan worden vastgelegd",
+      "recordedSerial": "{serial} vastgelegd in plaats van {replaced}",
+      "recordedSerialAssigned": "{serial} vastgelegd",
+      "notRecorded": "Deze serienummers kunnen niet worden vastgelegd. Maak hun scans ongedaan, of druk op Klaar om af te ronden zonder vast te leggen."
     },
     "workflows": {
       "receive": "Ontvangen",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Sessie annuleren",
       "cancelConfirm": "De sessie {workflow} van {user} annuleren? Wijzigingen die al zijn toegepast blijven staan.",
       "cancelFailed": "De sessie kon niet worden geannuleerd."
+    },
+    "settings": {
+      "tab": "Scanstation",
+      "title": "Scanstation",
+      "description": "Wat het scanstation mag wijzigen terwijl het orders en zendingen controleert.",
+      "verifySerialSubstitution": "Vrije serienummers vastleggen die bij Controleren zijn gescand",
+      "verifySerialSubstitutionHelp": "Als dit aan staat, kan een bij Controleren gescand serienummer dat de order niet heeft, maar dat vrij is, op de orderregel worden vastgelegd met Gescande serienummers vastleggen bij Klaar. Het vervangt een toegewezen serienummer dat niet is gescand. Vereist toestemming om producten te bewerken."
     }
   }
 }

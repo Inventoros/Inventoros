@@ -21,3 +21,7 @@ In **Settings → Organization → General Information**, choose a **Company log
 The logo appears beside the organization name on desktop and mobile. Inventoros branding and license information appear in the footer. Logos are stored in the application's private storage and served only to users in that organization; no public storage symlink is needed.
 
 When deploying this change from source, run the database migrations and rebuild frontend assets as part of the normal update process. Include `storage/app/private` in backups to preserve uploaded logos.
+
+## Scan station
+
+**Settings → Organization → Scan station** has **Record free serials scanned at Verify** (`verify_serial_substitution`). When on, a serial scanned at Verify that the order does not hold, but that is free, can be recorded on its order line with **Record scanned serials** on Done; see [Barcode scanning](barcode-scanning.md#verifying). When off, Verify never changes anything. It is on for new organizations. Organizations that existed when 3.2.6 was installed have it off until an administrator turns it on. Changing it requires **View Settings** and **Manage Organization**.

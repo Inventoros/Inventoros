@@ -208,22 +208,37 @@ class StationService
      * Finish a session. A pick session hands its picked units to a new
      * pending core shipment; a verification stores its result.
      *
+     * A verification changes nothing in core, unless the user chose "Record
+     * scanned serials" ($recordSerials): then the free serials it scanned are
+     * written to their order lines first (PickTrackedUnits::
+     * recordFreeSerials()), all or none, and the result is compared after.
+     *
      * @throws StationRefusal
      */
-    public function complete(User $user, ScanSession $session): ScanSession
+    public function complete(User $user, ScanSession $session, bool $recordSerials = false): ScanSession
     {
         $this->assertOwnSession($user, $session);
         $this->authorizeWorkflow($user, $session->workflow, $session->reference_type);
         $this->authorizeSessionDocument($user, $session);
 
+        $recordSerials = $recordSerials && $session->workflow === 'verify';
+
         try {
-            return DB::transaction(function () use ($user, $session) {
+            return DB::transaction(function () use ($user, $session, $recordSerials) {
                 // A pick locks its order before the session, as every pick
                 // scan does, so completion and picking cannot deadlock.
-                $order = $session->workflow === 'pick'
+                // Recording serials at Verify changes the order's serials, so
+                // it takes the same locks in the same order.
+                $orderId = match (true) {
+                    $session->workflow === 'pick' => $session->reference_id,
+                    $recordSerials => $this->trackedUnits->orderIdFor($session)
+                        ?? throw StationRefusal::because('That document was not found.'),
+                    default => null,
+                };
+                $order = $orderId !== null
                     ? Order::withoutGlobalScopes()
                         ->where('organization_id', $user->organization_id)
-                        ->whereKey($session->reference_id)
+                        ->whereKey($orderId)
                         ->lockForUpdate()
                         ->firstOrFail()
                     : null;
@@ -236,7 +251,7 @@ class StationService
                     return $locked;
                 }
 
-                if ($order !== null) {
+                if ($order !== null && $locked->workflow === 'pick') {
                     $this->handOffPicks($user, $locked, $order);
                 }
 
@@ -244,7 +259,22 @@ class StationService
                     // Compare with the document as it is now, and say when it
                     // changed after the session opened.
                     $changed = $this->refreshVerifyLines($locked);
-                    $locked->summary = $this->verificationSummary($locked) + ['document_changed' => $changed];
+
+                    $recorded = [];
+                    if ($order !== null) {
+                        // Never on a document that cannot be verified any
+                        // more (cancelled or delivered since it opened).
+                        $document = $this->verifiedDocument($locked);
+                        if ($document === null) {
+                            throw StationRefusal::because('That document was not found.');
+                        }
+                        $this->assertVerifiable($document);
+
+                        $recorded = $this->trackedUnits->recordFreeSerials($user, $locked, $order);
+                    }
+
+                    $locked->summary = $this->verificationSummary($locked) + ['document_changed' => $changed]
+                        + ($recorded === [] ? [] : ['recorded_serials' => $recorded]);
 
                     // The document may have been cancelled or delivered since
                     // the session opened: the scans cannot "match" it then.
@@ -871,6 +901,7 @@ class StationService
         $units = [];
         $foreign = false;
         $elsewhere = null;
+        $free = null;
         if ($serial !== null || $batch !== null) {
             $units[] = $this->trackedUnits->record($line, $serial, $batch, $quantity)->id;
             $orderId = $this->trackedUnits->orderIdFor($session);
@@ -878,6 +909,12 @@ class StationService
 
             if (! $extra && ! $foreign && $serial !== null && $session->reference_type === 'shipment') {
                 $elsewhere = $this->trackedUnits->pickedShipmentFor($session, $serial, $orderId);
+            }
+
+            // A free serial can be recorded on its line on Done (Record
+            // scanned serials); nothing changes now.
+            if ($foreign && $serial !== null) {
+                $free = $this->trackedUnits->freeSerial($session, $this->trackedUnits->orderItemForLine($line->line_key, $line->source_id), $serial);
             }
         }
 
@@ -893,7 +930,12 @@ class StationService
             'undo_data' => ['kind' => 'unverify', 'lines' => [$line->line_key => $quantity], 'units' => $units] + ($unreadable ? ['unreadable' => true] : []),
             'message' => match (true) {
                 $extra => __(':item is not on :document.', ['item' => $item, 'document' => $session->reference_label]),
-                $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label]),
+                $foreign && $serial !== null => __('Serial :serial is not allocated to :document.', ['serial' => $serial->serial_number, 'document' => $session->reference_label])
+                    .match (true) {
+                        $free === null => '',
+                        $free['recordable'] => ' '.__('It is free: record it on Done.'),
+                        default => ' '.$free['reason'],
+                    },
                 $foreign => __('Batch :batch is not allocated to :document.', ['batch' => $batch->batch_number, 'document' => $session->reference_label]),
                 $elsewhere !== null => __('Serial :serial belongs to :shipment, not :document.', ['serial' => $serial->serial_number, 'shipment' => $elsewhere['number'], 'document' => $session->reference_label]),
                 $over => __('Too many: :item scanned :scanned, expected :expected.', ['item' => $item, 'scanned' => $line->quantity, 'expected' => $line->expected]),

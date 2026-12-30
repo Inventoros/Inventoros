@@ -58,4 +58,20 @@ final class StationRefusal extends \RuntimeException
 
         return $refusal;
     }
+
+    /**
+     * "Record scanned serials" at Verify refused: nothing was recorded, and
+     * these serials are why.
+     *
+     * @param  list<array{code: string, label: string|null, reason: string}>  $units
+     */
+    public static function notRecorded(array $units): self
+    {
+        $refusal = self::because('No serial was recorded. These cannot be: :units', [
+            'units' => implode('; ', array_map(fn (array $u) => $u['code'].' ('.$u['reason'].')', $units)),
+        ]);
+        $refusal->rescan = $units;
+
+        return $refusal;
+    }
 }

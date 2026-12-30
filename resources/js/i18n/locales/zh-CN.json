@@ -4626,7 +4626,12 @@
       "otherShipment": "已拣入 {shipment}",
       "batchSurplus": "超过记录数量(已扫描 {scanned},已记录 {recorded})",
       "documentChanged": "核对开始后此单据已更改。结果按其当前内容比较。",
-      "rescan": "撤销并重新扫描这些单元"
+      "rescan": "撤销并重新扫描这些单元",
+      "recordSerials": "记录已扫描的序列号",
+      "freeSerial": "未分配，可记录",
+      "recordedSerial": "已记录 {serial}，替换 {replaced}",
+      "recordedSerialAssigned": "已记录 {serial}",
+      "notRecorded": "这些序列号无法记录。请撤销它们的扫描，或按“完成”在不记录的情况下结束。"
     },
     "workflows": {
       "receive": "收货",
@@ -4736,6 +4741,13 @@
       "cancelSession": "取消会话",
       "cancelConfirm": "取消 {user} 开始的{workflow}会话？已应用的更改保持不变。",
       "cancelFailed": "无法取消该会话。"
+    },
+    "settings": {
+      "tab": "扫描站",
+      "title": "扫描站",
+      "description": "扫描站在核验订单和发货时可以更改的内容。",
+      "verifySerialSubstitution": "记录核验时扫描的空闲序列号",
+      "verifySerialSubstitutionHelp": "开启后，核验时扫描到的序列号若不属于该订单但处于空闲状态，可在“完成”时通过“记录已扫描的序列号”记录到订单行，替换一个未被扫描的已分配序列号。需要编辑产品的权限。"
     }
   }
 }

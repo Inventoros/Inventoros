@@ -4626,7 +4626,12 @@
       "otherShipment": "Picked into {shipment}",
       "batchSurplus": "More than recorded (scanned {scanned}, recorded {recorded})",
       "documentChanged": "This document changed after the check started. The result compares with it as it is now.",
-      "rescan": "Undo and rescan these units"
+      "rescan": "Undo and rescan these units",
+      "recordSerials": "Record scanned serials",
+      "freeSerial": "Not allocated, can be recorded",
+      "recordedSerial": "Recorded {serial} in place of {replaced}",
+      "recordedSerialAssigned": "Recorded {serial}",
+      "notRecorded": "These serials cannot be recorded. Undo their scans, or press Done to finish without recording."
     },
     "workflows": {
       "receive": "Receive",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Cancel session",
       "cancelConfirm": "Cancel the {workflow} session started by {user}? Changes it already applied stay as they are.",
       "cancelFailed": "The session could not be cancelled."
+    },
+    "settings": {
+      "tab": "Scan station",
+      "title": "Scan station",
+      "description": "What the scan station may change while it checks orders and shipments.",
+      "verifySerialSubstitution": "Record free serials scanned at Verify",
+      "verifySerialSubstitutionHelp": "When on, a serial scanned at Verify that the order does not hold, but that is free, can be recorded on its order line with Record scanned serials on Done. It replaces an assigned serial that was not scanned. Needs permission to edit products."
     }
   }
 }
