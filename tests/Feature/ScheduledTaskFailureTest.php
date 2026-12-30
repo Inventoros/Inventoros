@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Support\SchedulerHealth;
+use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -73,6 +76,46 @@ final class ScheduledTaskFailureTest extends TestCase
         $this->passes = true;
         $this->runScheduler();
         $this->assertSame([], $this->failing());
+    }
+
+    public function test_a_run_skipped_because_the_last_one_is_still_going_counts_as_neither(): void
+    {
+        $event = $this->schedule()->call(fn () => false)->everyMinute()->name('slow-task')->withoutOverlapping(10);
+
+        // Another scheduler takes the overlap lock between this one's
+        // filter check and the run: the run is skipped, but Laravel still
+        // reports it finished (with the exit code of the run before).
+        $race = false;
+        Event::listen(ScheduledTaskStarting::class, function () use (&$race, $event) {
+            if ($race) {
+                $event->mutex->create($event);
+            }
+        });
+
+        $this->runScheduler();
+
+        $race = true;
+        $this->runScheduler();
+        $race = false;
+        $this->assertTrue($event->skippedBecauseOverlapping);
+        $event->mutex->forget($event);
+
+        $this->runScheduler();
+        $this->assertSame([], $this->failing(), 'A skip is neither a success nor a failure.');
+
+        $this->runScheduler();
+        $this->assertSame(3, $this->failing()[0]['count'] ?? null);
+    }
+
+    public function test_a_skipped_first_run_is_not_a_success(): void
+    {
+        $event = $this->schedule()->call(fn () => false)->everyMinute()->name('slow-task')->withoutOverlapping(10);
+        Event::listen(ScheduledTaskStarting::class, fn () => $event->mutex->create($event));
+
+        $this->runScheduler();
+
+        $this->assertTrue($event->skippedBecauseOverlapping);
+        $this->assertSame([], Cache::get(SchedulerHealth::TASKS_KEY, []));
     }
 
     public function test_an_exception_counts_as_a_failure(): void

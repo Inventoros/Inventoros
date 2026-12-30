@@ -68,11 +68,13 @@ class SchedulerHealth
     /**
      * A task that ran in the foreground. Its exit code tells whether it
      * failed: ScheduledTaskFailed alone would miss a command that exits
-     * non-zero without throwing. A background task reports later.
+     * non-zero without throwing. A background task reports later, and a run
+     * skipped because the previous one still held the overlap lock (Laravel
+     * reports it finished, with the previous run's exit code) did not run.
      */
     public function taskFinished(ScheduledTaskFinished $event): void
     {
-        if ($event->task->runInBackground) {
+        if ($event->task->runInBackground || $event->task->skippedBecauseOverlapping) {
             return;
         }
 
@@ -91,6 +93,12 @@ class SchedulerHealth
      */
     public function taskFailed(ScheduledTaskFailed $event): void
     {
+        // Skipped because its last run still held the overlap lock: it did
+        // not run, whatever exit code the event still carries.
+        if ($event->task->skippedBecauseOverlapping) {
+            return;
+        }
+
         if (isset($this->recorded()[$event->task])) {
             unset($this->recorded()[$event->task]);
 
@@ -103,6 +111,9 @@ class SchedulerHealth
     /**
      * Record a run of a scheduled task: a success clears its failures, a
      * failure adds one. Best effort: it must never stop the scheduler.
+     *
+     * Tasks are told apart by their mutex name, so scheduled closures need
+     * a name(): unnamed ones would share one record.
      */
     public function recordTaskOutcome(Event $task, bool $succeeded): void
     {
