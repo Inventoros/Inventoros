@@ -41,6 +41,13 @@ class SchedulerHealth
      */
     public const PHP_VERSION_KEY = 'inventoros:scheduler:php-version';
 
+    /**
+     * The OS user (uid) the scheduler last ran as. A cron entry of another
+     * user than the web server's cannot read the files the web server keeps
+     * for the updates it hands over.
+     */
+    public const PROCESS_USER_KEY = 'inventoros:scheduler:process-user';
+
     /** The scheduler runs every minute; allow for a few missed runs. */
     public const STALE_AFTER_MINUTES = 10;
 
@@ -202,6 +209,29 @@ class SchedulerHealth
     {
         Cache::forever(self::HEARTBEAT_KEY, now()->getTimestamp());
         Cache::forever(self::PHP_VERSION_KEY, self::phpVersion());
+
+        $user = $this->processUser();
+        $user === null ? Cache::forget(self::PROCESS_USER_KEY) : Cache::forever(self::PROCESS_USER_KEY, $user);
+    }
+
+    /**
+     * The OS user the scheduler ran as at its last heartbeat; null when it
+     * is not known.
+     */
+    public function schedulerProcessUser(): ?string
+    {
+        $user = Cache::get(self::PROCESS_USER_KEY);
+
+        return is_string($user) && $user !== '' ? $user : null;
+    }
+
+    /**
+     * This process's effective OS user id; null where PHP cannot tell
+     * (no posix extension, or Windows).
+     */
+    public function processUser(): ?string
+    {
+        return function_exists('posix_geteuid') ? (string) posix_geteuid() : null;
     }
 
     /**

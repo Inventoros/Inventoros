@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Console\Commands\UpdateCommand;
 use App\Domains\Organizations\Enums\SecurityEvent;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
@@ -16,12 +17,14 @@ use App\Services\Update\GitHubReleaseService;
 use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use App\Support\SchedulerHealth;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Support\Facades\File;
 use Mockery;
 use Mockery\MockInterface;
@@ -503,5 +506,57 @@ final class UpdateSchedulerHandOffTest extends TestCase
         $this->assertNull($this->state()->read());
         $this->assertFileDoesNotExist($this->secretFile());
         $this->get(route('admin.update.index'))->assertInertia(fn ($page) => $page->where('waitingUpdate', null));
+    }
+
+    public function test_a_requested_update_whose_secret_cannot_be_read_is_not_started(): void
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('downloadRelease')->never();
+        $files->shouldReceive('installRelease')->never();
+        $service = $this->service($files);
+        $service->requestUpdate($this->admin->id, 'secret-for-the-test');
+        File::delete($this->secretFile());
+        $commands = [];
+        Events::listen(CommandStarting::class, function (CommandStarting $event) use (&$commands): void {
+            $commands[] = $event->command;
+        });
+
+        $this->artisan('app:update', ['--run-requested' => true])->assertExitCode(UpdateCommand::REFUSED);
+
+        $this->assertNotContains('down', $commands);
+        $this->assertFalse(app()->isDownForMaintenance());
+        $this->assertNull($this->state()->read());
+        $result = $this->state()->lastResult();
+        $this->assertFalse($result['success']);
+        $this->assertSame('request_secret_missing', $result['error']);
+        $failed = ActivityLog::where('action', SecurityEvent::UPDATE_FAILED->value)->sole();
+        $this->assertSame($this->admin->id, $failed->properties['requested_by']);
+        $this->assertSame('request_secret_missing', $failed->properties['reason']);
+    }
+
+    public function test_when_the_scheduler_runs_as_another_user_the_update_runs_in_the_request(): void
+    {
+        $service = $this->service();
+        $health = Mockery::mock(SchedulerHealth::class)->makePartial();
+        $health->shouldReceive('processUser')->andReturn('1001');
+        $this->app->instance(SchedulerHealth::class, $health);
+        $health->beat();
+        Cache::forever(SchedulerHealth::PROCESS_USER_KEY, '0');
+        $service->shouldReceive('update')->once()->andReturn(['success' => true, 'message' => 'Update completed successfully']);
+        $service->shouldNotReceive('requestUpdate');
+
+        $this->actingAs($this->admin)->postJson(route('admin.update.perform'))->assertOk()->assertJsonMissing(['handed_off' => true]);
+    }
+
+    public function test_when_the_scheduler_runs_as_the_web_user_the_update_is_handed_off(): void
+    {
+        $this->service();
+        $health = Mockery::mock(SchedulerHealth::class)->makePartial();
+        $health->shouldReceive('processUser')->andReturn('1001');
+        $this->app->instance(SchedulerHealth::class, $health);
+        $health->beat();
+
+        $this->assertSame('1001', Cache::get(SchedulerHealth::PROCESS_USER_KEY));
+        $this->actingAs($this->admin)->postJson(route('admin.update.perform'))->assertOk()->assertJson(['handed_off' => true]);
     }
 }

@@ -33,7 +33,7 @@ class UpdateCommand extends Command
      * The error codes of the updater's results that mean it refused to
      * start (see REFUSED).
      */
-    private const REFUSALS = ['update_in_progress', 'update_requested', 'interrupted_update_pending', 'insufficient_disk_space', 'jobs_running', 'site_running'];
+    private const REFUSALS = ['update_in_progress', 'update_requested', 'request_secret_missing', 'interrupted_update_pending', 'insufficient_disk_space', 'jobs_running', 'site_running'];
 
     /**
      * The name and signature of the console command.

@@ -155,11 +155,17 @@ export async function followRun({
 export async function followHandOff({ withdraw, pickupMs = PICKUP_MS, ...options }) {
     const follow = (extra = {}) => followRun({ ...options, ...extra, send: () => new Promise(() => {}) });
 
+    // The scheduler could not start it (it cannot read the bypass secret):
+    // nothing ran, so the caller runs it as if withdrawn.
+    const notStarted = (outcome) => (outcome.outcome === 'status' && outcome.result?.error === 'request_secret_missing'
+        ? { outcome: 'withdrawn', result: null }
+        : outcome);
+
     const waiting = await follow({
         stopWhen: (status, elapsed) => elapsed >= pickupMs && status?.record?.phase === 'requested',
     });
     if (waiting.outcome !== 'stopped') {
-        return waiting;
+        return notStarted(waiting);
     }
 
     let answer = null;
@@ -172,7 +178,7 @@ export async function followHandOff({ withdraw, pickupMs = PICKUP_MS, ...options
         return { outcome: 'withdrawn', result: null };
     }
 
-    return follow();
+    return notStarted(await follow());
 }
 
 /**

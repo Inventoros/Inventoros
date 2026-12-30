@@ -197,3 +197,13 @@ test('a waiting request can be withdrawn by hand once the pickup window has pass
     // The page has been open a while since the age was read.
     assert.equal(canWithdrawRequest({ age_seconds: 170, pickup_seconds: 180 }, 10_000), true);
 });
+
+test('a request the scheduler could not start for want of its secret is run by the page instead', async () => {
+    const failed = { ...result('2026-12-30T10:01:00+00:00'), success: false, error: 'request_secret_missing' };
+    const { run, calls } = handOff({ statuses: [requested(), finished(failed)] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'withdrawn');
+    assert.equal(calls.withdraw, 0);
+});
