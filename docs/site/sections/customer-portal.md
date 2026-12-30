@@ -59,7 +59,7 @@ Internal notes are entered when staff create the return. Notes written before th
   php artisan inventoros:unlock-sign-in contact@example.com --portal --organization=your-organization-slug
   ```
 
-  `--organization` takes the organization's slug or id. A number is read as an id; if it is also a different organization's slug, the command refuses and names both, so use the slug of the one you mean. Without `--portal` the command clears the staff account with that email instead; the two limits never clear each other.
+  `--organization` takes the organization's slug or id. A number is read as an id; if it is also a different organization's slug, the command refuses and names both. Then pass the slug of the organization whose id is that number, or the id of the organization whose slug is that number; the error message gives both. Without `--portal` the command clears the staff account with that email instead; the two limits never clear each other.
 - Portal sign-ins, failed sign-ins for known contacts, sign-in lockouts (`portal.lockout`, once per contact every five minutes; attempts refused by the limit add no row of their own), invitations, revocations and cleared sign-in limits are written to the activity log under the security category. Portal return requests are written to the audit log.
 
 ## Not included yet
