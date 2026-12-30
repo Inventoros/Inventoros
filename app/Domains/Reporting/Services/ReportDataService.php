@@ -8,8 +8,10 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
@@ -352,7 +354,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'products', $filters, $filterMap);
+        $this->applyFilters($query, 'products', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -394,7 +396,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'orders', $filters, $filterMap);
+        $this->applyFilters($query, 'orders', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -432,7 +434,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'stock_adjustments', $filters, $filterMap);
+        $this->applyFilters($query, 'stock_adjustments', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -481,7 +483,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'customers', $filters, $filterMap);
+        $this->applyFilters($query, 'customers', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -525,7 +527,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'suppliers', $filters, $filterMap);
+        $this->applyFilters($query, 'suppliers', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -592,7 +594,7 @@ class ReportDataService
         $selectColumns = $this->buildSelectColumns($columns, $columnMap);
         $query->select($selectColumns);
 
-        $this->applyFilters($query, 'purchase_orders', $filters, $filterMap);
+        $this->applyFilters($query, 'purchase_orders', $filters, $filterMap, $organizationId);
         $this->applySorting($query, $sort, $filterMap);
 
         return $query->limit($this->maxRows())->get();
@@ -619,13 +621,16 @@ class ReportDataService
      *
      * @param  Builder  $query
      */
-    private function applyFilters($query, string $dataSource, ?array $filters, array $filterMap): void
+    private function applyFilters($query, string $dataSource, ?array $filters, array $filterMap, int $organizationId): void
     {
         if (empty($filters)) {
             return;
         }
 
         $columns = $this->getAvailableDataSources()[$dataSource]['columns'] ?? [];
+        // Days and times in a filter are the organization's, like the
+        // dashboard's periods.
+        $timezone = OrganizationCalendar::timezone(Organization::find($organizationId));
 
         foreach ($filters as $filter) {
             $field = $filter['field'] ?? null;
@@ -640,12 +645,18 @@ class ReportDataService
                 continue;
             }
 
-            $this->applyFilterCondition($query, $filterMap[$field], $operator, $value, (string) ($columns[$field]['type'] ?? 'string'));
+            $this->applyFilterCondition($query, $filterMap[$field], $operator, $value, (string) ($columns[$field]['type'] ?? 'string'), $timezone);
         }
     }
 
     /** SQL operators of the filters that compare a column with a value. */
     private const COMPARISONS = ['eq' => '=', 'neq' => '!=', 'gt' => '>', 'lt' => '<', 'gte' => '>=', 'lte' => '<='];
+
+    /**
+     * Date columns that hold a calendar day rather than a moment, so a day
+     * compares with them as it is, in no time zone.
+     */
+    private const DAY_COLUMNS = ['purchase_orders.order_date'];
 
     /**
      * Apply a single filter condition to a query.
@@ -655,10 +666,10 @@ class ReportDataService
      * @param  mixed  $value
      * @param  string  $type  the column's type: string, number, currency, boolean or date
      */
-    private function applyFilterCondition($query, $dbColumn, string $operator, $value, string $type): void
+    private function applyFilterCondition($query, $dbColumn, string $operator, $value, string $type, DateTimeZone $timezone): void
     {
         if (isset(self::COMPARISONS[$operator])) {
-            $this->applyComparison($query, $dbColumn, $operator, $value, $type);
+            $this->applyComparison($query, $dbColumn, $operator, $value, $type, $timezone);
 
             return;
         }
@@ -684,7 +695,7 @@ class ReportDataService
      * @param  string|Expression  $dbColumn
      * @param  mixed  $value
      */
-    private function applyComparison($query, $dbColumn, string $operator, $value, string $type): void
+    private function applyComparison($query, $dbColumn, string $operator, $value, string $type, DateTimeZone $timezone): void
     {
         $sqlOperator = self::COMPARISONS[$operator];
 
@@ -699,7 +710,7 @@ class ReportDataService
         }
 
         if ($type === 'date') {
-            $this->applyDateComparison($query, $dbColumn, $operator, trim((string) $value));
+            $this->applyDateComparison($query, $dbColumn, $operator, trim((string) $value), $timezone);
 
             return;
         }
@@ -731,13 +742,17 @@ class ReportDataService
 
     /**
      * Compare a date column with a day (YYYY-MM-DD), which covers the whole
-     * day whatever time the row carries, or with a date and time.
+     * day whatever time the row carries, or with a date and time. On a
+     * timestamp column, stored in UTC, the day and a time without an offset
+     * are the organization's.
      *
      * @param  Builder  $query
      * @param  string|Expression  $dbColumn
      */
-    private function applyDateComparison($query, $dbColumn, string $operator, string $value): void
+    private function applyDateComparison($query, $dbColumn, string $operator, string $value, DateTimeZone $timezone): void
     {
+        $moments = ! in_array($dbColumn, self::DAY_COLUMNS, true);
+
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
             // Only something that starts with a full date; a bare word or
             // number could otherwise be read as a relative time.
@@ -746,7 +761,7 @@ class ReportDataService
             }
 
             try {
-                $moment = CarbonImmutable::parse($value)->utc()->format('Y-m-d H:i:s');
+                $moment = CarbonImmutable::parse($value, $moments ? $timezone : null)->utc()->format('Y-m-d H:i:s');
             } catch (\Throwable) {
                 return;
             }
@@ -763,13 +778,21 @@ class ReportDataService
 
         // No database date goes past year 9999.
         $nextDay = $value === '9999-12-31' ? $value : CarbonImmutable::createFromFormat('!Y-m-d', $value)->addDay()->format('Y-m-d');
+        $start = $value;
+
+        if ($moments) {
+            // The UTC moments the organization's day starts and the next one
+            // does, which a time zone change can make 23 or 25 hours apart.
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $value, $timezone)->utc()->format('Y-m-d H:i:s');
+            $nextDay = $nextDay === $value ? $start : CarbonImmutable::createFromFormat('!Y-m-d', $nextDay, $timezone)->utc()->format('Y-m-d H:i:s');
+        }
 
         match ($operator) {
-            'eq' => $query->where($dbColumn, '>=', $value)->where($dbColumn, '<', $nextDay),
-            'neq' => $query->where(fn ($q) => $q->where($dbColumn, '<', $value)->orWhere($dbColumn, '>=', $nextDay)),
+            'eq' => $query->where($dbColumn, '>=', $start)->where($dbColumn, '<', $nextDay),
+            'neq' => $query->where(fn ($q) => $q->where($dbColumn, '<', $start)->orWhere($dbColumn, '>=', $nextDay)),
             'gt' => $query->where($dbColumn, '>=', $nextDay),
-            'gte' => $query->where($dbColumn, '>=', $value),
-            'lt' => $query->where($dbColumn, '<', $value),
+            'gte' => $query->where($dbColumn, '>=', $start),
+            'lt' => $query->where($dbColumn, '<', $start),
             'lte' => $query->where($dbColumn, '<', $nextDay),
             default => null,
         };
