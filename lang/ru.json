@@ -331,6 +331,7 @@
     "Picked :qty x :item from batch :batch at :location for :order.": "Собрано :qty x :item из партии :batch в :location для :order.",
     "Serial :serial is not allocated to :document.": "Серийный номер :serial не назначен :document.",
     "It is free: record it on Done.": "Он свободен: запишите его при нажатии «Готово».",
+    "Scan every unit of :item before recording its serials.": "Отсканируйте каждую единицу :item, прежде чем записывать её серийные номера.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": "Часть :item отправлена не через станцию сканирования, поэтому серийный номер нельзя записать здесь.",
     "No scanned serial can be recorded.": "Ни один отсканированный серийный номер нельзя записать.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": "Запас :item находится и на складах, к которым у вас нет доступа, поэтому его серийные номера нельзя записать здесь.",

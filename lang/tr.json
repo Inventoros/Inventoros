@@ -331,6 +331,7 @@
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item, :batch partisinden :location konumunda :order için toplandı.",
     "Serial :serial is not allocated to :document.": ":serial seri numarası :document belgesine atanmamış.",
     "It is free: record it on Done.": "Boşta: Bitti'de kaydedin.",
+    "Scan every unit of :item before recording its serials.": "Seri numaralarını kaydetmeden önce :item ürününün her birimini tarayın.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": ":item ürününün bir kısmı tarama istasyonu dışında gönderildi, bu yüzden seri numarası burada kaydedilemez.",
     "No scanned serial can be recorded.": "Taranan hiçbir seri numarası kaydedilemez.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": ":item stoğu erişiminiz olmayan depolarda da bulunuyor, bu yüzden seri numaraları burada kaydedilemez.",

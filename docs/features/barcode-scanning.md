@@ -148,6 +148,7 @@ Record scanned serials needs `edit_products` and the same warehouse rule as swap
 
 - on a shipment created by a station pick: "SHP:... was picked at the scan station, so its serials cannot be changed at Verify. A serial that is not allocated to it was packed by mistake." There a free serial is a packing mistake, and the picked unit may be in a tote rather than its bin. A free serial scanned there is reported as plain "not allocated";
 - on a line part of which was shipped by a shipment made outside the station, other than the shipment being verified: "Part of ... was shipped outside the scan station, so it cannot be recorded here." Core cannot tell which serials left in that shipment. The scan and the summary give the same reason;
+- for a free serial that would replace an assigned serial on a line not every unit of which was scanned in the session: "Scan every unit of ... before recording its serials." An assigned serial that was not scanned may still be in the box, so it is released only once the line is complete. Filling a line that holds fewer serials than it fulfilled releases nothing and is allowed. The scan and the summary give the same reason, and other, complete lines are still recorded;
 - when the organization turns it off (below), and to users without `edit_products`.
 
 Units that are not free serials (sold to another order, damaged, of another product, batches) are left as they are: they stay mismatches and do not block recording the free ones.

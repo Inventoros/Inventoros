@@ -331,6 +331,7 @@
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item をロット :batch から :location で :order 用にピッキングしました。",
     "Serial :serial is not allocated to :document.": "シリアル番号 :serial は :document に割り当てられていません。",
     "It is free: record it on Done.": "未割り当ての在庫です。「完了」で記録できます。",
+    "Scan every unit of :item before recording its serials.": "シリアル番号を記録する前に、:item のすべてのユニットをスキャンしてください。",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": ":item の一部はスキャンステーション以外で出荷されたため、ここではシリアル番号を記録できません。",
     "No scanned serial can be recorded.": "記録できるスキャン済みシリアル番号はありません。",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": ":item の在庫はアクセスできない倉庫にもあるため、ここではシリアル番号を記録できません。",
