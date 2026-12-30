@@ -90,7 +90,7 @@ The settings specific to the image:
 | `APP_PORT` | `8080` | Host port the `app` service is published on (compose file only; see [Changing the port](#changing-the-port)) |
 | `SERVER_NAME` | `:8080` | Caddy site address inside the container. Leave it alone unless the container should obtain HTTPS certificates itself (see [HTTPS without a proxy](#https-without-a-proxy)) |
 | `TRUSTED_PROXIES` | `private_ranges` | Reverse proxies whose `X-Forwarded-*` headers are believed (see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
-| `DB_WAIT_SECONDS` | `60` | How long to wait for the database port before starting |
+| `DB_WAIT_SECONDS` | `60` | How long to wait for the database port before starting. If it never answers, the container exits with "database at host:port not reachable" in its log (and Docker restarts it) |
 | `INVENTOROS_IMAGE` | the release the compose file came from | Image the compose file runs; set an exact tag to move to another release (compose file only) |
 | `PASSWORD_CHECK_BREACHED` | `true` | Check new passwords against a list of breached passwords online (only the first five characters of the password's SHA-1 hash are sent). Set `false` on a server without internet access. Not named in the compose file: add it to the shared `environment` block |
 | `SESSION_ENCRYPT` | `true` | Encrypt session data with `APP_KEY` before it is stored. Sessions briefly hold two-factor setup secrets and newly created API tokens and webhook secrets, so leave it on. `false` in the `.env` next to the compose file turns it off |

@@ -9,7 +9,8 @@
 #                    Set it on ONE service only (the web app), never on the
 #                    worker/scheduler, so containers never race on schema changes.
 #   CACHE_ON_START   "false" to skip config/route/view/event caching.
-#   DB_WAIT_SECONDS  how long to wait for the database port (default 60).
+#   DB_WAIT_SECONDS  how long to wait for the database port (default 60); the
+#                    container exits with an error if it never answers.
 set -euo pipefail
 
 cd /app
@@ -34,13 +35,25 @@ case "${DB_CONNECTION:-}" in
         if [ "${DB_CONNECTION}" = "pgsql" ]; then port="${DB_PORT:-5432}"; else port="${DB_PORT:-3306}"; fi
         wait="${DB_WAIT_SECONDS:-60}"
         log "waiting up to ${wait}s for ${DB_CONNECTION} at ${host}:${port}"
-        for _ in $(seq 1 "${wait}"); do
-            if (echo > "/dev/tcp/${host}/${port}") >/dev/null 2>&1; then
-                log "database is reachable"
+        # A deadline rather than a count: an unanswered connection attempt
+        # can take far longer than a second (each try is capped at 2 s).
+        deadline=$((SECONDS + wait))
+        reachable=false
+        while :; do
+            if timeout 2 bash -c 'echo > "/dev/tcp/$1/$2"' _ "${host}" "${port}" >/dev/null 2>&1; then
+                reachable=true
                 break
             fi
+            [ "${SECONDS}" -lt "${deadline}" ] || break
             sleep 1
         done
+        if [ "${reachable}" != true ]; then
+            # Exit so the container restarts with a reason in its log,
+            # instead of starting without a database.
+            echo "[entrypoint] database at ${host}:${port} not reachable after ${wait}s" >&2
+            exit 1
+        fi
+        log "database is reachable"
         ;;
 esac
 
