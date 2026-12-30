@@ -20,6 +20,8 @@ An update runs in this order:
 
 If any step after the backup fails (replacing files, migrating or caching), the updater restores the backup, files and database, and reports that the previous version was put back. If the restore fails too, the site stays in maintenance mode and the message names the backup to restore by hand. Only one update can run at a time. The update keeps running if you close the browser tab or lose the connection.
 
+On MySQL and MariaDB, an upgrade from a release before 1.0.7 that finds a stock bin (a product at a storage location) with a negative quantity sets it to 0, because the quantity column no longer accepts negative values; before, the upgrade stopped with an error. Each such bin is written to the application log as a warning ("Stock bin quantity was negative") with the bin, organization, product, location and old quantity: recount those products at those locations.
+
 ### Interrupted updates
 
 The updater records its progress in `storage/app/update-state.json`. If the host stops the update partway (a request time limit or a memory limit, for example), the record stays behind, the site stays in maintenance mode, and new updates are refused until it is dealt with:

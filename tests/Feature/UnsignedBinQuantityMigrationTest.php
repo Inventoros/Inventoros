@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Auth\Organization;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * Making product_location_stocks.quantity unsigned failed on MySQL and
+ * MariaDB when an install held a negative bin, which stopped the upgrade.
+ * There, negative bins are now set to 0 first, and each one is logged so it
+ * can be recounted by hand. SQLite and PostgreSQL have no unsigned integers:
+ * the migration changes nothing there, so their bins are left as they are.
+ */
+final class UnsignedBinQuantityMigrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const MIGRATION = 'migrations/2026_07_26_000002_make_product_location_stocks_quantity_unsigned.php';
+
+    /**
+     * @return array{organization: int, product: int, location: int}
+     */
+    private function bin(string $sku): array
+    {
+        $organization = Organization::firstOrCreate(['name' => 'Bins'], ['email' => 'bins@org.com', 'timezone' => 'UTC']);
+        $product = DB::table('products')->insertGetId([
+            'organization_id' => $organization->id, 'sku' => $sku, 'name' => $sku, 'price' => 10,
+            'stock' => 0, 'min_stock' => 0, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $location = DB::table('product_locations')->insertGetId([
+            'organization_id' => $organization->id, 'name' => "Shelf {$sku}", 'code' => $sku,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return ['organization' => $organization->id, 'product' => $product, 'location' => $location];
+    }
+
+    private function stock(array $bin, int $quantity): int
+    {
+        return DB::table('product_location_stocks')->insertGetId([
+            'organization_id' => $bin['organization'], 'product_id' => $bin['product'], 'location_id' => $bin['location'],
+            'quantity' => $quantity, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function unsignedColumns(): bool
+    {
+        return in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true);
+    }
+
+    public function test_negative_bins_are_set_to_zero_and_logged_one_by_one(): void
+    {
+        $negative = $this->bin('NEG');
+        $positive = $this->bin('POS');
+        $migration = require database_path(self::MIGRATION);
+
+        // As before this migration: the column still takes negative values.
+        $migration->down();
+        $negativeId = $this->stock($negative, -2);
+        $positiveId = $this->stock($positive, 5);
+
+        Log::spy();
+
+        $migration->up();
+
+        $quantity = fn (int $id) => (int) DB::table('product_location_stocks')->where('id', $id)->value('quantity');
+        $this->assertSame(5, $quantity($positiveId));
+
+        if (! $this->unsignedColumns()) {
+            $this->assertSame(-2, $quantity($negativeId));
+            Log::shouldNotHaveReceived('warning');
+
+            return;
+        }
+
+        $this->assertSame(0, $quantity($negativeId));
+        Log::shouldHaveReceived('warning')->once()->withArgs(function (string $message, array $context) use ($negative, $negativeId): bool {
+            return str_contains($message, 'recount')
+                && $context === [
+                    'product_location_stock_id' => $negativeId,
+                    'organization_id' => $negative['organization'],
+                    'product_id' => $negative['product'],
+                    'location_id' => $negative['location'],
+                    'old_quantity' => -2,
+                ];
+        });
+    }
+
+    public function test_the_clamp_sets_each_negative_bin_to_zero_and_logs_it_on_any_driver(): void
+    {
+        // The MySQL path above runs only in the MySQL job; the clamp itself
+        // is plain queries and is checked everywhere.
+        $first = $this->bin('A');
+        $second = $this->bin('B');
+        $kept = $this->bin('C');
+        $firstId = $this->stock($first, -2);
+        $secondId = $this->stock($second, -7);
+        $keptId = $this->stock($kept, 4);
+
+        Log::spy();
+
+        $migration = require database_path(self::MIGRATION);
+        (new \ReflectionMethod($migration, 'clampNegativeBins'))->invoke($migration);
+
+        $quantity = fn (int $id) => (int) DB::table('product_location_stocks')->where('id', $id)->value('quantity');
+        $this->assertSame([0, 0, 4], [$quantity($firstId), $quantity($secondId), $quantity($keptId)]);
+
+        Log::shouldHaveReceived('warning')->twice();
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => $context['product_location_stock_id'] === $secondId
+            && $context['product_id'] === $second['product']
+            && $context['location_id'] === $second['location']
+            && $context['old_quantity'] === -7);
+    }
+
+    public function test_without_negative_bins_nothing_is_logged(): void
+    {
+        $migration = require database_path(self::MIGRATION);
+        $migration->down();
+        $this->stock($this->bin('POS'), 3);
+
+        Log::spy();
+
+        $migration->up();
+
+        Log::shouldNotHaveReceived('warning');
+        $this->assertTrue(Schema::hasColumn('product_location_stocks', 'quantity'));
+    }
+}
