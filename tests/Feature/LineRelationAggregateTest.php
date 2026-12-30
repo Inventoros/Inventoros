@@ -48,4 +48,19 @@ class LineRelationAggregateTest extends TestCase
             $this->assertStringNotContainsStringIgnoringCase('order by', $sql);
         }
     }
+
+    /** @param class-string<Order|PurchaseOrder|Shipment> $class */
+    #[DataProvider('documents')]
+    public function test_counting_and_filtering_by_lines_are_not_ordered(string $class): void
+    {
+        DB::enableQueryLog();
+        $class::query()->withCount('items')->get();
+        $class::query()->whereHas('items')->get();
+        $queries = array_column(DB::getQueryLog(), 'query');
+
+        $this->assertCount(2, $queries);
+        foreach ($queries as $sql) {
+            $this->assertStringNotContainsStringIgnoringCase('order by', $sql);
+        }
+    }
 }
