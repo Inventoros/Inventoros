@@ -11,6 +11,8 @@ use App\Mcp\Tools\GetOrderTool;
 use App\Mcp\Tools\ListOrdersTool;
 use App\Models\Customer;
 use App\Models\Order\Order;
+use App\Models\Order\OrderItem;
+use App\Models\Order\ReturnOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
@@ -156,5 +158,26 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
         $this->assertNotEmpty($response->json('errors'));
         $this->assertNull($response->json('data.updateOrder'));
         $this->assertNull($this->orderB->fresh()->notes);
+    }
+
+    public function test_graphql_return_hides_its_order_when_the_order_is_in_another_warehouse(): void
+    {
+        $line = OrderItem::create(['order_id' => $this->orderB->id, 'product_id' => $this->productA->id, 'product_name' => 'Alpha Widget',
+            'sku' => 'ALPHA-1', 'quantity' => 1, 'unit_price' => 10, 'subtotal' => 10, 'total' => 10]);
+        $return = ReturnOrder::create([
+            'organization_id' => $this->organization->id, 'order_id' => $this->orderB->id, 'return_number' => 'RMA-WH-1',
+            'type' => 'return', 'status' => 'pending', 'reason' => 'x', 'refund_amount' => 0,
+        ]);
+        $return->items()->create(['order_item_id' => $line->id, 'product_id' => $this->productA->id, 'quantity' => 1,
+            'refund_amount' => 0, 'condition' => 'new', 'restock' => true]);
+        $this->restricted->roles()->first()->forceFill(['permissions' => [...$this->stockPermissions, 'manage_returns']])->save();
+        Sanctum::actingAs($this->restricted->fresh(), ['*']);
+
+        $response = $this->postJson('/graphql', ['query' => "{ returnOrder(id: {$return->id}) { return_number order_number order { order_number } } }"])
+            ->assertJsonMissingPath('errors');
+
+        $response->assertJsonPath('data.returnOrder.return_number', 'RMA-WH-1')
+            ->assertJsonPath('data.returnOrder.order_number', 'ORD-BRAVO');
+        $this->assertNull($response->json('data.returnOrder.order'));
     }
 }
