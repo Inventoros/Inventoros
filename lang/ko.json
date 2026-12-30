@@ -410,5 +410,6 @@
     "This move was reversed when its review was rejected (:transfer).": "이 이동은 검토가 거부되었을 때 되돌려졌습니다(:transfer).",
     "Review acknowledged.": "검토를 확인했습니다.",
     "Rejected and reversed by transfer :transfer.": "거부했고 이동 :transfer(으)로 되돌렸습니다.",
-    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "이동 :transfer은(는) 스캔 스테이션에서 이미 취소되었습니다(:undo). 대신 확인하세요."
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "이동 :transfer은(는) 스캔 스테이션에서 이미 취소되었습니다(:undo). 대신 확인하세요.",
+    "The export ran out of memory or was stopped before it finished.": "내보내기가 메모리가 부족했거나 완료되기 전에 중단되었습니다."
 }
