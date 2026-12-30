@@ -411,5 +411,7 @@
     "Review acknowledged.": "İnceleme onaylandı.",
     "Rejected and reversed by transfer :transfer.": "Reddedildi ve :transfer transferiyle geri alındı.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": ":transfer transferi tarama istasyonunda zaten geri alındı (:undo). Bunun yerine onaylayın.",
-    "The export ran out of memory or was stopped before it finished.": "Dışa aktarma işleminin belleği tükendi veya tamamlanmadan durduruldu."
+    "The export ran out of memory or was stopped before it finished.": "Dışa aktarma işleminin belleği tükendi veya tamamlanmadan durduruldu.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count arka plan işi hâlâ çalışıyor; birkaç dakika sonra tekrar deneyin.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": ":connection kuyruğundaki (:driver) işler denetlenemiyor, bu yüzden bitmeleri beklenmedi. Uzun bir iş çalışıyor olabilirse önce bu kuyruğun çalışanlarını durdurun."
 }

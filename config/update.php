@@ -107,6 +107,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Waiting for background jobs
+    |--------------------------------------------------------------------------
+    |
+    | Once maintenance mode starts, an update (or a restore from the backup
+    | list) waits up to this many seconds for the jobs already running on
+    | the database queues (imports, exports, inventory resets) to finish,
+    | checking every 5 seconds. If some are still running it brings the site
+    | back up and refuses, with nothing changed. 0 checks once without
+    | waiting. Jobs on Redis, SQS and other queues cannot be checked: the
+    | update only warns about them.
+    |
+    */
+
+    'drain_seconds' => max(0, (int) env('INVENTOROS_UPDATE_DRAIN_SECONDS', 120)),
+
+    /*
+    |--------------------------------------------------------------------------
     | Interrupted updates
     |--------------------------------------------------------------------------
     |

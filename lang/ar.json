@@ -411,5 +411,7 @@
     "Review acknowledged.": "تم الإقرار بالمراجعة.",
     "Rejected and reversed by transfer :transfer.": "رُفض وعُكس بالتحويل :transfer.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "تم التراجع عن التحويل :transfer مسبقاً في محطة المسح (:undo). أقِرّ به بدلاً من ذلك.",
-    "The export ran out of memory or was stopped before it finished.": "نفدت ذاكرة التصدير أو توقف قبل أن يكتمل."
+    "The export ran out of memory or was stopped before it finished.": "نفدت ذاكرة التصدير أو توقف قبل أن يكتمل.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": "لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال مهمة واحدة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال مهمتان في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهام في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "لا يمكن التحقق من المهام في قائمة الانتظار :connection (:driver)، لذلك لم يتم انتظارها. أوقف العاملين عليها أولًا إذا كانت هناك مهمة طويلة قيد التشغيل."
 }

@@ -248,6 +248,38 @@ final class UpdateCommandTest extends TestCase
             ->assertExitCode(UpdateCommand::REFUSED);
     }
 
+    public function test_an_update_refused_while_jobs_run_exits_with_the_refused_code(): void
+    {
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->andReturn(['version' => 'v9.9.9']);
+            $mock->shouldReceive('isUpdateAvailable')->andReturn(true);
+            $mock->shouldReceive('update')->once()->andReturn([
+                'success' => false, 'error' => 'jobs_running', 'jobs' => 2, 'message' => '2 background jobs are still running; try again in a few minutes.',
+            ]);
+        });
+
+        $this->artisan('app:update', ['--no-interaction' => true])
+            ->expectsOutputToContain('2 background jobs are still running')
+            ->assertExitCode(UpdateCommand::REFUSED);
+    }
+
+    public function test_an_update_shows_its_warnings(): void
+    {
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->andReturn(['version' => 'v9.9.9']);
+            $mock->shouldReceive('isUpdateAvailable')->andReturn(true);
+            $mock->shouldReceive('update')->once()->andReturn([
+                'success' => true, 'message' => 'Update completed successfully', 'warnings' => ['Jobs on the redis queue (redis) cannot be checked.'],
+            ]);
+        });
+
+        $this->artisan('app:update', ['--no-interaction' => true])
+            ->expectsOutputToContain('Jobs on the redis queue (redis) cannot be checked.')
+            ->assertExitCode(0);
+    }
+
     public function test_a_failed_update_exits_with_failure(): void
     {
         $this->mock(UpdateService::class, function ($mock) {

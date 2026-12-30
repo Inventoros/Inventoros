@@ -17,7 +17,8 @@ use Illuminate\Console\Command;
  * 1 (FAILURE) when it failed or could not ask for a needed confirmation,
  * 2 (REFUSED) when the updater would not start because of the state of the
  * install: another update or restore running, an unfinished one to recover
- * first, too little disk space, or a site that is running again.
+ * first, too little disk space, background jobs still running, or a site
+ * that is running again.
  */
 class UpdateCommand extends Command
 {
@@ -32,7 +33,7 @@ class UpdateCommand extends Command
      * The error codes of the updater's results that mean it refused to
      * start (see REFUSED).
      */
-    private const REFUSALS = ['update_in_progress', 'interrupted_update_pending', 'insufficient_disk_space', 'site_running'];
+    private const REFUSALS = ['update_in_progress', 'interrupted_update_pending', 'insufficient_disk_space', 'jobs_running', 'site_running'];
 
     /**
      * The name and signature of the console command.
@@ -331,6 +332,10 @@ class UpdateCommand extends Command
         }, $bypassSecret, $latestRelease);
 
         $this->newLine();
+
+        foreach ($result['warnings'] ?? [] as $warning) {
+            $this->warn($warning);
+        }
 
         if ($result['success']) {
             $this->info('✓ ' . $result['message']);
