@@ -162,7 +162,7 @@ class InvoiceControllerTest extends TestCase
     {
         $order = Order::create(array_merge([
             'organization_id' => $this->organization->id,
-            'order_number' => 'ORD-' . now()->format('Ymd') . '-' . str_pad((string) mt_rand(1, 9999), 4, '0', STR_PAD_LEFT),
+            'order_number' => Order::generateOrderNumber($this->organization->id),
             'source' => 'manual',
             'customer_name' => 'Test Customer',
             'customer_email' => 'customer@test.com',

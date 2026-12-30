@@ -74,7 +74,7 @@ class OrderInvoiceEmailTest extends TestCase
     {
         $order = Order::create(array_merge([
             'organization_id' => ($org ?? $this->org)->id,
-            'order_number' => 'ORD-'.now()->format('Ymd').'-'.str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
+            'order_number' => Order::generateOrderNumber(($org ?? $this->org)->id),
             'source' => 'manual',
             'customer_name' => 'Casey Customer',
             'customer_email' => 'casey@customer.test',

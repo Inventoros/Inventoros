@@ -92,7 +92,7 @@ class PurchaseOrderEmailTest extends TestCase
             'organization_id' => $this->org->id,
             'supplier_id' => ($supplier ?? $this->supplier)->id,
             'created_by' => $this->admin->id,
-            'po_number' => 'PO-'.now()->format('Ymd').'-'.str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT),
+            'po_number' => PurchaseOrder::generatePONumber($this->org->id),
             'status' => PurchaseOrder::STATUS_DRAFT,
             'order_date' => now(),
             'subtotal' => 10, 'tax' => 0, 'shipping' => 0, 'total' => 10,
