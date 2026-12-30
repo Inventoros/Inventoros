@@ -366,5 +366,6 @@
     "Choose an active variant belonging to this product.": "この商品の有効なバリエーションを選択してください。",
     "A kit is sold without a variant.": "キットはバリエーションなしで販売されます。",
     "Invoice :number emailed to :to.": "請求書 :number を :to に送信しました。",
-    "Invoice :number emailed to the customer's address on file.": "請求書 :number を登録済みの顧客アドレスに送信しました。"
+    "Invoice :number emailed to the customer's address on file.": "請求書 :number を登録済みの顧客アドレスに送信しました。",
+    "This address belongs to a member of your organization and cannot be a portal contact.": "このアドレスは組織のメンバーのものであるため、ポータルの連絡先にはできません。"
 }

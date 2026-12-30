@@ -366,5 +366,6 @@
     "Choose an active variant belonging to this product.": "Kies een actieve variant van dit product.",
     "A kit is sold without a variant.": "Een set wordt zonder variant verkocht.",
     "Invoice :number emailed to :to.": "Factuur :number verzonden naar :to.",
-    "Invoice :number emailed to the customer's address on file.": "Factuur :number verzonden naar het bekende adres van de klant."
+    "Invoice :number emailed to the customer's address on file.": "Factuur :number verzonden naar het bekende adres van de klant.",
+    "This address belongs to a member of your organization and cannot be a portal contact.": "Dit adres hoort bij een lid van je organisatie en kan geen portaalcontact zijn."
 }
