@@ -4813,6 +4813,7 @@
     "retry": "Reintentar",
     "retryAll": "Reintentar todos",
     "cannotRetry": "No se puede reintentar: su clase ya no existe.",
+    "importAgain": "No se puede reintentar: una importación fallida elimina el archivo subido. Vuelve a importar el archivo.",
     "confirmRetryAll": "¿Reintentar todos los trabajos fallidos que se puedan reintentar?",
     "confirmDelete": "¿Eliminar este trabajo fallido? Después no se podrá reintentar.",
     "emptyTitle": "No hay trabajos fallidos",

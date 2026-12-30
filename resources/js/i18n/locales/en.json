@@ -4813,6 +4813,7 @@
     "retry": "Retry",
     "retryAll": "Retry all",
     "cannotRetry": "Cannot be retried: its class no longer exists.",
+    "importAgain": "Cannot be retried: a failed import deletes its uploaded file. Import the file again.",
     "confirmRetryAll": "Retry every failed job that can be retried?",
     "confirmDelete": "Delete this failed job? It cannot be retried afterwards.",
     "emptyTitle": "No failed jobs",

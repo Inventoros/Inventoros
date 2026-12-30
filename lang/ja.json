@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": ":email のサインイン制限を解除しました。",
     "The job was put back on the queue.": "ジョブをキューに戻しました。",
     "This job cannot be retried: its class no longer exists.": "このジョブは再試行できません: クラスが存在しません。",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "再試行できません: 失敗したインポートはアップロードされたファイルを削除します。ファイルをもう一度インポートしてください。",
     "The job could not be retried. See the application log.": "ジョブを再試行できませんでした。アプリケーションログを確認してください。",
     "That failed job is no longer in the list.": "その失敗ジョブは一覧にありません。",
     "The failed job was deleted.": "失敗ジョブを削除しました。",

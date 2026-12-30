@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Zdjęto limit logowania dla :email.",
     "The job was put back on the queue.": "Zadanie wróciło do kolejki.",
     "This job cannot be retried: its class no longer exists.": "Nie można ponowić tego zadania: jego klasa już nie istnieje.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Nie można ponowić: nieudany import usuwa przesłany plik. Zaimportuj plik ponownie.",
     "The job could not be retried. See the application log.": "Nie udało się ponowić zadania. Sprawdź dziennik aplikacji.",
     "That failed job is no longer in the list.": "Tego nieudanego zadania nie ma już na liście.",
     "The failed job was deleted.": "Usunięto nieudane zadanie.",

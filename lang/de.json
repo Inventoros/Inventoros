@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Anmeldesperre für :email aufgehoben.",
     "The job was put back on the queue.": "Der Job wurde wieder in die Warteschlange gestellt.",
     "This job cannot be retried: its class no longer exists.": "Dieser Job kann nicht erneut ausgeführt werden: Seine Klasse ist nicht mehr vorhanden.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Kann nicht erneut ausgeführt werden: Ein fehlgeschlagener Import löscht seine hochgeladene Datei. Importieren Sie die Datei erneut.",
     "The job could not be retried. See the application log.": "Der Job konnte nicht erneut ausgeführt werden. Siehe Anwendungsprotokoll.",
     "That failed job is no longer in the list.": "Dieser fehlgeschlagene Job ist nicht mehr in der Liste.",
     "The failed job was deleted.": "Der fehlgeschlagene Job wurde gelöscht.",

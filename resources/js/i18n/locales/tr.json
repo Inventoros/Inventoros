@@ -4813,6 +4813,7 @@
     "retry": "Yeniden dene",
     "retryAll": "Tümünü yeniden dene",
     "cannotRetry": "Yeniden denenemez: sınıfı artık yok.",
+    "importAgain": "Yeniden denenemez: başarısız olan içe aktarma yüklenen dosyayı siler. Dosyayı yeniden içe aktarın.",
     "confirmRetryAll": "Yeniden denenebilen tüm başarısız işler yeniden denensin mi?",
     "confirmDelete": "Bu başarısız iş silinsin mi? Sonrasında yeniden denenemez.",
     "emptyTitle": "Başarısız iş yok",

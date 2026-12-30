@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "已解除 :email 的登录限制。",
     "The job was put back on the queue.": "任务已放回队列。",
     "This job cannot be retried: its class no longer exists.": "无法重试此任务：该任务类已不存在。",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "无法重试：导入失败时会删除上传的文件。请重新导入该文件。",
     "The job could not be retried. See the application log.": "无法重试该任务。请查看应用日志。",
     "That failed job is no longer in the list.": "该失败任务已不在列表中。",
     "The failed job was deleted.": "已删除失败的任务。",

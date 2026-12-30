@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Aanmeldlimiet voor :email opgeheven.",
     "The job was put back on the queue.": "De taak is weer in de wachtrij gezet.",
     "This job cannot be retried: its class no longer exists.": "Deze taak kan niet opnieuw worden uitgevoerd: de klasse bestaat niet meer.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Kan niet opnieuw worden uitgevoerd: een mislukte import verwijdert het geüploade bestand. Importeer het bestand opnieuw.",
     "The job could not be retried. See the application log.": "De taak kon niet opnieuw worden uitgevoerd. Zie het applicatielogboek.",
     "That failed job is no longer in the list.": "Die mislukte taak staat niet meer in de lijst.",
     "The failed job was deleted.": "De mislukte taak is verwijderd.",

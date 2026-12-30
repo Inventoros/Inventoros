@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Sign-in limit cleared for :email.",
     "The job was put back on the queue.": "The job was put back on the queue.",
     "This job cannot be retried: its class no longer exists.": "This job cannot be retried: its class no longer exists.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Cannot be retried: a failed import deletes its uploaded file. Import the file again.",
     "The job could not be retried. See the application log.": "The job could not be retried. See the application log.",
     "That failed job is no longer in the list.": "That failed job is no longer in the list.",
     "The failed job was deleted.": "The failed job was deleted.",

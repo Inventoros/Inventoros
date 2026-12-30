@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Ограничение входа для :email снято.",
     "The job was put back on the queue.": "Задача возвращена в очередь.",
     "This job cannot be retried: its class no longer exists.": "Эту задачу нельзя повторить: её класс больше не существует.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Повторить нельзя: при ошибке импорт удаляет загруженный файл. Импортируйте файл ещё раз.",
     "The job could not be retried. See the application log.": "Не удалось повторить задачу. См. журнал приложения.",
     "That failed job is no longer in the list.": "Этой неудачной задачи больше нет в списке.",
     "The failed job was deleted.": "Неудачная задача удалена.",

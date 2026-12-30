@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Enums\SecurityEvent;
 use App\Http\Controllers\Admin\FailedJobsController;
+use App\Jobs\ProcessOrderImportJob;
+use App\Jobs\ProcessProductImportJob;
 use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
 use App\Models\Role;
@@ -83,9 +85,9 @@ class FailedJobsPageTest extends TestCase
     }
 
     /** A real queued payload, moved into failed_jobs. */
-    private function failJob(?string $exception = null, ?callable $alter = null): string
+    private function failJob(?string $exception = null, ?callable $alter = null, ?object $job = null): string
     {
-        Queue::connection('database')->push(new FailedJobsFixtureJob);
+        Queue::connection('database')->push($job ?? new FailedJobsFixtureJob);
         $row = DB::table('jobs')->orderByDesc('id')->first();
         DB::table('jobs')->where('id', $row->id)->delete();
 
@@ -192,6 +194,7 @@ class FailedJobsPageTest extends TestCase
                 ->where('connection', 'database')
                 ->where('queue', 'default')
                 ->where('retryable', true)
+                ->where('reason', null)
                 ->where('error', 'RuntimeException: Mail server refused in /srv/app/x.php:3')
                 ->has('failed_at')));
 
@@ -250,7 +253,9 @@ class FailedJobsPageTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('settings.failed-jobs.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('jobs.data.0.retryable', false));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('jobs.data.0.retryable', false)
+                ->where('jobs.data.0.reason', 'missing_class'));
 
         $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry', $uuid))
             ->assertRedirect()->assertSessionHas('error', 'This job cannot be retried: its class no longer exists.');
@@ -400,6 +405,37 @@ class FailedJobsPageTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('settings.failed-jobs.index'))
             ->assertInertia(fn (Assert $page) => $page->where('jobs.data.0.retryable', false));
+    }
+
+    /** @return array<string, array{object}> */
+    public static function imports(): array
+    {
+        return [
+            'orders' => [new ProcessOrderImportJob(1, 1, 'local', 'imports/gone.csv', false)],
+            'products' => [new ProcessProductImportJob(1, 1, 'local', 'imports/gone.csv')],
+        ];
+    }
+
+    #[DataProvider('imports')]
+    public function test_a_failed_import_cannot_be_retried_but_can_be_deleted(object $import): void
+    {
+        $uuid = $this->failJob(job: $import);
+
+        $this->actingAs($this->admin)->get(route('settings.failed-jobs.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('jobs.data.0.retryable', false)
+                ->where('jobs.data.0.reason', 'import_upload_gone'));
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry', $uuid))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Cannot be retried: a failed import deletes its uploaded file. Import the file again.');
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: 0.');
+
+        $this->assertUntouched($uuid);
+
+        $this->actingAs($this->admin)->delete(route('settings.failed-jobs.destroy', $uuid))->assertSessionHas('success');
+        $this->assertDatabaseCount('failed_jobs', 0);
     }
 
     public function test_delete_removes_the_job_and_records_it(): void
