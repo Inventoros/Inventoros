@@ -118,8 +118,10 @@ class ProductController extends Controller
             ->active()
             ->get(['id', 'name']);
 
+        // The location filter offers the user's own warehouses only.
         $locations = ProductLocation::forOrganization($organizationId)
             ->active()
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeLocations($query, $request->user()))
             ->get(['id', 'name']);
 
         // How many of each kit on this page can be made, and which component
