@@ -252,6 +252,10 @@ Docker Compose, Coolify, cPanel and manual installs are in the [installation gui
 - [Plugin development](docs/PLUGIN_DEVELOPMENT.md) · [External file storage](docs/external-storage.md)
 - [Contributing](CONTRIBUTING.md) · [Community and support](docs/community.md) · [Security policy](SECURITY.md)
 
+## Alternatives
+
+Inventoros compared with [ShipHero](docs/alternatives/shiphero.md), [Fishbowl](docs/alternatives/fishbowl.md), [Cin7](docs/alternatives/cin7.md), [Zoho Inventory](docs/alternatives/zoho-inventory.md), [inFlow](docs/alternatives/inflow.md), [Sortly](docs/alternatives/sortly.md), [Katana](docs/alternatives/katana.md) and [Odoo Inventory](docs/alternatives/odoo-inventory.md). [How these pages are kept current](docs/alternatives/README.md).
+
 ## License
 
 Copyright (c) 2025-2026 Inventoros ([inventoros.com](https://inventoros.com)).
