@@ -38,11 +38,13 @@ class InstallerController extends Controller
     public const PHP_MIN = '8.4.1';
 
     /**
-     * First PHP version that is NOT supported, or null for no ceiling.
-     * Must match the lowest upper bound in composer.lock (phpoffice/phpspreadsheet
-     * 1.x capped PHP below 8.5; 5.x has no ceiling).
+     * First PHP version that is NOT supported: the minor after the newest
+     * PHP the test workflow runs on (.github/workflows/tests.yml), and never
+     * above the lowest upper bound in composer.lock. Raise it in the same
+     * change that adds a CI job for the next PHP minor. The cPanel release's
+     * max_php (deploy/cpanel/build-release.php) is read from this constant.
      */
-    public const PHP_MAX_EXCLUSIVE = null;
+    public const PHP_MAX_EXCLUSIVE = '8.6';
 
     /**
      * Whether the given PHP version can run this release.
