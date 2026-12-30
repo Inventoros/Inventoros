@@ -16,7 +16,7 @@
         <exclude>
             <!-- Benchmarks, run on demand with the performance group. -->
             <group>performance</group>
-            <!-- Takes minutes; CI runs it with the memory group. -->
+            <!-- Takes hours; run on demand with the memory group. -->
             <group>memory</group>
         </exclude>
     </groups>

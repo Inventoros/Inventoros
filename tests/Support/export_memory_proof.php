@@ -30,7 +30,7 @@ $database = $directory.'/database.sqlite';
 touch($database);
 
 foreach ([
-    'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '',
+    'EXCEL_CACHE_DRIVER' => 'batch', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '',
     'CACHE_STORE' => 'array', 'MAIL_MAILER' => 'array', 'QUEUE_CONNECTION' => 'sync',
 ] as $name => $value) {
     putenv("{$name}={$value}");

@@ -16,13 +16,16 @@ return [
     'cache' => [
 
         /*
-         * "batch" keeps cells in memory up to the limit below, then moves them
-         * to the illuminate store, so a large workbook does not exhaust PHP's
-         * memory. "memory" keeps everything in memory.
+         * "memory" (the package default) keeps every cell in memory. A host
+         * may opt in to "batch", which moves cells to the illuminate store
+         * once more than the limit below are held. That saves memory but
+         * writes one file per cell above the limit: a large export can write
+         * hundreds of thousands of files (watch inode quotas) and run past
+         * the queued job's timeout.
          */
-        'driver' => env('EXCEL_CACHE_DRIVER', 'batch'),
+        'driver' => env('EXCEL_CACHE_DRIVER', 'memory'),
 
-        /* Number of cells held in memory before they are moved to the store. */
+        /* With "batch": cells held in memory before they are moved to the store. */
         'batch' => [
             'memory_limit' => env('EXCEL_CACHE_BATCH_MEMORY', 60000),
         ],
