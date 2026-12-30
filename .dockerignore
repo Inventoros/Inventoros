@@ -17,6 +17,10 @@ public/build
 public/hot
 public/storage
 
+# Stray logs (CI checks write theirs to $RUNNER_TEMP, never here)
+*.log
+**/*.log
+
 # Local storage / cache
 storage/framework/cache/data/*
 storage/framework/sessions/*

@@ -97,6 +97,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Record the image under test
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: bash .github/scripts/image-checks.sh record
+
       # The same checks, in the same order, run in `publish` before a release
       # image is pushed (.github/scripts/image-checks.sh).
       - name: Start a slow-starting container
@@ -121,6 +126,11 @@ jobs:
 
       - name: The slow-starting container ends healthy
         run: bash .github/scripts/image-checks.sh check-slow
+
+      - name: Every tag still names the tested image
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: bash .github/scripts/image-checks.sh verify-tags
 
       - name: Installer and container logs
         if: failure()
@@ -198,6 +208,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Record the image under test
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: bash .github/scripts/image-checks.sh record
+
       # The same checks, in the same order, as the `image` job
       # (.github/scripts/image-checks.sh).
       - name: Start a slow-starting container
@@ -223,17 +238,26 @@ jobs:
       - name: The slow-starting container ends healthy
         run: bash .github/scripts/image-checks.sh check-slow
 
+      - name: Every tag still names the tested image
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: bash .github/scripts/image-checks.sh verify-tags
+
       - name: Installer and container logs
         if: failure()
         run: bash .github/scripts/image-checks.sh logs
 
-      # Every layer is in the builder's cache from the build above, so this
-      # pushes the image that was just checked rather than a new build.
-      - name: Push
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+      # Push the image that was checked, not a new build: the tags were
+      # verified above to name the recorded image, and docker push sends
+      # exactly what the local engine holds under each tag.
+      - name: Push the tested image
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          tested="$(cat "$RUNNER_TEMP/tested-image-id")"
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$tested"
+            docker push "$tag"
+          done <<< "$IMAGE_TAGS"
