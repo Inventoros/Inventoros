@@ -210,18 +210,20 @@ final class WorkOrderService
             $locked->load(['product', 'variant', 'items.product', 'items.variant']);
             $this->assertOutputSupported($locked, $locked->product);
 
+            // Summed in whole hundredths (the columns hold two decimals), so
+            // lines such as 0.04 + 0.81 + 0.93 + 0.22 need 2, not 3.
             $needed = [];
             foreach ($locked->items as $item) {
                 $this->assertLineSupported($locked, $item, $item->product, $item->variant);
-                $remaining = (float) $item->quantity_required - (float) $item->quantity_consumed;
+                $remaining = (int) round((float) $item->quantity_required * 100) - (int) round((float) $item->quantity_consumed * 100);
                 $key = $item->product_variant_id !== null ? "v{$item->product_variant_id}" : "p{$item->product_id}";
-                $needed[$key] ??= ['item' => $item, 'quantity' => 0.0];
-                $needed[$key]['quantity'] += $remaining;
+                $needed[$key] ??= ['item' => $item, 'hundredths' => 0];
+                $needed[$key]['hundredths'] += $remaining;
             }
 
-            foreach ($needed as ['item' => $item, 'quantity' => $quantity]) {
+            foreach ($needed as ['item' => $item, 'hundredths' => $hundredths]) {
                 $target = $item->variant ?? $item->product;
-                $required = (int) ceil($quantity);
+                $required = intdiv($hundredths + 99, 100);
 
                 $available = app(StockReservationService::class)->available($item->product, $item->variant);
                 if ($available < $required) {
