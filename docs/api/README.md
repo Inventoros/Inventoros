@@ -441,7 +441,7 @@ Orders carry their `shipments` (for a user limited to some warehouses, only thos
 
 A product reached through another type (order, purchase order, return, transfer and stock adjustment lines, `Supplier.products`) has only `id`, `name` and `sku` unless the user and token hold `view_products`; every other field is `null`. For that reason `Product.stock`, `is_active` and `has_variants` are nullable. The `product` and `products` queries are unchanged.
 
-An order's `invoice_sent_to` is `null`, over GraphQL and REST, when it is the linked customer record's address (the order had no email of its own) and the user and token do not hold `view_customers`.
+An order's `invoice_sent_to` is `null`, over GraphQL and REST, when it is the linked customer record's address (the order had no email of its own) and the user and token do not hold `view_customers`. The response to `POST /orders/{id}/invoice/email` with a `to` always shows the address that was typed.
 
 A return always carries its order's `order_number` and `customer_name`, as over REST. `ReturnOrder.order`, the full sales order, is `null` unless the user and token hold `view_orders`.
 
