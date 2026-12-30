@@ -7,13 +7,19 @@ namespace App\Http\Controllers\Inventory;
 use App\Domains\Approvals\Services\ApprovalService;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Manufacturing\Models\WorkOrder;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Exceptions\InvalidStateException;
+use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Models\ReturnOrder;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
+use App\Domains\Stock\Models\StockAudit;
+use App\Domains\Stock\Models\StockTransfer;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StockAdjustment\StoreStockAdjustmentRequest;
@@ -241,10 +247,44 @@ class StockAdjustmentController extends Controller
 
         $this->warehouseAccess->authorizeLocation($request->user(), $stockAdjustment->location_id);
 
-        $stockAdjustment->load(['product', 'user', 'reference', 'location']);
+        $stockAdjustment->load(['product', 'user', 'location']);
 
         return Inertia::render('StockAdjustments/Show', [
             'adjustment' => $stockAdjustment,
+            'reference' => $this->referenceSummary($stockAdjustment, $request->user()),
         ]);
+    }
+
+    /**
+     * The record that caused the adjustment (an order, purchase order,
+     * return, transfer, audit or work order), named by its number. The
+     * record itself is not sent: a stock user may lack the permission for
+     * it. The link is set only for a viewer who may open that record.
+     *
+     * @return array{id: int, number: string|null, url: string|null}|null
+     */
+    private function referenceSummary(StockAdjustment $stockAdjustment, User $user): ?array
+    {
+        if ($stockAdjustment->reference_type === null || $stockAdjustment->reference_id === null) {
+            return null;
+        }
+
+        $reference = $stockAdjustment->reference()->first();
+
+        [$number, $route, $permission] = match (true) {
+            $reference instanceof Order => [$reference->order_number, 'orders.show', 'view_orders'],
+            $reference instanceof PurchaseOrder => [$reference->po_number, 'purchase-orders.show', 'view_purchase_orders'],
+            $reference instanceof ReturnOrder => [$reference->return_number, 'returns.show', 'manage_returns'],
+            $reference instanceof StockTransfer => [$reference->transfer_number, 'stock-transfers.show', 'transfer_stock'],
+            $reference instanceof StockAudit => [$reference->audit_number, 'stock-audits.show', 'view_stock_audits'],
+            $reference instanceof WorkOrder => [$reference->work_order_number, 'work-orders.show', 'manage_stock'],
+            default => [null, null, null],
+        };
+
+        return [
+            'id' => (int) $stockAdjustment->reference_id,
+            'number' => $number,
+            'url' => $route !== null && $user->hasPermission($permission) ? route($route, $reference) : null,
+        ];
     }
 }
