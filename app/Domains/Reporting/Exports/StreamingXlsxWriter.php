@@ -14,6 +14,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\DefaultValueBinder;
 use Maatwebsite\Excel\Helpers\ArrayHelper;
 use Maatwebsite\Excel\Sheet;
 use OpenSpout\Common\Entity\Cell as SpoutCell;
@@ -109,7 +110,10 @@ class StreamingXlsxWriter
         // One reused cell per column: values are bound exactly as Laravel
         // Excel binds them, without keeping the rows.
         $scratch = (new Spreadsheet)->getActiveSheet();
-        $binder = $export instanceof WithCustomValueBinder ? $export : Cell::getValueBinder();
+        $binder = $export instanceof WithCustomValueBinder
+            ? $export
+            // The binder Laravel Excel is configured with, not whatever is set globally.
+            : app(config('excel.value_binder.default', DefaultValueBinder::class));
         $strict = $export instanceof WithStrictNullComparison || (bool) config('excel.exports.strict_null_comparison', false);
         $firstRowStyle = $this->firstRowStyle($export, $scratch);
 
