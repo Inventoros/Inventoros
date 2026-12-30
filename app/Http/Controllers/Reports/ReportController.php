@@ -260,7 +260,7 @@ class ReportController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $query = StockAdjustment::with(['product', 'user'])
+        $query = StockAdjustment::with(['product', 'user:id,name'])
             ->forOrganization($organizationId)
             ->tap(fn ($query) => app(WarehouseAccessService::class)
                 ->scopeByLocation($query, $request->user(), 'stock_adjustments.location_id'));

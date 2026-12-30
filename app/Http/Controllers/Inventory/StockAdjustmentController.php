@@ -48,7 +48,8 @@ class StockAdjustmentController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $query = StockAdjustment::with(['product', 'user'])
+        // Colleagues by name only: their account details need view_users.
+        $query = StockAdjustment::with(['product', 'user:id,name'])
             ->forOrganization($organizationId)
             ->tap(fn ($q) => $this->warehouseAccess->scopeByLocation($q, $request->user(), 'stock_adjustments.location_id'))
             ->when($request->input('search'), function ($query, $search) {
@@ -247,7 +248,9 @@ class StockAdjustmentController extends Controller
 
         $this->warehouseAccess->authorizeLocation($request->user(), $stockAdjustment->location_id);
 
-        $stockAdjustment->load(['product', 'user', 'location']);
+        // Who made the adjustment: by name, and by email for users who may
+        // view users. The rest of their account is not this page's.
+        $stockAdjustment->load(['product', $request->user()->hasPermission('view_users') ? 'user:id,name,email' : 'user:id,name', 'location']);
 
         return Inertia::render('StockAdjustments/Show', [
             'adjustment' => $stockAdjustment,

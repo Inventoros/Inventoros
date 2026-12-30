@@ -42,7 +42,7 @@ class StockTransferController extends Controller
         $organizationId = $request->user()->organization_id;
         $activeWarehouseId = session('active_warehouse_id');
 
-        $query = StockTransfer::with(['fromLocation', 'toLocation', 'fromWarehouse', 'toWarehouse', 'transferredBy', 'items'])
+        $query = StockTransfer::with(['fromLocation', 'toLocation', 'fromWarehouse', 'toWarehouse', 'transferredBy:id,name', 'items'])
             ->forOrganization($organizationId)
             ->tap(fn ($q) => $this->warehouseAccess->scopeByAnyLocation($q, $request->user(), ['from_location_id', 'to_location_id']))
             ->when($activeWarehouseId, function ($query, $warehouseId) {
@@ -187,7 +187,7 @@ class StockTransferController extends Controller
 
         $this->warehouseAccess->authorizeAnyLocation($request->user(), [$stockTransfer->from_location_id, $stockTransfer->to_location_id]);
 
-        $stockTransfer->load(['fromLocation', 'toLocation', 'transferredBy', 'completer', 'items.product', 'items.variant', 'approver']);
+        $stockTransfer->load(['fromLocation', 'toLocation', 'transferredBy:id,name', 'completer:id,name', 'items.product', 'items.variant', 'approver:id,name']);
 
         return Inertia::render('StockTransfers/Show', [
             'pluginComponents' => plugin_slots('stock-transfers.show', ['header', 'actions', 'footer']),

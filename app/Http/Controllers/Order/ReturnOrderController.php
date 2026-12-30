@@ -35,7 +35,7 @@ class ReturnOrderController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $returns = ReturnOrder::with(['order', 'items', 'processor'])
+        $returns = ReturnOrder::with(['order', 'items', 'processor:id,name'])
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(ReturnOrderService::class)->scopeForUser($q, $request->user()))
             ->when($request->input('search'), function ($query, $search) {
@@ -150,7 +150,7 @@ class ReturnOrderController extends Controller
 
         app(ReturnOrderService::class)->authorizeView($returnOrder, auth()->user());
 
-        $returnOrder->load(['order.items.product', 'items.product', 'items.variant', 'items.orderItem', 'processor']);
+        $returnOrder->load(['order.items.product', 'items.product', 'items.variant', 'items.orderItem', 'processor:id,name']);
         PaymentVisibility::hideOnOrders(auth()->user(), $returnOrder->order);
 
         return Inertia::render('Returns/Show', [

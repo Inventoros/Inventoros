@@ -53,7 +53,7 @@ class PurchaseOrderController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $purchaseOrders = PurchaseOrder::with(['supplier', 'creator'])
+        $purchaseOrders = PurchaseOrder::with(['supplier', 'creator:id,name'])
             ->withCount('items')
             ->forOrganization($organizationId)
             ->when($request->input('search'), function ($query, $search) {
@@ -150,7 +150,7 @@ class PurchaseOrderController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $purchaseOrder->load(['supplier', 'creator', 'items.product', 'items.variant', 'items.receivingLocation.warehouse', 'approver', 'approvalRequester', 'exchangeRateSetter:id,name']);
+        $purchaseOrder->load(['supplier', 'creator:id,name', 'items.product', 'items.variant', 'items.receivingLocation.warehouse', 'approver:id,name', 'approvalRequester:id,name', 'exchangeRateSetter:id,name']);
         // The page names the supplier; the send dialog starts from its email,
         // so users who may send purchase orders keep that too. Everything
         // else about the supplier needs view_suppliers.
