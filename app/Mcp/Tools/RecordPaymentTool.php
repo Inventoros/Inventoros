@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Domains\Sales\Enums\PaymentMethod;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderPaymentService;
+use App\Domains\Sales\Support\PaymentVisibility;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
@@ -78,13 +79,16 @@ class RecordPaymentTool extends McpTool
                 'reference' => $payment->reference,
                 'paid_at' => $payment->paid_at?->toIso8601String(),
             ],
+            // The payment position needs view_payments (user and token).
             'order' => [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
                 'total' => $order->total,
-                'amount_paid' => $order->amount_paid,
-                'balance_due' => $order->balanceDue(),
-                'payment_status' => $order->payment_status->value,
+                ...(PaymentVisibility::allows($this->user()) ? [
+                    'amount_paid' => $order->amount_paid,
+                    'balance_due' => $order->balanceDue(),
+                    'payment_status' => $order->payment_status->value,
+                ] : []),
             ],
         ]);
     }
