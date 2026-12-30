@@ -25,9 +25,10 @@ class DocumentPdfService
     /**
      * $showSupplierContact false prints the supplier's name only, without its
      * contact person, email, phone or address: the copy for a reader who may
-     * not see supplier details (see SupplierVisibility).
+     * not see supplier details (see SupplierVisibility). It is the default,
+     * so a caller that does not decide gets the narrow copy.
      */
-    public function purchaseOrder(PurchaseOrder $purchaseOrder, bool $showSupplierContact = true): DomPdf
+    public function purchaseOrder(PurchaseOrder $purchaseOrder, bool $showSupplierContact = false): DomPdf
     {
         return Pdf::loadView('pdf.purchase-order-invoice', $this->purchaseOrderViewData($purchaseOrder, $showSupplierContact));
     }
@@ -37,7 +38,7 @@ class DocumentPdfService
      *
      * @return array<string, mixed>
      */
-    public function purchaseOrderViewData(PurchaseOrder $purchaseOrder, bool $showSupplierContact = true): array
+    public function purchaseOrderViewData(PurchaseOrder $purchaseOrder, bool $showSupplierContact = false): array
     {
         $purchaseOrder->loadMissing(['items', 'organization', 'supplier']);
 
