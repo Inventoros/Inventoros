@@ -12,9 +12,26 @@ use Illuminate\Console\Command;
  *
  * Supports checking for updates, creating backups, listing backups,
  * and restoring from backups.
+ *
+ * Exit codes: 0 when it did what was asked or there was nothing to do,
+ * 1 (FAILURE) when it failed or could not ask for a needed confirmation,
+ * 2 (REFUSED) when the updater would not start because of the state of the
+ * install: another update or restore running, an unfinished one to recover
+ * first, too little disk space, or a site that is running again.
  */
 class UpdateCommand extends Command
 {
+    /**
+     * Nothing was changed: the updater would not start in this state.
+     */
+    public const REFUSED = 2;
+
+    /**
+     * The error codes of the updater's results that mean it refused to
+     * start (see REFUSED).
+     */
+    private const REFUSALS = ['update_in_progress', 'interrupted_update_pending', 'insufficient_disk_space', 'site_running'];
+
     /**
      * The name and signature of the console command.
      *
@@ -26,7 +43,7 @@ class UpdateCommand extends Command
                             {--list-backups : List all available backups}
                             {--restore= : Restore from a specific backup file}
                             {--recover : Recover from an interrupted update or restore: restore its backup and bring the site up}
-                            {--force : With --recover, restore the backup even though the site is running}
+                            {--force : With --recover, restore the backup even though the site is running; with --restore, do not ask for confirmation}
                             {--discard : Forget the record of an interrupted update or restore without restoring anything}';
 
     /**
@@ -111,7 +128,7 @@ class UpdateCommand extends Command
         $latestVersion = $latestRelease['version'];
         $this->line("Latest version: <fg=cyan>{$latestVersion}</>");
 
-        if ($this->updateService->isUpdateAvailable()) {
+        if ($this->updateService->isUpdateAvailable($latestRelease)) {
             $this->info('✓ An update is available!');
             $this->newLine();
             $this->line("<fg=yellow>Release: {$latestRelease['name']}</>");
@@ -195,9 +212,18 @@ class UpdateCommand extends Command
             return self::FAILURE;
         }
 
-        if (!$this->confirm("Are you sure you want to restore from this backup? This will overwrite the current installation.")) {
-            $this->info('Restore cancelled.');
-            return self::SUCCESS;
+        if (! $this->option('force')) {
+            if (! $this->input->isInteractive()) {
+                $this->error('A restore overwrites the current installation. Run it again with --force to restore without being asked.');
+
+                return self::FAILURE;
+            }
+
+            if (! $this->confirm('Are you sure you want to restore from this backup? This will overwrite the current installation.')) {
+                $this->info('Restore cancelled.');
+
+                return self::SUCCESS;
+            }
         }
 
         $this->warn('Starting restore process...');
@@ -210,7 +236,7 @@ class UpdateCommand extends Command
         }
 
         $this->error('✗ ' . $result['message']);
-        return self::FAILURE;
+        return $this->failureCode($result);
     }
 
     /**
@@ -243,7 +269,7 @@ class UpdateCommand extends Command
             $this->line('To restore the backup anyway, run <fg=cyan>php artisan app:update --recover --force</>.');
         }
 
-        return self::FAILURE;
+        return $this->failureCode($result);
     }
 
     /**
@@ -261,7 +287,7 @@ class UpdateCommand extends Command
 
         $this->error($result['message']);
 
-        return self::FAILURE;
+        return $this->failureCode($result);
     }
 
     /**
@@ -272,17 +298,24 @@ class UpdateCommand extends Command
         $this->info('Starting update process...');
         $this->newLine();
 
-        // Check for updates first
-        if (!$this->updateService->isUpdateAvailable()) {
+        // Looked up once: the release announced here is the one installed.
+        $latestRelease = $this->updateService->getLatestRelease();
+
+        if (! $latestRelease || empty($latestRelease['version'])) {
+            $this->error('Could not fetch the latest release information from GitHub. Check that this server can reach api.github.com and try again.');
+
+            return self::FAILURE;
+        }
+
+        if (! $this->updateService->isUpdateAvailable($latestRelease)) {
             $this->info('You are already running the latest version.');
             return self::SUCCESS;
         }
 
-        $latestRelease = $this->updateService->getLatestRelease();
         $this->line("Updating from <fg=cyan>{$this->updateService->getCurrentVersion()}</> to <fg=cyan>{$latestRelease['version']}</>");
         $this->newLine();
 
-        if (!$this->confirm('Do you want to proceed with the update?', true)) {
+        if ($this->input->isInteractive() && ! $this->confirm('Do you want to proceed with the update?', true)) {
             $this->info('Update cancelled.');
             return self::SUCCESS;
         }
@@ -293,7 +326,7 @@ class UpdateCommand extends Command
         // Perform update with progress callback
         $result = $this->updateService->update(null, function ($message) {
             $this->line("  → {$message}");
-        }, $bypassSecret);
+        }, $bypassSecret, $latestRelease);
 
         $this->newLine();
 
@@ -311,7 +344,18 @@ class UpdateCommand extends Command
         }
 
         $this->error('✗ ' . $result['message']);
-        return self::FAILURE;
+        return $this->failureCode($result);
+    }
+
+    /**
+     * The exit code for an unsuccessful result: REFUSED when the updater
+     * would not start, FAILURE otherwise.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    protected function failureCode(array $result): int
+    {
+        return in_array($result['error'] ?? null, self::REFUSALS, true) ? self::REFUSED : self::FAILURE;
     }
 
     /**

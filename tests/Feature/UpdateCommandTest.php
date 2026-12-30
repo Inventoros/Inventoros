@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Console\Commands\UpdateCommand;
 use App\Services\Update\BackupService;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use App\Support\ArtisanProcess;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 final class UpdateCommandTest extends TestCase
@@ -80,7 +82,7 @@ final class UpdateCommandTest extends TestCase
             ->expectsOutputToContain('probably repaired by hand')
             ->expectsOutputToContain('--discard')
             ->expectsOutputToContain('--force')
-            ->assertExitCode(1);
+            ->assertExitCode(UpdateCommand::REFUSED);
     }
 
     public function test_forced_recovery_warns_that_the_backup_replaces_current_data(): void
@@ -201,5 +203,109 @@ final class UpdateCommandTest extends TestCase
         }
 
         $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', (string) $secret);
+    }
+
+    public function test_an_unreachable_release_server_is_a_failure_not_the_latest_version(): void
+    {
+        config(['app.github_repo' => 'Inventoros/Inventoros']);
+        Http::fake(['api.github.com/*' => Http::response('', 500)]);
+
+        $this->artisan('app:update')
+            ->expectsOutputToContain('Could not fetch the latest release')
+            ->doesntExpectOutputToContain('already running the latest version')
+            ->assertExitCode(1);
+    }
+
+    public function test_the_update_installs_the_release_it_announced_after_one_lookup(): void
+    {
+        $release = ['version' => 'v9.9.9', 'name' => '9.9.9', 'download_url' => 'https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/inventoros-cpanel-9.9.9.zip'];
+        $this->mock(UpdateService::class, function ($mock) use ($release) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->once()->andReturn($release);
+            $mock->shouldReceive('isUpdateAvailable')->with($release)->andReturn(true);
+            $mock->shouldReceive('update')->once()->withArgs(fn ($url, $progress, $secret, $announced) => $url === null && $announced === $release)
+                ->andReturn(['success' => true, 'message' => 'Update completed successfully']);
+        });
+
+        $this->artisan('app:update', ['--no-interaction' => true])
+            ->expectsOutputToContain('to v9.9.9')
+            ->assertExitCode(0);
+    }
+
+    public function test_an_update_the_updater_refuses_to_start_exits_with_the_refused_code(): void
+    {
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->andReturn(['version' => 'v9.9.9']);
+            $mock->shouldReceive('isUpdateAvailable')->andReturn(true);
+            $mock->shouldReceive('update')->once()->andReturn([
+                'success' => false, 'error' => 'update_in_progress', 'message' => 'An update is already in progress. Please wait for it to finish.',
+            ]);
+        });
+
+        $this->artisan('app:update', ['--no-interaction' => true])
+            ->expectsOutputToContain('already in progress')
+            ->assertExitCode(UpdateCommand::REFUSED);
+    }
+
+    public function test_a_failed_update_exits_with_failure(): void
+    {
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('getCurrentVersion')->andReturn('3.1.0');
+            $mock->shouldReceive('getLatestRelease')->andReturn(['version' => 'v9.9.9']);
+            $mock->shouldReceive('isUpdateAvailable')->andReturn(true);
+            $mock->shouldReceive('update')->once()->andReturn([
+                'success' => false, 'error' => 'disk full', 'message' => 'Update failed and the previous version was restored: disk full',
+            ]);
+        });
+
+        $this->artisan('app:update', ['--no-interaction' => true])->assertExitCode(1);
+        $this->assertNotSame(1, UpdateCommand::REFUSED);
+        $this->assertNotSame(0, UpdateCommand::REFUSED);
+    }
+
+    public function test_a_restore_without_interaction_needs_force(): void
+    {
+        $backup = tempnam(sys_get_temp_dir(), 'backup');
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('restoreFromBackup')->never());
+
+        try {
+            $this->artisan('app:update', ['--restore' => $backup, '--no-interaction' => true])
+                ->expectsOutputToContain('--force')
+                ->assertExitCode(1);
+        } finally {
+            @unlink($backup);
+        }
+    }
+
+    public function test_a_forced_restore_runs_without_asking(): void
+    {
+        $backup = tempnam(sys_get_temp_dir(), 'backup');
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('restoreFromBackup')->once()->andReturn([
+            'success' => true, 'message' => 'Backup restored successfully',
+        ]));
+
+        try {
+            $this->artisan('app:update', ['--restore' => $backup, '--force' => true, '--no-interaction' => true])
+                ->expectsOutputToContain('Backup restored successfully')
+                ->assertExitCode(0);
+        } finally {
+            @unlink($backup);
+        }
+    }
+
+    public function test_a_restore_refused_because_an_update_is_running_exits_with_the_refused_code(): void
+    {
+        $backup = tempnam(sys_get_temp_dir(), 'backup');
+        $this->mock(UpdateService::class, fn ($mock) => $mock->shouldReceive('restoreFromBackup')->once()->andReturn([
+            'success' => false, 'error' => 'update_in_progress', 'message' => 'An update or restore is already in progress. Please wait for it to finish.',
+        ]));
+
+        try {
+            $this->artisan('app:update', ['--restore' => $backup, '--force' => true])
+                ->assertExitCode(UpdateCommand::REFUSED);
+        } finally {
+            @unlink($backup);
+        }
     }
 }
