@@ -112,6 +112,8 @@ services:
   scheduler:
     <<: *inventoros
     command: ["php", "artisan", "schedule:work"]
+    # Lets a running task finish (and release its overlap lock) on stop.
+    stop_grace_period: 120s
     healthcheck:
       disable: true
     depends_on:

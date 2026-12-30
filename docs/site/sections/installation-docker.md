@@ -58,7 +58,7 @@ docker compose -f docker-compose.prod.yml up -d
 |---|---|---|
 | `app` | FrankenPHP web server | Runs migrations on start (`RUN_MIGRATIONS=true`), exposes port 8080, health check on `/up` |
 | `worker` | `php artisan queue:work --tries=3 --backoff=60,300,900 --max-time=3600 --sleep=3` | Sends queued mail, webhooks, imports and exports. No health check |
-| `scheduler` | `php artisan schedule:work` | Reorder-point checks, retention pruning and other scheduled jobs. No health check |
+| `scheduler` | `php artisan schedule:work` | Reorder-point checks, retention pruning and other scheduled jobs. No health check. Given 120 seconds to finish a running task when stopped |
 | `db` | PostgreSQL 17 | Data in the `db-data` volume, health check with `pg_isready` |
 
 `docker compose ps` shows `app` and `db` as `healthy` once they are ready. The worker and scheduler start only after `app` is healthy and have no health check of their own, so they show as plain `Up`.
