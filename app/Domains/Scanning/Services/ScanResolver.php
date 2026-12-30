@@ -15,7 +15,6 @@ use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductSerial;
 use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Services\WarehouseAccessService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -229,36 +228,14 @@ final class ScanResolver
     }
 
     /**
-     * The warehouse rule the station applies when it opens a session on the
-     * document: an order or shipment must be in a warehouse the user can
-     * access (one with no warehouse only for users not restricted to
-     * warehouses), and an audit must pass core's audit rule.
+     * The station's warehouse rule for the document (the one it applies when
+     * a session opens on it), as a yes or no so the resolver can hide the
+     * document as an unknown code. A purchase order has no warehouse of its
+     * own.
      */
-    private function canAccessDocument(User $user, Model $model): bool
+    private function canAccessDocument(User $user, PurchaseOrder|Order|Shipment|StockAudit $model): bool
     {
-        return match (true) {
-            $model instanceof Order, $model instanceof Shipment => $this->warehouseAccess->canAccessWarehouse(
-                $user,
-                $model->warehouse_id === null ? null : (int) $model->warehouse_id,
-            ),
-            $model instanceof StockAudit => $this->canAccessStockAudit($user, $model),
-            default => true,
-        };
-    }
-
-    /**
-     * Core's rule for an audit (a whole-warehouse audit needs that warehouse,
-     * any other its location), which only exists as an authorize call.
-     */
-    private function canAccessStockAudit(User $user, StockAudit $audit): bool
-    {
-        try {
-            $this->warehouseAccess->authorizeStockAudit($user, $audit);
-        } catch (AuthorizationException) {
-            return false;
-        }
-
-        return true;
+        return $model instanceof PurchaseOrder || $this->warehouseAccess->canAccessDocument($user, $model);
     }
 
     private function findShipment(int $organizationId, string $code): ?Shipment

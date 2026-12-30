@@ -195,6 +195,9 @@
         "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\Shipment",
         "App\\Domains\\Sales\\Services\\ReturnOrderService uses App\\Domains\\Fulfillment\\Models\\ShipmentItem"
     ],
+    "Stock -> Fulfillment": [
+        "App\\Domains\\Stock\\Services\\WarehouseAccessService uses App\\Domains\\Fulfillment\\Models\\Shipment"
+    ],
     "Stock -> Manufacturing": [
         "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Manufacturing\\Models\\WorkOrderAllocation",
         "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Manufacturing\\Models\\WorkOrderItem"
@@ -205,6 +208,7 @@
     ],
     "Stock -> Sales": [
         "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Sales\\Models\\OrderItem",
-        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Sales\\Models\\OrderItemBatchAllocation"
+        "App\\Domains\\Stock\\Services\\TrackedStockAllocationService uses App\\Domains\\Sales\\Models\\OrderItemBatchAllocation",
+        "App\\Domains\\Stock\\Services\\WarehouseAccessService uses App\\Domains\\Sales\\Models\\Order"
     ]
 }
