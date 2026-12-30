@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook gelöscht",
         "settings_shipping_changed": "Versandeinstellungen geändert",
         "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert",
+        "queue_failed_job_retried": "Fehlgeschlagener Job erneut gestartet",
+        "queue_failed_job_deleted": "Fehlgeschlagener Job gelöscht",
         "serial_unreadable": "Ohne Seriennummer geprüft (unlesbar)",
         "serial_unreadable_undone": "Prüfung ohne Seriennummer rückgängig gemacht",
         "serial_unreadable_resolved": "Seriennummer für eine ohne sie geprüfte Einheit erfasst"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Beim Prüfen gescannte freie Seriennummern erfassen",
       "verifySerialSubstitutionHelp": "Wenn aktiv, kann eine beim Prüfen gescannte Seriennummer, die der Auftrag nicht hält, die aber frei ist, mit „Gescannte Seriennummern erfassen“ bei „Fertig“ auf der Auftragsposition erfasst werden. Sie ersetzt eine zugeordnete Seriennummer, die nicht gescannt wurde. Erfordert die Berechtigung, Produkte zu bearbeiten."
     }
+  },
+  "failedJobs": {
+    "title": "Fehlgeschlagene Jobs",
+    "hubDescription": "Fehlgeschlagene Hintergrundjobs erneut ausführen oder löschen.",
+    "description": "Fehlgeschlagene Hintergrundjobs der gesamten Installation.",
+    "view": "Fehlgeschlagene Jobs anzeigen",
+    "retention": "Fehlgeschlagene Jobs werden nach {days} Tagen gelöscht.",
+    "unsupported": "Diese Installation speichert fehlgeschlagene Jobs nicht in der Datenbank. Um sie erneut auszuführen, führen Sie auf dem Server Folgendes aus:",
+    "job": "Job",
+    "unknownJob": "Unbekannter Job",
+    "queue": "Warteschlange",
+    "failedAt": "Fehlgeschlagen am",
+    "error": "Fehler",
+    "retry": "Erneut versuchen",
+    "retryAll": "Alle erneut versuchen",
+    "cannotRetry": "Kann nicht erneut ausgeführt werden: Die Klasse ist nicht mehr vorhanden.",
+    "confirmRetryAll": "Alle fehlgeschlagenen Jobs, bei denen das möglich ist, erneut ausführen?",
+    "confirmDelete": "Diesen fehlgeschlagenen Job löschen? Er kann danach nicht mehr ausgeführt werden.",
+    "emptyTitle": "Keine fehlgeschlagenen Jobs",
+    "emptyDescription": "Fehlgeschlagene Jobs werden hier aufgelistet."
   }
 }

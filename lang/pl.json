@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Faktura :number wysłana do :to.",
     "Invoice :number emailed to the customer's address on file.": "Faktura :number wysłana na zapisany adres klienta.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Ten adres należy do członka Twojej organizacji i nie może być kontaktem portalu.",
-    "Sign-in limit cleared for :email.": "Zdjęto limit logowania dla :email."
+    "Sign-in limit cleared for :email.": "Zdjęto limit logowania dla :email.",
+    "The job was put back on the queue.": "Zadanie wróciło do kolejki.",
+    "This job cannot be retried: its class no longer exists.": "Nie można ponowić tego zadania: jego klasa już nie istnieje.",
+    "The job could not be retried. See the application log.": "Nie udało się ponowić zadania. Sprawdź dziennik aplikacji.",
+    "That failed job is no longer in the list.": "Tego nieudanego zadania nie ma już na liście.",
+    "The failed job was deleted.": "Usunięto nieudane zadanie.",
+    "Another failed job action is still running. Try again in a moment.": "Inna operacja na nieudanych zadaniach nadal trwa. Spróbuj ponownie za chwilę.",
+    "Jobs put back on the queue: :count.": "Zadania przywrócone do kolejki: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Zadania przywrócone do kolejki: :count. Zadania, których nie udało się ponowić: :failed. Sprawdź dziennik aplikacji."
 }

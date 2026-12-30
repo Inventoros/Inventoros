@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhook eliminado",
         "settings_shipping_changed": "Ajustes de envío modificados",
         "settings_exchange_rates_changed": "Ajustes de tipos de cambio modificados",
+        "queue_failed_job_retried": "Trabajo fallido reintentado",
+        "queue_failed_job_deleted": "Trabajo fallido eliminado",
         "serial_unreadable": "Verificado sin número de serie (ilegible)",
         "serial_unreadable_undone": "Verificación sin número de serie deshecha",
         "serial_unreadable_resolved": "Número de serie registrado para una unidad verificada sin él"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "Registrar números de serie libres escaneados al verificar",
       "verifySerialSubstitutionHelp": "Si está activado, un número de serie escaneado al verificar que el pedido no tiene, pero que está libre, se puede registrar en su línea del pedido con Registrar números de serie escaneados al pulsar Hecho. Sustituye a un número de serie asignado que no se escaneó. Requiere permiso para editar productos."
     }
+  },
+  "failedJobs": {
+    "title": "Trabajos fallidos",
+    "hubDescription": "Reintenta o elimina los trabajos en segundo plano que fallaron.",
+    "description": "Trabajos en segundo plano que fallaron, de toda la instalación.",
+    "view": "Ver trabajos fallidos",
+    "retention": "Los trabajos fallidos se eliminan después de {days} días.",
+    "unsupported": "Esta instalación no guarda los trabajos fallidos en la base de datos. Para reintentarlos, ejecuta esto en el servidor:",
+    "job": "Trabajo",
+    "unknownJob": "Trabajo desconocido",
+    "queue": "Cola",
+    "failedAt": "Falló el",
+    "error": "Error",
+    "retry": "Reintentar",
+    "retryAll": "Reintentar todos",
+    "cannotRetry": "No se puede reintentar: su clase ya no existe.",
+    "confirmRetryAll": "¿Reintentar todos los trabajos fallidos que se puedan reintentar?",
+    "confirmDelete": "¿Eliminar este trabajo fallido? Después no se podrá reintentar.",
+    "emptyTitle": "No hay trabajos fallidos",
+    "emptyDescription": "Los trabajos que fallen aparecerán aquí."
   }
 }

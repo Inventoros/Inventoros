@@ -2180,6 +2180,8 @@
         "webhook_deleted": "Webhookを削除",
         "settings_shipping_changed": "配送設定を変更",
         "settings_exchange_rates_changed": "為替レート設定を変更",
+        "queue_failed_job_retried": "失敗したジョブを再試行",
+        "queue_failed_job_deleted": "失敗したジョブを削除",
         "serial_unreadable": "シリアル番号なしで検証（読み取り不可）",
         "serial_unreadable_undone": "シリアルなしの検証を取り消し",
         "serial_unreadable_resolved": "シリアル番号なしで検証したユニットのシリアル番号を記録"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "検証でスキャンした空きシリアル番号を記録",
       "verifySerialSubstitutionHelp": "オンにすると、検証でスキャンしたシリアル番号が注文に割り当てられていなくても空いていれば、「完了」時の「スキャンしたシリアル番号を記録」で注文明細に記録できます。スキャンされなかった割り当て済みシリアル番号と置き換えます。商品の編集権限が必要です。"
     }
+  },
+  "failedJobs": {
+    "title": "失敗したジョブ",
+    "hubDescription": "失敗したバックグラウンドジョブを再試行または削除します。",
+    "description": "インストール全体で失敗したバックグラウンドジョブです。",
+    "view": "失敗したジョブを表示",
+    "retention": "失敗したジョブは{days}日後に削除されます。",
+    "unsupported": "このインストールは失敗したジョブをデータベースに保存していません。再試行するには、サーバーで次を実行してください:",
+    "job": "ジョブ",
+    "unknownJob": "不明なジョブ",
+    "queue": "キュー",
+    "failedAt": "失敗日時",
+    "error": "エラー",
+    "retry": "再試行",
+    "retryAll": "すべて再試行",
+    "cannotRetry": "再試行できません: クラスが存在しません。",
+    "confirmRetryAll": "再試行できる失敗ジョブをすべて再試行しますか?",
+    "confirmDelete": "この失敗ジョブを削除しますか? 削除後は再試行できません。",
+    "emptyTitle": "失敗したジョブはありません",
+    "emptyDescription": "失敗したジョブはここに表示されます。"
   }
 }

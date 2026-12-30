@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Fatura :number, :to adresine gönderildi.",
     "Invoice :number emailed to the customer's address on file.": "Fatura :number, müşterinin kayıtlı adresine gönderildi.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Bu adres kuruluşunuzun bir üyesine ait ve portal kişisi olamaz.",
-    "Sign-in limit cleared for :email.": ":email için giriş sınırı kaldırıldı."
+    "Sign-in limit cleared for :email.": ":email için giriş sınırı kaldırıldı.",
+    "The job was put back on the queue.": "İş yeniden kuyruğa alındı.",
+    "This job cannot be retried: its class no longer exists.": "Bu iş yeniden denenemez: sınıfı artık yok.",
+    "The job could not be retried. See the application log.": "İş yeniden denenemedi. Uygulama günlüğüne bakın.",
+    "That failed job is no longer in the list.": "Bu başarısız iş artık listede değil.",
+    "The failed job was deleted.": "Başarısız iş silindi.",
+    "Another failed job action is still running. Try again in a moment.": "Başka bir başarısız iş işlemi hâlâ sürüyor. Birazdan yeniden deneyin.",
+    "Jobs put back on the queue: :count.": "Kuyruğa geri alınan işler: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Kuyruğa geri alınan işler: :count. Yeniden denenemeyen işler: :failed. Uygulama günlüğüne bakın."
 }

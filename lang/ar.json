@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "أُرسلت الفاتورة :number بالبريد إلى :to.",
     "Invoice :number emailed to the customer's address on file.": "أُرسلت الفاتورة :number إلى عنوان البريد المسجل للعميل.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "هذا العنوان يخص عضوًا في مؤسستك ولا يمكن أن يكون جهة اتصال في البوابة.",
-    "Sign-in limit cleared for :email.": "تم مسح حد تسجيل الدخول لـ :email."
+    "Sign-in limit cleared for :email.": "تم مسح حد تسجيل الدخول لـ :email.",
+    "The job was put back on the queue.": "أُعيدت المهمة إلى قائمة الانتظار.",
+    "This job cannot be retried: its class no longer exists.": "لا يمكن إعادة محاولة هذه المهمة: لم تعد فئتها موجودة.",
+    "The job could not be retried. See the application log.": "تعذرت إعادة محاولة المهمة. راجع سجل التطبيق.",
+    "That failed job is no longer in the list.": "لم تعد هذه المهمة الفاشلة في القائمة.",
+    "The failed job was deleted.": "تم حذف المهمة الفاشلة.",
+    "Another failed job action is still running. Try again in a moment.": "لا يزال إجراء آخر على المهام الفاشلة قيد التنفيذ. أعد المحاولة بعد قليل.",
+    "Jobs put back on the queue: :count.": "المهام المعادة إلى قائمة الانتظار: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "المهام المعادة إلى قائمة الانتظار: :count. المهام التي تعذرت إعادة محاولتها: :failed. راجع سجل التطبيق."
 }

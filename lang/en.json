@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Invoice :number emailed to :to.",
     "Invoice :number emailed to the customer's address on file.": "Invoice :number emailed to the customer's address on file.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "This address belongs to a member of your organization and cannot be a portal contact.",
-    "Sign-in limit cleared for :email.": "Sign-in limit cleared for :email."
+    "Sign-in limit cleared for :email.": "Sign-in limit cleared for :email.",
+    "The job was put back on the queue.": "The job was put back on the queue.",
+    "This job cannot be retried: its class no longer exists.": "This job cannot be retried: its class no longer exists.",
+    "The job could not be retried. See the application log.": "The job could not be retried. See the application log.",
+    "That failed job is no longer in the list.": "That failed job is no longer in the list.",
+    "The failed job was deleted.": "The failed job was deleted.",
+    "Another failed job action is still running. Try again in a moment.": "Another failed job action is still running. Try again in a moment.",
+    "Jobs put back on the queue: :count.": "Jobs put back on the queue: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log."
 }

@@ -783,7 +783,15 @@ const ordersStatusIcon = (status) => (status === 'delivered' ? Check : status ==
                             <X :size="18" />
                         </button>
                     </div>
-                    <p v-for="warning in systemWarnings" :key="`${warning.type}:${warning.task ?? ''}`">{{ systemWarningMessage(warning) }}</p>
+                    <p v-for="warning in systemWarnings" :key="`${warning.type}:${warning.task ?? ''}`">
+                        {{ systemWarningMessage(warning) }}
+                        <Link
+                            v-if="warning.type === 'failed_jobs' && $page.props.auth?.canManageUpdates"
+                            :href="route('settings.failed-jobs.index')"
+                            class="dashboard-text-link ds-focus-ring"
+                            >{{ t('failedJobs.view') }}<ArrowRight :size="13" aria-hidden="true"
+                        /></Link>
+                    </p>
                     <p v-if="systemWarnings.some((warning) => warning.type !== 'scheduled_task_failing')">
                         {{ t('dashboard.systemHealth.help') }}
                     </p>

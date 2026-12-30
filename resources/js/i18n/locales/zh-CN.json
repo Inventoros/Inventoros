@@ -2180,6 +2180,8 @@
         "webhook_deleted": "已删除 Webhook",
         "settings_shipping_changed": "已更改配送设置",
         "settings_exchange_rates_changed": "已更改汇率设置",
+        "queue_failed_job_retried": "已重试失败的任务",
+        "queue_failed_job_deleted": "已删除失败的任务",
         "serial_unreadable": "已在无序列号的情况下核验（无法读取）",
         "serial_unreadable_undone": "已撤销无序列号的核验",
         "serial_unreadable_resolved": "已为无序列号核验的单元记录序列号"
@@ -4754,5 +4756,25 @@
       "verifySerialSubstitution": "记录核验时扫描的空闲序列号",
       "verifySerialSubstitutionHelp": "开启后，核验时扫描到的序列号若不属于该订单但处于空闲状态，可在“完成”时通过“记录已扫描的序列号”记录到订单行，替换一个未被扫描的已分配序列号。需要编辑产品的权限。"
     }
+  },
+  "failedJobs": {
+    "title": "失败的任务",
+    "hubDescription": "重试或删除失败的后台任务。",
+    "description": "整个安装中失败的后台任务。",
+    "view": "查看失败的任务",
+    "retention": "失败的任务将在 {days} 天后删除。",
+    "unsupported": "此安装不在数据库中保存失败的任务。要重试，请在服务器上运行：",
+    "job": "任务",
+    "unknownJob": "未知任务",
+    "queue": "队列",
+    "failedAt": "失败时间",
+    "error": "错误",
+    "retry": "重试",
+    "retryAll": "全部重试",
+    "cannotRetry": "无法重试：该任务类已不存在。",
+    "confirmRetryAll": "重试所有可以重试的失败任务吗？",
+    "confirmDelete": "删除这个失败的任务吗？删除后将无法重试。",
+    "emptyTitle": "没有失败的任务",
+    "emptyDescription": "失败的任务会显示在这里。"
   }
 }

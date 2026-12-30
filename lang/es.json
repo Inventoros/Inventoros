@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Factura :number enviada a :to.",
     "Invoice :number emailed to the customer's address on file.": "Factura :number enviada a la dirección registrada del cliente.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Esta dirección pertenece a un miembro de tu organización y no puede ser un contacto del portal.",
-    "Sign-in limit cleared for :email.": "Se ha quitado el límite de inicio de sesión de :email."
+    "Sign-in limit cleared for :email.": "Se ha quitado el límite de inicio de sesión de :email.",
+    "The job was put back on the queue.": "El trabajo se ha devuelto a la cola.",
+    "This job cannot be retried: its class no longer exists.": "Este trabajo no se puede reintentar: su clase ya no existe.",
+    "The job could not be retried. See the application log.": "No se pudo reintentar el trabajo. Consulta el registro de la aplicación.",
+    "That failed job is no longer in the list.": "Ese trabajo fallido ya no está en la lista.",
+    "The failed job was deleted.": "El trabajo fallido se ha eliminado.",
+    "Another failed job action is still running. Try again in a moment.": "Todavía se está ejecutando otra acción sobre trabajos fallidos. Inténtalo de nuevo en un momento.",
+    "Jobs put back on the queue: :count.": "Trabajos devueltos a la cola: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Trabajos devueltos a la cola: :count. Trabajos que no se pudieron reintentar: :failed. Consulta el registro de la aplicación."
 }

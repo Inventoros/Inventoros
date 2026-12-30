@@ -287,6 +287,9 @@ export const ROUTE_PERMISSIONS = {
     "settings.exchange-rates.index": [
         "manage_exchange_rates"
     ],
+    "settings.failed-jobs.index": [
+        "manage_organization"
+    ],
     "settings.organization.index": [
         "view_settings"
     ],

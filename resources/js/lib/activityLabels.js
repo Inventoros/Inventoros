@@ -64,6 +64,8 @@ export const ACTION_KEYS = [
     'webhook.deleted',
     'settings.shipping_changed',
     'settings.exchange_rates_changed',
+    'queue.failed_job_retried',
+    'queue.failed_job_deleted',
     'serial_unreadable',
     'serial_unreadable_undone',
     'serial_unreadable_resolved',

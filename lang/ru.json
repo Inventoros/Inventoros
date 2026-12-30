@@ -394,5 +394,13 @@
     "Invoice :number emailed to :to.": "Счёт :number отправлен на :to.",
     "Invoice :number emailed to the customer's address on file.": "Счёт :number отправлен на сохранённый адрес клиента.",
     "This address belongs to a member of your organization and cannot be a portal contact.": "Этот адрес принадлежит участнику вашей организации и не может быть контактом портала.",
-    "Sign-in limit cleared for :email.": "Ограничение входа для :email снято."
+    "Sign-in limit cleared for :email.": "Ограничение входа для :email снято.",
+    "The job was put back on the queue.": "Задача возвращена в очередь.",
+    "This job cannot be retried: its class no longer exists.": "Эту задачу нельзя повторить: её класс больше не существует.",
+    "The job could not be retried. See the application log.": "Не удалось повторить задачу. См. журнал приложения.",
+    "That failed job is no longer in the list.": "Этой неудачной задачи больше нет в списке.",
+    "The failed job was deleted.": "Неудачная задача удалена.",
+    "Another failed job action is still running. Try again in a moment.": "Другое действие с неудачными задачами ещё выполняется. Повторите через некоторое время.",
+    "Jobs put back on the queue: :count.": "Задач возвращено в очередь: :count.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Задач возвращено в очередь: :count. Не удалось повторить: :failed. См. журнал приложения."
 }
