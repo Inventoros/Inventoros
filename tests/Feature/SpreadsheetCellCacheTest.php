@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\File;
 use Maatwebsite\Excel\Cache\BatchCache;
 use Maatwebsite\Excel\Cache\CacheManager;
 use Maatwebsite\Excel\Cache\MemoryCache;
-use PHPUnit\Framework\Attributes\Group;
-use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
@@ -92,35 +90,5 @@ class SpreadsheetCellCacheTest extends TestCase
         $this->artisan('exports:prune', ['--dry-run' => true])->assertSuccessful();
 
         $this->assertFileExists($stale);
-    }
-
-    /**
-     * A 50,000-line order export (about 1.05 million cells) under the opt-in
-     * batch driver. Skipped: it does not pass. Measured on Windows:
-     *
-     * - the file store wrote about 7,000 cell files a minute (hours in all);
-     * - with all cells spilled, PHP still ran out of 192 MB while saving the
-     *   workbook (about 17 minutes in, using a single-file stand-in store);
-     * - 5,000 lines peaked at 210 MB with 60,000 cells held in memory, and at
-     *   122 MB with 5,000 (EXCEL_CACHE_BATCH_MEMORY).
-     *
-     * Run it with INVENTOROS_MEMORY_PROOF=1 and --group memory.
-     */
-    #[Group('memory')]
-    public function test_a_50k_line_export_finishes_within_192_mb(): void
-    {
-        if (getenv('INVENTOROS_MEMORY_PROOF') !== '1') {
-            $this->markTestSkipped('Does not pass yet and takes hours; see the docblock.');
-        }
-
-        $process = new Process(
-            [PHP_BINARY, '-d', 'memory_limit=192M', base_path('tests/Support/export_memory_proof.php'), $this->directory, '50000'],
-            base_path(),
-        );
-        $process->setTimeout(5400);
-        $process->run();
-
-        $this->assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
-        $this->assertStringContainsString('completed', $process->getOutput());
     }
 }

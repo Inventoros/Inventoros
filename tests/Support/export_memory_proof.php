@@ -2,8 +2,11 @@
 
 /**
  * Runs GenerateDataExportJob over seeded order lines in a process of its own,
- * so the caller can cap its memory (see SpreadsheetCellCacheTest). Uses its own
- * SQLite database, storage disk and cell cache under the given directory.
+ * so the caller can cap its memory (see LargeExportMemoryTest). Uses its own
+ * SQLite database and storage disk under the given directory.
+ *
+ * Prints one JSON line: the export's status, the rows in the file (headings
+ * included), the sheet name, and the peak memory of the export alone.
  *
  * Usage: php -d memory_limit=192M export_memory_proof.php <directory> <lines>
  */
@@ -19,18 +22,19 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Reader\XLSX\Reader;
 
 [$directory, $lines] = [$argv[1], (int) $argv[2]];
 
 require __DIR__.'/../../vendor/autoload.php';
 
-// Set before the application boots: Laravel Excel takes its cell store while
-// booting, and the caller's environment (a test run) must not leak in.
+// Set before the application boots, so the caller's environment (a test run)
+// does not leak in. The cell cache stays at its default.
 $database = $directory.'/database.sqlite';
 touch($database);
 
 foreach ([
-    'EXCEL_CACHE_DRIVER' => 'batch', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '',
+    'EXCEL_CACHE_DRIVER' => 'memory', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '',
     'CACHE_STORE' => 'array', 'MAIL_MAILER' => 'array', 'QUEUE_CONNECTION' => 'sync',
 ] as $name => $value) {
     putenv("{$name}={$value}");
@@ -92,18 +96,36 @@ $export = DataExport::create([
 ]);
 
 $started = microtime(true);
+memory_reset_peak_usage();
 (new GenerateDataExportJob($export->id))->handle();
+$exportPeak = memory_get_peak_usage(true);
+$seconds = microtime(true) - $started;
 
 if (! Storage::disk('local')->exists($export->path)) {
     fwrite(STDERR, 'The export file is missing.');
     exit(1);
 }
 
-printf(
-    "%s: %d lines, %d bytes, %.1f s, peak %.0f MB\n",
-    DataExport::withoutGlobalScopes()->findOrFail($export->id)->status,
-    $lines,
-    Storage::disk('local')->size($export->path),
-    microtime(true) - $started,
-    memory_get_peak_usage(true) / 1048576,
-);
+// Count the rows by streaming the file back, so the count itself stays small.
+$reader = new Reader;
+$reader->open(Storage::disk('local')->path($export->path));
+$rows = 0;
+$sheets = [];
+foreach ($reader->getSheetIterator() as $sheet) {
+    $sheets[] = $sheet->getName();
+    foreach ($sheet->getRowIterator() as $row) {
+        $rows++;
+    }
+}
+$reader->close();
+
+echo json_encode([
+    'status' => DataExport::withoutGlobalScopes()->findOrFail($export->id)->status,
+    'lines' => $lines,
+    'rows' => $rows,
+    'sheets' => $sheets,
+    'bytes' => Storage::disk('local')->size($export->path),
+    'seconds' => round($seconds, 1),
+    'export_peak_mb' => round($exportPeak / 1048576, 1),
+    'process_peak_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
+]), PHP_EOL;
