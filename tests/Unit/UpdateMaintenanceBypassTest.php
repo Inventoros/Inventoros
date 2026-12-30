@@ -118,6 +118,7 @@ final class UpdateMaintenanceBypassTest extends TestCase
         Artisan::shouldReceive('call')->with('down', Mockery::any())->never();
         Artisan::shouldReceive('call')->with('down')->never();
         Artisan::shouldReceive('call')->with('up')->never();
+        Artisan::shouldReceive('call')->with('up', Mockery::any())->never();
         Artisan::shouldReceive('call')->andReturn(0)->byDefault();
 
         $this->assertTrue($this->restorer()->restoreFromBackup($this->backupZip())['success']);

@@ -512,7 +512,7 @@ class UpdateService
             if ($maintenanceStarted && $safeToResume && ! $wasInMaintenance) {
                 $this->log($progressCallback, 'Disabling maintenance mode...');
                 try {
-                    Artisan::call('up');
+                    $this->bringUp();
                 } catch (\Throwable $upError) {
                     Log::error('Failed to bring the application up after the update', ['error' => $upError->getMessage()]);
                     $this->log($progressCallback, 'Could not disable maintenance mode: run php artisan up.');
@@ -1043,7 +1043,7 @@ class UpdateService
 
             if ($maintenanceStarted && $safeToResume && ! $wasInMaintenance) {
                 try {
-                    Artisan::call('up');
+                    $this->bringUp();
                 } catch (\Throwable $upException) {
                     Log::error('Failed to bring application up after restore', ['error' => $upException->getMessage()]);
                 }
@@ -1153,6 +1153,34 @@ class UpdateService
         $status = Artisan::call($command, $parameters);
         if ($status !== 0) {
             throw new \RuntimeException("php artisan {$command} failed (exit {$status}): ".trim(Artisan::output()));
+        }
+    }
+
+    /**
+     * End maintenance mode after an update or restore changed the files. It
+     * runs in a new process like the other post-swap commands (see
+     * artisan()). When that fails, the maintenance marker is removed here
+     * instead, so a good update does not leave the site down.
+     *
+     * @throws \Throwable When maintenance mode could not be ended either way.
+     */
+    protected function bringUp(): void
+    {
+        try {
+            $this->artisan('up');
+        } catch (\Throwable $e) {
+            Log::warning('php artisan up failed; ending maintenance mode directly', ['component' => 'update_service', 'error' => $e->getMessage()]);
+
+            app()->maintenanceMode()->deactivate();
+
+            $prerendered = storage_path('framework/maintenance.php');
+            if (is_file($prerendered)) {
+                @unlink($prerendered);
+            }
+
+            if (app()->maintenanceMode()->active()) {
+                throw $e;
+            }
         }
     }
 
