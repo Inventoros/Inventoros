@@ -111,7 +111,9 @@ class CustomerController extends Controller
                 ->map(fn (Order $order) => $order->only(['id', 'order_number', 'order_date', 'created_at', 'status', 'total', 'currency']))
             : null;
 
-        $organization = $customer->organization;
+        // Read without setting the relation: the organization record
+        // (approval thresholds, the marketplace account) is not this page's.
+        $organization = $customer->organization()->first();
 
         return Inertia::render('Customers/Show', [
             'pluginComponents' => plugin_slots('customers.show', ['header', 'actions', 'business-details', 'footer']),

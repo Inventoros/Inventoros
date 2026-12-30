@@ -250,7 +250,7 @@ class ProductController extends Controller
     public function show(Product $product): Response
     {
         $product->append('image_urls');
-        $eagerLoad = ['category', 'location', 'organization', 'options', 'variants', 'batches', 'serials', 'suppliers'];
+        $eagerLoad = ['category', 'location', 'options', 'variants', 'batches', 'serials', 'suppliers'];
 
         // Eager-load components for kits and assemblies
         if (in_array($product->type, ['kit', 'assembly'])) {
@@ -259,6 +259,10 @@ class ProductController extends Controller
 
         $product->load($eagerLoad);
         $this->narrowSuppliers($product);
+        // The organization record (approval thresholds, the marketplace
+        // account) belongs to the settings pages, not to this one, even when
+        // something on the model loaded it (the preorder check does).
+        $product->makeHidden('organization');
 
         // Ensure user can only view products from their organization
         if ($product->organization_id !== auth()->user()->organization_id) {
