@@ -21,7 +21,7 @@ use Tests\TestCase;
  * constraint and sequence of the real, fully migrated app.
  *
  * Runs on whichever database the suite targets: SQLite locally and in the
- * default CI job, a real MySQL 8 / PostgreSQL 16 server on the database
+ * default CI job, a real MySQL, MariaDB or PostgreSQL server on the database
  * legs (phpunit.mysql.xml / phpunit.pgsql.xml).
  */
 final class BackupPhpDumpFullSchemaTest extends TestCase

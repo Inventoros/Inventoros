@@ -13,7 +13,7 @@ The cPanel release packages are specially built and include:
 
 - Access to your cPanel control panel
 - PHP 8.4.1 or newer enabled for your domain (8.4 and 8.5), with the extensions listed in [Getting Started](getting-started#system-requirements)
-- A MySQL database available (PostgreSQL also works if your host offers it)
+- A MySQL 8.4+ or MariaDB 10.11+ database available (PostgreSQL 15+ also works if your host offers it). cPanel shows the server version on its home page under Server Information.
 - SSH access (recommended) or the cPanel Terminal
 - At least 512MB of disk space
 

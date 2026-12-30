@@ -9,7 +9,7 @@ You need:
 - PHP 8.4.1 or newer (8.4 and 8.5), with the extensions listed under [Required PHP extensions](getting-started#required-php-extensions)
 - Composer 2
 - Node.js 22.12 or newer and npm, to build the frontend
-- A MySQL 8.0+ or PostgreSQL 13+ database, which the web installer connects to
+- A MySQL 8.4+, MariaDB 10.11+ or PostgreSQL 15+ database, which the web installer connects to
 
 Composer stops before installing anything if the PHP version, or an extension one of its packages needs, is missing. The web installer then checks the rest of the server before it sets anything up.
 
