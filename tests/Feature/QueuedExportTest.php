@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Reporting\Exports\StreamingXlsxWriter;
 use App\Jobs\GenerateDataExportJob;
 use App\Models\Auth\Organization;
 use App\Models\DataExport;
@@ -15,7 +16,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
 /**
@@ -78,6 +78,7 @@ class QueuedExportTest extends TestCase
         config(['exports.sync_row_limit' => 1000]);
         Queue::fake();
         $this->makeProducts(2);
+        $this->partialMock(StreamingXlsxWriter::class)->shouldReceive('download')->once()->passthru();
 
         $response = $this->actingAs($this->exporter)->get(route('import-export.export-products'));
 
@@ -303,7 +304,7 @@ class QueuedExportTest extends TestCase
             'type' => 'products', 'filename' => 'failed.xlsx', 'disk' => 'local',
             'path' => 'exports/failed.xlsx', 'status' => 'pending',
         ]);
-        Excel::shouldReceive('store')->once()->andReturn(false);
+        $this->mock(StreamingXlsxWriter::class)->shouldReceive('store')->once()->andReturn(false);
         $job = new GenerateDataExportJob($export->id);
         $failure = null;
         try {
@@ -332,7 +333,7 @@ class QueuedExportTest extends TestCase
             'path' => 'exports/retry.xlsx', 'status' => 'failed', 'error' => 'Old failure',
             'completed_at' => now()->subDay(),
         ]);
-        Excel::shouldReceive('store')->twice()->andReturn(false, true);
+        $this->mock(StreamingXlsxWriter::class)->shouldReceive('store')->twice()->andReturn(false, true);
         $job = new GenerateDataExportJob($export->id);
         $firstAttemptFailed = false;
         try {

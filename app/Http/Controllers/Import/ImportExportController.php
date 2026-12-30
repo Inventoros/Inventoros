@@ -10,6 +10,7 @@ use App\Domains\Catalog\Support\ProductCurrencyColumns;
 use App\Domains\Organizations\Imports\UsersImport;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Reporting\Exports\ExportFactory;
+use App\Domains\Reporting\Exports\StreamingXlsxWriter;
 use App\Domains\Reporting\Models\DataExport;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Imports\OrdersImport;
@@ -501,7 +502,7 @@ class ImportExportController extends Controller
         $filename = $type.'_'.now()->format('Y-m-d_His').'.xlsx';
 
         if ($rowCount <= config('exports.sync_row_limit')) {
-            return Excel::download($export, $filename);
+            return app(StreamingXlsxWriter::class)->download($export, $filename);
         }
 
         $disk = config('exports.disk');
