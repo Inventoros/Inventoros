@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Scanning;
 
 use App\Domains\Catalog\Services\BarcodeService;
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -138,8 +141,9 @@ final class StationPageController extends Controller
         $sessions = ScanSession::forOrganization((int) $user->organization_id)
             ->whereIn('id', $overrides->pluck('scan_session_id')->unique()->all())
             ->where('status', ScanSession::COMPLETED)
-            ->get(['id', 'workflow', 'reference_type'])
-            ->filter(fn (ScanSession $session) => StationPermissions::allows($user, $session->workflow, $session->reference_type))
+            ->get(['id', 'organization_id', 'workflow', 'reference_type', 'reference_id'])
+            ->filter(fn (ScanSession $session) => StationPermissions::allows($user, $session->workflow, $session->reference_type)
+                && $this->canAccessDocument($user, $session))
             ->keyBy('id');
 
         $resolved = Scan::forOrganization((int) $user->organization_id)
@@ -156,6 +160,23 @@ final class StationPageController extends Controller
             ->map(fn (Scan $scan) => (int) $scan->id)
             ->values()
             ->all();
+    }
+
+    /**
+     * The warehouse rule the station applies to a session's document.
+     */
+    private function canAccessDocument(User $user, ScanSession $session): bool
+    {
+        $access = app(WarehouseAccessService::class);
+        if (! $access->isRestricted($user)) {
+            return true;
+        }
+
+        $model = $session->reference_type === 'shipment' ? Shipment::class : Order::class;
+
+        return $access->canAccessDocument($user, $model::withoutGlobalScopes()
+            ->where('organization_id', $session->organization_id)
+            ->find($session->reference_id));
     }
 
     /**

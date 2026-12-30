@@ -673,7 +673,18 @@ final class PickTrackedUnits
 
         $this->record($line, $serial, null, 1);
 
-        if ($this->allocation->serialScanOutcome($item, $serial, $this->protectedSerialIds($session, $order, $item)) === 'confirm') {
+        try {
+            $outcome = $this->allocation->serialScanOutcome($item, $serial, $this->protectedSerialIds($session, $order, $item));
+        } catch (InvalidStateException $e) {
+            // Not a confirm: when recording is not allowed here at all (the
+            // setting, the permission, a station-picked shipment), say that
+            // rather than why this serial would not fit.
+            $this->authorizeRecording($user, $session);
+
+            throw $e;
+        }
+
+        if ($outcome === 'confirm') {
             return ['outcome' => 'confirm', 'replaced' => null];
         }
 
