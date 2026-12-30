@@ -296,6 +296,109 @@ jobs:
       - name: Run Larastan
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G --error-format=github
 
+  # An install on the previous release, with demo data in it, upgrades to
+  # this commit: every migration runs on a populated database, none is left
+  # pending, and the site still answers. It does not fail the workflow yet.
+  upgrade:
+    name: upgrade from the previous release
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, dom, filter, gd, json, libxml, openssl, pcre, phar, tokenizer, zip, bcmath, sodium
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # The newest v* release tag reachable from this commit, at or below
+      # its VERSION, that is not this commit itself (VERSION still names the
+      # last release until the next one is prepared).
+      - name: Find the previous release
+        id: previous
+        run: |
+          set -eu
+          head_sha="$(git rev-parse HEAD)"
+          current="$(tr -d '\r\n' < VERSION)"
+          previous=''
+          for tag in $(git tag --list 'v*' --merged HEAD --sort=-v:refname); do
+            version="${tag#v}"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+            [ "$(git rev-parse "$tag^{commit}")" != "$head_sha" ] || continue
+            [ "$(printf '%s\n%s\n' "$version" "$current" | sort -V | head -n1)" = "$version" ] || continue
+            previous="$tag"
+            break
+          done
+          test -n "$previous"
+          echo "Upgrading from $previous to $current ($head_sha)"
+          echo "tag=$previous" >> "$GITHUB_OUTPUT"
+          echo "head=$head_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Install the previous release with demo data
+        env:
+          PREVIOUS_TAG: ${{ steps.previous.outputs.tag }}
+        run: |
+          set -eux
+          git checkout --quiet "$PREVIOUS_TAG"
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          sed -i 's|APP_URL=http://localhost|APP_URL=http://127.0.0.1:8000|' .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+          php artisan db:seed --class=DemoDataSeeder --force
+          php artisan migrate:status | tee "$RUNNER_TEMP/status-before.txt"
+
+      - name: Upgrade to this commit
+        env:
+          HEAD_SHA: ${{ steps.previous.outputs.head }}
+        run: |
+          set -eux
+          # .env and the SQLite database are not tracked, so they stay.
+          git checkout --quiet "$HEAD_SHA"
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan migrate:status | tee "$RUNNER_TEMP/status-after.txt"
+          # --pending exits non-zero while any migration is still pending.
+          php artisan migrate:status --pending=1
+          if grep -q 'Pending' "$RUNNER_TEMP/status-after.txt"; then exit 1; fi
+
+      - name: Build the frontend
+        run: npm ci && npm run build
+
+      - name: The upgraded site answers
+        run: |
+          set -eux
+          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/up -o /dev/null && break
+            sleep 1
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/up)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/login)" = 200
+          curl -sf http://127.0.0.1:8000/login | grep -q 'data-page='
+
+      - name: Server log
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/serve.log" || true
+          tail -n 100 storage/logs/laravel.log || true
+
   # The docs promise MySQL, MariaDB and PostgreSQL support, so run the whole
   # suite against real servers too: the oldest supported PostgreSQL and the
   # one the compose files ship, MySQL 8.4 LTS, and MariaDB 11.4 LTS.
