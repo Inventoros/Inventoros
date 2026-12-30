@@ -411,5 +411,7 @@
     "Review acknowledged.": "Проверка подтверждена.",
     "Rejected and reversed by transfer :transfer.": "Отклонено и сторнировано перемещением :transfer.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Перемещение :transfer уже отменено на станции сканирования (:undo). Вместо этого подтвердите его.",
-    "The export ran out of memory or was stopped before it finished.": "Экспорту не хватило памяти, или он был остановлен до завершения."
+    "The export ran out of memory or was stopped before it finished.": "Экспорту не хватило памяти, или он был остановлен до завершения.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count фоновая задача ещё выполняется; повторите попытку через несколько минут.|:count фоновые задачи ещё выполняются; повторите попытку через несколько минут.|:count фоновых задач ещё выполняются; повторите попытку через несколько минут.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Задачи в очереди :connection (:driver) нельзя проверить, поэтому их завершения не ждали. Если может выполняться долгая задача, сначала остановите обработчики этой очереди."
 }

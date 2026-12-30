@@ -411,5 +411,7 @@
     "Review acknowledged.": "確認済みにしました。",
     "Rejected and reversed by transfer :transfer.": "却下し、移動 :transfer で元に戻しました。",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "移動 :transfer はスキャンステーションですでに取り消されています(:undo)。代わりに確認済みにしてください。",
-    "The export ran out of memory or was stopped before it finished.": "エクスポートはメモリ不足になったか、完了前に停止されました。"
+    "The export ran out of memory or was stopped before it finished.": "エクスポートはメモリ不足になったか、完了前に停止されました。",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count 件のバックグラウンドジョブがまだ実行中です。数分後にもう一度お試しください。",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": ":connection キュー (:driver) のジョブは確認できないため、完了を待ちませんでした。長いジョブが実行中の可能性がある場合は、先にそのワーカーを停止してください。"
 }

@@ -411,5 +411,7 @@
     "Review acknowledged.": "검토를 확인했습니다.",
     "Rejected and reversed by transfer :transfer.": "거부했고 이동 :transfer(으)로 되돌렸습니다.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "이동 :transfer은(는) 스캔 스테이션에서 이미 취소되었습니다(:undo). 대신 확인하세요.",
-    "The export ran out of memory or was stopped before it finished.": "내보내기가 메모리가 부족했거나 완료되기 전에 중단되었습니다."
+    "The export ran out of memory or was stopped before it finished.": "내보내기가 메모리가 부족했거나 완료되기 전에 중단되었습니다.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count개의 백그라운드 작업이 아직 실행 중입니다. 몇 분 후에 다시 시도하세요.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": ":connection 큐(:driver)의 작업은 확인할 수 없어 완료를 기다리지 않았습니다. 오래 걸리는 작업이 실행 중일 수 있다면 먼저 해당 워커를 중지하세요."
 }

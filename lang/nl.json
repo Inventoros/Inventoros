@@ -411,5 +411,7 @@
     "Review acknowledged.": "Controle bevestigd.",
     "Rejected and reversed by transfer :transfer.": "Afgewezen en teruggedraaid met overboeking :transfer.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Overboeking :transfer is bij het scanstation al ongedaan gemaakt (:undo). Bevestig haar in plaats daarvan.",
-    "The export ran out of memory or was stopped before it finished.": "De export had te weinig geheugen of is gestopt voordat deze klaar was."
+    "The export ran out of memory or was stopped before it finished.": "De export had te weinig geheugen of is gestopt voordat deze klaar was.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count achtergrondtaak is nog bezig; probeer het over een paar minuten opnieuw.|:count achtergrondtaken zijn nog bezig; probeer het over een paar minuten opnieuw.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Taken in de wachtrij :connection (:driver) kunnen niet worden gecontroleerd, dus er is niet op gewacht. Stop eerst de workers ervan als er mogelijk een lange taak loopt."
 }

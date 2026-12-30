@@ -411,5 +411,7 @@
     "Review acknowledged.": "Vérification confirmée.",
     "Rejected and reversed by transfer :transfer.": "Rejeté et annulé par le transfert :transfer.",
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Le transfert :transfer a déjà été annulé au poste de scan (:undo). Confirmez-le plutôt.",
-    "The export ran out of memory or was stopped before it finished.": "L'exportation a manqué de mémoire ou a été interrompue avant la fin."
+    "The export ran out of memory or was stopped before it finished.": "L'exportation a manqué de mémoire ou a été interrompue avant la fin.",
+    ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count tâche en arrière-plan est encore en cours ; réessayez dans quelques minutes.|:count tâches en arrière-plan sont encore en cours ; réessayez dans quelques minutes.",
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Les tâches de la file :connection (:driver) ne peuvent pas être vérifiées, elles n'ont donc pas été attendues. Arrêtez d'abord ses workers si une tâche longue peut être en cours."
 }

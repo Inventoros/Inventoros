@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Services\Update\BackgroundJobsRunningException;
+use App\Services\Update\BackgroundWork;
 use App\Services\Update\BackupService;
 use App\Services\Update\DiskSpace;
 use App\Services\Update\FileUpdateService;
@@ -316,6 +318,9 @@ class UpdateService
         $newVersion = null;
         $rolledBack = false;
 
+        // Things the admin should know about a run that went ahead.
+        $warnings = [];
+
         try {
             // A record left by a killed update or restore means the install
             // may be half-replaced: a new backup of it would be no way back,
@@ -402,10 +407,15 @@ class UpdateService
             }
             $maintenanceStarted = true;
 
+            // Maintenance mode stops workers taking new jobs, but one already
+            // running would keep writing through the backup, the file swap
+            // and the migrations. Wait for it, or give up with nothing
+            // changed (the finally block brings the site back up).
+            $this->drainBackgroundWork($progressCallback, $warnings);
+
             // The rollback snapshot must include every write accepted before
             // maintenance. Taking it before the download would lose intervening
-            // orders/payments if a migration fails. Operators must still drain
-            // in-flight requests/jobs; maintenance only prevents new normal jobs.
+            // orders/payments if a migration fails.
             $this->recordPhase('backup');
             $this->log($progressCallback, 'Creating backup...');
             $backupPath = $this->backupService->createBackup(preUpdate: true);
@@ -505,8 +515,19 @@ class UpdateService
                 'message' => 'Update completed successfully',
                 'backup_path' => $backupPath,
                 'new_version' => $newVersion,
-            ];
+            ] + ($warnings === [] ? [] : ['warnings' => $warnings]);
 
+        } catch (BackgroundJobsRunningException $e) {
+            Log::warning('Update refused: background jobs are still running', ['component' => 'update_service', 'jobs' => $e->jobs]);
+            $this->log($progressCallback, $e->getMessage());
+            $this->recordUpdateFailure($started, $newVersion, $e, $e->getMessage(), false);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'error' => 'jobs_running',
+                'jobs' => $e->jobs,
+            ] + ($warnings === [] ? [] : ['warnings' => $warnings]);
         } catch (InsufficientDiskSpaceException $e) {
             Log::warning('Update refused: not enough free disk space', [
                 'needed_bytes' => $e->neededBytes,
@@ -600,7 +621,7 @@ class UpdateService
             $this->log(null, 'Restoring '.basename($backupPath).'...');
             $this->sweepStagedCopies();
 
-            $result = $this->performRestore($backupPath, $bypassSecret, recordState: true);
+            $result = $this->performRestore($backupPath, $bypassSecret, recordState: true, drain: true);
             $this->recordRestore($backupPath, $result);
             $this->log(null, $result['message']);
             $this->recordResult('restore', $result, $startedAt, $this->currentVersion, null);
@@ -1060,7 +1081,7 @@ class UpdateService
     /**
      * @return array{success: bool, message: string, error?: string}
      */
-    protected function performRestore(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null, bool $recordState = false): array
+    protected function performRestore(string $backupPath, #[\SensitiveParameter] ?string $bypassSecret = null, bool $recordState = false, bool $drain = false): array
     {
         $maintenanceStarted = false;
         $wasInMaintenance = app()->isDownForMaintenance();
@@ -1104,6 +1125,14 @@ class UpdateService
                     throw new Exception('Could not enable maintenance mode; the backup was not restored.');
                 }
                 $maintenanceStarted = true;
+            }
+
+            // A manual restore replaces the database under running jobs just
+            // as an update does. Never the rollback inside update() or a
+            // recovery: a repair must not be refused.
+            if ($drain) {
+                $warnings = [];
+                $this->drainBackgroundWork(null, $warnings);
             }
 
             $extractPath = $this->fileService->getTempPath().'/restore_'.time().'_'.bin2hex(random_bytes(4));
@@ -1169,6 +1198,15 @@ class UpdateService
                 'message' => $message,
             ];
 
+        } catch (BackgroundJobsRunningException $e) {
+            Log::warning('Restore refused: background jobs are still running', ['component' => 'update_service', 'jobs' => $e->jobs]);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+                'error' => 'jobs_running',
+                'jobs' => $e->jobs,
+            ];
         } catch (\Throwable $e) {
             Log::error('Restore failed', ['error' => $e->getMessage()]);
 
@@ -1204,6 +1242,36 @@ class UpdateService
                     Log::warning('Could not put back the earlier update record', ['error' => $stateError->getMessage()]);
                 }
             }
+        }
+    }
+
+    /**
+     * Wait up to update.drain_seconds for the background jobs running when
+     * maintenance mode began (see BackgroundWork). Jobs on a queue that
+     * cannot be counted are only a warning, added to $warnings.
+     *
+     * @param  list<string>  $warnings
+     *
+     * @throws BackgroundJobsRunningException When some are still running.
+     */
+    protected function drainBackgroundWork(?callable $progressCallback, array &$warnings): void
+    {
+        $work = app(BackgroundWork::class);
+
+        foreach ($work->uncountedConnections() as $queue) {
+            $warning = __('Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.', $queue);
+            $warnings[] = $warning;
+            Log::warning('Background jobs on this queue cannot be checked before the update', ['component' => 'update_service'] + $queue);
+            $this->log($progressCallback, $warning);
+        }
+
+        $running = $work->waitUntilIdle(
+            max(0, (int) config('update.drain_seconds', 120)),
+            fn (int $count) => $this->log($progressCallback, 'Waiting for '.$count.' background '.($count === 1 ? 'job' : 'jobs').' to finish...'),
+        );
+
+        if ($running > 0) {
+            throw new BackgroundJobsRunningException($running);
         }
     }
 
