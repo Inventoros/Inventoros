@@ -333,6 +333,21 @@ class MintedTokenRevocationTest extends TestCase
         $this->asToken($child)->assertUnauthorized();
     }
 
+    public function test_a_user_deleted_in_their_own_request_is_logged_without_an_actor(): void
+    {
+        $member = $this->makeAdmin($this->org);
+        $this->actingAs($member);
+
+        $member->delete();
+
+        $this->assertDatabaseHas('activity_logs', [
+            'subject_type' => $member->getMorphClass(),
+            'subject_id' => $member->getKey(),
+            'action' => 'deleted',
+            'user_id' => null,
+        ]);
+    }
+
     public function test_tokens_from_before_the_upgrade_have_no_parent(): void
     {
         $this->assertTrue(Schema::hasColumn('personal_access_tokens', 'parent_token_id'));
