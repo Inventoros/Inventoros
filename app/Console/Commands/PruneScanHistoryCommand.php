@@ -20,7 +20,10 @@ use Illuminate\Database\Eloquent\Builder;
  * undone. A pick handed off to a shipment is kept, with its lines and units,
  * while its order is still pending or processing and that shipment still
  * exists and is not cancelled: that record is how the station knows the
- * shipment is its own. A cancelled shipment is final and nothing reads its
+ * shipment is its own. It is also kept while the order is marked shipped but
+ * that shipment has not left the warehouse: the order can then still be
+ * corrected back to processing (OrderService::revertMistakenShipment) and
+ * the shipment still verified. A cancelled shipment is final and nothing reads its
  * pick any more (claims and "shipped elsewhere" skip cancelled shipments), so
  * that pick goes like any other. Only the station's own history goes:
  * the stock adjustments, transfers, shipments and audit counts the scans made
@@ -75,8 +78,12 @@ final class PruneScanHistoryCommand extends Command
     }
 
     /**
-     * Matches, per session row, a handed-off pick whose order is not finished
-     * and whose shipment is still live (exists, not cancelled).
+     * Matches, per session row, a handed-off pick whose shipment (of the same
+     * organization) is still live, while the station may still read it:
+     * - the order is pending or processing and the shipment is not cancelled;
+     * - or the order is shipped and the shipment has not left the warehouse
+     *   (nor been cancelled). A shipped order whose shipment left, or a
+     *   delivered or cancelled order, keeps nothing.
      *
      * @return Builder<Order>
      */
@@ -85,7 +92,7 @@ final class PruneScanHistoryCommand extends Command
         return Order::withoutGlobalScopes()
             ->whereColumn('orders.id', 'scan_sessions.reference_id')
             ->whereColumn('orders.organization_id', 'scan_sessions.organization_id')
-            ->whereIn('orders.status', [OrderStatus::PENDING->value, OrderStatus::PROCESSING->value])
+            ->whereIn('orders.status', [OrderStatus::PENDING->value, OrderStatus::PROCESSING->value, OrderStatus::SHIPPED->value])
             ->whereNull('orders.deleted_at')
             ->where('scan_sessions.workflow', 'pick')
             ->where('scan_sessions.reference_type', 'order')
@@ -94,7 +101,11 @@ final class PruneScanHistoryCommand extends Command
                 ->selectRaw('1')
                 ->from('shipments')
                 ->whereColumn('shipments.id', 'scan_sessions.shipment_id')
-                ->where('shipments.status', '!=', ShipmentStatus::CANCELLED->value));
+                ->whereColumn('shipments.organization_id', 'scan_sessions.organization_id')
+                ->where('shipments.status', '!=', ShipmentStatus::CANCELLED->value)
+                ->where(fn ($live) => $live
+                    ->where('orders.status', '!=', OrderStatus::SHIPPED->value)
+                    ->orWhereNotIn('shipments.status', ShipmentStatus::leftValues())));
     }
 
     /**
