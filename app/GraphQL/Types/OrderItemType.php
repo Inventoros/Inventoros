@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Sales\Models\OrderItem;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -84,8 +85,8 @@ class OrderItemType extends GraphQLType
             ],
             'product' => [
                 'type' => GraphQL::type('Product'),
-                'description' => 'The associated product',
-                'resolve' => fn (OrderItem $item) => $item->product,
+                'description' => 'The associated product. Without view_products only id, name and sku are set',
+                'resolve' => fn (OrderItem $item) => NestedProducts::one($item->product),
             ],
             'created_at' => [
                 'type' => Type::string(),

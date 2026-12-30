@@ -439,6 +439,8 @@ Queries: `products`, `product`, `orders`, `order`, `suppliers`, `supplier`, `pur
 
 Orders carry their `shipments` (for a user limited to some warehouses, only those shipping from their warehouses; the `shipments` query is limited the same way), and their `payments`, `amount_paid`, `balance_due` and `payment_status` when the user and token hold `view_payments`.
 
+A product reached through another type (order, purchase order, return, transfer and stock adjustment lines, `Supplier.products`) has only `id`, `name` and `sku` unless the user and token hold `view_products`; every other field is `null`. For that reason `Product.stock`, `is_active` and `has_variants` are nullable. The `product` and `products` queries are unchanged.
+
 A return always carries its order's `order_number` and `customer_name`, as over REST. `ReturnOrder.order`, the full sales order, is `null` unless the user and token hold `view_orders`.
 
 A supplier reached through another type (`Product.suppliers`, `PurchaseOrder.supplier`) always has its name, code and currency, but its contact details, address, website, payment terms, notes and rating are `null` unless the user and token both hold `view_suppliers`.

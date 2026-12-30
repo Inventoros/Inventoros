@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Sales\Models\ReturnOrderItem;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -28,8 +29,8 @@ class ReturnOrderItemType extends GraphQLType
             'restock' => ['type' => Type::boolean(), 'description' => 'Whether the units go back into stock on receive'],
             'product' => [
                 'type' => GraphQL::type('Product'),
-                'description' => 'The returned product',
-                'resolve' => fn (ReturnOrderItem $item) => $item->product,
+                'description' => 'The returned product. Without view_products only id, name and sku are set',
+                'resolve' => fn (ReturnOrderItem $item) => NestedProducts::one($item->product),
             ],
         ];
     }

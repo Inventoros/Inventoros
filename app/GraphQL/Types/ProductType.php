@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Support\ProductVisibility;
 use App\GraphQL\Support\ListResourceLimits;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -19,6 +21,26 @@ class ProductType extends GraphQLType
     ];
 
     public function fields(): array
+    {
+        // A product reached through another record without view_products
+        // (see NestedProducts) is named only: every field but id, name and
+        // sku resolves to null. That is why stock, is_active and
+        // has_variants are nullable.
+        $fields = $this->productFields();
+
+        foreach ($fields as $name => $field) {
+            if (! in_array($name, ProductVisibility::SUMMARY_FIELDS, true)) {
+                $fields[$name]['privacy'] = fn (mixed $product): bool => ! NestedProducts::isSummary($product);
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function productFields(): array
     {
         return [
             'id' => [
@@ -58,7 +80,7 @@ class ProductType extends GraphQLType
                 'description' => 'Currency code',
             ],
             'stock' => [
-                'type' => Type::nonNull(Type::int()),
+                'type' => Type::int(),
                 'description' => 'Current stock quantity',
             ],
             'total_stock' => [
@@ -109,11 +131,11 @@ class ProductType extends GraphQLType
                 'description' => 'Thumbnail image URL',
             ],
             'is_active' => [
-                'type' => Type::nonNull(Type::boolean()),
+                'type' => Type::boolean(),
                 'description' => 'Whether the product is active',
             ],
             'has_variants' => [
-                'type' => Type::nonNull(Type::boolean()),
+                'type' => Type::boolean(),
                 'description' => 'Whether the product has variants',
             ],
             'tracking_type' => [
