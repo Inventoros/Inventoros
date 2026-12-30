@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Opcjonalna notatka do wiadomości e-mail",
     "attachmentNote": "{file} zostanie dołączony jako PDF.",
     "sending": "Wysyłanie...",
+    "sentOnDate": "Wysłano dnia {date}",
     "sentOn": "Wysłano do {to} dnia {date}",
     "noRecipient": "Brak zapisanego adresu e-mail. Wpisz odbiorcę, aby wysłać.",
     "sendPo": "Wyślij do dostawcy",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Wystawiona",
     "invoiceSent": "Wysłana",
     "send": "Wyślij",
+    "queuedOnDate": "W kolejce od {date}. Zostanie wysłana przy następnym przetworzeniu kolejki poczty.",
     "queuedOn": "W kolejce do {to} od {date}. Zostanie wysłana przy następnym przetworzeniu kolejki poczty.",
     "invoiceQueued": "W kolejce"
   },

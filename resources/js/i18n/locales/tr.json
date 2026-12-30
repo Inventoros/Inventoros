@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "E-postaya eklenecek isteğe bağlı not",
     "attachmentNote": "{file} PDF olarak eklenecek.",
     "sending": "Gönderiliyor...",
+    "sentOnDate": "{date} tarihinde gönderildi",
     "sentOn": "{date} tarihinde {to} adresine gönderildi",
     "noRecipient": "Kayıtlı e-posta adresi yok. Göndermek için bir alıcı girin.",
     "sendPo": "Tedarikçiye Gönder",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Düzenlendi",
     "invoiceSent": "Gönderildi",
     "send": "Gönder",
+    "queuedOnDate": "{date} tarihinde kuyruğa alındı. Posta kuyruğu bir sonraki çalıştığında gönderilir.",
     "queuedOn": "{to} için {date} tarihinde kuyruğa alındı. Posta kuyruğu bir sonraki çalıştığında gönderilir.",
     "invoiceQueued": "Kuyrukta"
   },

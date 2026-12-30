@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Nota facoltativa da includere nell'e-mail",
     "attachmentNote": "{file} verrà allegato come PDF.",
     "sending": "Invio...",
+    "sentOnDate": "Inviato il {date}",
     "sentOn": "Inviato a {to} il {date}",
     "noRecipient": "Nessun indirizzo e-mail registrato. Inserisci un destinatario per inviare.",
     "sendPo": "Invia al fornitore",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Emessa",
     "invoiceSent": "Inviata",
     "send": "Invia",
+    "queuedOnDate": "In coda dal {date}. Verrà inviata alla prossima esecuzione della coda email.",
     "queuedOn": "In coda per {to} il {date}. Verrà inviata alla prossima esecuzione della coda email.",
     "invoiceQueued": "In coda"
   },

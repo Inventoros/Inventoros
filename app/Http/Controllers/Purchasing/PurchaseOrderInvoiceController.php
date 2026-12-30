@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Purchasing;
 
 use App\Domains\Documents\Services\DocumentPdfService;
 use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -15,7 +16,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * Controller for generating purchase order invoice PDFs.
  *
  * Handles PDF download and preview; the PDF itself comes from
- * DocumentPdfService, which the supplier email attaches too.
+ * DocumentPdfService, which the supplier email attaches too. The supplier's
+ * contact block is printed only for a user who may see supplier details.
  */
 class PurchaseOrderInvoiceController extends Controller
 {
@@ -28,7 +30,7 @@ class PurchaseOrderInvoiceController extends Controller
     {
         $this->authorizePurchaseOrder($request, $purchaseOrder);
 
-        return $this->pdfs->purchaseOrder($purchaseOrder)
+        return $this->pdfs->purchaseOrder($purchaseOrder, SupplierVisibility::allows($request->user()))
             ->download($this->pdfs->purchaseOrderFilename($purchaseOrder));
     }
 
@@ -39,7 +41,7 @@ class PurchaseOrderInvoiceController extends Controller
     {
         $this->authorizePurchaseOrder($request, $purchaseOrder);
 
-        return $this->pdfs->purchaseOrder($purchaseOrder)
+        return $this->pdfs->purchaseOrder($purchaseOrder, SupplierVisibility::allows($request->user()))
             ->stream($this->pdfs->purchaseOrderFilename($purchaseOrder));
     }
 

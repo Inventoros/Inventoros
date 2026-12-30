@@ -30,9 +30,20 @@ class PurchaseOrderEmail extends Mailable
      */
     public array $data;
 
-    public function __construct(public PurchaseOrder $purchaseOrder, public ?string $customMessage = null)
+    /**
+     * Whether the PDF prints the supplier's contact person, email, phone and
+     * address: decided when the email is queued (the supplier alone is
+     * reading it, or the sender may see supplier details) and carried as a
+     * plain boolean so the queued mail holds no user. Declared with a
+     * default so an email queued before this property existed renders with
+     * the supplier's name only.
+     */
+    public bool $showSupplierContact = false;
+
+    public function __construct(public PurchaseOrder $purchaseOrder, public ?string $customMessage = null, bool $showSupplierContact = false)
     {
         $this->data = ['organization_id' => (int) $purchaseOrder->organization_id];
+        $this->showSupplierContact = $showSupplierContact;
     }
 
     /**
@@ -58,7 +69,7 @@ class PurchaseOrderEmail extends Mailable
                 'transactional' => true,
             ])
             ->attachData(
-                $pdfs->purchaseOrder($purchaseOrder)->output(),
+                $pdfs->purchaseOrder($purchaseOrder, $this->showSupplierContact)->output(),
                 $pdfs->purchaseOrderFilename($purchaseOrder),
                 ['mime' => 'application/pdf']
             );

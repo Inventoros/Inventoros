@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Optionale Notiz für die E-Mail",
     "attachmentNote": "{file} wird als PDF angehängt.",
     "sending": "Wird gesendet...",
+    "sentOnDate": "Am {date} gesendet",
     "sentOn": "Am {date} an {to} gesendet",
     "noRecipient": "Keine E-Mail-Adresse hinterlegt. Geben Sie einen Empfänger ein, um zu senden.",
     "sendPo": "An Lieferant senden",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Ausgestellt",
     "invoiceSent": "Gesendet",
     "send": "Senden",
+    "queuedOnDate": "Am {date} in die Warteschlange gestellt. Die E-Mail wird versendet, sobald die Mail-Warteschlange das nächste Mal läuft.",
     "queuedOn": "Für {to} am {date} in die Warteschlange gestellt. Die E-Mail wird versendet, sobald die Mail-Warteschlange das nächste Mal läuft.",
     "invoiceQueued": "In Warteschlange"
   },

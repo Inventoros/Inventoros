@@ -6,6 +6,7 @@ namespace App\GraphQL\Types;
 
 use App\Domains\Currency\Support\ExchangeMath;
 use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -73,8 +74,11 @@ class PurchaseOrderType extends GraphQLType
                 'resolve' => fn (PurchaseOrder $po) => $po->sent_at?->toIso8601String(),
             ],
             'sent_to' => [
+                // Normally the supplier's email: null unless the user and
+                // token hold view_suppliers or edit_purchase_orders.
+                'privacy' => fn (): bool => SupplierVisibility::allowsPurchaseOrderEmail(auth()->user()),
                 'type' => Type::string(),
-                'description' => 'Address the purchase order was last emailed to',
+                'description' => 'Address the purchase order was last emailed to. Null without view_suppliers or edit_purchase_orders',
             ],
             'subtotal' => [
                 'type' => Type::float(),

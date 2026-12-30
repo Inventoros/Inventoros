@@ -72,6 +72,7 @@ class PurchaseOrderController extends Controller
             ->withQueryString();
         // The list shows each supplier's name; its details need view_suppliers.
         SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrders->getCollection()->pluck('supplier'));
+        SupplierVisibility::hideRecipientOnPurchaseOrders($request->user(), $purchaseOrders->getCollection());
 
         $suppliers = Supplier::forOrganization($organizationId)
             ->where('is_active', true)
@@ -154,6 +155,7 @@ class PurchaseOrderController extends Controller
         // so users who may send purchase orders keep that too. Everything
         // else about the supplier needs view_suppliers.
         SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrder->supplier, withEmail: true);
+        SupplierVisibility::hideRecipientOnPurchaseOrders($request->user(), $purchaseOrder);
 
         return Inertia::render('PurchaseOrders/Show', [
             'purchaseOrder' => $purchaseOrder,
@@ -315,6 +317,7 @@ class PurchaseOrderController extends Controller
 
         $purchaseOrder->load(['supplier', 'items.product', 'items.variant', 'items.receivingLocation.warehouse']);
         SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrder->supplier);
+        SupplierVisibility::hideRecipientOnPurchaseOrders($request->user(), $purchaseOrder);
 
         $locations = ProductLocation::forOrganization((int) $purchaseOrder->organization_id)->active()
             ->where(fn ($query) => $query->whereNull('warehouse_id')->orWhereHas('warehouse', fn ($warehouses) => $warehouses

@@ -10,6 +10,7 @@ use App\Domains\Documents\Services\DocumentRecipients;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\Mail\PurchaseOrderEmail;
 use App\Models\Scopes\OrganizationScope;
 use Illuminate\Support\Carbon;
@@ -58,13 +59,20 @@ class PurchaseOrderEmailService
 
         DocumentEmailThrottle::hit($actor, 'purchase_order');
 
+        // The PDF prints the supplier's contact block when the supplier
+        // alone reads it, or when the sender may see supplier details; any
+        // other recipient of a sender without view_suppliers gets the name
+        // only, so the email cannot be used to read those details.
+        $showSupplierContact = SupplierVisibility::allows($actor)
+            || ($cc === [] && strcasecmp($recipient, (string) $purchaseOrder->supplier?->email) === 0);
+
         $sentAt = now();
 
         // Everything happens in one transaction with the queue push last: if
         // the mail cannot be queued the status change and the log roll back,
         // so a PO is only marked sent when its email is actually on its way.
         try {
-            $this->sendInTransaction($purchaseOrder, $actor, $recipient, $cc, $message, $sentAt);
+            $this->sendInTransaction($purchaseOrder, $actor, $recipient, $cc, $message, $sentAt, $showSupplierContact);
         } catch (Throwable $e) {
             // Drop the in-memory status/sent_at the rolled-back save left behind.
             $purchaseOrder->refresh();
@@ -85,8 +93,9 @@ class PurchaseOrderEmailService
         array $cc,
         ?string $message,
         Carbon $sentAt,
+        bool $showSupplierContact,
     ): void {
-        DB::transaction(function () use ($purchaseOrder, $actor, $recipient, $cc, $message, $sentAt) {
+        DB::transaction(function () use ($purchaseOrder, $actor, $recipient, $cc, $message, $sentAt, $showSupplierContact) {
             // Re-check on the row as it is now, under the lock an edit also
             // takes: a copy loaded before a concurrent edit must not send
             // terms that were changed (and so need approval again).
@@ -115,7 +124,7 @@ class PurchaseOrderEmailService
                 $sentAt,
             );
 
-            Mail::to($recipient)->cc($cc)->queue(new PurchaseOrderEmail($purchaseOrder, $message));
+            Mail::to($recipient)->cc($cc)->queue(new PurchaseOrderEmail($purchaseOrder, $message, $showSupplierContact));
         });
     }
 

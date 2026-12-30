@@ -7,6 +7,7 @@ namespace App\Domains\Purchasing\Support;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
+use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\Supplier;
 
 /**
@@ -93,6 +94,24 @@ final class SupplierVisibility
         }
 
         return $supplier->only([...self::BASIC_FIELDS, ...(self::allowsPurchaseOrderEmail($user) ? ['email'] : [])]);
+    }
+
+    /**
+     * Hide sent_to (normally the supplier's email) on raw PurchaseOrder
+     * models (one, a collection, or null) unless the user may see the
+     * purchase order email (see allowsPurchaseOrderEmail()).
+     *
+     * @param  PurchaseOrder|iterable<PurchaseOrder|null>|null  $purchaseOrders
+     */
+    public static function hideRecipientOnPurchaseOrders(?User $user, PurchaseOrder|iterable|null $purchaseOrders): void
+    {
+        if ($purchaseOrders === null || self::allowsPurchaseOrderEmail($user)) {
+            return;
+        }
+
+        foreach ($purchaseOrders instanceof PurchaseOrder ? [$purchaseOrders] : $purchaseOrders as $purchaseOrder) {
+            $purchaseOrder?->makeHidden('sent_to');
+        }
     }
 
     private static function holds(?User $user, Permission $permission): bool

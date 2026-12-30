@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "이메일에 포함할 선택적 메모",
     "attachmentNote": "{file}이(가) PDF로 첨부됩니다.",
     "sending": "전송 중...",
+    "sentOnDate": "{date}에 전송됨",
     "sentOn": "{date}에 {to}(으)로 전송됨",
     "noRecipient": "등록된 이메일 주소가 없습니다. 보내려면 수신자를 입력하세요.",
     "sendPo": "공급업체에 발송",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "발행됨",
     "invoiceSent": "발송됨",
     "send": "보내기",
+    "queuedOnDate": "{date}에 큐에 추가되었습니다. 다음에 메일 큐가 실행될 때 발송됩니다.",
     "queuedOn": "{date}에 {to}(으)로 큐에 추가되었습니다. 다음에 메일 큐가 실행될 때 발송됩니다.",
     "invoiceQueued": "대기 중"
   },
