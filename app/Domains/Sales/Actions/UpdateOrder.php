@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Sales\Actions;
 
+use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Platform\Exceptions\InvalidStateException;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderService;
+use App\Domains\Stock\Services\WarehouseAccessService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,9 +35,18 @@ final class UpdateOrder
      * @throws InvalidStateException When the order may not move to that status
      * @throws BusinessRuleException When it cannot be cancelled
      * @throws ValidationException When the discount is not valid
+     * @throws AuthorizationException When the order's warehouse is not the actor's
      */
     public function handle(Order $order, array $changes): Order
     {
+        // The order's warehouse first, as reading it (WarehouseAccessService
+        // ::canAccessOrder): a header-only update of an order the actor may
+        // not open is refused before anything changes or is returned.
+        $actor = auth()->user();
+        if ($actor instanceof User) {
+            app(WarehouseAccessService::class)->authorizeOrder($actor, $order->warehouse_id);
+        }
+
         $discountChanged = array_key_exists('discount_type', $changes) || array_key_exists('discount_value', $changes);
         $discountType = $changes['discount_type'] ?? null;
         $discountValue = $changes['discount_value'] ?? null;

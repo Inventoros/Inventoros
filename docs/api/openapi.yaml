@@ -941,6 +941,7 @@ paths:
     put:
       tags: [Orders]
       summary: Update an order's metadata or status
+      description: "An order bound to a warehouse the user cannot access returns 403 and is not changed."
       requestBody:
         required: true
         content:
