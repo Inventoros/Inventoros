@@ -91,7 +91,7 @@ When a token was created with a list of abilities, the token must also include t
 
 A token minted through `POST /api/v1/tokens` always expires. Send `expires_in_days` (`30`, `90` or `365`; default `90`); the new token never outlives the calling token, so if the caller expires sooner the new token expires at the same moment. The response includes `expires_at`.
 
-A token minted through `POST /api/v1/tokens` with a token remembers the token that minted it. Revoking that token, with `DELETE /api/v1/tokens/{tokenId}`, `POST /api/v1/logout` or from **Settings > API tokens**, revokes every token minted from it as well, including tokens minted from those. Other tokens of the same user are not affected. Tokens created in **Settings > API tokens** (signed in through the browser) and tokens created before 3.2.3 have no parent and are never revoked this way. To give an integration a token that outlives the token you used to set it up, create it in **Settings > API tokens** rather than minting it from a token you will revoke.
+A token minted through `POST /api/v1/tokens` with a token remembers the token that minted it. Revoking that token, with `DELETE /api/v1/tokens/{tokenId}`, `POST /api/v1/logout` or from **Settings > API tokens**, revokes every token minted from it as well, including tokens minted from those. Other tokens of the same user are not affected. Tokens created in **Settings > API tokens** (signed in through the browser) and tokens created before 3.2.5 have no parent and are never revoked this way. To give an integration a token that outlives the token you used to set it up, create it in **Settings > API tokens** rather than minting it from a token you will revoke.
 
 A request lacking the required permission returns `403 forbidden`.
 

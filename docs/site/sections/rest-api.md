@@ -40,7 +40,7 @@ Token management endpoints:
 - `POST /api/v1/tokens`. Create a named token with optional `abilities` (permission names). A new token is never broader than the token creating it or the user's own permissions, and only admins may request the `*` wildcard. Send `expires_in_days` (30, 90 or 365; default 90) to choose when it expires. A new token never outlives the token creating it: if the calling token expires sooner, the new one expires at the same moment. The response includes `expires_at`.
 - `DELETE /api/v1/tokens/{tokenId}`. Revoke one of your tokens by id, and every token minted from it.
 
-A token minted with `POST /api/v1/tokens` by another token is revoked with that token, however it is revoked (`DELETE /api/v1/tokens/{tokenId}`, logout, or **Settings > API tokens**), and so are tokens minted from it in turn. Tokens created in **Settings > API tokens** and tokens from before 3.2.3 have no parent token and are not affected. Create a long-lived integration token in **Settings > API tokens**, not from a token you plan to revoke.
+A token minted with `POST /api/v1/tokens` by another token is revoked with that token, however it is revoked (`DELETE /api/v1/tokens/{tokenId}`, logout, or **Settings > API tokens**), and so are tokens minted from it in turn. Tokens created in **Settings > API tokens** and tokens from before 3.2.5 have no parent token and are not affected. Create a long-lived integration token in **Settings > API tokens**, not from a token you plan to revoke.
 
 ## Multi-tenancy
 
