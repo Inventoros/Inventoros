@@ -3752,7 +3752,12 @@
       "needed": "Esto necesita aprobación antes de continuar. Envíalo cuando esté listo.",
       "pending": "Esperando a un aprobador. Hasta entonces no se puede modificar ni enviar.",
       "approved": "Aprobado por {name}.",
-      "rejected": "Rechazado por {name}."
+      "rejected": "Rechazado por {name}.",
+      "review": {
+        "pending": "Registrado en la estación de escaneo y esperando revisión. Rechazarlo devuelve la mercancía con una segunda transferencia.",
+        "approved": "Confirmado por {name}.",
+        "rejected": "Rechazado por {name} y revertido con la transferencia {transfer}."
+      }
     },
     "settings": {
       "orders": "Los pedidos de venta requieren aprobación antes de enviarse",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "Un movimiento hecho en la estación de escaneo espera aprobación como cualquier otra transferencia y se registra cuando se aprueba.",
       "transfersReviewAfter": "Revisar después del movimiento (solo movimientos de la estación de escaneo)",
       "transfersReviewAfterHelp": "Un movimiento hecho en la estación de escaneo se registra de inmediato y se envía a revisión. Confirmarlo lo mantiene; rechazarlo devuelve la mercancía con una segunda transferencia. Las transferencias hechas en cualquier otro lugar siguen esperando aprobación."
-    }
+    },
+    "kind": {
+      "review": "Revisión"
+    },
+    "reviewHint": "Registrado en la estación de escaneo. Confírmelo, o rechácelo para devolver la mercancía.",
+    "reviewStatus": {
+      "pending": "Esperando revisión",
+      "approved": "Confirmado",
+      "rejected": "Rechazado y revertido"
+    },
+    "reviewDecided": {
+      "approved": "Confirmado por {name}",
+      "rejected": "Rechazado por {name} y revertido con la transferencia {transfer}"
+    },
+    "acknowledge": "Confirmar",
+    "rejectAndReverse": "Rechazar y revertir",
+    "confirmAcknowledge": "Confirmar revisión",
+    "confirmRejectAndReverse": "Rechazar y devolver la mercancía"
   },
   "cycleCounts": {
     "title": "Programaciones de conteo cíclico",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "¿Estás seguro de que deseas cancelar esta transferencia?",
       "prepareTransfer": "Preparar existencias",
       "shipTransfer": "Enviar transferencia",
-      "receiveTransfer": "Recibir transferencia"
+      "receiveTransfer": "Recibir transferencia",
+      "reviewBanner": "Este movimiento se registró en la estación de escaneo en el momento y se revisa después.",
+      "openReversal": "Abrir la transferencia {transfer}"
     }
   },
   "tax": {

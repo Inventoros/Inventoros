@@ -26,8 +26,10 @@ const props = defineProps({
     approval: { type: Object, default: () => ({}) },
 });
 
-// A transfer held for approval (or rejected) cannot ship or complete.
-const awaitingApproval = computed(() => ['pending', 'rejected'].includes(props.transfer.approval_status));
+// A transfer held for approval (or rejected) cannot ship or complete. A
+// review never holds it: a reviewed scan station move is booked already.
+const isReview = computed(() => props.transfer.approval_kind === 'review');
+const awaitingApproval = computed(() => !isReview.value && ['pending', 'rejected'].includes(props.transfer.approval_status));
 
 const processing = ref(false);
 
@@ -196,7 +198,19 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                 :approved-at="transfer.approved_at"
                 :notes="transfer.approval_notes"
                 :can-decide="!!approval.can_decide"
+                :kind="isReview ? 'review' : 'approval'"
+                :reversal-transfer="transfer.reversal_transfer?.transfer_number || null"
             />
+            <div v-if="isReview" class="rounded-md border border-border-subtle bg-surface-sunken px-4 py-3 text-sm text-text-secondary" data-testid="review-banner">
+                <p>{{ t('stockTransfers.show.reviewBanner') }}</p>
+                <Link
+                    v-if="transfer.reversal_transfer"
+                    :href="route('stock-transfers.show', transfer.reversal_transfer.id)"
+                    class="mt-1 inline-flex min-h-11 items-center font-medium text-text-primary underline ds-focus-ring"
+                >
+                    {{ t('stockTransfers.show.openReversal', { transfer: transfer.reversal_transfer.transfer_number }) }}
+                </Link>
+            </div>
             <!-- Transfer Info -->
             <Card :padded="false">
                 <div class="flex items-center justify-between px-5 pt-5">

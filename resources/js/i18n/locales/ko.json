@@ -3752,7 +3752,12 @@
       "needed": "진행하려면 승인이 필요합니다. 준비되면 제출하세요.",
       "pending": "승인자를 기다리는 중입니다. 그때까지 변경하거나 발송할 수 없습니다.",
       "approved": "{name}님이 승인했습니다.",
-      "rejected": "{name}님이 거부했습니다."
+      "rejected": "{name}님이 거부했습니다.",
+      "review": {
+        "pending": "스캔 스테이션에서 기록되었으며 검토를 기다리고 있습니다. 거부하면 두 번째 이동으로 상품이 되돌아갑니다.",
+        "approved": "{name}님이 확인했습니다.",
+        "rejected": "{name}님이 거부했고 이동 {transfer}(으)로 되돌렸습니다."
+      }
     },
     "settings": {
       "orders": "판매 주문은 배송 전에 승인이 필요합니다",
@@ -3779,7 +3784,24 @@
       "transfersBeforeHelp": "스캔 스테이션에서 한 이동은 다른 이동과 마찬가지로 승인을 기다리며, 승인되면 기록됩니다.",
       "transfersReviewAfter": "이동 후 검토 (스캔 스테이션 이동만)",
       "transfersReviewAfterHelp": "스캔 스테이션에서 한 이동은 즉시 기록되고 검토 대기로 올라갑니다. 확인하면 그대로 유지되고, 거부하면 두 번째 이동으로 상품이 되돌아갑니다. 다른 곳에서 만든 이동은 계속 승인을 기다립니다."
-    }
+    },
+    "kind": {
+      "review": "검토"
+    },
+    "reviewHint": "스캔 스테이션에서 기록되었습니다. 확인하거나, 거부해서 상품을 되돌리세요.",
+    "reviewStatus": {
+      "pending": "검토 대기",
+      "approved": "확인됨",
+      "rejected": "거부 및 되돌림"
+    },
+    "reviewDecided": {
+      "approved": "{name}님이 확인함",
+      "rejected": "{name}님이 거부하고 이동 {transfer}(으)로 되돌림"
+    },
+    "acknowledge": "확인",
+    "rejectAndReverse": "거부 및 되돌리기",
+    "confirmAcknowledge": "확인 완료",
+    "confirmRejectAndReverse": "거부하고 상품 되돌리기"
   },
   "cycleCounts": {
     "title": "순환 실사 일정",
@@ -4313,7 +4335,9 @@
       "confirmCancel": "이 이동을 정말 취소하시겠습니까?",
       "prepareTransfer": "재고 준비",
       "shipTransfer": "이동 출고",
-      "receiveTransfer": "이동 입고"
+      "receiveTransfer": "이동 입고",
+      "reviewBanner": "이 이동은 스캔 스테이션에서 이루어진 즉시 기록되었고 나중에 검토됩니다.",
+      "openReversal": "이동 {transfer} 열기"
     }
   },
   "tax": {

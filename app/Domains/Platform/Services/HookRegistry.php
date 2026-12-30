@@ -410,12 +410,12 @@ final class HookRegistry
             // APPROVAL AND IMPORT HOOKS
             // ========================================
             'approval_requested' => [
-                'description' => 'Fired after a purchase order, stock adjustment or stock transfer is put in front of approvers, on any surface, after commit. $approval is ApprovalService::describe() (type, id, reference, title, summary, amount, url, requester). Sales orders use order_created (approval_status pending) instead',
+                'description' => 'Fired after a purchase order, stock adjustment or stock transfer is put in front of approvers, on any surface, after commit. $approval is ApprovalService::describe() (type, id, reference, title, summary, amount, url, requester, kind, reversal_transfer). kind is approval, or review for a scan station move already booked in review-after mode. Sales orders use order_created (approval_status pending) instead',
                 'parameters' => ['$approval', '$subject', '$user'],
                 'example' => "add_action('approval_requested', function (\$approval, \$subject, \$user) { /* ... */ });",
             ],
             'approval_decided' => [
-                'description' => 'Fired after a purchase order, stock adjustment or stock transfer request is approved or rejected, on any surface, after commit. $decision is approved or rejected. Sales orders use order_approved and order_rejected',
+                'description' => 'Fired after a purchase order, stock adjustment or stock transfer request is approved or rejected, on any surface, after commit. $decision is approved or rejected. For a review ($approval kind review), approved means acknowledged and rejected means the goods were moved back by the transfer in $approval reversal_transfer. Sales orders use order_approved and order_rejected',
                 'parameters' => ['$approval', '$subject', '$decision', '$user', '$notes'],
                 'example' => "add_action('approval_decided', function (\$approval, \$subject, \$decision, \$user, \$notes) { /* ... */ });",
             ],

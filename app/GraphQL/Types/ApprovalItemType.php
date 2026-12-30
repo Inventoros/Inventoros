@@ -34,8 +34,10 @@ class ApprovalItemType extends GraphQLType
             'approved_at' => ['type' => Type::string(), 'description' => 'When it was decided (ISO 8601)'],
             'notes' => ['type' => Type::string(), 'description' => 'Decision notes or rejection reason'],
             'url' => ['type' => Type::string(), 'description' => 'Where to see it in the web app'],
-            'complete_on_approval' => ['type' => Type::boolean(), 'description' => 'True for a scan station move: approving it also completes the transfer'],
+            'complete_on_approval' => ['type' => Type::boolean(), 'description' => 'True for a scan station move held for approval: approving it also completes the transfer'],
             'transfer_status' => ['type' => Type::string(), 'description' => 'For a stock transfer, its own status (pending, prepared, in_transit, completed or cancelled); null for other types'],
+            'kind' => ['type' => Type::string(), 'description' => 'approval (decided before it goes ahead) or review (a scan station move already booked: approving acknowledges it, rejecting moves the goods back with a second transfer)'],
+            'reversal_transfer' => ['type' => Type::string(), 'description' => 'For a rejected review, the number of the transfer that moved the goods back; null otherwise'],
         ];
     }
 }

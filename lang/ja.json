@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": ":qty x :item を :from から :to へ移動しました(:transfer)。確認待ちです。",
     "Reverses transfer :transfer, whose review was rejected.": "確認が却下された移動 :transfer を元に戻します。",
     "Transfer :transfer could not be reversed: :reason": "移動 :transfer を元に戻せませんでした: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "この移動は確認が却下されたときに元に戻されました(:transfer)。"
+    "This move was reversed when its review was rejected (:transfer).": "この移動は確認が却下されたときに元に戻されました(:transfer)。",
+    "Review acknowledged.": "確認済みにしました。",
+    "Rejected and reversed by transfer :transfer.": "却下し、移動 :transfer で元に戻しました。"
 }

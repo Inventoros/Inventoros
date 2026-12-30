@@ -662,6 +662,9 @@ final class NotificationService
         $url = route('approvals.index');
         // No requester: an automated change (see ApprovalService::requestOrderReapproval()).
         $requesterName = $requester?->name ?? 'The system';
+        // A scan station move booked at once (review-after mode) is reviewed,
+        // not approved.
+        $review = ($item['kind'] ?? 'approval') === 'review';
 
         foreach ($approvers as $user) {
             if (! self::shouldNotifyUser($user, 'approval_requested')) {
@@ -672,13 +675,16 @@ final class NotificationService
                 'organization_id' => $user->organization_id,
                 'user_id' => $user->id,
                 'type' => 'approval_requested',
-                'title' => 'Approval Needed',
-                'message' => "{$requesterName} asked for approval of {$item['title']}.",
+                'title' => $review ? 'Review Needed' : 'Approval Needed',
+                'message' => $review
+                    ? "{$requesterName} booked {$item['title']} at the scan station. Review it."
+                    : "{$requesterName} asked for approval of {$item['title']}.",
                 'data' => [
                     'approval_type' => $item['type'],
                     'approval_id' => $item['id'],
                     'reference' => $item['reference'],
                     'requested_by' => $requesterName,
+                    'kind' => $item['kind'] ?? 'approval',
                 ],
                 'action_url' => $url,
                 'priority' => 'high',
@@ -707,13 +713,25 @@ final class NotificationService
         }
 
         $url = $item['url'] ?? route('approvals.index');
+        // A reviewed scan station move: approving it acknowledged it, and
+        // rejecting it moved the goods back with a second transfer.
+        $review = ($item['kind'] ?? 'approval') === 'review';
+        $reversal = $item['reversal_transfer'] ?? null;
 
         Notification::create([
             'organization_id' => $requester->organization_id,
             'user_id' => $requester->id,
             'type' => 'approval_'.$status,
-            'title' => 'Request '.ucfirst($status),
-            'message' => ucfirst($item['title'])." was {$status}".($completed ? ' and completed' : '')." by {$approver->name}".($notes ? ": {$notes}" : '.'),
+            'title' => match (true) {
+                $review && $status === 'approved' => 'Review Acknowledged',
+                $review => 'Review Rejected',
+                default => 'Request '.ucfirst($status),
+            },
+            'message' => match (true) {
+                $review && $status === 'approved' => ucfirst($item['title'])." was acknowledged by {$approver->name}",
+                $review && $reversal !== null => ucfirst($item['title'])." was rejected by {$approver->name} and reversed by transfer {$reversal}",
+                default => ucfirst($item['title'])." was {$status}".($completed ? ' and completed' : '')." by {$approver->name}",
+            }.($notes ? ": {$notes}" : '.'),
             'data' => [
                 'approval_type' => $item['type'],
                 'approval_id' => $item['id'],
@@ -722,6 +740,8 @@ final class NotificationService
                 'completed' => $completed,
                 'notes' => $notes,
                 'approver' => $approver->name,
+                'kind' => $item['kind'] ?? 'approval',
+                'reversal_transfer' => $reversal,
             ],
             'action_url' => $url,
             'priority' => $status === 'rejected' ? 'high' : 'normal',

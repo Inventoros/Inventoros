@@ -21,7 +21,7 @@ The REST API is available at `/api/v1/` with Sanctum token authentication.
 | Orders | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `POST/approve`, `POST/reject`, `POST/invoice/email` |
 | Order Payments | Nested under orders: `GET/payments`, `POST/payments`, `POST/refunds`, `POST/payments/{id}/void` |
 | Shipments | `GET`, `GET/{id}`, nested under orders: `GET`, `POST`; `POST/rates`, `POST/buy-label`, `POST/void-label`, `POST/ship` |
-| Approvals | `GET`, `GET/mine`, `POST/{type}/{id}/approve`, `POST/{type}/{id}/reject` |
+| Approvals | `GET`, `GET/mine`, `POST/{type}/{id}/approve`, `POST/{type}/{id}/reject` (items carry `kind`: `approval`, or `review` for a booked scan station move, which approving acknowledges and rejecting reverses; see `reversal_transfer`) |
 | Customers | `GET`, `POST`, `GET/{id}`, `PUT/{id}`, `DELETE/{id}`, `GET/{id}/orders` |
 | Returns (RMA) | `GET`, `POST`, `GET/{id}`, `PATCH/{id}/items`, `POST/approve`, `POST/receive`, `POST/complete`, `POST/reject` |
 | Stock Transfers | `GET`, `POST`, `GET/{id}`, `POST/ship`, `POST/complete`, `POST/cancel` |

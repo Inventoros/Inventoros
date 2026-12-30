@@ -407,5 +407,7 @@
     "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Taşındı: :qty x :item, :from konumundan :to konumuna (:transfer). İnceleme bekliyor.",
     "Reverses transfer :transfer, whose review was rejected.": "İncelemesi reddedilen :transfer transferini geri alır.",
     "Transfer :transfer could not be reversed: :reason": ":transfer transferi geri alınamadı: :reason",
-    "This move was reversed when its review was rejected (:transfer).": "Bu taşıma, incelemesi reddedildiğinde geri alındı (:transfer)."
+    "This move was reversed when its review was rejected (:transfer).": "Bu taşıma, incelemesi reddedildiğinde geri alındı (:transfer).",
+    "Review acknowledged.": "İnceleme onaylandı.",
+    "Rejected and reversed by transfer :transfer.": "Reddedildi ve :transfer transferiyle geri alındı."
 }
