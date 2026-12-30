@@ -223,6 +223,30 @@ class UpdateControllerTest extends TestCase
         $this->assertStringContainsString('pg_dump', $response->json('message'));
     }
 
+    public function test_a_web_backup_keeps_running_past_the_request_limit_and_a_closed_browser(): void
+    {
+        ignore_user_abort(false);
+        set_time_limit(30);
+        $this->mock(UpdateService::class, function ($mock) {
+            $mock->shouldReceive('createBackup')->once()->andReturnUsing(function () {
+                // A browser that gives up, or PHP's request limit, must not
+                // stop the backup between the dump and the archive.
+                $this->assertSame(1, ignore_user_abort());
+                $this->assertSame((string) config('limits.timeouts.update_operation'), ini_get('max_execution_time'));
+
+                return '/backups/backup_x.zip';
+            });
+            $mock->shouldReceive('lastDatabaseBackupMethod')->andReturn('pg_dump');
+        });
+
+        try {
+            $this->actingAs($this->admin)->postJson(route('admin.update.backup'))->assertOk();
+        } finally {
+            ignore_user_abort(false);
+            set_time_limit(0);
+        }
+    }
+
     public function test_backup_response_surfaces_a_database_backup_failure(): void
     {
         $this->mock(UpdateService::class, function ($mock) {

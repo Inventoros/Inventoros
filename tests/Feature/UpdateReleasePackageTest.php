@@ -618,6 +618,16 @@ final class UpdateReleasePackageTest extends TestCase
         $this->assertTempIsEmpty();
     }
 
+    public function test_a_backup_sweeps_stray_database_dumps_of_interrupted_backups(): void
+    {
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('removeStrayDatabaseDumps')->once()->with(UpdateService::STALE_TEMP_SECONDS)->andReturn([]);
+        $backups->shouldReceive('createBackup')->once()->andReturn($this->root.'/backup.zip');
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('php-dump');
+
+        $this->assertSame($this->root.'/backup.zip', $this->updater($backups)->createBackup());
+    }
+
     public function test_an_update_sweeps_stale_leftovers_of_earlier_runs_only(): void
     {
         File::ensureDirectoryExists($this->temp.'/extracted_1700000000/inventoros');

@@ -185,6 +185,8 @@ class UpdateService
     {
         try {
             $result = $this->fileService->removeTempArtifacts(self::STALE_TEMP_SECONDS);
+            // A backup killed between its database dump and its archive.
+            $result['removed'] = array_merge($result['removed'], $this->backupService->removeStrayDatabaseDumps(self::STALE_TEMP_SECONDS));
 
             if ($result['removed'] !== [] || $result['failed'] !== []) {
                 Log::info('Removed stale update temp files', [
