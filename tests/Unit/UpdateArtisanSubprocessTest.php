@@ -8,6 +8,7 @@ use App\Services\Update\BackupService;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
 use App\Services\UpdateService;
+use App\Support\ArtisanProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Mockery;
@@ -46,6 +47,10 @@ PHP);
 
     protected function tearDown(): void
     {
+        if (app()->isDownForMaintenance()) {
+            app()->maintenanceMode()->deactivate();
+        }
+        File::delete(config('update.state_file'));
         File::deleteDirectory(storage_path('app/testing'));
         Mockery::close();
 
@@ -108,5 +113,126 @@ PHP);
         $this->service()->run('optimize');
 
         $this->assertFileDoesNotExist($this->base.'/calls.log');
+    }
+
+    /**
+     * Stands in for the PHP processes: records each command, and `up` really
+     * ends maintenance mode unless it is made to fail.
+     */
+    private function fakeProcesses(\ArrayObject $commands, bool $upFails = false): void
+    {
+        $this->app->instance(ArtisanProcess::class, new class($commands, $upFails) extends ArtisanProcess
+        {
+            public function __construct(private \ArrayObject $commands, private bool $upFails) {}
+
+            public function available(): bool
+            {
+                return true;
+            }
+
+            public function run(string $command, array $parameters = [], ?string $cwd = null): string
+            {
+                $this->commands[] = $command;
+
+                if ($command === 'up') {
+                    if ($this->upFails) {
+                        throw new \RuntimeException('php artisan up failed (exit 255): Class not found');
+                    }
+                    app()->maintenanceMode()->deactivate();
+                }
+
+                return '';
+            }
+        });
+
+        // `down` runs before any file changes, in this process.
+        Artisan::shouldReceive('call')->with('down', Mockery::any())->andReturnUsing(function () {
+            app()->maintenanceMode()->activate(['secret' => null, 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+
+            return 0;
+        });
+        Artisan::shouldReceive('call')->with('down')->andReturnUsing(function () {
+            app()->maintenanceMode()->activate(['secret' => null, 'retry' => null, 'status' => 503, 'template' => null, 'redirect' => null, 'refresh' => null, 'except' => []]);
+
+            return 0;
+        });
+        Artisan::shouldReceive('call')->with('up')->never();
+        Artisan::shouldReceive('call')->with('up', Mockery::any())->never();
+    }
+
+    private function successfulUpdate(): UpdateService
+    {
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('createBackup')->once()->andReturn($this->base.'/backup.zip');
+        $backups->shouldReceive('lastDatabaseBackupMethod')->andReturn('php-dump');
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('downloadRelease')->once()->andReturn($this->base.'/update.zip');
+        $files->shouldReceive('verifyArchiveSignature')->once();
+        $files->shouldReceive('extractZip')->once()->andReturn($this->base.'/extracted');
+        $files->shouldReceive('validateRelease')->once()->andReturn(['version' => '9.9.9']);
+        $files->shouldReceive('installRelease')->once();
+        $files->shouldReceive('writeVersion')->once();
+        $files->shouldReceive('cleanup');
+        $files->shouldReceive('basePath')->andReturn($this->base);
+
+        return new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files);
+    }
+
+    public function test_the_site_is_brought_up_by_a_new_process_after_an_update(): void
+    {
+        $commands = new \ArrayObject;
+        $this->fakeProcesses($commands);
+
+        $result = $this->successfulUpdate()->update('https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip');
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertSame(['optimize:clear', 'migrate', 'optimize', 'queue:restart', 'up'], $commands->getArrayCopy());
+        $this->assertFalse(app()->isDownForMaintenance());
+    }
+
+    public function test_when_the_up_process_fails_maintenance_mode_is_ended_directly(): void
+    {
+        $commands = new \ArrayObject;
+        $this->fakeProcesses($commands, upFails: true);
+        $messages = [];
+
+        $result = $this->successfulUpdate()->update(
+            'https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip',
+            function (string $message) use (&$messages) {
+                $messages[] = $message;
+            },
+        );
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertContains('up', $commands->getArrayCopy());
+        $this->assertFalse(app()->isDownForMaintenance());
+        $this->assertFileDoesNotExist(storage_path('framework/down'));
+        $this->assertNotContains('Could not disable maintenance mode: run php artisan up.', $messages);
+    }
+
+    public function test_the_site_is_brought_up_by_a_new_process_after_a_restore(): void
+    {
+        $commands = new \ArrayObject;
+        $this->fakeProcesses($commands);
+
+        $zip = new \ZipArchive;
+        $zip->open($this->base.'/backup_1.zip', \ZipArchive::CREATE);
+        $zip->addFromString('app/Foo.php', '<?php // foo');
+        $zip->close();
+
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('getTempPath')->andReturn($this->base.'/temp');
+        $files->shouldReceive('unrestorablePaths')->andReturn([]);
+        $files->shouldReceive('basePath')->andReturn($this->base);
+        $files->shouldReceive('replaceFiles')->once();
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+
+        $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files))
+            ->restoreFromBackup($this->base.'/backup_1.zip');
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertSame(['optimize:clear', 'optimize', 'queue:restart', 'up'], $commands->getArrayCopy());
+        $this->assertFalse(app()->isDownForMaintenance());
     }
 }

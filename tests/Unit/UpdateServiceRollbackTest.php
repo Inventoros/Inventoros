@@ -105,7 +105,7 @@ final class UpdateServiceRollbackTest extends TestCase
     public function test_a_failing_up_does_not_hide_why_the_update_failed(): void
     {
         Artisan::shouldReceive('call')->andReturn(0)->byDefault();
-        Artisan::shouldReceive('call')->with('up')->andThrow(new \RuntimeException('cannot bring app up'));
+        Artisan::shouldReceive('call')->with('up', [])->andThrow(new \RuntimeException('cannot bring app up'));
 
         $github = Mockery::mock(GitHubReleaseService::class);
         $backups = Mockery::mock(BackupService::class);
@@ -186,7 +186,7 @@ final class UpdateServiceRollbackTest extends TestCase
     {
         // Backup failure changes no live files/schema, so maintenance ends.
         Artisan::shouldReceive('call')->with('down', Mockery::any())->once()->andReturn(0);
-        Artisan::shouldReceive('call')->with('up')->once()->andReturn(0);
+        Artisan::shouldReceive('call')->with('up', [])->once()->andReturn(0);
 
         $github = Mockery::mock(GitHubReleaseService::class);
         $backups = Mockery::mock(BackupService::class);
@@ -252,6 +252,7 @@ final class UpdateServiceRollbackTest extends TestCase
     {
         Artisan::shouldReceive('call')->with('down', Mockery::any())->once()->andReturn(0);
         Artisan::shouldReceive('call')->with('up')->never();
+        Artisan::shouldReceive('call')->with('up', Mockery::any())->never();
 
         $github = Mockery::mock(GitHubReleaseService::class);
         $backups = Mockery::mock(BackupService::class);

@@ -85,6 +85,7 @@ final class UpdateServiceRestoreTest extends TestCase
     {
         [$service, $backups] = $this->service();
         Artisan::shouldReceive('call')->with('up')->never();
+        Artisan::shouldReceive('call')->with('up', Mockery::any())->never();
         $backups->shouldReceive('restoreDatabase')->once()->andThrow(new \RuntimeException('psql exited with code 3'));
 
         $result = $service->restoreFromBackup($this->makeBackupZip(withDatabase: true));
@@ -98,6 +99,7 @@ final class UpdateServiceRestoreTest extends TestCase
     {
         Artisan::shouldReceive('call')->with('down')->once()->andReturn(0);
         Artisan::shouldReceive('call')->with('up')->never();
+        Artisan::shouldReceive('call')->with('up', Mockery::any())->never();
         $files = Mockery::mock(FileUpdateService::class);
         $files->shouldReceive('getTempPath')->andReturn(storage_path('app/testing'));
         $files->shouldReceive('unrestorablePaths')->andReturn([]);
