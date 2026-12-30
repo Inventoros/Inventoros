@@ -278,8 +278,8 @@ jobs:
             test "$(docker image inspect --format '{{.Id}}' "$tag")" = "$tested"
             docker push "$tag" | tee "$RUNNER_TEMP/push.log"
             pushed="$(sed -n 's/^.*: digest: \(sha256:[0-9a-f]\{64\}\) size: [0-9]*.*$/\1/p' "$RUNNER_TEMP/push.log")"
-            if [ -z "$pushed" ]; then
-              echo "::error::docker push reported no digest for $tag."
+            if [ "$(grep -c . <<< "$pushed")" != 1 ]; then
+              echo "::error::docker push did not report exactly one digest for $tag."
               exit 1
             fi
             case "$tag" in
