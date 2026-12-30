@@ -26,6 +26,19 @@ class DeploymentTemplatesTest extends TestCase
         $this->assertSame([$version, $version, $version], $matches[1]);
     }
 
+    public function test_prod_compose_file_defaults_to_the_current_version(): void
+    {
+        // A floating :latest moved manual installs across major releases on
+        // a plain `docker compose pull`.
+        $version = trim((string) file_get_contents($this->root('VERSION')));
+        $compose = (string) file_get_contents($this->root('docker-compose.prod.yml'));
+
+        preg_match_all('#\$\{INVENTOROS_IMAGE:-ghcr\.io/inventoros/inventoros:([^}]+)\}#', $compose, $matches);
+
+        $this->assertSame([$version], $matches[1]);
+        $this->assertStringNotContainsString('inventoros:latest', $compose);
+    }
+
     public function test_coolify_template_generates_its_own_secrets(): void
     {
         $template = (string) file_get_contents($this->root('deploy/coolify/docker-compose.yml'));

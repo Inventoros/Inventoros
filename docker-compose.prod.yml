@@ -15,7 +15,9 @@
 #      writes a token to storage/app/private/setup-token in the app container.
 #
 # The image is pulled from GHCR (ghcr.io/inventoros/inventoros, published for
-# every release; pin one with INVENTOROS_IMAGE=ghcr.io/inventoros/inventoros:2.0.0).
+# every release). This file runs the release it belongs to; to move to
+# another, set INVENTOROS_IMAGE=ghcr.io/inventoros/inventoros:X.Y.Z in .env
+# (read the upgrade notes before a new major version).
 # To build from this checkout instead:
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
@@ -28,7 +30,7 @@
 # scheduler wait for it to be healthy so they never race on the schema.
 
 x-inventoros: &inventoros
-  image: ${INVENTOROS_IMAGE:-ghcr.io/inventoros/inventoros:latest}
+  image: ${INVENTOROS_IMAGE:-ghcr.io/inventoros/inventoros:3.2.5}
   build:
     context: .
     dockerfile: Dockerfile
