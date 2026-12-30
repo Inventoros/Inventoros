@@ -439,6 +439,8 @@ Queries: `products`, `product`, `orders`, `order`, `suppliers`, `supplier`, `pur
 
 Orders carry their `shipments` (for a user limited to some warehouses, only those shipping from their warehouses; the `shipments` query is limited the same way), and their `payments`, `amount_paid`, `balance_due` and `payment_status` when the user and token hold `view_payments`.
 
+A return always carries its order's `order_number` and `customer_name`, as over REST. `ReturnOrder.order`, the full sales order, is `null` unless the user and token hold `view_orders`.
+
 A supplier reached through another type (`Product.suppliers`, `PurchaseOrder.supplier`) always has its name, code and currency, but its contact details, address, website, payment terms, notes and rating are `null` unless the user and token both hold `view_suppliers`.
 
 Over REST, a purchase order's `supplier` is the full supplier record only when the user and token hold `view_suppliers`. Otherwise it has `id`, `name`, `code` and `currency`, plus `email` for a user and token holding `edit_purchase_orders`.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Sales\Models\ReturnOrder;
+use App\Domains\Sales\Support\OrderVisibility;
 use App\GraphQL\Support\ListResourceLimits;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -34,10 +35,21 @@ class ReturnOrderType extends GraphQLType
                 'description' => 'Completion timestamp',
                 'resolve' => fn (ReturnOrder $r) => $r->completed_at?->toIso8601String(),
             ],
+            // What REST returns of the order to anyone who may see the return.
+            'order_number' => [
+                'type' => Type::string(),
+                'description' => 'Number of the order being returned against',
+                'resolve' => fn (ReturnOrder $r) => $r->order?->order_number,
+            ],
+            'customer_name' => [
+                'type' => Type::string(),
+                'description' => 'Customer name on the order being returned against',
+                'resolve' => fn (ReturnOrder $r) => $r->order?->customer_name,
+            ],
             'order' => [
                 'type' => GraphQL::type('Order'),
-                'description' => 'The sales order',
-                'resolve' => fn (ReturnOrder $r) => $r->order,
+                'description' => 'The sales order. Null unless the user and token hold view_orders',
+                'resolve' => fn (ReturnOrder $r) => OrderVisibility::allows(auth()->user()) ? $r->order : null,
             ],
             'items' => [
                 'type' => Type::listOf(GraphQL::type('ReturnOrderItem')),
