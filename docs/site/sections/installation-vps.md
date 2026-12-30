@@ -346,6 +346,13 @@ link reports the export as expired, and the nightly `exports:prune` command
 deletes the file and its record, at most 1000 per run. Set
 `EXPORT_RETENTION_DAYS=0` to keep exports forever.
 
+While a large workbook is built or read, cells that do not fit in memory are
+kept as files in `storage/framework/cache/excel`, so allow free disk space and
+inodes there. They are removed when the workbook is done; `exports:prune` also
+deletes any older than a day. `EXCEL_CACHE_DRIVER` (default `batch`; `memory`
+turns the disk cache off) and `EXCEL_CACHE_STORAGE` (default `excel`, a cache
+store from `config/cache.php`) change this.
+
 The scheduler also deletes failed queue jobs older than 30 days every night
 (`queue:prune-failed`; set `QUEUE_FAILED_PRUNE_HOURS` to keep them longer or
 shorter, and retry a job with `php artisan queue:retry` before then), and the

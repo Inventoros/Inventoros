@@ -170,6 +170,8 @@ The scheduler also deletes failed queue jobs older than 30 days every night (set
 
 A job that fails for good can be retried or deleted under Settings, then **Failed jobs**, without shell access. See [Failed background jobs](updates#failed-background-jobs).
 
+A large export or import keeps cells that do not fit in memory as files in `storage/framework/cache/excel` while it runs, so hosts with a disk or file-count quota need headroom. `php artisan exports:prune`, run nightly by the scheduler, deletes any left there for more than a day.
+
 ### Step 8: Enable HTTPS
 
 Secure your installation:
