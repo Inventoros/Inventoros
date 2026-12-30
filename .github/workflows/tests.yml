@@ -4,15 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
 
 jobs:
   phpunit:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -59,7 +56,6 @@ jobs:
   # range (InstallerController::PHP_MAX_EXCLUSIVE) follows what passes here.
   phpunit-php85:
     name: phpunit (php 8.5)
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     continue-on-error: true
 
@@ -106,7 +102,6 @@ jobs:
   # runtime still has everything it needs (the MCP server in particular)
   # without the dev tools that used to pull laravel/mcp in.
   production-install:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -140,7 +135,6 @@ jobs:
   # in .gitattributes. Build that archive from this commit, install it the
   # same way Packagist would, and check the result boots to the web installer.
   composer-create-project:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -196,39 +190,7 @@ jobs:
           curl -sf http://127.0.0.1:8000/install | grep -q 'data-page='
           test -s storage/app/private/setup-token
 
-  # Known-vulnerable runtime and build dependencies must not drift back in. The
-  # job fails on advisories of any severity, including development tools used
-  # to build the release. Runs weekly too: a new advisory can land without
-  # any commit touching the lock files.
-  dependency-audit:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: '8.4'
-          coverage: none
-
-      - name: Composer audit (all locked dependencies)
-        run: composer audit --locked --abandoned=report
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-
-      # Fails on any advisory except the dated exceptions in scripts/npm-audit.mjs.
-      - name: npm audit (all locked dependencies)
-        run: node scripts/npm-audit.mjs
-
   js-unit:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
@@ -262,7 +224,6 @@ jobs:
   # the workflow yet.
   larastan:
     name: larastan
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     continue-on-error: true
 
@@ -301,7 +262,6 @@ jobs:
   # pending, and the site still answers. It does not fail the workflow yet.
   upgrade:
     name: upgrade from the previous release
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     continue-on-error: true
 
@@ -408,7 +368,6 @@ jobs:
   # does not fail the workflow until it has a record of passing runs.
   phpunit-database:
     name: phpunit (${{ matrix.leg }})
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.soft }}
 

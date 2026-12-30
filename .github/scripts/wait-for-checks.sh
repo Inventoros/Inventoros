@@ -4,12 +4,17 @@
 #   REPO=owner/name SHA=<commit> GH_TOKEN=... \
 #     .github/scripts/wait-for-checks.sh [.github/release-required-checks.txt]
 #
-# Reads the GitHub Actions check runs of $SHA (the most recent run of each
-# name). Exits 0 once every required name has concluded "success". Exits 1
-# as soon as one concludes anything else (failure, cancelled, skipped,
-# neutral, timed_out...), or when $WAIT_TIMEOUT seconds (default 1800) pass
-# with any of them missing or unfinished: a renamed or removed check never
-# passes the gate.
+# Reads every GitHub Actions check run of $SHA and, for each required name,
+# takes the most recent run that was not skipped (a re-run supersedes the
+# attempt before it, and a run skipped by some other event does not hide a
+# real result). Exits 0 once every required name has concluded "success".
+# Exits 1 as soon as one concludes anything else (failure, cancelled,
+# neutral, timed_out..., or skipped when every run of it was skipped), or
+# when $WAIT_TIMEOUT seconds (default 1800) pass with any of them missing or
+# unfinished: a renamed or removed check never passes the gate.
+#
+# CHECK_RUNS_FILE=<file of check-runs API JSON pages> replaces the API call
+# (used by the tests).
 set -euo pipefail
 
 checks_file="${1:-.github/release-required-checks.txt}"
@@ -20,7 +25,9 @@ interval="${WAIT_INTERVAL:-30}"
 
 required=()
 while IFS= read -r line || [ -n "$line" ]; do
-  line="${line%$'\r'}"
+  # Trim surrounding whitespace (and a CRLF line end).
+  line="${line#"${line%%[![:space:]]*}"}"
+  line="${line%"${line##*[![:space:]]}"}"
   case "$line" in '' | '#'*) continue ;; esac
   required+=("$line")
 done < "$checks_file"
@@ -33,18 +40,26 @@ fi
 echo "Waiting for ${#required[@]} checks on $SHA: ${required[*]}"
 deadline=$(( $(date +%s) + timeout ))
 
+fetch_check_runs() {
+  if [ -n "${CHECK_RUNS_FILE:-}" ]; then
+    cat "$CHECK_RUNS_FILE"
+  else
+    gh api --paginate "repos/$REPO/commits/$SHA/check-runs?filter=all&per_page=100"
+  fi
+}
+
 while :; do
-  # name<TAB>status<TAB>conclusion for the latest GitHub Actions run of
-  # each check name. Another app cannot satisfy the gate with a same-named
-  # check run.
-  runs="$(gh api --paginate \
-    "repos/$REPO/commits/$SHA/check-runs?filter=latest&per_page=100" \
-    --jq '.check_runs[] | select(.app.slug == "github-actions") | [.name, .status, (.conclusion // ""), (.id | tostring)] | @tsv')"
+  # name<TAB>status<TAB>conclusion<TAB>id for every GitHub Actions run on
+  # the commit. Another app cannot satisfy the gate with a same-named check.
+  runs="$(fetch_check_runs | jq -r '.check_runs[] | select(.app.slug == "github-actions") | [.name, .status, (.conclusion // ""), (.id | tostring)] | @tsv')"
 
   pending=()
   for name in "${required[@]}"; do
-    # Highest id first: a re-run supersedes the attempt before it.
-    row="$(printf '%s\n' "$runs" | awk -F '\t' -v n="$name" '$1 == n' | sort -t $'\t' -k4,4nr | head -n1)"
+    # Highest id first; the newest run that was not skipped wins, and a
+    # skipped run counts only when there is nothing else.
+    rows="$(printf '%s\n' "$runs" | awk -F '\t' -v n="$name" '$1 == n' | sort -t $'\t' -k4,4nr)"
+    row="$(printf '%s\n' "$rows" | awk -F '\t' '$3 != "skipped"' | head -n1)"
+    [ -n "$row" ] || row="$(printf '%s\n' "$rows" | head -n1)"
     if [ -z "$row" ]; then
       pending+=("$name (not started)")
       continue
