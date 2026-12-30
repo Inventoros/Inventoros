@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Stock\Models\StockTransferItem;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -27,8 +28,8 @@ class StockTransferItemType extends GraphQLType
             'notes' => ['type' => Type::string(), 'description' => 'Line notes'],
             'product' => [
                 'type' => GraphQL::type('Product'),
-                'description' => 'The product moved',
-                'resolve' => fn (StockTransferItem $item) => $item->product,
+                'description' => 'The product moved. Without view_products only id, name and sku are set',
+                'resolve' => fn (StockTransferItem $item) => NestedProducts::one($item->product),
             ],
         ];
     }

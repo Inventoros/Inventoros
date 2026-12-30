@@ -8,6 +8,7 @@ use App\Domains\Purchasing\Models\ProductSupplier;
 use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\GraphQL\Support\ListResourceLimits;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -147,8 +148,8 @@ class SupplierType extends GraphQLType
             ],
             'products' => [
                 'type' => Type::listOf(GraphQL::type('Product')),
-                'description' => 'Products supplied (at most 100 entries).',
-                'resolve' => fn (Supplier $supplier) => ListResourceLimits::relation($supplier, 'products'),
+                'description' => 'Products supplied (at most 100 entries). Without view_products only id, name and sku are set',
+                'resolve' => fn (Supplier $supplier) => NestedProducts::many(ListResourceLimits::relation($supplier, 'products')),
             ],
             'products_count' => [
                 'type' => Type::int(),

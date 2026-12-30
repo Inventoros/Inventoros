@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Types;
 
 use App\Domains\Stock\Models\StockAdjustment;
+use App\GraphQL\Support\NestedProducts;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Type as GraphQLType;
@@ -70,8 +71,8 @@ class StockAdjustmentType extends GraphQLType
             ],
             'product' => [
                 'type' => GraphQL::type('Product'),
-                'description' => 'The associated product',
-                'resolve' => fn (StockAdjustment $adj) => $adj->product,
+                'description' => 'The associated product. Without view_products only id, name and sku are set',
+                'resolve' => fn (StockAdjustment $adj) => NestedProducts::one($adj->product),
             ],
             'user_name' => [
                 'type' => Type::string(),

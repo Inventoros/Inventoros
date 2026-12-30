@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Catalog\Support;
+
+use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Organizations\Enums\Permission;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\TokenAbilities;
+
+/**
+ * Whether the acting user may see a full product record (prices, cost,
+ * margin, stock, notes, supplier costs) where a product is embedded in
+ * something else: an order, purchase order, return, transfer, stock audit
+ * or stock adjustment line, or a supplier.
+ *
+ * Same gate as a `view_products` route: the user must hold the permission
+ * AND the acting token's declared abilities must allow it, so a token scoped
+ * to `view_orders` or `view_suppliers` does not reveal product costs even
+ * when its owner could see them in the browser. Session requests are
+ * governed by the user's permissions alone. Without it, the product is
+ * named: id, name and sku.
+ */
+final class ProductVisibility
+{
+    /** What anyone who can see the parent record may see of its product. */
+    public const SUMMARY_FIELDS = ['id', 'name', 'sku'];
+
+    /** What anyone who can see the parent record may see of its variant. */
+    public const VARIANT_SUMMARY_FIELDS = ['id', 'title', 'sku'];
+
+    public static function allows(?User $user): bool
+    {
+        if (! $user instanceof User || ! $user->hasPermission(Permission::VIEW_PRODUCTS)) {
+            return false;
+        }
+
+        return TokenAbilities::tokenAllows($user->currentAccessToken())(Permission::VIEW_PRODUCTS->value);
+    }
+
+    /**
+     * @return array{id: int, name: string, sku: string|null}|null
+     */
+    public static function summary(?Product $product): ?array
+    {
+        return $product?->only(self::SUMMARY_FIELDS);
+    }
+
+    /**
+     * @return array{id: int, title: string|null, sku: string|null}|null
+     */
+    public static function variantSummary(?ProductVariant $variant): ?array
+    {
+        return $variant?->only(self::VARIANT_SUMMARY_FIELDS);
+    }
+}
