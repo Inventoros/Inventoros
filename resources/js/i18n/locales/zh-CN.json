@@ -447,7 +447,7 @@
       "schedulerStale": "调度器上次运行于 {date}。邮件、Webhook、补货提醒和定时报表正在等待。",
       "queueBacklog": "在队列中等待超过 15 分钟的任务：{count}。邮件和 Webhook 没有发出。",
       "failedJobs": "过去 24 小时内失败的后台任务：{count}。",
-      "scheduledTaskFailing": "计划任务 {task} 最近 {count} 次运行均失败，最近一次在 {date}。错误详情见应用日志。",
+      "scheduledTaskFailing": "计划任务 {task} 持续失败，最近一次失败在 {date}。错误详情见应用日志。",
       "help": "请检查 cron 任务是否每分钟运行 php artisan schedule:run。详情请参阅 cPanel 指南。"
     },
     "description": "库存、订单和补货优先级概览。",

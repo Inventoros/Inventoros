@@ -447,7 +447,7 @@
       "schedulerStale": "Zamanlayıcı en son {date} tarihinde çalıştı. E-postalar, webhook'lar, yeniden sipariş uyarıları ve zamanlanmış raporlar bekliyor.",
       "queueBacklog": "15 dakikadan uzun süredir kuyrukta bekleyen işler: {count}. E-postalar ve webhook'lar gönderilmiyor.",
       "failedJobs": "Son 24 saatte başarısız olan arka plan işleri: {count}.",
-      "scheduledTaskFailing": "Zamanlanmış görev {task} son {count} çalıştırmada başarısız oldu, en son {date}. Hata uygulama günlüğünde.",
+      "scheduledTaskFailing": "Zamanlanmış görev {task} başarısız olmaya devam ediyor, en son {date}. Hata uygulama günlüğünde.",
       "help": "Cron işinin her dakika php artisan schedule:run çalıştırdığını kontrol edin. Ayrıntılar için cPanel kılavuzuna bakın."
     },
     "description": "Envanter, siparişler ve yeniden sipariş önceliklerine genel bakış.",

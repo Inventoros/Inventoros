@@ -447,7 +447,7 @@
       "schedulerStale": "Lo scheduler è stato eseguito l'ultima volta il {date}. Email, webhook, avvisi di riordino e report pianificati sono in attesa.",
       "queueBacklog": "Job in coda in attesa da più di 15 minuti: {count}. Email e webhook non vengono inviati.",
       "failedJobs": "Job in background non riusciti nelle ultime 24 ore: {count}.",
-      "scheduledTaskFailing": "L'attività pianificata {task} non è riuscita nelle ultime {count} esecuzioni, l'ultima il {date}. Il log dell'applicazione contiene l'errore.",
+      "scheduledTaskFailing": "L'attività pianificata {task} continua a non riuscire; l'ultimo errore il {date}. Il log dell'applicazione contiene l'errore.",
       "help": "Verifica che il cron job esegua php artisan schedule:run ogni minuto. Consulta la guida cPanel per i dettagli."
     },
     "description": "Panoramica di inventario, ordini e priorità di riordino.",

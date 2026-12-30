@@ -447,7 +447,7 @@
       "schedulerStale": "De scheduler draaide voor het laatst op {date}. E-mails, webhooks, bestelmeldingen en geplande rapporten wachten.",
       "queueBacklog": "Taken in de wachtrij die langer dan 15 minuten wachten: {count}. E-mails en webhooks worden niet verstuurd.",
       "failedJobs": "Achtergrondtaken die in de afgelopen 24 uur zijn mislukt: {count}.",
-      "scheduledTaskFailing": "De geplande taak {task} is bij de laatste {count} runs mislukt, het laatst op {date}. De fout staat in het applicatielogboek.",
+      "scheduledTaskFailing": "De geplande taak {task} blijft mislukken, het laatst op {date}. De fout staat in het applicatielogboek.",
       "help": "Controleer of de cronjob elke minuut php artisan schedule:run uitvoert. Zie de cPanel-handleiding voor details."
     },
     "description": "Overzicht van voorraad, bestellingen en nabestelprioriteiten.",

@@ -447,7 +447,7 @@
       "schedulerStale": "Der Scheduler ist zuletzt am {date} gelaufen. E-Mails, Webhooks, Nachbestellwarnungen und geplante Berichte warten.",
       "queueBacklog": "Jobs in der Warteschlange, die länger als 15 Minuten warten: {count}. E-Mails und Webhooks werden nicht versendet.",
       "failedJobs": "Hintergrundjobs, die in den letzten 24 Stunden fehlgeschlagen sind: {count}.",
-      "scheduledTaskFailing": "Die geplante Aufgabe {task} ist bei den letzten {count} Läufen fehlgeschlagen, zuletzt am {date}. Der Fehler steht im Anwendungsprotokoll.",
+      "scheduledTaskFailing": "Die geplante Aufgabe {task} schlägt wiederholt fehl, zuletzt am {date}. Der Fehler steht im Anwendungsprotokoll.",
       "help": "Prüfen Sie, dass der Cronjob php artisan schedule:run jede Minute ausführt. Details finden Sie in der cPanel-Anleitung."
     },
     "description": "Überblick über Bestand, Bestellungen und Nachbestellprioritäten.",
