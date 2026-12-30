@@ -1,0 +1,10 @@
+# Check runs that must pass on a commit before docker.yml and
+# cpanel-release.yml publish it (.github/scripts/wait-for-checks.sh).
+# One exact check-run name per line. ReleaseGateWorkflowTest fails when a
+# name here is not produced by a job in tests.yml or e2e.yml.
+# Non-blocking jobs (MariaDB, PHP 8.5, Larastan, upgrade) stay off this list.
+phpunit
+phpunit (mysql-8.4)
+phpunit (pgsql-15)
+phpunit (pgsql-17)
+e2e
