@@ -447,6 +447,7 @@
       "schedulerStale": "O agendador foi executado pela última vez em {date}. E-mails, webhooks, alertas de reposição e relatórios agendados estão aguardando.",
       "queueBacklog": "Tarefas na fila aguardando há mais de 15 minutos: {count}. E-mails e webhooks não estão sendo enviados.",
       "failedJobs": "Tarefas em segundo plano que falharam nas últimas 24 horas: {count}.",
+      "scheduledTaskFailing": "A tarefa agendada {task} falhou nas últimas {count} execuções, a mais recente em {date}. O log da aplicação contém o erro.",
       "help": "Verifique se o cron executa php artisan schedule:run a cada minuto. Consulte o guia do cPanel para detalhes."
     },
     "description": "Visão geral do estoque, dos pedidos e das prioridades de reposição.",

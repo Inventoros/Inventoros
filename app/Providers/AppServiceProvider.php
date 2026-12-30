@@ -69,6 +69,7 @@ use App\Domains\Stock\Observers\StockTransferObserver;
 use App\Domains\Stock\Observers\WarehouseObserver;
 use App\Support\ApplicationUrl;
 use App\Support\BreachedPasswordVerifier;
+use App\Support\SchedulerHealth;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -76,6 +77,10 @@ use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskStarting;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Contracts\Database\ModelIdentifier;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
@@ -279,6 +284,12 @@ class AppServiceProvider extends ServiceProvider
         Webhook::observe(WebhookSecurityObserver::class);
         ShippingSetting::observe(ShippingSettingSecurityObserver::class);
         ExchangeRateSetting::observe(ExchangeRateSettingSecurityObserver::class);
+
+        // Scheduled tasks that keep failing are reported on the dashboard.
+        Event::listen(ScheduledTaskStarting::class, [SchedulerHealth::class, 'taskStarting']);
+        Event::listen(ScheduledTaskFinished::class, [SchedulerHealth::class, 'taskFinished']);
+        Event::listen(ScheduledBackgroundTaskFinished::class, [SchedulerHealth::class, 'backgroundTaskFinished']);
+        Event::listen(ScheduledTaskFailed::class, [SchedulerHealth::class, 'taskFailed']);
 
         // A purchase order, invoice or shipment email is "sent" when it is
         // delivered, not when it is queued.

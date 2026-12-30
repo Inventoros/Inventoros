@@ -447,6 +447,7 @@
       "schedulerStale": "スケジューラーの最終実行は {date} です。メール、Webhook、再発注アラート、定期レポートが待機しています。",
       "queueBacklog": "15分以上待機しているキューのジョブ: {count}。メールとWebhookが送信されていません。",
       "failedJobs": "過去24時間に失敗したバックグラウンドジョブ: {count}。",
+      "scheduledTaskFailing": "スケジュールされたタスク {task} が直近 {count} 回の実行で失敗しました（最終: {date}）。エラーはアプリケーションログにあります。",
       "help": "cronジョブが毎分 php artisan schedule:run を実行しているか確認してください。詳しくはcPanelガイドを参照してください。"
     },
     "description": "在庫、注文、発注の優先度の概要です。",

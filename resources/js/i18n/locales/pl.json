@@ -447,6 +447,7 @@
       "schedulerStale": "Harmonogram uruchomił się ostatnio {date}. E-maile, webhooki, alerty o ponownym zamówieniu i zaplanowane raporty czekają.",
       "queueBacklog": "Zadania w kolejce czekające dłużej niż 15 minut: {count}. E-maile i webhooki nie są wysyłane.",
       "failedJobs": "Zadania w tle, które nie powiodły się w ciągu ostatnich 24 godzin: {count}.",
+      "scheduledTaskFailing": "Zaplanowane zadanie {task} nie powiodło się w ostatnich {count} uruchomieniach, ostatnio {date}. Błąd jest w dzienniku aplikacji.",
       "help": "Sprawdź, czy zadanie cron uruchamia php artisan schedule:run co minutę. Szczegóły znajdziesz w przewodniku cPanel."
     },
     "description": "Przegląd zapasów, zamówień i priorytetów ponownego zamawiania.",
