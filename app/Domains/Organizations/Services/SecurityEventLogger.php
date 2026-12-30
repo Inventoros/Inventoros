@@ -144,6 +144,7 @@ final class SecurityEventLogger
         Log::warning(match ($event) {
             SecurityEvent::LOGIN_FAILED => 'Failed sign-in for unknown email',
             SecurityEvent::LOCKOUT => 'Sign-in lockout for unknown email',
+            SecurityEvent::PORTAL_LOCKOUT => 'Customer portal sign-in lockout for unknown email',
             default => 'Security event for unknown email',
         }, [
             'event' => $event->value,

@@ -387,7 +387,8 @@ class PortalAccountSignInLimitTest extends TestCase
         $this->assertLockedOut($this->portalLogin('guess', 'nobody@example.test'));
 
         Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => ($context['event'] ?? null) === SecurityEvent::PORTAL_LOCKOUT->value)
+            ->withArgs(fn (string $message, array $context = []) => $message === 'Customer portal sign-in lockout for unknown email'
+                && ($context['event'] ?? null) === SecurityEvent::PORTAL_LOCKOUT->value)
             ->once();
         $this->assertSame(0, ActivityLog::where('action', SecurityEvent::PORTAL_LOCKOUT->value)->count());
     }
