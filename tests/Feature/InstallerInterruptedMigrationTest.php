@@ -42,7 +42,12 @@ final class InstallerInterruptedMigrationTest extends TestCase
         // shared, so start from an empty one.
         if ($this->inMemory()) {
             touch($this->sqliteFile());
-            config(['database.connections.sqlite.database' => $this->sqliteFile()]);
+            // Two connections in this process share the file, and a reset
+            // empties it under the other one; outside WAL that is safe.
+            config([
+                'database.connections.sqlite.database' => $this->sqliteFile(),
+                'database.connections.sqlite.journal_mode' => 'delete',
+            ]);
             DB::purge('sqlite');
         } else {
             Artisan::call('db:wipe', ['--force' => true]);

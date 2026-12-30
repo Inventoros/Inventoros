@@ -911,6 +911,13 @@ class BackupService
             }
         }
 
+        // In WAL mode recent commits may still sit in the -wal file: move
+        // them into the database file first, or the copy would be stale.
+        $checkpoint = (array) $connection->selectOne('PRAGMA wal_checkpoint(TRUNCATE)');
+        if ((int) (array_values($checkpoint)[0] ?? 0) !== 0) {
+            throw new RuntimeException('Could not checkpoint the SQLite write-ahead log before copying the database file');
+        }
+
         if (! File::copy($source, $outputPath)) {
             throw new RuntimeException('Could not copy the SQLite database file');
         }

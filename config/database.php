@@ -37,10 +37,17 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Concurrent requests: a writer waits up to the busy timeout for
+            // another instead of failing with "database is locked", and
+            // IMMEDIATE takes the write lock when the transaction begins, so
+            // a read-then-write transaction never has to upgrade a stale read.
+            // WAL lets readers continue while one request writes. WAL does
+            // not work on network file systems (NFS, SMB): set
+            // DB_SQLITE_JOURNAL_MODE=delete there.
+            'busy_timeout' => (int) env('DB_SQLITE_BUSY_TIMEOUT', 5000),
+            'journal_mode' => env('DB_SQLITE_JOURNAL_MODE', 'wal'),
+            'synchronous' => env('DB_SQLITE_SYNCHRONOUS', 'normal'),
+            'transaction_mode' => env('DB_SQLITE_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [
