@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "1 ile 99999 arasında bir miktar girin.",
     "Choose an adjustment reason.": "Bir düzeltme sebebi seçin.",
     "The destination is the same as the source.": "Hedef, kaynakla aynı.",
-    "Variants have no per-location stock. Move the product instead.": "Varyantların konuma göre stoğu yoktur. Bunun yerine ürünü taşıyın.",
+    ":item is sold by variant. Scan the variant to move it.": ":item varyanta göre satılıyor. Taşımak için varyantı tarayın.",
     ":item is not on :po.": ":item, :po üzerinde yok.",
     ":item on :po is already fully received.": ":po üzerindeki :item zaten tamamen alındı.",
     "Only :remaining left to receive for :item.": ":item için almaya sadece :remaining kaldı.",

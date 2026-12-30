@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "1から99999までの数量を入力してください。",
     "Choose an adjustment reason.": "調整の理由を選択してください。",
     "The destination is the same as the source.": "移動先が移動元と同じです。",
-    "Variants have no per-location stock. Move the product instead.": "バリエーションにはロケーションごとの在庫がありません。代わりに商品を移動してください。",
+    ":item is sold by variant. Scan the variant to move it.": ":item はバリエーション単位で販売されています。移動するバリエーションをスキャンしてください。",
     ":item is not on :po.": ":item は :po にありません。",
     ":item on :po is already fully received.": ":po の :item はすでに全量入荷済みです。",
     "Only :remaining left to receive for :item.": ":item の入荷可能な残りは :remaining のみです。",

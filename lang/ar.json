@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "أدخل كمية بين 1 و 99999.",
     "Choose an adjustment reason.": "اختر سبب التسوية.",
     "The destination is the same as the source.": "الوجهة مطابقة للمصدر.",
-    "Variants have no per-location stock. Move the product instead.": "لا يوجد للمتغيرات مخزون حسب الموقع. انقل المنتج بدلاً من ذلك.",
+    ":item is sold by variant. Scan the variant to move it.": "يُباع :item حسب المتغير. امسح المتغير لنقله.",
     ":item is not on :po.": ":item غير موجود في :po.",
     ":item on :po is already fully received.": ":item في :po مُستلَم بالكامل مسبقاً.",
     "Only :remaining left to receive for :item.": "تبقّى :remaining فقط لاستلامه من :item.",

@@ -19,7 +19,7 @@ The workflows have no permissions of their own (the station's only one is `verif
 | Verify | Checks a shipment by scan | `view_orders` and `view_shipments` |
 | Count | Records counts into a stock audit that is in progress | `manage_stock_audits` |
 
-Every change goes through the same core service as the other screens, so approvals, warehouse access, the stock ledger and plugin hooks apply as usual. A blind receipt or an adjustment can be held for approval, and so can a move. Approving a held move also completes it, since the goods have already moved; if it cannot be completed then, the approval is refused with the reason and the move keeps waiting. Picking and verifying never change stock. When a pick is finished, the station creates a pending manual shipment with the picked units; pack, label and ship it from the order.
+Every change goes through the same core service as the other screens, so approvals, warehouse access, the stock ledger and plugin hooks apply as usual. A blind receipt or an adjustment can be held for approval, and so can a move. Approving a held move also completes it, since the goods have already moved; if it cannot be completed then, the approval is refused with the reason and the move keeps waiting. Variants keep their own stock in each bin: scan the variant's barcode and the station moves, adjusts or receives that variant, in the bins scanned, under the same warehouse rules. Picking and verifying never change stock. When a pick is finished, the station creates a pending manual shipment with the picked units; pack, label and ship it from the order.
 
 ## Keys and command barcodes
 

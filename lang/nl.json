@@ -264,7 +264,7 @@
     "Enter a quantity between 1 and 99999.": "Voer een hoeveelheid tussen 1 en 99999 in.",
     "Choose an adjustment reason.": "Kies een aanpassingsreden.",
     "The destination is the same as the source.": "De bestemming is dezelfde als de bron.",
-    "Variants have no per-location stock. Move the product instead.": "Varianten hebben geen voorraad per locatie. Verplaats in plaats daarvan het product.",
+    ":item is sold by variant. Scan the variant to move it.": ":item wordt per variant verkocht. Scan de variant om deze te verplaatsen.",
     ":item is not on :po.": ":item staat niet op :po.",
     ":item on :po is already fully received.": ":item op :po is al volledig ontvangen.",
     "Only :remaining left to receive for :item.": "Nog maar :remaining over om te ontvangen voor :item.",
