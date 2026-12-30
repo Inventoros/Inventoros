@@ -1,0 +1,47 @@
+name: Dependency audit
+
+# Its own workflow so the weekly scheduled run never creates check runs on
+# main's commit with the names of the test jobs the release gate waits for
+# (.github/release-required-checks.txt).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  # Known-vulnerable runtime and build dependencies must not drift back in. The
+  # job fails on advisories of any severity, including development tools used
+  # to build the release. Runs weekly too: a new advisory can land without
+  # any commit touching the lock files.
+  dependency-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Composer audit (all locked dependencies)
+        run: composer audit --locked --abandoned=report
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # Fails on any advisory except the dated exceptions in scripts/npm-audit.mjs.
+      - name: npm audit (all locked dependencies)
+        run: node scripts/npm-audit.mjs

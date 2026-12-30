@@ -31,6 +31,84 @@ class ReleaseGateWorkflowTest extends TestCase
         }
     }
 
+    public function test_required_checks_are_never_skipped_by_an_event(): void
+    {
+        // A scheduled run of tests.yml used to add a newer, skipped `phpunit`
+        // check run to main's commit, which the gate reads as a failure.
+        foreach (self::TEST_WORKFLOWS as $file) {
+            $workflow = $this->workflow($file);
+            $triggers = $workflow['on'] ?? $workflow[true] ?? [];
+            $this->assertArrayNotHasKey('schedule', (array) $triggers, "{$file} must not run on a schedule.");
+
+            foreach ($workflow['jobs'] as $id => $job) {
+                $this->assertStringNotContainsString('github.event_name', (string) ($job['if'] ?? ''), "{$file}: job {$id} is skipped for some events.");
+            }
+        }
+
+        $audit = $this->workflow('.github/workflows/dependency-audit.yml');
+        $this->assertArrayHasKey('schedule', $audit['on'] ?? $audit[true]);
+        $this->assertSame([], array_values(array_intersect(array_keys($audit['jobs']), $this->requiredChecks())));
+    }
+
+    public function test_the_gate_takes_the_newest_run_that_was_not_skipped(): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Runs the script with bash and jq; covered on the Linux CI runners.');
+        }
+
+        $dir = storage_path('app/testing/gate_'.uniqid());
+        mkdir($dir, 0777, true);
+        // Trailing spaces and a CRLF: names are trimmed like the test trims them.
+        file_put_contents($dir.'/checks.txt', "# comment\r\nphpunit  \r\ne2e\n");
+
+        $gate = function (array $runs) use ($dir): Process {
+            $pages = array_map(fn (array $page) => json_encode(['check_runs' => array_map(fn (array $run) => [
+                'id' => $run[0], 'name' => $run[1], 'status' => $run[2], 'conclusion' => $run[3],
+                'app' => ['slug' => $run[4] ?? 'github-actions'],
+            ], $page)]), $runs);
+            file_put_contents($dir.'/runs.json', implode("\n", $pages)."\n");
+            $process = new Process(['bash', base_path('.github/scripts/wait-for-checks.sh'), $dir.'/checks.txt'], null, [
+                'REPO' => 'owner/name', 'SHA' => 'abc', 'WAIT_TIMEOUT' => '0', 'CHECK_RUNS_FILE' => $dir.'/runs.json',
+            ]);
+            $process->run();
+
+            return $process;
+        };
+
+        try {
+            // Both green.
+            $this->assertSame(0, $gate([[[1, 'phpunit', 'completed', 'success'], [2, 'e2e', 'completed', 'success']]])->getExitCode());
+
+            // A newer skipped run (another event) does not hide the green one;
+            // pages are read across --paginate output.
+            $this->assertSame(0, $gate([
+                [[1, 'phpunit', 'completed', 'success'], [2, 'e2e', 'completed', 'success']],
+                [[9, 'phpunit', 'completed', 'skipped', 'github-actions']],
+            ])->getExitCode());
+
+            // Only skipped runs: fails, skipped is never accepted on its own.
+            $only = $gate([[[1, 'phpunit', 'completed', 'skipped'], [2, 'e2e', 'completed', 'success']]]);
+            $this->assertSame(1, $only->getExitCode());
+            $this->assertStringContainsString("'phpunit' concluded 'skipped'", $only->getOutput());
+
+            // A re-run that passed supersedes the failed attempt; the reverse fails.
+            $this->assertSame(0, $gate([[[1, 'phpunit', 'completed', 'failure'], [5, 'phpunit', 'completed', 'success'], [2, 'e2e', 'completed', 'success']]])->getExitCode());
+            $this->assertSame(1, $gate([[[5, 'phpunit', 'completed', 'failure'], [1, 'phpunit', 'completed', 'success'], [2, 'e2e', 'completed', 'success']]])->getExitCode());
+
+            // Another app's same-named green check does not count.
+            $other = $gate([[[1, 'phpunit', 'completed', 'success', 'some-other-app'], [2, 'e2e', 'completed', 'success']]]);
+            $this->assertSame(1, $other->getExitCode());
+            $this->assertStringContainsString('phpunit (not started)', $other->getOutput());
+
+            // Unfinished or missing at the deadline fails.
+            $this->assertSame(1, $gate([[[1, 'phpunit', 'in_progress', null], [2, 'e2e', 'completed', 'success']]])->getExitCode());
+            $this->assertSame(1, $gate([[]])->getExitCode());
+        } finally {
+            array_map('unlink', glob($dir.'/*'));
+            rmdir($dir);
+        }
+    }
+
     public function test_non_blocking_jobs_never_gate_a_release(): void
     {
         $soft = array_keys(array_filter($this->producedChecks(), fn (array $check) => $check['soft']));

@@ -1,4 +1,4 @@
-// CI's npm audit (see .github/workflows/tests.yml, dependency-audit job).
+// CI's npm audit (see .github/workflows/dependency-audit.yml).
 //
 // Fails on every advisory in the locked dependency tree, like
 // `npm audit --package-lock-only`, except the ones listed in ACCEPTED below.
