@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Services\QrCodeService;
 use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,10 @@ use Illuminate\Http\Response;
  */
 class QrCodeController extends Controller
 {
-    public function __construct(private readonly QrCodeService $qr) {}
+    public function __construct(
+        private readonly QrCodeService $qr,
+        private readonly WarehouseAccessService $warehouseAccess,
+    ) {}
 
     /**
      * QR code image for a product, as a data URI.
@@ -81,17 +85,20 @@ class QrCodeController extends Controller
     public function printLocation(Request $request, ProductLocation $location): Response
     {
         $this->assertSameOrganization($request, $location->organization_id);
+        $this->warehouseAccess->authorizeLocation($request->user(), $location);
 
         return $this->labels([$this->locationLabel($location)], 'QR Label - '.$location->name);
     }
 
     /**
      * Printable QR labels for several storage locations. With no ids, prints
-     * every active location in the organization.
+     * every active location in the organization. Either way, only locations
+     * in the user's warehouses.
      */
     public function bulkPrintLocations(Request $request): Response
     {
         $query = ProductLocation::where('organization_id', $request->user()->organization_id)
+            ->tap(fn ($query) => $this->warehouseAccess->scopeLocations($query, $request->user()))
             ->orderBy('name');
 
         if ($request->filled('ids')) {

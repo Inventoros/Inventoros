@@ -14,6 +14,7 @@ use App\Domains\Reporting\Models\DataExport;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Imports\OrdersImport;
 use App\Domains\Stock\Models\ProductLocation;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Jobs\GenerateDataExportJob;
 use App\Jobs\ProcessOrderImportJob;
@@ -59,7 +60,9 @@ class ImportExportController extends Controller
             ->orderBy('name')
             ->get();
 
+        // Locations in the user's warehouses only, like the locations page.
         $locations = ProductLocation::forOrganization($organizationId)
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeLocations($query, $request->user()))
             ->select('id', 'name')
             ->orderBy('name')
             ->get();
