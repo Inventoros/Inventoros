@@ -311,6 +311,28 @@ final class VariantStockTest extends TestCase
         $this->assertSame(0, VariantLocationStock::where('product_variant_id', $red->id)->count());
     }
 
+    public function test_a_resolved_variant_says_whether_it_keeps_stock_in_bins(): void
+    {
+        $medium = $this->variantOf($this->shirt, 'SHIRT-1-M', 4, []);
+        $cap = $this->product('CAP-3', 'Cap', 0);
+        $red = $this->variantOf($cap, 'CAP-3-R', 2, []);
+        $user = $this->worker(['view_products', 'manage_stock']);
+
+        // The station asks for a location before a binned variant only: one
+        // with a bin, or whose product has a location to start one at.
+        $this->resolveCode($user, 'SHIRT-1-L')->assertOk()->assertJsonPath('variant.id', $this->large->id)->assertJsonPath('variant.binned', true);
+        $this->resolveCode($user, 'SHIRT-1-M')->assertOk()->assertJsonPath('variant.id', $medium->id)->assertJsonPath('variant.binned', true);
+        $this->resolveCode($user, 'CAP-3-R')->assertOk()->assertJsonPath('variant.id', $red->id)->assertJsonPath('variant.binned', false);
+
+        VariantLocationStock::create([
+            'organization_id' => $this->organization->id,
+            'product_variant_id' => $red->id,
+            'location_id' => $this->binB->id,
+            'quantity' => 2,
+        ]);
+        $this->resolveCode($user, 'CAP-3-R')->assertOk()->assertJsonPath('variant.binned', true);
+    }
+
     public function test_a_restricted_user_cannot_receive_a_variant_with_no_bin_without_a_location(): void
     {
         $cap = $this->product('CAP-2', 'Cap', 0);

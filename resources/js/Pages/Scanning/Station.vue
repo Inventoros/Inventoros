@@ -568,7 +568,7 @@ async function onProduct(found) {
         pending.batch = found.batch ?? null;
     }
 
-    if (w === 'receive' && awaitsReceiveLocation({ reference: session.value.reference, location: pending.location })) {
+    if (w === 'receive' && awaitsReceiveLocation({ reference: session.value.reference, location: pending.location, variant: found.variant })) {
         return say('error', t('scanStation.prompts.receiveLocation'));
     }
 

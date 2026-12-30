@@ -13,6 +13,7 @@ use App\Domains\Sales\Models\Order;
 use App\Domains\Scanning\Support\Commands;
 use App\Domains\Scanning\Support\ScanSummaries;
 use App\Domains\Scanning\Support\StationPermissions;
+use App\Domains\Scanning\Support\VariantBins;
 use App\Domains\Stock\Models\ProductBatch;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\ProductLocationStock;
@@ -107,7 +108,10 @@ final class StationPresenter
         $result = [
             'type' => 'product',
             'product' => $this->productSummary($match['product']),
-            'variant' => $match['variant'] ? $this->variantSummary($match['variant']) : null,
+            // binned: whether a blind receipt of it needs a location.
+            'variant' => $match['variant']
+                ? $this->variantSummary($match['variant']) + ['binned' => VariantBins::binned($match['product'], $match['variant'])]
+                : null,
         ];
 
         if (($match['batch'] ?? null) !== null) {
