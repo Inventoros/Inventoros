@@ -402,5 +402,6 @@
     "The failed job was deleted.": "已删除失败的任务。",
     "Another failed job action is still running. Try again in a moment.": "另一项失败任务操作仍在进行中。请稍后再试。",
     "Jobs put back on the queue: :count.": "已放回队列的任务数：:count。",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "已放回队列的任务数：:count。无法重试的任务数：:failed。请查看应用日志。"
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "已放回队列的任务数：:count。剩余可重试的任务数：:remaining。请再次点击“全部重试”。",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "已放回队列的任务数：:count。无法重试的任务数：:failed。剩余可重试的任务数：:remaining。请查看应用日志。"
 }

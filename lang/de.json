@@ -402,5 +402,6 @@
     "The failed job was deleted.": "Der fehlgeschlagene Job wurde gelöscht.",
     "Another failed job action is still running. Try again in a moment.": "Eine andere Aktion für fehlgeschlagene Jobs läuft noch. Versuchen Sie es gleich noch einmal.",
     "Jobs put back on the queue: :count.": "Wieder in die Warteschlange gestellte Jobs: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Wieder in die Warteschlange gestellte Jobs: :count. Nicht erneut ausführbare Jobs: :failed. Siehe Anwendungsprotokoll."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Wieder in die Warteschlange gestellte Jobs: :count. Noch wiederholbare Jobs: :remaining. Klicken Sie erneut auf „Alle erneut versuchen“.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Wieder in die Warteschlange gestellte Jobs: :count. Nicht erneut ausführbare Jobs: :failed. Noch wiederholbare Jobs: :remaining. Siehe Anwendungsprotokoll."
 }

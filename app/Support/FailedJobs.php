@@ -7,6 +7,9 @@ namespace App\Support;
 use App\Services\Update\UpdateSecurityEvents;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Events\CallQueuedListener;
+use Illuminate\Mail\SendQueuedMailable;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +28,9 @@ final class FailedJobs
     private const NAME_LENGTH = 200;
 
     private const ERROR_LENGTH = 300;
+
+    /** Framework jobs that carry a mailable, notification or listener. */
+    private const WRAPPERS = [SendQueuedMailable::class, SendQueuedNotifications::class, CallQueuedListener::class];
 
     /**
      * Only a database store can be listed. Other drivers keep failed jobs
@@ -58,6 +64,11 @@ final class FailedJobs
      */
     public function find(string $id): ?array
     {
+        // PostgreSQL fails the query when a bigint is compared with text.
+        if ($this->key() === 'id' && ! ctype_digit($id)) {
+            return null;
+        }
+
         $row = $this->query()->where($this->key(), $id)->first();
 
         return $row === null ? null : $this->summary($row);
@@ -82,6 +93,22 @@ final class FailedJobs
         }
     }
 
+    /**
+     * How many jobs in the store can be retried.
+     */
+    public function retryableCount(): int
+    {
+        $count = 0;
+
+        foreach ($this->query()->select(['id', 'payload'])->lazyById(500) as $row) {
+            if ($this->retryableJob($this->payload($row))) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     private function query(): Builder
     {
         return DB::connection(config('queue.failed.database'))
@@ -101,19 +128,45 @@ final class FailedJobs
      */
     private function summary(object $row): array
     {
-        $payload = json_decode((string) $row->payload, true);
-        $payload = is_array($payload) ? $payload : [];
+        $payload = $this->payload($row);
         $name = $payload['displayName'] ?? null;
 
         return [
             'uuid' => (string) $row->{$this->key()},
-            'name' => is_string($name) && $name !== '' ? mb_substr($name, 0, self::NAME_LENGTH) : null,
+            'name' => is_string($name) && $name !== '' ? mb_substr($this->withoutAddresses($name), 0, self::NAME_LENGTH) : null,
             'connection' => (string) $row->connection,
             'queue' => (string) $row->queue,
             'failed_at' => Carbon::parse($row->failed_at, config('app.timezone'))->toIso8601String(),
             'error' => $this->firstLine((string) $row->exception),
-            'retryable' => $this->classExists($payload['data']['commandName'] ?? null),
+            'retryable' => $this->retryableJob($payload),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(object $row): array
+    {
+        $payload = json_decode((string) $row->payload, true);
+
+        return is_array($payload) ? $payload : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function retryableJob(array $payload): bool
+    {
+        $class = $payload['data']['commandName'] ?? null;
+
+        // A wrapper is named after what it carries, which must exist too.
+        return $this->classExists($class)
+            && (! in_array($class, self::WRAPPERS, true) || $this->classExists($payload['displayName'] ?? null));
+    }
+
+    private function withoutAddresses(string $text): string
+    {
+        return (string) preg_replace('/[^\s"\'<>()\[\],;:=\/]+@[^\s"\'<>()\[\],;:=\/]+\.\p{L}{2,}/u', '[email]', $text);
     }
 
     private function classExists(mixed $class): bool
@@ -139,9 +192,10 @@ final class FailedJobs
     {
         $line = mb_scrub(strtok($exception, "\r\n") ?: '');
         $line = (string) preg_replace('/\s*\((?:Connection|SQL): .*$/u', '', $line);
-        $line = (string) preg_replace('#(https?://)[^/\s"\']*@#i', '$1', $line);
-        $line = (string) preg_replace('#(https?://[^\s"\'?\#]+)[?\#][^\s"\')]*#i', '$1', $line);
-        $line = (string) preg_replace('/[^\s"\'<>()\[\],;:=\/]+@[^\s"\'<>()\[\],;:=\/]+\.\p{L}{2,}/u', '[email]', $line);
+        // Links keep their scheme and host: user names, passwords, paths and
+        // query strings can all carry a secret.
+        $line = (string) preg_replace('#\b([a-z][a-z0-9+.-]*://)(?:[^/\s"\'@]*@)?([^/\s"\'?\#)]*)[^\s"\')]*#i', '$1$2', $line);
+        $line = $this->withoutAddresses($line);
         $line = UpdateSecurityEvents::withoutServerPaths($line, storage_path(), base_path());
 
         return mb_substr(trim($line), 0, self::ERROR_LENGTH);

@@ -402,5 +402,6 @@
     "The failed job was deleted.": "La tâche en échec a été supprimée.",
     "Another failed job action is still running. Try again in a moment.": "Une autre action sur les tâches en échec est en cours. Réessayez dans un instant.",
     "Jobs put back on the queue: :count.": "Tâches remises dans la file d’attente : :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Tâches remises dans la file d’attente : :count. Tâches impossibles à relancer : :failed. Consultez le journal de l’application."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Tâches remises dans la file d’attente : :count. Tâches restantes pouvant être relancées : :remaining. Cliquez de nouveau sur « Tout relancer ».",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Tâches remises dans la file d’attente : :count. Tâches impossibles à relancer : :failed. Tâches restantes pouvant être relancées : :remaining. Consultez le journal de l’application."
 }

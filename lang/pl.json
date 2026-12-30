@@ -402,5 +402,6 @@
     "The failed job was deleted.": "Usunięto nieudane zadanie.",
     "Another failed job action is still running. Try again in a moment.": "Inna operacja na nieudanych zadaniach nadal trwa. Spróbuj ponownie za chwilę.",
     "Jobs put back on the queue: :count.": "Zadania przywrócone do kolejki: :count.",
-    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. See the application log.": "Zadania przywrócone do kolejki: :count. Zadania, których nie udało się ponowić: :failed. Sprawdź dziennik aplikacji."
+    "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Zadania przywrócone do kolejki: :count. Pozostałe zadania do ponowienia: :remaining. Kliknij ponownie „Ponów wszystkie”.",
+    "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Zadania przywrócone do kolejki: :count. Zadania, których nie udało się ponowić: :failed. Pozostałe zadania do ponowienia: :remaining. Sprawdź dziennik aplikacji."
 }
