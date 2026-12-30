@@ -52,6 +52,13 @@ return [
             'lock_path' => storage_path('framework/cache/data'),
         ],
 
+        // Spreadsheet cells that do not fit in memory (config/excel.php).
+        'excel' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/excel'),
+            'lock_path' => storage_path('framework/cache/excel'),
+        ],
+
         'memcached' => [
             'driver' => 'memcached',
             'persistent_id' => env('MEMCACHED_PERSISTENT_ID'),

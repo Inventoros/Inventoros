@@ -6,16 +6,23 @@ namespace App\Console\Commands;
 
 use App\Domains\Reporting\Models\DataExport;
 use App\Models\Scopes\OrganizationScope;
+use FilesystemIterator;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use Throwable;
 
 /**
  * Delete queued export files, and their data_exports rows, once they are past
  * config('exports.retention_days').
+ *
+ * Also deletes spreadsheet cell cache files older than a day. A finished export
+ * removes its own; a killed worker leaves them behind. This happens even when
+ * export retention is off.
  *
  * What counts as expired:
  *  - completed exports finished before the cutoff (the download link has
@@ -42,6 +49,10 @@ class PruneDataExportsCommand extends Command
 
     public function handle(): int
     {
+        if (! $this->option('dry-run')) {
+            $this->sweepCellCache();
+        }
+
         $days = DataExport::retentionDays();
 
         if ($days < 1) {
@@ -95,6 +106,35 @@ class PruneDataExportsCommand extends Command
         $this->info($message);
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Delete cell cache files no export can still be using. Walks the folder
+     * one entry at a time: a large abandoned export leaves many files.
+     */
+    private function sweepCellCache(): void
+    {
+        $path = (string) config('cache.stores.excel.path');
+
+        if ($path === '' || ! is_dir($path)) {
+            return;
+        }
+
+        $cutoff = now()->subDay()->getTimestamp();
+        $files = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::LEAVES_ONLY,
+            RecursiveIteratorIterator::CATCH_GET_CHILD,
+        );
+
+        foreach ($files as $file) {
+            // A running export may delete its own files while we look.
+            $modified = @filemtime($file->getPathname());
+
+            if ($modified !== false && $modified < $cutoff) {
+                @unlink($file->getPathname());
+            }
+        }
     }
 
     /**
