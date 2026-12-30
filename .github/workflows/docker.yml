@@ -79,7 +79,9 @@ jobs:
         run: |
           set -eux
           image="$(printf '%s\n' "$IMAGE_TAGS" | head -n1)"
-          start_period="$(docker inspect --format '{{.Config.Healthcheck.StartPeriod}}' "$image")"
+          # json prints the duration in nanoseconds; the plain template
+          # prints it as text ("10m0s").
+          start_period="$(docker inspect --format '{{json .Config.Healthcheck.StartPeriod}}' "$image")"
           test "$start_period" -ge 600000000000
           docker run -d --name inventoros-slow \
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
