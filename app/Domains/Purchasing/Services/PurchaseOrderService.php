@@ -184,8 +184,10 @@ final class PurchaseOrderService
                         // Received quantities stay as they are.
                         unset($row['quantity_received']);
                         // A planned destination was chosen for the product
-                        // the line had, so another product does not keep it.
-                        if ((int) $matched[$index]->product_id !== (int) $row['product_id']) {
+                        // and variant the line had, so another product or
+                        // variant does not keep it.
+                        if ((int) $matched[$index]->product_id !== (int) $row['product_id']
+                            || (int) $matched[$index]->product_variant_id !== (int) ($row['product_variant_id'] ?? 0)) {
                             $row['receiving_location_id'] = null;
                             $row['replenishment_policy_id'] = null;
                         }

@@ -225,6 +225,23 @@ final class VariantReplenishmentTest extends TestCase
         $this->assertSame($policy->id, $line->fresh()->replenishment_policy_id);
     }
 
+    public function test_changing_a_lines_variant_drops_the_old_receiving_destination(): void
+    {
+        $po = $this->service->createDraft($this->admin, $this->policy());
+        $line = $po->items()->sole();
+        $blue = ProductVariant::create(['organization_id' => $this->organization->id,
+            'product_id' => $this->productA->id, 'sku' => 'ALPHA-BLUE', 'title' => 'Blue', 'option_values' => [], 'stock' => 0, 'is_active' => true]);
+
+        app(PurchaseOrderService::class)->update($po, $this->organization->id, ['items' => [[
+            'id' => $line->id, 'product_id' => $this->productA->id, 'product_variant_id' => $blue->id,
+            'quantity' => 3, 'unit_cost' => '1.00',
+        ]]]);
+
+        $this->assertSame($blue->id, $line->fresh()->product_variant_id);
+        $this->assertNull($line->fresh()->receiving_location_id);
+        $this->assertNull($line->fresh()->replenishment_policy_id);
+    }
+
     public function test_changing_a_lines_product_drops_the_old_receiving_destination(): void
     {
         $po = $this->service->createDraft($this->admin, $this->policy());
