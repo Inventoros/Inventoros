@@ -132,7 +132,7 @@ jobs:
         run: |
           set -eux
           image="$(printf '%s\n' "$IMAGE_TAGS" | head -n1)"
-          if docker run --rm -e APP_KEY="base64:$(openssl rand -base64 32)" \
+          if timeout 60 docker run --rm -e APP_KEY="base64:$(openssl rand -base64 32)" \
               -e DB_CONNECTION=pgsql -e DB_HOST=10.255.255.1 -e DB_WAIT_SECONDS=3 \
               "$image" > db-wait.log 2>&1; then
             cat db-wait.log
