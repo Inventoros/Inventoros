@@ -166,8 +166,10 @@ class ProductController extends Controller
             ->active()
             ->get(['id', 'name']);
 
+        // Locations in the user's warehouses: ProductService refuses others.
         $locations = ProductLocation::forOrganization($organizationId)
             ->active()
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeLocations($query, $request->user()))
             ->get(['id', 'name', 'code']);
 
         [$currencies, $defaultCurrency] = $this->currencyOptions((int) $organizationId);
@@ -443,8 +445,14 @@ class ProductController extends Controller
             ->active()
             ->get(['id', 'name']);
 
+        // Locations in the user's warehouses, plus the product's current one
+        // so the form does not silently move it.
+        $warehouseIds = app(WarehouseAccessService::class)->accessibleWarehouseIds($request->user());
         $locations = ProductLocation::forOrganization($organizationId)
             ->active()
+            ->when($warehouseIds !== null, fn ($query) => $query->where(fn ($inner) => $inner
+                ->whereIn('warehouse_id', $warehouseIds)
+                ->when($product->location_id !== null, fn ($current) => $current->orWhere('id', $product->location_id))))
             ->get(['id', 'name', 'code']);
 
         // Load options, variants and supplier links

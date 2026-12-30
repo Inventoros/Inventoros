@@ -23,7 +23,7 @@ class LocationPickerWarehouseAccessTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
-        $this->stockPermissions[] = 'export_data';
+        array_push($this->stockPermissions, 'export_data', 'create_products');
         $this->setUpWarehouseAccess();
     }
 
@@ -92,5 +92,30 @@ class LocationPickerWarehouseAccessTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('stats.locations', 2)
                 ->where('stockMovements.29.in', 10));
+    }
+
+    public function test_the_product_forms_offer_only_accessible_locations_and_keep_the_current_one(): void
+    {
+        $this->actingAs($this->restricted)
+            ->get(route('products.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('locations', 1)->where('locations.0.name', 'Alpha Shelf'));
+
+        $this->actingAs($this->restricted)
+            ->get(route('products.edit', $this->productA))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('locations', 1)->where('locations.0.name', 'Alpha Shelf'));
+
+        // productB sits in Bravo: its current location stays listed so the
+        // form does not silently change it.
+        $names = array_column($this->actingAs($this->restricted)->get(route('products.edit', $this->productB))
+            ->assertOk()->viewData('page')['props']['locations'], 'name');
+        sort($names);
+        $this->assertSame(['Alpha Shelf', 'Bravo Shelf'], $names);
+
+        // Unrestricted users keep every location.
+        $this->actingAs($this->admin)
+            ->get(route('products.edit', $this->productA))
+            ->assertInertia(fn (Assert $page) => $page->has('locations', 2));
     }
 }
