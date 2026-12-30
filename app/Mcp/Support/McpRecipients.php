@@ -95,10 +95,11 @@ final class McpRecipients
     {
         $to = mb_strtolower(trim((string) $to));
 
+        // The addresses on file are not listed: the caller may not be
+        // allowed to see the customer's or supplier's details.
         if ($to !== '' && ! in_array($to, $onFile, true) && self::staff([$to], $organizationId) === []) {
-            return "Through MCP, a {$document} can only be emailed to an address on file ("
-                .($onFile === [] ? 'none recorded' : implode(', ', $onFile))
-                .') or to a user of this organization. To send it to any other address, use the web UI.';
+            return "Through MCP, a {$document} can only be emailed to an address on file or to a user of this organization; {$to} is neither. "
+                .'To send it to any other address, use the web UI.';
         }
 
         $cc = array_values(array_diff(self::normalize($cc), $onFile));
