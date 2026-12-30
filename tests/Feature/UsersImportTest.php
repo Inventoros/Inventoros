@@ -318,9 +318,12 @@ final class UsersImportTest extends TestCase
 
     public function test_a_queued_user_export_cannot_be_downloaded_without_view_users(): void
     {
+        // Their own export, so the refusal is the view_users check (a
+        // colleague's export already 404s on ownership).
+        $exportOnly = $this->delegatedManager(['export_data']);
         $record = \App\Models\DataExport::create([
             'organization_id' => $this->org->id,
-            'user_id' => $this->admin->id,
+            'user_id' => $exportOnly->id,
             'type' => 'users',
             'filename' => 'users.xlsx',
             'disk' => 'local',
@@ -331,7 +334,6 @@ final class UsersImportTest extends TestCase
         \Illuminate\Support\Facades\Storage::fake('local');
         \Illuminate\Support\Facades\Storage::disk('local')->put('exports/users.xlsx', 'x');
 
-        $exportOnly = $this->delegatedManager(['export_data']);
         $this->actingAs($exportOnly)->get(route('import-export.download', $record))->assertForbidden();
 
         $this->actingAs($this->admin)->get(route('import-export.download', $record))->assertOk();
