@@ -1,5 +1,25 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.5 to v3.2.6
+
+Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
+this for you). They add an index on `scan_sessions (organization_id, shipment_id)` and store
+`verify_serial_substitution = false` for every existing organization.
+
+- **Record free serials at Verify is off for your organizations.** Turn it on under
+  **Settings > Organization > Scan station** if packers should be able to record a free serial
+  they scanned in place of an assigned one. New organizations have it on.
+- **Blind receipt of a variant kept in bins needs a location**, as products already did. A
+  variant with no bins (and a product with no location) is still received without one.
+- **Scanning a product sold by variant** to move it is refused; scan the variant instead.
+- **Finished Verify sessions can change after Done:** recording the serial of an Unreadable unit
+  from History updates the session summary (`without_serial`, `resolved_serials`). Scans and
+  activity log entries are never rewritten.
+- **New scan action** `resolve_serial` and its History route; plugins that list scan actions
+  should expect it.
+- **Plugins:** `TrackedStockAllocationService::applyScannedSerial()` takes an optional fourth
+  `array $context = []`; existing calls are unaffected.
+
 ## Upgrading from v3.2.4 to v3.2.5
 
 Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do this
