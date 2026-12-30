@@ -14,13 +14,17 @@
 # Run:    docker compose -f docker-compose.prod.yml up -d
 # Docs:   docs/site/sections/installation-docker.md
 
+# PHP_VERSION names the PHP of the base image below and must match its tag.
+# The base is pinned by digest, written out because Dependabot cannot follow
+# an ARG in FROM; Dependabot (.github/dependabot.yml) bumps the digest. To
+# move to another PHP minor, change both the tag and the digest here.
 ARG PHP_VERSION=8.4
 ARG NODE_VERSION=22
 
 ############################################
 # PHP base: runtime extensions + DB clients
 ############################################
-FROM dunglas/frankenphp:1-php${PHP_VERSION} AS base
+FROM dunglas/frankenphp:1-php8.4@sha256:51d70a261599592f30930de11aff2621e81853121349b7a0becea105ed46052f AS base
 
 # pdo_* for MySQL/PostgreSQL/SQLite, plus what the app and its packages use.
 # The mysql/postgresql clients let the in-app backup use mysqldump/pg_dump;
