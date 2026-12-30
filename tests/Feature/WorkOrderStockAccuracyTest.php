@@ -192,6 +192,36 @@ final class WorkOrderStockAccuracyTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{list<string>, int}>
+     */
+    public static function fractionalLines(): iterable
+    {
+        yield 'a tenth, two and seven' => [['0.10', '0.20', '0.70'], 1];
+        // Added as floats these come to just over 2.
+        yield 'four lines making two' => [['0.04', '0.81', '0.93', '0.22'], 2];
+    }
+
+    /**
+     * Fractional lines of one component that add up to a whole number need
+     * exactly that many, however their float sum rounds.
+     *
+     * @param  list<string>  $quantities
+     */
+    #[DataProvider('fractionalLines')]
+    public function test_fractional_lines_that_add_up_to_a_whole_number_need_only_that_many(array $quantities, int $total): void
+    {
+        $component = $this->product(['stock' => $total]);
+        $order = $this->order($component, 1, (float) $quantities[0]);
+        foreach (array_slice($quantities, 1) as $quantity) {
+            $order->items()->create(['product_id' => $component->id, 'quantity_required' => $quantity, 'quantity_consumed' => 0]);
+        }
+
+        $this->workOrders->start($order, $this->admin);
+
+        $this->assertSame('in_progress', $order->fresh()->status);
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function trackingTypes(): iterable
