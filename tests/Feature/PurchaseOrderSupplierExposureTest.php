@@ -328,13 +328,14 @@ final class PurchaseOrderSupplierExposureTest extends TestCase
         }
     }
 
-    public function test_the_view_data_defaults_to_the_full_supplier_block(): void
+    public function test_the_view_data_defaults_to_the_supplier_name_only(): void
     {
-        $html = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po))->render();
-        $this->assertStringContainsString('SUPPLIER-PHONE-SECRET', $html);
-
-        $narrow = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po, showSupplierContact: false))->render();
+        // A caller that does not say otherwise gets the narrow copy.
+        $narrow = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po))->render();
         $this->assertNameOnly($narrow);
+
+        $html = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po, showSupplierContact: true))->render();
+        $this->assertStringContainsString('SUPPLIER-PHONE-SECRET', $html);
     }
 
     public function test_an_emailed_copy_to_another_address_leaves_out_the_contact_details_without_view_suppliers(): void
