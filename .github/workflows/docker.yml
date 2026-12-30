@@ -83,6 +83,12 @@ jobs:
           # prints it as text ("10m0s").
           start_period="$(docker inspect --format '{{json .Config.Healthcheck.StartPeriod}}' "$image")"
           test "$start_period" -ge 600000000000
+          # Record its events from before it starts, so none can be missed;
+          # the check step stops the recorder and reads the file.
+          nohup docker events --filter container=inventoros-slow --format '{{.Action}}' \
+            > "$RUNNER_TEMP/slow-events.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/slow-events.pid"
+          sleep 1
           docker run -d --name inventoros-slow \
             -e APP_KEY="base64:$(openssl rand -base64 32)" \
             -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
@@ -175,9 +181,10 @@ jobs:
             [ "$status" != healthy ] || break
             sleep 10
           done
-          created="$(date -d "$(docker inspect --format '{{.Created}}' inventoros-slow)" +%s)"
-          events="$(docker events --since "$created" --until "$(date +%s)" \
-            --filter container=inventoros-slow --format '{{.Action}}' | grep '^health_status' || true)"
+          # Let the recorder write the last event, then stop it.
+          sleep 2
+          kill "$(cat "$RUNNER_TEMP/slow-events.pid")" || true
+          events="$(grep '^health_status' "$RUNNER_TEMP/slow-events.log" || true)"
           printf 'health events:\n%s\n' "$events"
           if printf '%s\n' "$events" | grep -q 'unhealthy'; then
             docker logs --tail 50 inventoros-slow
