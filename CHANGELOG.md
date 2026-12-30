@@ -6,6 +6,27 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.5] - 2026-12-30
+
+A security hardening release that closes the remaining items from the December security review. One migration (a column and index on API tokens). Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Security
+
+- **Sign-in counting.** Web, API and two-factor attempts are counted before the password or code is checked, so parallel guesses can no longer slip past the limit.
+- **Customer portal sign-in limit.** After 20 wrong passwords for one contact within an hour, portal sign-in for that contact pauses, except in a browser that has signed in to that contact before. Staff can clear the limit from the customer's page, and operators with `php artisan inventoros:unlock-sign-in <email> --portal --organization=<slug>`. Lockouts are logged as `portal.lockout`.
+- **Step-up password guessing.** Running out of attempts at a password check records `auth.password_check_locked`, emails the account holder and alerts administrators who turned on user activity alerts, at most once every 15 minutes.
+- **Minted API tokens.** A token created with `POST /api/v1/tokens` is revoked together with the token that minted it, at any depth. New tokens in **Settings > API tokens** default to 90 days; "Never" is still available.
+- **Security trail.** Every security event is also written to the application log at `warning` level, with the actor's id, email and name, and the OS user and hostname for console runs, so a database restore cannot erase it. Clearing lockouts from the console is recorded (`auth.sign_in_unlocked`, `portal.sign_in_unlocked`, `two_factor.unlocked`).
+- **Return notes.** Returns have a separate internal notes field for staff, which the customer portal never shows.
+
+### Fixed
+
+- Scheduled reports are sent through the organization's own mailer.
+- Changing your own email keeps the browser's known-device mark, so you are not asked to verify the same browser again.
+- When the organization's SMTP host resolves to several checked addresses, sending falls back to the next one (up to three, 10 seconds each) instead of failing on the first.
+- The dark-mode checkbox tick now meets contrast guidelines (5.2:1).
+- `inventoros:unlock-sign-in` refuses an `--organization` number that is both an id and another organization's slug, and says which value to pass.
+
 ## [3.2.4] - 2026-12-30
 
 A security release from an internal review of who can see what. No migrations, permissions or settings. Several pages, API responses and documents now send less data to users without the matching permission, and warehouse limits now cover orders. Read [UPGRADE.md](UPGRADE.md) before updating.
