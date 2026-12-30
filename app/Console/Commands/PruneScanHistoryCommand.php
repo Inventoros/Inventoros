@@ -14,7 +14,8 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Deletes scan station history older than --days: scans, and finished or
+ * Deletes scan station history older than --days (by default
+ * config('scanning.history_days'), env SCAN_HISTORY_DAYS): scans, and finished or
  * cancelled sessions with their lines. Open sessions and their scans are kept
  * whatever their age, so a session left open can still be finished or
  * undone. A pick handed off to a shipment is kept, with its lines and units,
@@ -31,7 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class PruneScanHistoryCommand extends Command
 {
-    protected $signature = 'scan:prune-history {--days=180 : Keep this many days of scan history}';
+    protected $signature = 'scan:prune-history {--days= : Keep this many days of scan history (default: scanning.history_days, SCAN_HISTORY_DAYS, 180)}';
 
     protected $description = 'Delete scan station history (scans and closed sessions) older than the given number of days';
 
@@ -39,7 +40,8 @@ final class PruneScanHistoryCommand extends Command
 
     public function handle(): int
     {
-        $days = (int) $this->option('days');
+        $option = $this->option('days');
+        $days = (int) ($option ?? config('scanning.history_days', 180));
 
         if ($days < 1) {
             $this->error('--days must be 1 or more.');
