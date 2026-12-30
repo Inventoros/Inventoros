@@ -4626,7 +4626,12 @@
       "otherShipment": "{shipment} gönderisine toplandı",
       "batchSurplus": "Kayıtlı miktardan fazla ({scanned} tarandı, {recorded} kayıtlı)",
       "documentChanged": "Bu belge kontrol başladıktan sonra değişti. Sonuç, belgenin güncel hâliyle karşılaştırılır.",
-      "rescan": "Bu birimleri geri alın ve yeniden tarayın"
+      "rescan": "Bu birimleri geri alın ve yeniden tarayın",
+      "recordSerials": "Taranan seri numaralarını kaydet",
+      "freeSerial": "Atanmamış, kaydedilebilir",
+      "recordedSerial": "{replaced} yerine {serial} kaydedildi",
+      "recordedSerialAssigned": "{serial} kaydedildi",
+      "notRecorded": "Bu seri numaraları kaydedilemez. Taramalarını geri alın veya kaydetmeden bitirmek için Bitti'ye basın."
     },
     "workflows": {
       "receive": "Mal kabul",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Oturumu iptal et",
       "cancelConfirm": "{user} tarafından başlatılan {workflow} oturumu iptal edilsin mi? Zaten uygulanmış değişiklikler olduğu gibi kalır.",
       "cancelFailed": "Oturum iptal edilemedi."
+    },
+    "settings": {
+      "tab": "Tarama istasyonu",
+      "title": "Tarama istasyonu",
+      "description": "Tarama istasyonunun siparişleri ve gönderileri doğrularken neleri değiştirebileceği.",
+      "verifySerialSubstitution": "Doğrulamada taranan boştaki seri numaralarını kaydet",
+      "verifySerialSubstitutionHelp": "Açıkken, doğrulamada taranan ve siparişte olmayan ama boşta olan bir seri numarası, Bitti'de Taranan seri numaralarını kaydet ile sipariş satırına kaydedilebilir. Taranmamış atanmış bir seri numarasının yerini alır. Ürün düzenleme izni gerekir."
     }
   }
 }

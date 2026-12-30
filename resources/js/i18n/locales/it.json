@@ -4626,7 +4626,12 @@
       "otherShipment": "Prelevato in {shipment}",
       "batchSurplus": "Più di quanto registrato ({scanned} scansionati, {recorded} registrati)",
       "documentChanged": "Questo documento è cambiato dopo l'inizio della verifica. Il risultato lo confronta con la versione attuale.",
-      "rescan": "Annulla e scansiona di nuovo queste unità"
+      "rescan": "Annulla e scansiona di nuovo queste unità",
+      "recordSerials": "Registra i numeri di serie scansionati",
+      "freeSerial": "Non assegnato, può essere registrato",
+      "recordedSerial": "{serial} registrato al posto di {replaced}",
+      "recordedSerialAssigned": "{serial} registrato",
+      "notRecorded": "Questi numeri di serie non possono essere registrati. Annulla le loro scansioni o premi Fatto per terminare senza registrare."
     },
     "workflows": {
       "receive": "Ricevi",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Annulla sessione",
       "cancelConfirm": "Annullare la sessione {workflow} iniziata da {user}? Le modifiche già applicate restano invariate.",
       "cancelFailed": "Impossibile annullare la sessione."
+    },
+    "settings": {
+      "tab": "Stazione di scansione",
+      "title": "Stazione di scansione",
+      "description": "Cosa può modificare la stazione di scansione mentre verifica ordini e spedizioni.",
+      "verifySerialSubstitution": "Registra i numeri di serie liberi scansionati durante la verifica",
+      "verifySerialSubstitutionHelp": "Se attivo, un numero di serie scansionato durante la verifica che l'ordine non contiene, ma che è libero, può essere registrato sulla sua riga d'ordine con Registra i numeri di serie scansionati a Fatto. Sostituisce un numero di serie assegnato che non è stato scansionato. Richiede il permesso di modificare i prodotti."
     }
   }
 }

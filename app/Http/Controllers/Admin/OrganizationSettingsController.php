@@ -9,6 +9,7 @@ use App\Domains\Currency\Support\Currencies;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Sales\Support\BackorderSettings;
+use App\Domains\Scanning\Support\ScanningSettings;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,6 +43,7 @@ class OrganizationSettingsController extends Controller
             'user' => $user,
             'approvalSettings' => ApprovalSettings::forOrganization($organization)->toArray(),
             'backorderSettings' => BackorderSettings::forOrganization($organization)->toArray(),
+            'scanningSettings' => ScanningSettings::forOrganization($organization)->toArray(),
             // Explicit capability flags. The page must not rely on
             // `user.is_admin`: it is an accessor that is never serialized, so
             // the page used to render read-only even for administrators.
@@ -146,6 +148,31 @@ class OrganizationSettingsController extends Controller
         $organization->update(['settings' => $settings]);
 
         return redirect()->back()->with('success', __('Backorder settings saved.'));
+    }
+
+    /**
+     * Update the organization's scan station settings:
+     * verify_serial_substitution, whether Verify may record a free serial it
+     * scanned on the order line ("Record scanned serials" on Done).
+     */
+    public function updateScanning(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'verify_serial_substitution' => 'required|boolean',
+        ]);
+
+        $organization = Organization::findOrFail($request->user()->organization_id);
+
+        $scanning = ScanningSettings::fromArray(array_merge(
+            ScanningSettings::forOrganization($organization)->toArray(),
+            $validated,
+        ));
+
+        $settings = $organization->settings ?? [];
+        $settings[ScanningSettings::KEY] = $scanning->toArray();
+        $organization->update(['settings' => $settings]);
+
+        return redirect()->back()->with('success', __('Scan station settings saved.'));
     }
 
     /**

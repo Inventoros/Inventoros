@@ -511,14 +511,17 @@ final class PickTrackedUnitsTest extends TestCase
         $this->scan($user, $session, ['product_id' => $product->id, 'serial_id' => $serials[0]->id, 'quantity' => 1])->assertOk();
         $this->scan($user, $session, ['product_id' => $product->id, 'serial_id' => $serials[3]->id, 'quantity' => 1])
             ->assertOk()
-            ->assertJsonPath('scan.message', 'Serial CAM-4 is not allocated to '.$order->order_number.'.');
+            ->assertJsonPath('scan.message', 'Serial CAM-4 is not allocated to '.$order->order_number.'. It is free: record it on Done.');
 
+        // CAM-4 is free, so it could be recorded (VerifyFreeSerialTest); a
+        // plain Done changes nothing and reports it.
         $this->complete($user, $session)
             ->assertOk()
             ->assertJsonPath('session.summary.result', 'mismatch')
             ->assertJsonCount(1, 'session.summary.mismatched_units')
             ->assertJsonPath('session.summary.mismatched_units.0.code', 'CAM-4')
-            ->assertJsonPath('session.summary.mismatched_units.0.type', 'serial');
+            ->assertJsonPath('session.summary.mismatched_units.0.type', 'serial')
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'free');
     }
 
     public function test_verify_does_not_flag_unit_shipped_separately(): void

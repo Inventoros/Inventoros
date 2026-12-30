@@ -108,6 +108,7 @@ Route::prefix('settings')->name('settings.')->group(function () {
         Route::patch('/regional', [OrganizationSettingsController::class, 'updateRegional'])->middleware('permission:manage_organization')->name('update.regional');
         Route::patch('/approvals', [OrganizationSettingsController::class, 'updateApprovals'])->middleware('permission:manage_organization')->name('update.approvals');
         Route::patch('/backorders', [OrganizationSettingsController::class, 'updateBackorders'])->middleware('permission:manage_organization')->name('update.backorders');
+        Route::patch('/scanning', [OrganizationSettingsController::class, 'updateScanning'])->middleware('permission:manage_organization')->name('update.scanning');
         Route::patch('/portal', [OrganizationSettingsController::class, 'updatePortal'])->middleware('permission:manage_organization')->name('update.portal');
 
         // Organization users are managed in /users; keep old links working.

@@ -4626,7 +4626,12 @@
       "otherShipment": "In {shipment} kommissioniert",
       "batchSurplus": "Mehr als erfasst ({scanned} gescannt, {recorded} erfasst)",
       "documentChanged": "Dieses Dokument wurde nach Beginn der Prüfung geändert. Das Ergebnis vergleicht mit dem aktuellen Stand.",
-      "rescan": "Diese Einheiten rückgängig machen und neu scannen"
+      "rescan": "Diese Einheiten rückgängig machen und neu scannen",
+      "recordSerials": "Gescannte Seriennummern erfassen",
+      "freeSerial": "Nicht zugeordnet, kann erfasst werden",
+      "recordedSerial": "{serial} anstelle von {replaced} erfasst",
+      "recordedSerialAssigned": "{serial} erfasst",
+      "notRecorded": "Diese Seriennummern können nicht erfasst werden. Machen Sie ihre Scans rückgängig oder drücken Sie „Fertig“, um ohne Erfassen abzuschließen."
     },
     "workflows": {
       "receive": "Wareneingang",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Sitzung abbrechen",
       "cancelConfirm": "Die Sitzung {workflow} von {user} abbrechen? Bereits angewendete Änderungen bleiben bestehen.",
       "cancelFailed": "Die Sitzung konnte nicht abgebrochen werden."
+    },
+    "settings": {
+      "tab": "Scanstation",
+      "title": "Scanstation",
+      "description": "Was die Scanstation ändern darf, während sie Aufträge und Sendungen prüft.",
+      "verifySerialSubstitution": "Beim Prüfen gescannte freie Seriennummern erfassen",
+      "verifySerialSubstitutionHelp": "Wenn aktiv, kann eine beim Prüfen gescannte Seriennummer, die der Auftrag nicht hält, die aber frei ist, mit „Gescannte Seriennummern erfassen“ bei „Fertig“ auf der Auftragsposition erfasst werden. Sie ersetzt eine zugeordnete Seriennummer, die nicht gescannt wurde. Erfordert die Berechtigung, Produkte zu bearbeiten."
     }
   }
 }

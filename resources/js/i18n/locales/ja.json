@@ -4626,7 +4626,12 @@
       "otherShipment": "{shipment} にピッキング済み",
       "batchSurplus": "記録より多い(スキャン {scanned}、記録 {recorded})",
       "documentChanged": "確認の開始後にこの書類が変更されました。結果は現在の内容と比較しています。",
-      "rescan": "これらのユニットを取り消して再スキャンしてください"
+      "rescan": "これらのユニットを取り消して再スキャンしてください",
+      "recordSerials": "スキャンしたシリアル番号を記録",
+      "freeSerial": "未割り当て、記録可能",
+      "recordedSerial": "{replaced} の代わりに {serial} を記録しました",
+      "recordedSerialAssigned": "{serial} を記録しました",
+      "notRecorded": "これらのシリアル番号は記録できません。スキャンを取り消すか、「完了」を押して記録せずに終了してください。"
     },
     "workflows": {
       "receive": "入荷",
@@ -4736,6 +4741,13 @@
       "cancelSession": "セッションをキャンセル",
       "cancelConfirm": "{user} が開始した{workflow}セッションをキャンセルしますか？すでに適用された変更はそのまま残ります。",
       "cancelFailed": "セッションをキャンセルできませんでした。"
+    },
+    "settings": {
+      "tab": "スキャンステーション",
+      "title": "スキャンステーション",
+      "description": "注文と出荷を検証する際にスキャンステーションが変更できる内容です。",
+      "verifySerialSubstitution": "検証でスキャンした空きシリアル番号を記録",
+      "verifySerialSubstitutionHelp": "オンにすると、検証でスキャンしたシリアル番号が注文に割り当てられていなくても空いていれば、「完了」時の「スキャンしたシリアル番号を記録」で注文明細に記録できます。スキャンされなかった割り当て済みシリアル番号と置き換えます。商品の編集権限が必要です。"
     }
   }
 }

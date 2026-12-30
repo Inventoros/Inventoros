@@ -4626,7 +4626,12 @@
       "otherShipment": "Skompletowane w {shipment}",
       "batchSurplus": "Więcej niż zapisano (zeskanowano {scanned}, zapisano {recorded})",
       "documentChanged": "Ten dokument zmienił się po rozpoczęciu weryfikacji. Wynik porównuje z jego obecną wersją.",
-      "rescan": "Cofnij i zeskanuj ponownie te jednostki"
+      "rescan": "Cofnij i zeskanuj ponownie te jednostki",
+      "recordSerials": "Zapisz zeskanowane numery seryjne",
+      "freeSerial": "Nieprzypisany, można zapisać",
+      "recordedSerial": "Zapisano {serial} zamiast {replaced}",
+      "recordedSerialAssigned": "Zapisano {serial}",
+      "notRecorded": "Tych numerów seryjnych nie można zapisać. Cofnij ich skany albo naciśnij Gotowe, aby zakończyć bez zapisywania."
     },
     "workflows": {
       "receive": "Przyjęcie",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Anuluj sesję",
       "cancelConfirm": "Anulować sesję {workflow} rozpoczętą przez {user}? Zmiany już zastosowane pozostaną bez zmian.",
       "cancelFailed": "Nie udało się anulować sesji."
+    },
+    "settings": {
+      "tab": "Stacja skanowania",
+      "title": "Stacja skanowania",
+      "description": "Co stacja skanowania może zmieniać podczas weryfikacji zamówień i wysyłek.",
+      "verifySerialSubstitution": "Zapisuj wolne numery seryjne zeskanowane podczas weryfikacji",
+      "verifySerialSubstitutionHelp": "Gdy włączone, numer seryjny zeskanowany podczas weryfikacji, którego zamówienie nie ma, ale który jest wolny, można zapisać na pozycji zamówienia przyciskiem Zapisz zeskanowane numery seryjne przy Gotowe. Zastępuje przypisany numer seryjny, który nie został zeskanowany. Wymaga uprawnienia do edycji produktów."
     }
   }
 }

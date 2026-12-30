@@ -17,13 +17,14 @@ import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Camera, EyeOff, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
+import { Camera, ClipboardCheck, EyeOff, History, Home, QrCode, Trash2, Undo2, Volume2, VolumeX, CheckCircle2 } from '@lucide/vue';
 import { duplicateFilter, isCommand, parseCommand, parseQuantity } from '@/lib/scanning/commands';
 import { abandonStep, cancelAction, isAbandonable, unitsOnLines } from '@/lib/scanning/abandon';
 import { openedFeedback } from '@/lib/scanning/opened';
 import { toneFor, undoTarget } from '@/lib/scanning/history';
 import { pickUnit } from '@/lib/scanning/pickUnit';
 import { awaitsReceiveLocation } from '@/lib/scanning/receive';
+import { completePayload, offersRecordSerials, recordedSerialText } from '@/lib/scanning/recordSerials';
 import { createSender } from '@/lib/scanning/sender';
 import { offersUnreadable, unreadableRequest, unreadableRetry } from '@/lib/scanning/unreadable';
 import { setSoundEnabled, signal, soundEnabled } from '@/lib/scanning/feedback';
@@ -54,6 +55,9 @@ const audit = ref(null);
 const finished = ref(null);
 const result = ref(null);
 const rescan = ref([]);
+// What refused the finish whose units are listed: a pick ('pick') or "Record
+// scanned serials" at Verify ('record').
+const rescanKind = ref('pick');
 const code = ref('');
 const input = ref(null);
 const busy = ref(false);
@@ -270,13 +274,20 @@ function enqueue(text, debounce = true) {
     if (!running) drain();
 }
 
+// Queue a button's action behind the scans already waiting.
+function enqueueAction(action) {
+    queue.push(action);
+    if (!running) drain();
+}
+
 async function drain() {
     running = true;
     busy.value = true;
     while (queue.length > 0) {
         const next = queue.shift();
         try {
-            await handle(next);
+            // A button's action is queued as a function, so it waits its turn.
+            await (typeof next === 'function' ? next() : handle(next));
         } catch (error) {
             failure(error);
         }
@@ -720,17 +731,22 @@ async function undoLast() {
     announce(data);
 }
 
-async function done() {
+// Finish the session. With recordSerials ("Record scanned serials" at
+// Verify) the free serials it scanned are recorded on their order lines;
+// plain Done never asks for that, so Verify changes nothing.
+async function done({ recordSerials = false } = {}) {
     if (!session.value || session.value.status !== 'open') {
         return goHome();
     }
 
     let data;
     try {
-        ({ data } = await axios.post(session.value.urls.complete));
+        ({ data } = await axios.post(session.value.urls.complete, completePayload(recordSerials)));
     } catch (error) {
-        // A refused pick lists the scanned units to undo and rescan.
+        // A refused pick lists the scanned units to undo and rescan; a refused
+        // recording, the serials that could not be recorded.
         rescan.value = error?.response?.data?.rescan ?? [];
+        rescanKind.value = recordSerials ? 'record' : 'pick';
         throw error;
     }
     rescan.value = [];
@@ -911,7 +927,12 @@ const tool = 'min-h-11';
                         <li v-for="(unit, index) in finished.summary.mismatched_units ?? []" :key="`m-${unit.kind ?? ''}-${unit.type}-${unit.code}-${index}`" data-testid="mismatched-unit">
                             <template v-if="unit.kind === 'surplus'">{{ t('scanStation.station.batchSurplus', { scanned: unit.scanned, recorded: unit.recorded }) }}</template>
                             <template v-else-if="unit.kind === 'other_shipment'">{{ t('scanStation.station.otherShipment', { shipment: unit.shipment }) }}</template>
+                            <template v-else-if="unit.kind === 'free'">{{ t('scanStation.station.freeSerial') }}</template>
                             <template v-else>{{ t('scanStation.station.notAllocated') }}</template>: {{ unit.code }} <span v-if="unit.label" class="text-text-tertiary">({{ unit.label }})</span>
+                            <span v-if="unit.reason" class="block text-sm text-text-tertiary">{{ unit.reason }}</span>
+                        </li>
+                        <li v-for="row in finished.summary.recorded_serials ?? []" :key="`r-${row.serial}`" class="text-status-success" data-testid="recorded-serial">
+                            {{ recordedSerialText(t, row) }} <span v-if="row.label" class="text-text-tertiary">({{ row.label }})</span>
                         </li>
                     </ul>
                 </template>
@@ -919,7 +940,7 @@ const tool = 'min-h-11';
 
             <!-- Units a refused pick asks to undo and rescan -->
             <section v-if="rescan.length" class="flex flex-col gap-2 rounded-xl border border-status-danger bg-status-danger-soft p-4 text-status-danger" data-testid="rescan">
-                <h2 class="text-lg font-bold">{{ t('scanStation.station.rescan') }}</h2>
+                <h2 class="text-lg font-bold">{{ rescanKind === 'record' ? t('scanStation.station.notRecorded') : t('scanStation.station.rescan') }}</h2>
                 <ul class="flex flex-col gap-1">
                     <li v-for="unit in rescan" :key="`r-${unit.code}`" class="[overflow-wrap:anywhere]">
                         <span class="font-mono font-bold">{{ unit.code }}</span>: {{ unit.reason }}
@@ -1085,6 +1106,18 @@ const tool = 'min-h-11';
                         <Button v-if="session && session.reference" variant="secondary" size="sm" :class="tool" tabindex="-1" @click="enqueue('CMD:DONE', false)">
                             <CheckCircle2 :size="16" aria-hidden="true" />
                             {{ t('scanStation.station.done') }}
+                        </Button>
+                        <Button
+                            v-if="offersRecordSerials(session)"
+                            variant="secondary"
+                            size="sm"
+                            :class="tool"
+                            tabindex="-1"
+                            data-testid="record-serials"
+                            @click="enqueueAction(() => done({ recordSerials: true }))"
+                        >
+                            <ClipboardCheck :size="16" aria-hidden="true" />
+                            {{ t('scanStation.station.recordSerials') }}
                         </Button>
                         <Button v-if="isAbandonable(session, workflow)" variant="secondary" size="sm" :class="tool" tabindex="-1" data-testid="abandon" @click="enqueue('CMD:ABANDON', false)">
                             <Trash2 :size="16" aria-hidden="true" />

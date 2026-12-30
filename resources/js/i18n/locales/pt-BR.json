@@ -4626,7 +4626,12 @@
       "otherShipment": "Separado em {shipment}",
       "batchSurplus": "Mais do que o registrado ({scanned} escaneados, {recorded} registrados)",
       "documentChanged": "Este documento mudou depois que a conferência começou. O resultado compara com a versão atual.",
-      "rescan": "Desfaça e escaneie de novo estas unidades"
+      "rescan": "Desfaça e escaneie de novo estas unidades",
+      "recordSerials": "Registrar números de série escaneados",
+      "freeSerial": "Não atribuído, pode ser registrado",
+      "recordedSerial": "{serial} registrado no lugar de {replaced}",
+      "recordedSerialAssigned": "{serial} registrado",
+      "notRecorded": "Estes números de série não podem ser registrados. Desfaça as leituras ou pressione Concluído para terminar sem registrar."
     },
     "workflows": {
       "receive": "Receber",
@@ -4736,6 +4741,13 @@
       "cancelSession": "Cancelar sessão",
       "cancelConfirm": "Cancelar a sessão de {workflow} iniciada por {user}? As mudanças já aplicadas continuam como estão.",
       "cancelFailed": "Não foi possível cancelar a sessão."
+    },
+    "settings": {
+      "tab": "Estação de leitura",
+      "title": "Estação de leitura",
+      "description": "O que a estação de leitura pode alterar enquanto verifica pedidos e envios.",
+      "verifySerialSubstitution": "Registrar números de série livres escaneados na verificação",
+      "verifySerialSubstitutionHelp": "Quando ativado, um número de série escaneado na verificação que o pedido não tem, mas que está livre, pode ser registrado na linha do pedido com Registrar números de série escaneados em Concluído. Ele substitui um número de série atribuído que não foi escaneado. Exige permissão para editar produtos."
     }
   }
 }
