@@ -72,20 +72,43 @@ class ReleaseGateWorkflowTest extends TestCase
         $this->assertContains('bash .github/scripts/image-checks.sh installer', $checks($jobs['image']));
         $this->assertSame($checks($jobs['image']), $checks($jobs['publish']));
 
-        // publish: a local build, then every check, then the only push.
+        $this->assertSame('bash .github/scripts/image-checks.sh record', $checks($jobs['publish'])[0]);
+        $this->assertContains('bash .github/scripts/image-checks.sh verify-tags', $checks($jobs['publish']));
+
+        // publish: one local build, then every check, then a push of that
+        // very image. A second build-push step would rebuild instead.
         $steps = $jobs['publish']['steps'];
-        $pushes = array_keys(array_filter($steps, fn (array $step) => ($step['with']['push'] ?? false) === true));
+        $builds = array_keys(array_filter($steps, fn (array $step) => str_starts_with($step['uses'] ?? '', 'docker/build-push-action@')));
+        $this->assertCount(1, $builds, 'publish must build once and push that build.');
+        $build = $builds[0];
+        $this->assertTrue($steps[$build]['with']['load']);
+        $this->assertFalse($steps[$build]['with']['push']);
+        $pushes = array_keys(array_filter($steps, fn (array $step) => str_contains($step['run'] ?? '', 'docker push')));
         $this->assertCount(1, $pushes);
         $push = $pushes[0];
-        $build = array_key_first(array_filter($steps, fn (array $step) => ($step['with']['load'] ?? false) === true));
-        $this->assertNotNull($build);
-        $this->assertFalse($steps[$build]['with']['push']);
+        $this->assertStringContainsString('tested-image-id', $steps[$push]['run']);
         foreach ($steps as $index => $step) {
             if (str_contains($step['run'] ?? '', 'image-checks.sh') && ! str_contains($step['run'], ' logs')) {
                 $this->assertGreaterThan($build, $index);
                 $this->assertLessThan($push, $index, "{$step['name']} runs after the push.");
             }
         }
+    }
+
+    public function test_image_checks_write_nothing_into_the_build_context(): void
+    {
+        // A file left in the checkout changes the build context: the next
+        // build would miss the cache and ship the file.
+        $script = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents(base_path('.github/scripts/image-checks.sh')));
+        preg_match_all('/(?<![0-9&])>>?[ \t]*("?)([^\s";|&)]+)/', $script, $redirects, PREG_SET_ORDER);
+        $this->assertNotSame([], $redirects);
+        foreach ($redirects as [$whole, , $target]) {
+            if (str_starts_with($target, '&') || $target === '/dev/null' || str_starts_with($target, '/app/')) {
+                continue;
+            }
+            $this->assertStringStartsWith('$RUNNER_TEMP/', $target, "image-checks.sh writes {$whole} outside \$RUNNER_TEMP.");
+        }
+        $this->assertStringContainsString("\n*.log\n", (string) file_get_contents(base_path('.dockerignore')));
     }
 
     public function test_latest_moves_only_when_the_tag_is_the_newest_release(): void
