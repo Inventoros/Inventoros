@@ -108,11 +108,12 @@ class UpdateService
     /**
      * Check if an update is available.
      *
+     * @param  array<string, mixed>|null  $release  A release already fetched with getLatestRelease(); fetched when null
      * @return bool True if a newer version is available
      */
-    public function isUpdateAvailable(): bool
+    public function isUpdateAvailable(?array $release = null): bool
     {
-        return $this->githubService->isUpdateAvailable($this->currentVersion);
+        return $this->githubService->isUpdateAvailable($this->currentVersion, $release);
     }
 
     /**
@@ -249,11 +250,12 @@ class UpdateService
      * @param  string|null  $downloadUrl  Optional direct download URL, otherwise fetches from GitHub
      * @param  callable|null  $progressCallback  Optional callback for progress updates
      * @param  string|null  $bypassSecret  The maintenance bypass secret (see newBypassSecret()); a new one when null. Never logged.
+     * @param  array<string, mixed>|null  $release  The release to install, as getLatestRelease() returned it to the caller; fetched again when null
      * @return array{success: bool, message: string, backup_path?: string, new_version?: string, error?: string} Update result
      *
      * @throws Exception If critical update steps fail
      */
-    public function update(?string $downloadUrl = null, ?callable $progressCallback = null, #[\SensitiveParameter] ?string $bypassSecret = null): array
+    public function update(?string $downloadUrl = null, ?callable $progressCallback = null, #[\SensitiveParameter] ?string $bypassSecret = null, ?array $release = null): array
     {
         // Serialize updates: a second admin (or a scheduled trigger) must never run a
         // concurrent update — parallel file replacement + migrations would corrupt the
@@ -313,8 +315,11 @@ class UpdateService
 
             // Step 1: Get latest release info
             if (! $downloadUrl) {
-                $this->log($progressCallback, 'Fetching latest release information...');
-                $latest = $this->githubService->getLatestRelease();
+                $latest = $release;
+                if ($latest === null) {
+                    $this->log($progressCallback, 'Fetching latest release information...');
+                    $latest = $this->githubService->getLatestRelease();
+                }
 
                 if (! $latest || ! $latest['version']) {
                     throw new Exception('Could not fetch latest release information');

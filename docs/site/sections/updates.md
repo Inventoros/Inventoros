@@ -30,7 +30,7 @@ The updater records its progress in `storage/app/update-state.json`. If the host
 
 Restoring a backup from the list also clears the record and brings the site back up.
 
-You can run the same update from the command line with `php artisan app:update` (`--check` only reports whether a newer release exists).
+You can run the same update from the command line with `php artisan app:update` (`--check` only reports whether a newer release exists). It exits with 0 when it did what was asked or there was nothing to do, 1 when it failed (including when GitHub could not be reached), and 2 when it refused to start because another update or restore is running, an unfinished one has to be recovered first, there is not enough free disk space, or Recover found the site running again. `--restore` asks for confirmation; with `--no-interaction` add `--force`, or it exits with 1 and restores nothing.
 
 Each update, backup and restore is recorded in the activity log as a security event: `update.started`, `update.finished` and `update.failed` (with the versions, the backup taken and, for a failure, the kind of error, its message with server paths shortened to `storage/...` or relative paths, and whether the backup was put back; the full message is in the application log), `backup.created`, `backup.restored`, `backup.restore_failed` and `backup.deleted` (with the backup's file name). An event from the Updates page names the administrator; one from `php artisan app:update` has no user and `via: console`, and is recorded in the installation's administrator organization. A restore, and a recovery that puts a backup back, is recorded after the database has been restored, so the entry survives it.
 

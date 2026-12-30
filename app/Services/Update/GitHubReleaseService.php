@@ -76,11 +76,12 @@ class GitHubReleaseService
      * Check if an update is available compared to current version.
      *
      * @param string $currentVersion The currently installed version
+     * @param array<string, mixed>|null $latest A release already fetched with getLatestRelease(); fetched when null
      * @return bool True if a newer version is available on GitHub
      */
-    public function isUpdateAvailable(string $currentVersion): bool
+    public function isUpdateAvailable(string $currentVersion, ?array $latest = null): bool
     {
-        $latest = $this->getLatestRelease();
+        $latest ??= $this->getLatestRelease();
 
         if (!$latest || !$latest['version']) {
             return false;
