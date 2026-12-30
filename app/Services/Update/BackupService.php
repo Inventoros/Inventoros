@@ -43,6 +43,21 @@ class BackupService
      */
     public const PUBLIC_WEB_ROOT = 'web-root';
 
+    /** File name prefix of the backups the updater takes before an update. */
+    public const PRE_UPDATE_PREFIX = 'backup_pre-update_';
+
+    /** Always kept, whatever update.keep_pre_update_backups says. */
+    public const MIN_PRE_UPDATE_BACKUPS = 2;
+
+    /**
+     * Left out of pre-update backups only: logs and finished exports are not
+     * needed to undo an update, and a restore never writes storage/ back.
+     */
+    public const PRE_UPDATE_EXCLUDED_STORAGE_PATHS = [
+        'storage/logs',
+        'storage/app/private/exports',
+    ];
+
     /**
      * @var string Path to the backup storage directory
      */
@@ -115,17 +130,21 @@ class BackupService
      *
      * Backs up application directories, configuration, and database.
      *
+     * @param  bool  $preUpdate  Taken by the updater before an update: named
+     *                           with PRE_UPDATE_PREFIX (only these are ever
+     *                           pruned, see prunePreUpdateBackups()) and
+     *                           without PRE_UPDATE_EXCLUDED_STORAGE_PATHS.
      * @return string Path to the created backup file
      *
      * @throws Exception If backup creation fails
      */
-    public function createBackup(): string
+    public function createBackup(bool $preUpdate = false): string
     {
         $this->ensureBackupDirectoryExists();
         $this->lastDatabaseMethod = null;
 
         $timestamp = now()->format('Y-m-d_His');
-        $backupFile = "{$this->backupPath}/backup_{$timestamp}.zip";
+        $backupFile = $this->backupPath.'/'.($preUpdate ? self::PRE_UPDATE_PREFIX : 'backup_').$timestamp.'.zip';
 
         // Capture the database first. If no method works, stop before an
         // archive exists that could be mistaken for a complete backup: the
@@ -160,7 +179,7 @@ class BackupService
 
         // Never recurse into the backup directory itself (see excludedPaths()),
         // nor into update temp files and other regenerable storage folders.
-        $excludePaths = $this->excludedPaths($basePath);
+        $excludePaths = $this->excludedPaths($basePath, $preUpdate ? self::PRE_UPDATE_EXCLUDED_STORAGE_PATHS : []);
 
         foreach ($this->itemsToBackup() as $item) {
             $path = "{$basePath}/{$item}";
@@ -188,6 +207,7 @@ class BackupService
             'format' => 1,
             'created_at' => now()->toIso8601String(),
             'public' => self::PUBLIC_WEB_ROOT,
+            'pre_update' => $preUpdate,
             'database' => $database === null ? null : [
                 'driver' => $database['driver'],
                 'method' => $database['method'],
@@ -292,13 +312,14 @@ class BackupService
      * unguarded would embed every prior backup, and the in-progress
      * archive, into each new one) and the regenerable storage folders.
      *
+     * @param  list<string>  $extra  More storage folders to leave out (relative, like EXCLUDED_STORAGE_PATHS)
      * @return array<int, string>
      */
-    protected function excludedPaths(string $basePath): array
+    protected function excludedPaths(string $basePath, array $extra = []): array
     {
         $paths = [$this->backupPath];
 
-        foreach (self::EXCLUDED_STORAGE_PATHS as $relative) {
+        foreach ([...self::EXCLUDED_STORAGE_PATHS, ...$extra] as $relative) {
             $paths[] = "{$basePath}/{$relative}";
 
             // The same folder where the application actually keeps it, in
@@ -365,7 +386,7 @@ class BackupService
         }
 
         // Sort by creation time, newest first
-        usort($backups, fn ($a, $b) => $b['created_at'] <=> $a['created_at']);
+        usort($backups, fn ($a, $b) => [$b['created_at'], $b['filename']] <=> [$a['created_at'], $a['filename']]);
 
         return $backups;
     }
@@ -385,6 +406,49 @@ class BackupService
         }
 
         return File::delete($path);
+    }
+
+    /**
+     * Delete pre-update backups (PRE_UPDATE_PREFIX) beyond the $keep newest
+     * (never fewer than MIN_PRE_UPDATE_BACKUPS). Backups made by hand, the
+     * newest backup of all and the $protected paths are never deleted.
+     * Best effort: a file that cannot be deleted is logged and skipped.
+     *
+     * @param  list<string>  $protected  Paths to keep whatever their age (the backup a recovery would need)
+     * @return list<string> File names deleted
+     */
+    public function prunePreUpdateBackups(int $keep, array $protected = []): array
+    {
+        $backups = $this->listBackups();
+        if ($backups === []) {
+            return [];
+        }
+
+        $normalize = fn (string $path): string => str_replace('\\', '/', realpath($path) ?: $path);
+        $protected = array_map($normalize, $protected);
+        $protected[] = $normalize($backups[0]['path']);
+
+        $preUpdate = array_values(array_filter(
+            $backups,
+            fn (array $backup): bool => str_starts_with($backup['filename'], self::PRE_UPDATE_PREFIX),
+        ));
+
+        $deleted = [];
+        foreach (array_slice($preUpdate, max(self::MIN_PRE_UPDATE_BACKUPS, $keep)) as $backup) {
+            if (in_array($normalize($backup['path']), $protected, true)) {
+                continue;
+            }
+
+            if (@unlink($backup['path'])) {
+                $deleted[] = $backup['filename'];
+            } else {
+                Log::warning('Could not delete an old pre-update backup', ['backup' => $backup['filename']]);
+            }
+        }
+
+        sort($deleted);
+
+        return $deleted;
     }
 
     /**

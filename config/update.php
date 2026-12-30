@@ -175,6 +175,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Pre-update backups kept
+    |--------------------------------------------------------------------------
+    |
+    | Every update takes a backup (backup_pre-update_*.zip). After an update
+    | succeeds, only this many of the newest are kept (never fewer than two).
+    | Backups made by hand are never deleted automatically.
+    |
+    */
+
+    'keep_pre_update_backups' => max(2, (int) env('INVENTOROS_UPDATE_KEEP_PRE_UPDATE_BACKUPS', 3)),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database backup requirement
     |--------------------------------------------------------------------------
     |

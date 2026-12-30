@@ -180,4 +180,135 @@ final class BackupServiceTest extends TestCase
         $this->expectException(\RuntimeException::class);
         (new BackupService($this->backupDir))->restoreDatabase($dir);
     }
+
+    /**
+     * @return list<string>
+     */
+    private function archiveNames(string $zipPath): array
+    {
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($zipPath) === true);
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $names[] = $zip->getNameIndex($i);
+        }
+        $zip->close();
+
+        return $names;
+    }
+
+    public function test_a_pre_update_backup_is_marked_and_leaves_out_logs_and_exports(): void
+    {
+        foreach ([
+            'storage/logs/laravel.log' => 'log line',
+            'storage/app/private/exports/export.csv' => 'a,b',
+            'storage/app/uploads/invoice.pdf' => 'user upload',
+        ] as $path => $contents) {
+            File::ensureDirectoryExists(dirname($this->base.'/'.$path));
+            File::put($this->base.'/'.$path, $contents);
+        }
+
+        $preUpdate = $this->service()->createBackup(preUpdate: true);
+        $this->assertMatchesRegularExpression('/^backup_pre-update_[0-9_-]+\.zip$/', basename($preUpdate));
+        $names = $this->archiveNames($preUpdate);
+        $this->assertContains('storage/app/uploads/invoice.pdf', $names);
+        $this->assertNotContains('storage/logs/laravel.log', $names);
+        $this->assertNotContains('storage/app/private/exports/export.csv', $names);
+
+        $zip = new ZipArchive;
+        $zip->open($preUpdate);
+        $this->assertTrue(json_decode((string) $zip->getFromName(BackupService::MANIFEST), true)['pre_update'] ?? false);
+        $zip->close();
+
+        // A backup taken by hand keeps everything, and is not marked.
+        $this->travel(2)->seconds();
+        $manual = $this->service()->createBackup();
+        $this->assertStringStartsNotWith('backup_pre-update_', basename($manual));
+        $this->assertContains('storage/logs/laravel.log', $this->archiveNames($manual));
+    }
+
+    /**
+     * Archives named like the updater's, oldest first.
+     *
+     * @param  list<string>  $names
+     */
+    private function archives(array $names): void
+    {
+        File::delete($this->backupDir.'/backup_old.zip');
+        $time = time() - 3600;
+
+        foreach ($names as $name) {
+            File::put($this->backupDir.'/'.$name, 'zip');
+            touch($this->backupDir.'/'.$name, $time += 60);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function remaining(): array
+    {
+        $names = array_map('basename', File::glob($this->backupDir.'/*.zip'));
+        sort($names);
+
+        return $names;
+    }
+
+    public function test_only_the_newest_pre_update_backups_are_kept_and_manual_ones_are_never_pruned(): void
+    {
+        $this->archives([
+            'backup_pre-update_2026-01-01_000000.zip',
+            'backup_2026-01-02_000000.zip',
+            'backup_pre-update_2026-01-03_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+            'backup_pre-update_2026-01-05_000000.zip',
+            'backup_pre-update_2026-01-06_000000.zip',
+            'backup_2026-01-07_000000.zip',
+        ]);
+
+        $deleted = $this->service()->prunePreUpdateBackups(3);
+
+        $this->assertSame(['backup_pre-update_2026-01-01_000000.zip', 'backup_pre-update_2026-01-03_000000.zip'], $deleted);
+        $this->assertSame([
+            'backup_2026-01-02_000000.zip',
+            'backup_2026-01-07_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+            'backup_pre-update_2026-01-05_000000.zip',
+            'backup_pre-update_2026-01-06_000000.zip',
+        ], $this->remaining());
+    }
+
+    public function test_a_protected_backup_survives_even_when_it_is_the_oldest(): void
+    {
+        $this->archives([
+            'backup_pre-update_2026-01-01_000000.zip',
+            'backup_pre-update_2026-01-03_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+            'backup_pre-update_2026-01-05_000000.zip',
+        ]);
+
+        $this->service()->prunePreUpdateBackups(2, [$this->backupDir.'/backup_pre-update_2026-01-01_000000.zip']);
+
+        $this->assertSame([
+            'backup_pre-update_2026-01-01_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+            'backup_pre-update_2026-01-05_000000.zip',
+        ], $this->remaining());
+    }
+
+    public function test_at_least_two_pre_update_backups_are_always_kept(): void
+    {
+        $this->archives([
+            'backup_pre-update_2026-01-01_000000.zip',
+            'backup_pre-update_2026-01-03_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+        ]);
+
+        $this->service()->prunePreUpdateBackups(0);
+
+        $this->assertSame([
+            'backup_pre-update_2026-01-03_000000.zip',
+            'backup_pre-update_2026-01-04_000000.zip',
+        ], $this->remaining());
+    }
 }
