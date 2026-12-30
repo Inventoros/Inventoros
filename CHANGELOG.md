@@ -6,6 +6,25 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.4] - 2026-12-30
+
+A security release from an internal review of who can see what. No migrations, permissions or settings. Several pages, API responses and documents now send less data to users without the matching permission, and warehouse limits now cover orders. Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Security
+
+- **Purchase order documents** [#524](https://github.com/Inventoros/Inventoros/issues/524). The PDF and email leave out the supplier's contact details unless the sender holds `view_suppliers` or the supplier is the only recipient, and `sent_to` is hidden without `view_suppliers` or `edit_purchase_orders`.
+- **A return's sales order in GraphQL** [#525](https://github.com/Inventoros/Inventoros/issues/525). `ReturnOrder.order` is null without `view_orders`; new `order_number` and `customer_name` fields cover the common case.
+- **Nested products** [#526](https://github.com/Inventoros/Inventoros/issues/526), [#540](https://github.com/Inventoros/Inventoros/issues/540). Without `view_products` (role and, for the API, token), products inside orders, purchase orders, returns, transfers, adjustments, audits and suppliers carry only id, name and SKU over REST, GraphQL and the matching web pages.
+- **MCP recipient refusals** [#527](https://github.com/Inventoros/Inventoros/issues/527) no longer list the addresses on file.
+- **The stock adjustment page** [#528](https://github.com/Inventoros/Inventoros/issues/528) sends only the reference's number and link, not the referenced record.
+- **Customer orders and invoice recipients** [#529](https://github.com/Inventoros/Inventoros/issues/529). The customer page lists orders only with `view_orders`, and `invoice_sent_to` is hidden without `view_customers` unless the caller typed it.
+- **Payment responses** [#530](https://github.com/Inventoros/Inventoros/issues/530) leave out the order's payment position without `view_payments`.
+- **The organization record** [#531](https://github.com/Inventoros/Inventoros/issues/531) is no longer sent with the product and customer pages.
+- **Colleague details** [#532](https://github.com/Inventoros/Inventoros/issues/532). Pages that name colleagues send only their name; emails need `view_users`.
+- **Warehouse limits** [#533](https://github.com/Inventoros/Inventoros/issues/533), [#534](https://github.com/Inventoros/Inventoros/issues/534). For users limited to some warehouses: location labels, location pickers, the dashboard stock figures and orders now follow those limits. Orders bound to another warehouse are hidden on every surface (pages, invoices, exports, search, the dashboard, REST, GraphQL, MCP), and changing them, including recording, refunding or voiding payments, is refused. Orders with no warehouse stay visible to everyone.
+- **Portal contacts** [#535](https://github.com/Inventoros/Inventoros/issues/535). An organization member's own email address is refused as a customer portal contact.
+- **Saved exports** [#536](https://github.com/Inventoros/Inventoros/issues/536) need the matching view permission to download.
+
 ## [3.2.3] - 2026-12-29
 
 A security release fixing four access-check bugs reported privately. No migrations, permissions or settings. Read [UPGRADE.md](UPGRADE.md) before updating.
