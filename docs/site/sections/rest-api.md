@@ -121,7 +121,7 @@ All paths are relative to `/api/v1`. See the OpenAPI spec for full schemas:
 - Categories, Locations, Warehouses: CRUD
 - Orders: CRUD with line items; stock is decremented when the order is created. Plus `approve`, `reject` and `invoice/email`. Optional line and order discounts; totals are always computed on the server
 - Order fulfillment plan: `POST /orders/fulfillment-plan` (needs both `create_orders` and `view_products`) compares the warehouses the caller can access for an order before it is created. See below
-- Order payments: `GET /orders/{id}/payments` (`view_payments`), `POST /orders/{id}/payments`, `POST /orders/{id}/refunds` and `POST /orders/{id}/payments/{payment}/void` (`record_payments`)
+- Order payments: `GET /orders/{id}/payments` (`view_payments`), `POST /orders/{id}/payments`, `POST /orders/{id}/refunds` and `POST /orders/{id}/payments/{payment}/void` (`record_payments`). Payment changes on an order bound to a warehouse the caller cannot access return `403`
 - Customers: CRUD plus `GET /customers/{id}/orders`
 - Returns (RMA): list, show, create, then `approve`, `receive` (restocks), `complete` or `reject`
 - Stock Transfers: list, show, create, then `ship`, `complete` (moves stock between location bins) or `cancel`

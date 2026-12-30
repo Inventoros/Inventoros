@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Warehouses;
 
+use App\Domains\Sales\Models\OrderPayment;
+use App\Domains\Sales\Services\OrderPaymentService;
 use App\Mcp\Resources\RecentOrdersResource;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\EmailOrderInvoiceTool;
 use App\Mcp\Tools\GetOrderTool;
 use App\Mcp\Tools\ListOrdersTool;
+use App\Mcp\Tools\RecordPaymentTool;
 use App\Models\Customer;
 use App\Models\Order\Order;
 use App\Models\Order\OrderItem;
@@ -38,7 +41,7 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        array_push($this->stockPermissions, 'view_orders', 'edit_orders', 'view_payments', 'view_customers');
+        array_push($this->stockPermissions, 'view_orders', 'edit_orders', 'view_payments', 'view_customers', 'record_payments');
         $this->setUpWarehouseAccess();
 
         $this->orderA = $this->order('ORD-ALPHA', $this->warehouseA->id);
@@ -179,5 +182,66 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
         $response->assertJsonPath('data.returnOrder.return_number', 'RMA-WH-1')
             ->assertJsonPath('data.returnOrder.order_number', 'ORD-BRAVO');
         $this->assertNull($response->json('data.returnOrder.order'));
+    }
+
+    public function test_rest_payment_changes_on_an_order_of_another_warehouse_are_refused(): void
+    {
+        $payment = $this->paidByAdmin($this->orderB);
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $this->postJson("/api/v1/orders/{$this->orderB->id}/payments", ['amount' => 1, 'method' => 'cash'])->assertForbidden();
+        $this->postJson("/api/v1/orders/{$this->orderB->id}/refunds", ['amount' => 1, 'method' => 'cash'])->assertForbidden();
+        $this->postJson("/api/v1/orders/{$this->orderB->id}/payments/{$payment->id}/void", [])->assertForbidden();
+
+        $this->assertSame(1, OrderPayment::withoutGlobalScopes()->where('order_id', $this->orderB->id)->count());
+        $this->assertNull($payment->fresh()->voided_at);
+
+        $this->postJson("/api/v1/orders/{$this->orderNone->id}/payments", ['amount' => 4, 'method' => 'cash'])->assertCreated();
+    }
+
+    public function test_web_payment_changes_on_an_order_of_another_warehouse_are_refused(): void
+    {
+        $payment = $this->paidByAdmin($this->orderB);
+
+        $this->actingAs($this->restricted)->post(route('orders.payments.store', $this->orderB), ['amount' => 1, 'method' => 'cash'])->assertForbidden();
+        $this->actingAs($this->restricted)->post(route('orders.payments.store', $this->orderB), ['type' => 'refund', 'amount' => 1, 'method' => 'cash'])->assertForbidden();
+        $this->actingAs($this->restricted)->post(route('orders.payments.void', [$this->orderB, $payment]))->assertForbidden();
+
+        $this->assertSame(1, OrderPayment::withoutGlobalScopes()->where('order_id', $this->orderB->id)->count());
+        $this->assertNull($payment->fresh()->voided_at);
+
+        $this->actingAs($this->restricted)->post(route('orders.payments.store', $this->orderNone), ['amount' => 4, 'method' => 'cash'])->assertRedirect();
+        $this->assertSame(1, OrderPayment::withoutGlobalScopes()->where('order_id', $this->orderNone->id)->count());
+    }
+
+    public function test_marking_pre_tracking_orders_paid_skips_orders_of_other_warehouses(): void
+    {
+        Order::withoutGlobalScopes()->whereKey([$this->orderA->id, $this->orderB->id, $this->orderNone->id])
+            ->update(['payment_status' => 'untracked', 'order_date' => now()->subDays(10)]);
+
+        $this->actingAs($this->restricted)->post(route('orders.payments.mark-pre-tracking-paid'), ['before' => now()->format('Y-m-d')])
+            ->assertRedirect();
+
+        $this->assertSame('untracked', $this->orderB->fresh()->payment_status->value);
+        $this->assertSame(0, OrderPayment::withoutGlobalScopes()->where('order_id', $this->orderB->id)->count());
+        $this->assertNotSame('untracked', $this->orderA->fresh()->payment_status->value);
+        $this->assertNotSame('untracked', $this->orderNone->fresh()->payment_status->value);
+    }
+
+    public function test_mcp_cannot_record_a_payment_on_an_order_of_another_warehouse(): void
+    {
+        InventorosServer::actingAs($this->restricted)
+            ->tool(RecordPaymentTool::class, ['order_id' => $this->orderB->id, 'amount' => 1, 'method' => 'cash'])
+            ->assertHasErrors();
+        $this->assertSame(0, OrderPayment::withoutGlobalScopes()->where('order_id', $this->orderB->id)->count());
+
+        InventorosServer::actingAs($this->restricted)
+            ->tool(RecordPaymentTool::class, ['order_id' => $this->orderNone->id, 'amount' => 1, 'method' => 'cash'])
+            ->assertHasNoErrors();
+    }
+
+    private function paidByAdmin(Order $order): OrderPayment
+    {
+        return app(OrderPaymentService::class)->record($order, $this->admin, ['amount' => 5, 'method' => 'cash']);
     }
 }

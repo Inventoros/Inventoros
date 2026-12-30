@@ -13,6 +13,7 @@ use App\Domains\Sales\Enums\PaymentStatus;
 use App\Domains\Sales\Enums\PaymentType;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Models\OrderPayment;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -51,6 +52,8 @@ final class OrderPaymentService
      */
     public function record(Order $order, User $actor, array $data): OrderPayment
     {
+        $this->authorizeOrder($actor, $order);
+
         [$payment, $locked] = DB::transaction(function () use ($order, $actor, $data) {
             $locked = $this->lock($order);
             $amount = $this->amount($data['amount'] ?? null);
@@ -92,6 +95,8 @@ final class OrderPaymentService
      */
     public function refund(Order $order, User $actor, array $data): OrderPayment
     {
+        $this->authorizeOrder($actor, $order);
+
         [$refund, $locked] = DB::transaction(function () use ($order, $actor, $data) {
             $locked = $this->lock($order);
             $amount = $this->amount($data['amount'] ?? null);
@@ -126,6 +131,11 @@ final class OrderPaymentService
      */
     public function void(OrderPayment $payment, User $actor, ?string $reason, bool $allowOverpayment = false): OrderPayment
     {
+        $order = $payment->order()->withTrashed()->withoutGlobalScopes()->first();
+        if ($order !== null) {
+            $this->authorizeOrder($actor, $order);
+        }
+
         [$voided, $locked] = DB::transaction(function () use ($payment, $actor, $reason, $allowOverpayment) {
             $locked = $this->lock($payment->order()->withTrashed()->withoutGlobalScopes()->firstOrFail());
             $row = OrderPayment::withoutGlobalScopes()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
@@ -251,6 +261,7 @@ final class OrderPaymentService
             ->where('payment_status', PaymentStatus::UNTRACKED->value)
             ->where('status', '!=', OrderStatus::CANCELLED->value)
             ->where('order_date', '<', $before->copy()->startOfDay())
+            ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $actor))
             ->select('id')
             ->chunkById(200, function ($orders) use ($actor, &$marked) {
                 foreach ($orders as $row) {
@@ -414,5 +425,14 @@ final class OrderPaymentService
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
         ]);
+    }
+
+    /**
+     * Payment changes follow the order warehouse rule: an order bound to a
+     * warehouse needs that warehouse, one with none is open to everyone.
+     */
+    private function authorizeOrder(User $actor, Order $order): void
+    {
+        app(WarehouseAccessService::class)->authorizeOrder($actor, $order->warehouse_id);
     }
 }
