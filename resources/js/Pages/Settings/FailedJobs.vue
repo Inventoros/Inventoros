@@ -67,7 +67,7 @@ const destroy = (job) => {
 
             <Card class="mt-4" :padded="false">
                 <EmptyState v-if="!jobs.data.length" :title="t('failedJobs.emptyTitle')" :description="t('failedJobs.emptyDescription')" />
-                <TableViewport v-else :label="t('failedJobs.title')">
+                <TableViewport v-else :label="t('failedJobs.title')" class="w-full overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="border-b border-border-subtle">
