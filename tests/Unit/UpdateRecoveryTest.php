@@ -210,6 +210,67 @@ final class UpdateRecoveryTest extends TestCase
         $lock->release();
     }
 
+    public function test_an_update_killed_before_it_recorded_anything_does_not_block_the_next_update(): void
+    {
+        // Killed during the download (a host request limit): no record, the
+        // site never went down, and its cache lock is left for hours.
+        $this->assertTrue(Cache::lock(UpdateService::LOCK, UpdateService::LOCK_SECONDS)->get());
+        $this->files->shouldReceive('downloadRelease')->once()->andThrow(new \RuntimeException('download refused'));
+
+        $result = $this->service()->update('https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip');
+
+        $this->assertNotSame('update_in_progress', $result['error'] ?? null, $result['message']);
+        $this->assertStringContainsString('download refused', $result['message']);
+        $lock = Cache::lock(UpdateService::LOCK, 10);
+        $this->assertTrue($lock->get(), 'The update lock is released afterwards.');
+        $lock->release();
+    }
+
+    public function test_an_update_still_refuses_while_another_holds_the_run_lock(): void
+    {
+        $this->assertTrue(Cache::lock(UpdateService::LOCK, UpdateService::LOCK_SECONDS)->get());
+        $this->files->shouldReceive('downloadRelease')->never();
+        $running = $this->state();
+        $this->assertTrue($running->acquireRunLock());
+
+        try {
+            $result = $this->service()->update('https://github.com/Inventoros/Inventoros/releases/download/v9.9.9/x.zip');
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertSame('update_in_progress', $result['error']);
+    }
+
+    public function test_a_restore_is_not_blocked_by_the_cache_lock_of_a_killed_run(): void
+    {
+        $backup = $this->backupZip();
+        $this->assertTrue(Cache::lock(UpdateService::LOCK, UpdateService::LOCK_SECONDS)->get());
+        $this->files->shouldReceive('replaceFiles')->once();
+        $this->backups->shouldReceive('restoreDatabase')->once()->andReturn('php-dump');
+
+        $result = $this->service()->restoreFromBackup($backup);
+
+        $this->assertTrue($result['success'], $result['message']);
+    }
+
+    public function test_a_restore_still_refuses_while_another_holds_the_run_lock(): void
+    {
+        $backup = $this->backupZip();
+        $this->assertTrue(Cache::lock(UpdateService::LOCK, UpdateService::LOCK_SECONDS)->get());
+        $this->files->shouldReceive('replaceFiles')->never();
+        $running = $this->state();
+        $this->assertTrue($running->acquireRunLock());
+
+        try {
+            $result = $this->service()->restoreFromBackup($backup);
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertSame('update_in_progress', $result['error']);
+    }
+
     public function test_a_failed_recovery_keeps_the_record_and_the_site_down(): void
     {
         $this->state()->begin('update', 'migrate', $this->root.'/gone.zip', '3.1.0', '3.1.1');

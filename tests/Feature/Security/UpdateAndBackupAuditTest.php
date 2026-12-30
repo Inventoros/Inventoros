@@ -181,13 +181,17 @@ class UpdateAndBackupAuditTest extends TestCase
     public function test_an_update_refused_because_another_is_running_records_nothing(): void
     {
         [$service] = $this->service();
+        // A live update holds both the cache lock and the run lock.
         $lock = Cache::lock(UpdateService::LOCK, 60);
         $lock->get();
+        $running = new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock');
+        $this->assertTrue($running->acquireRunLock());
 
         try {
             $this->actingAs($this->admin);
             $this->assertFalse($service->update(self::DOWNLOAD)['success']);
         } finally {
+            $running->releaseRunLock();
             $lock->release();
         }
 

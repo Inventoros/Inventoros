@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Services\Update\BackupService;
 use App\Services\Update\FileUpdateService;
 use App\Services\Update\GitHubReleaseService;
+use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -167,13 +168,17 @@ final class UpdateServiceRestoreTest extends TestCase
         $backups = Mockery::mock(BackupService::class);
         $backups->shouldReceive('restoreDatabase')->never();
 
+        // A live update holds both locks.
         $lock = Cache::lock(UpdateService::LOCK, 60);
         $this->assertTrue($lock->get());
+        $running = new UpdateState;
+        $this->assertTrue($running->acquireRunLock());
 
         try {
             $result = (new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files))
                 ->restoreFromBackup($this->makeBackupZip(withDatabase: true));
         } finally {
+            $running->releaseRunLock();
             $lock->release();
         }
 
