@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Domains\Purchasing\Models\PurchaseOrder;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -15,7 +16,7 @@ class GetPurchaseOrderTool extends McpTool
 {
     protected string $name = 'get_purchase_order';
 
-    protected string $description = 'Fetch a single purchase order with supplier and line items.';
+    protected string $description = 'Fetch a single purchase order with supplier and line items. The supplier email is included only for users who may send purchase orders (edit_purchase_orders) or view suppliers.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -36,7 +37,13 @@ class GetPurchaseOrderTool extends McpTool
             'id' => $po->id,
             'po_number' => $po->po_number,
             'status' => $po->status,
-            'supplier' => $po->supplier ? ['id' => $po->supplier->id, 'name' => $this->untrusted($po->supplier->name), 'email' => $po->supplier->email] : null,
+            // The email send_purchase_order defaults to, for users who may
+            // send purchase orders or see supplier details.
+            'supplier' => $po->supplier ? [
+                'id' => $po->supplier->id,
+                'name' => $this->untrusted($po->supplier->name),
+                ...(SupplierVisibility::allowsPurchaseOrderEmail($this->user()) ? ['email' => $po->supplier->email] : []),
+            ] : null,
             'order_date' => $po->order_date?->toIso8601String(),
             'expected_date' => $po->expected_date?->toIso8601String(),
             'received_date' => $po->received_date?->toIso8601String(),

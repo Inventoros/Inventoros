@@ -21,6 +21,7 @@ use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Services\PurchaseOrderEmailService;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
+use App\Domains\Purchasing\Support\SupplierVisibility;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
@@ -69,6 +70,8 @@ class PurchaseOrderController extends Controller
             ->latest('id')
             ->paginate(15)
             ->withQueryString();
+        // The list shows each supplier's name; its details need view_suppliers.
+        SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrders->getCollection()->pluck('supplier'));
 
         $suppliers = Supplier::forOrganization($organizationId)
             ->where('is_active', true)
@@ -104,7 +107,7 @@ class PurchaseOrderController extends Controller
 
         $suppliers = Supplier::forOrganization($organizationId)
             ->where('is_active', true)
-            ->get(['id', 'name', 'currency', 'payment_terms']);
+            ->get(['id', 'name', 'currency']);
 
         $products = $this->formProducts($organizationId);
 
@@ -147,6 +150,10 @@ class PurchaseOrderController extends Controller
         }
 
         $purchaseOrder->load(['supplier', 'creator', 'items.product', 'items.variant', 'items.receivingLocation.warehouse', 'approver', 'approvalRequester', 'exchangeRateSetter:id,name']);
+        // The page names the supplier; the send dialog starts from its email,
+        // so users who may send purchase orders keep that too. Everything
+        // else about the supplier needs view_suppliers.
+        SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrder->supplier, withEmail: true);
 
         return Inertia::render('PurchaseOrders/Show', [
             'purchaseOrder' => $purchaseOrder,
@@ -195,7 +202,7 @@ class PurchaseOrderController extends Controller
 
         $suppliers = Supplier::forOrganization($organizationId)
             ->where('is_active', true)
-            ->get(['id', 'name', 'currency', 'payment_terms']);
+            ->get(['id', 'name', 'currency']);
 
         $purchaseOrder->load(['items.variant', 'items.receivingLocation.warehouse', 'exchangeRateSetter:id,name']);
 
@@ -307,6 +314,7 @@ class PurchaseOrderController extends Controller
         }
 
         $purchaseOrder->load(['supplier', 'items.product', 'items.variant', 'items.receivingLocation.warehouse']);
+        SupplierVisibility::narrowForPurchaseOrders($request->user(), $purchaseOrder->supplier);
 
         $locations = ProductLocation::forOrganization((int) $purchaseOrder->organization_id)->active()
             ->where(fn ($query) => $query->whereNull('warehouse_id')->orWhereHas('warehouse', fn ($warehouses) => $warehouses

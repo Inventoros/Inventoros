@@ -1106,7 +1106,7 @@ paths:
   /purchase-orders/{purchaseOrder}:
     parameters:
       - { name: purchaseOrder, in: path, required: true, schema: { type: integer } }
-    get: { tags: [Purchase Orders], summary: Show a purchase order, responses: { '200': { description: Purchase order }, '404': { $ref: '#/components/responses/NotFound' } } }
+    get: { tags: [Purchase Orders], summary: Show a purchase order, description: "`supplier` is the full supplier record only when the user and token hold `view_suppliers`; otherwise `id`, `name`, `code` and `currency`, plus `email` with `edit_purchase_orders`. The list returns suppliers the same way.", responses: { '200': { description: Purchase order }, '404': { $ref: '#/components/responses/NotFound' } } }
     put:
       tags: [Purchase Orders]
       summary: Update a purchase order (only when editable)
