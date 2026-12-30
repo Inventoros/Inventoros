@@ -32,6 +32,9 @@ export const ROUTE_PERMISSIONS = {
     "admin.update.index": [
         "manage_organization"
     ],
+    "admin.update.status": [
+        "manage_organization"
+    ],
     "barcode.lookup": [
         "view_products"
     ],
