@@ -34,14 +34,22 @@ class UpdateService
     /**
      * Update leftovers older than this are swept from the temp directory
      * whenever an update or a backup starts. No update runs this long (the
-     * update lock expires after 15 minutes), so nothing in use is touched.
+     * update lock expires after LOCK_SECONDS), so nothing in use is touched.
      */
     public const STALE_TEMP_SECONDS = 86400;
 
     /** The cache lock that serializes updates. */
     public const LOCK = 'inventoros:update';
 
-    public const LOCK_SECONDS = 900;
+    /**
+     * How long the cache lock lasts. Laravel cannot extend a cache lock, so
+     * this covers a slow update: two 300 s downloads and four artisan steps
+     * at up to 900 s each, with room to spare. Where flock() works the run
+     * lock guards the update as well and Recover releases a stale cache
+     * lock; elsewhere a killed update blocks the next one until this runs
+     * out or the cache is cleared.
+     */
+    public const LOCK_SECONDS = 10800;
 
     /**
      * The update lock while update() holds it, so the restore it runs on
@@ -134,8 +142,9 @@ class UpdateService
      * Delete update leftovers (downloaded and extracted packages, signatures,
      * restore folders) from the update temp directory.
      *
-     * Refuses while an update holds the update lock, since its own files are
-     * in that directory.
+     * Refuses while an update or restore holds the update lock or the run
+     * lock, since its own files are in that directory. The run lock matters
+     * for an update that has outlived its cache lock.
      *
      * @param  int|null  $olderThanSeconds  Only entries at least this old; null for all.
      * @return array{removed: list<string>, failed: list<string>, bytes: int}|null Null while an update is running
@@ -148,9 +157,20 @@ class UpdateService
             return null;
         }
 
+        $heldRunLock = $this->state->holdsRunLock();
+
+        if (! $this->state->acquireRunLock()) {
+            $lock->release();
+
+            return null;
+        }
+
         try {
             return $this->fileService->removeTempArtifacts($olderThanSeconds, $dryRun);
         } finally {
+            if (! $heldRunLock) {
+                $this->state->releaseRunLock();
+            }
             $lock->release();
         }
     }
@@ -607,7 +627,9 @@ class UpdateService
             if (! $this->state->holdsRunLock()) {
                 $this->state->releaseRunLock();
 
-                return $busy;
+                // Without flock() the cache lock is the only guard, and a
+                // killed update keeps it for up to LOCK_SECONDS.
+                return ['message' => $busy['message'].' If no update is running (its process was killed), clear the lock with php artisan cache:clear and recover again.'] + $busy;
             }
 
             Log::warning('Releasing the update lock of an update or restore that was interrupted', ['component' => 'update_service']);

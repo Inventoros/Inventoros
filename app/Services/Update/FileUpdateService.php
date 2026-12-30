@@ -68,7 +68,7 @@ class FileUpdateService
     /**
      * A restore unpacks the backup into restore_{unix time}_{random}. One
      * started less than this long ago may still be running (the update lock
-     * it holds expires after 15 minutes, a large restore can take longer),
+     * it holds expires after three hours, a large restore can take longer),
      * so the sweep never removes it, whatever age limit it was given.
      */
     public const RESTORE_RUNNING_SECONDS = 21600;
