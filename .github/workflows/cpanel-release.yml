@@ -29,7 +29,36 @@ permissions:
 # write token; it runs no project dependencies and only first-party actions
 # plus the release action, and checks the package again before signing it.
 jobs:
+  # Nothing is published until the commit has passed the tests: waits for
+  # the check runs in .github/release-required-checks.txt (from tests.yml
+  # and e2e.yml) and fails if one fails, or after 30 minutes if one is
+  # missing or unfinished. Runs only when sign-and-release would.
+  release-gate:
+    name: release gate
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.version != 'dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      checks: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Wait for the required checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: bash .github/scripts/wait-for-checks.sh .github/release-required-checks.txt
+
+  # Pull requests and dev builds skip the gate and build at once.
   build:
+    needs: release-gate
+    if: ${{ !cancelled() && (needs.release-gate.result == 'success' || needs.release-gate.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

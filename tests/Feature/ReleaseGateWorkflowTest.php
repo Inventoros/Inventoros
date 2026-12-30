@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use Symfony\Component\Yaml\Yaml;
+use Tests\TestCase;
+
+/**
+ * docker.yml and cpanel-release.yml publish a tag only after the check runs
+ * named in .github/release-required-checks.txt have passed on its commit.
+ * The gate matches check runs by name, so a renamed job would leave it
+ * waiting on a check that never comes; these tests fail first.
+ */
+class ReleaseGateWorkflowTest extends TestCase
+{
+    private const CHECKS_FILE = '.github/release-required-checks.txt';
+
+    private const TEST_WORKFLOWS = ['.github/workflows/tests.yml', '.github/workflows/e2e.yml'];
+
+    public function test_every_required_check_is_produced_by_a_blocking_job_that_runs_on_main(): void
+    {
+        $required = $this->requiredChecks();
+        $this->assertNotSame([], $required);
+
+        $produced = $this->producedChecks();
+        foreach ($required as $name) {
+            $this->assertArrayHasKey($name, $produced, "No job in tests.yml or e2e.yml produces the required check '{$name}'.");
+            $this->assertFalse($produced[$name]['soft'], "Required check '{$name}' comes from a job marked continue-on-error.");
+            $this->assertTrue($produced[$name]['on_main'], "Required check '{$name}' does not run on pushes to main, so a tag's commit never gets it.");
+        }
+    }
+
+    public function test_non_blocking_jobs_never_gate_a_release(): void
+    {
+        $soft = array_keys(array_filter($this->producedChecks(), fn (array $check) => $check['soft']));
+
+        foreach (['phpunit (mariadb-11.4)', 'phpunit (php 8.5)', 'larastan', 'upgrade from the previous release'] as $name) {
+            $this->assertContains($name, $soft, "{$name} should be a non-blocking job.");
+        }
+        $this->assertSame([], array_values(array_intersect($soft, $this->requiredChecks())));
+    }
+
+    public function test_publishing_jobs_wait_for_the_release_gate(): void
+    {
+        $docker = $this->workflow('.github/workflows/docker.yml');
+        $this->assertSame('release-gate', $docker['jobs']['publish']['needs']);
+        $this->assertGateRunsTheScript($docker['jobs']['release-gate']);
+
+        $cpanel = $this->workflow('.github/workflows/cpanel-release.yml');
+        $this->assertSame('release-gate', $cpanel['jobs']['build']['needs']);
+        $this->assertSame('build', $cpanel['jobs']['sign-and-release']['needs']);
+        $this->assertGateRunsTheScript($cpanel['jobs']['release-gate']);
+        // A failed gate must stop the build; only a skipped gate (pull
+        // requests, dev builds) lets it run without one.
+        $this->assertStringContainsString("needs.release-gate.result == 'success'", $cpanel['jobs']['build']['if']);
+        $this->assertStringNotContainsString('always()', $cpanel['jobs']['build']['if']);
+        $this->assertStringNotContainsString("'failure'", $cpanel['jobs']['build']['if']);
+        // The gate runs whenever the release is signed and published.
+        $this->assertSame($cpanel['jobs']['sign-and-release']['if'], $cpanel['jobs']['release-gate']['if']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $job
+     */
+    private function assertGateRunsTheScript(array $job): void
+    {
+        $this->assertSame('read', $job['permissions']['checks'] ?? null);
+        $runs = implode("\n", array_column($job['steps'], 'run'));
+        $this->assertStringContainsString('.github/scripts/wait-for-checks.sh '.self::CHECKS_FILE, $runs);
+        $this->assertFileExists(base_path('.github/scripts/wait-for-checks.sh'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function requiredChecks(): array
+    {
+        $lines = preg_split('/\R/', (string) file_get_contents(base_path(self::CHECKS_FILE)));
+
+        return array_values(array_filter(
+            array_map('trim', $lines),
+            fn (string $line) => $line !== '' && ! str_starts_with($line, '#'),
+        ));
+    }
+
+    /**
+     * Check-run names the test workflows produce, with whether each is
+     * non-blocking and whether it runs on pushes to main.
+     *
+     * @return array<string, array{soft: bool, on_main: bool}>
+     */
+    private function producedChecks(): array
+    {
+        $checks = [];
+        foreach (self::TEST_WORKFLOWS as $file) {
+            $workflow = $this->workflow($file);
+            $triggers = $workflow['on'] ?? $workflow[true] ?? [];
+            $onMain = in_array('main', (array) ($triggers['push']['branches'] ?? []), true);
+
+            foreach ($workflow['jobs'] as $id => $job) {
+                $template = (string) ($job['name'] ?? $id);
+                foreach ($job['strategy']['matrix']['include'] ?? [[]] as $leg) {
+                    $expand = fn (string $value) => preg_replace_callback(
+                        '/\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/',
+                        fn (array $m) => array_key_exists($m[1], $leg) ? (is_bool($leg[$m[1]]) ? ($leg[$m[1]] ? 'true' : 'false') : (string) $leg[$m[1]]) : $m[0],
+                        $value,
+                    );
+                    $name = $expand($template);
+                    $this->assertStringNotContainsString('${{', $name, "{$file}: cannot work out the check name of job {$id}.");
+
+                    $soft = $job['continue-on-error'] ?? false;
+                    if (is_string($soft)) {
+                        $soft = trim($expand($soft), '${} ') === 'true';
+                    }
+
+                    $checks[$name] = ['soft' => $soft === true, 'on_main' => $onMain];
+                }
+            }
+        }
+
+        return $checks;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function workflow(string $file): array
+    {
+        return Yaml::parseFile(base_path($file));
+    }
+}
