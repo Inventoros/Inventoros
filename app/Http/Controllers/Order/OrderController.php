@@ -306,6 +306,12 @@ class OrderController extends Controller
         $order->load(['items.variant', 'customer']);
         PaymentVisibility::hideOnOrders($request->user(), $order);
 
+        // The picker needs only what the customer lookup returns. Editing an
+        // order does not need view_customers, so the rest of the customer
+        // record (tax ID, credit limit, terms, notes) stays server side.
+        $customer = $order->customer;
+        $order->unsetRelation('customer');
+
         // Keep the variants the order already uses selectable even if they
         // have since been deactivated, so editing the order doesn't force a
         // switch away from them.
@@ -315,7 +321,7 @@ class OrderController extends Controller
         );
 
         return Inertia::render('Orders/Edit', [
-            'order' => $order,
+            'order' => [...$order->toArray(), 'customer' => $customer ? $this->customerPickerFields($customer) : null],
             // The tax entered for the whole order, without the line taxes
             // order.tax already includes, so saving the form unchanged does
             // not add the line taxes a second time.
@@ -553,18 +559,29 @@ class OrderController extends Controller
             ->orderBy('name')
             ->limit(20)
             ->get()
-            ->map(fn (Customer $customer) => [
-                'id' => $customer->id,
-                'name' => $customer->name,
-                'code' => $customer->code,
-                'company_name' => $customer->company_name,
-                'email' => $customer->email,
-                'shipping_address' => $customer->full_shipping_address,
-                'billing_address' => $customer->full_billing_address,
-                'currency' => filled($customer->currency) ? strtoupper(trim((string) $customer->currency)) : null,
-            ]);
+            ->map(fn (Customer $customer) => $this->customerPickerFields($customer));
 
         return response()->json(['customers' => $customers->values()]);
+    }
+
+    /**
+     * What the order form's customer picker gets for a customer, from the
+     * lookup and for the customer already linked on the edit page.
+     *
+     * @return array<string, mixed>
+     */
+    private function customerPickerFields(Customer $customer): array
+    {
+        return [
+            'id' => $customer->id,
+            'name' => $customer->name,
+            'code' => $customer->code,
+            'company_name' => $customer->company_name,
+            'email' => $customer->email,
+            'shipping_address' => $customer->full_shipping_address,
+            'billing_address' => $customer->full_billing_address,
+            'currency' => filled($customer->currency) ? strtoupper(trim((string) $customer->currency)) : null,
+        ];
     }
 
     /**

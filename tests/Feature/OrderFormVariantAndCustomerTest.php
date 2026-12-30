@@ -10,6 +10,7 @@ use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductVariant;
 use App\Models\Order\Order;
 use App\Models\Order\OrderItem;
+use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -327,6 +328,50 @@ final class OrderFormVariantAndCustomerTest extends TestCase
                 ->where('order.customer_id', $customer->id)
                 ->where('order.customer.name', 'Acme')
             );
+    }
+
+    public function test_edit_form_sends_only_the_picker_fields_of_the_linked_customer(): void
+    {
+        $customer = Customer::factory()->create([
+            'organization_id' => $this->org->id, 'name' => 'Acme', 'code' => 'ACME', 'company_name' => 'Acme Ltd',
+            'email' => 'buyer@acme.test', 'phone' => 'CUSTOMER-PHONE-SECRET', 'tax_id' => 'CUSTOMER-TAX-SECRET',
+            'payment_terms' => 'NET-60-SECRET', 'credit_limit' => 987654.32, 'notes' => 'CUSTOMER-NOTES-SECRET',
+            'metadata' => ['secret' => 'CUSTOMER-META-SECRET'],
+        ]);
+        $order = Order::create([
+            'organization_id' => $this->org->id, 'customer_id' => $customer->id, 'order_number' => 'ORD-5',
+            'source' => 'manual', 'customer_name' => 'Acme', 'status' => 'pending', 'subtotal' => 0,
+            'tax' => 0, 'shipping' => 0, 'total' => 0, 'currency' => 'USD', 'order_date' => now(),
+        ]);
+        $role = Role::create([
+            'name' => 'Order editor', 'slug' => 'order-editor', 'is_system' => false,
+            'organization_id' => $this->org->id, 'permissions' => ['edit_orders'],
+        ]);
+        $editor = User::create([
+            'name' => 'Editor', 'email' => 'order-editor@shop.com', 'password' => bcrypt('x'),
+            'organization_id' => $this->org->id, 'role' => 'member',
+        ]);
+        $editor->roles()->attach($role->id);
+
+        $response = $this->actingAs($editor)
+            ->get(route('orders.edit', $order))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('order.customer.id', $customer->id)
+                ->where('order.customer.name', 'Acme')
+                ->where('order.customer.code', 'ACME')
+                ->where('order.customer.email', 'buyer@acme.test')
+                ->missing('order.customer.tax_id')
+                ->missing('order.customer.credit_limit')
+                ->missing('order.customer.payment_terms')
+                ->missing('order.customer.notes')
+                ->missing('order.customer.metadata')
+                ->missing('order.customer.phone')
+            );
+
+        foreach (['CUSTOMER-TAX-SECRET', 'NET-60-SECRET', 'CUSTOMER-NOTES-SECRET', 'CUSTOMER-META-SECRET', 'CUSTOMER-PHONE-SECRET', '987654'] as $secret) {
+            $response->assertDontSee($secret);
+        }
     }
 
     public function test_customer_lookup_is_scoped_to_the_organization(): void
