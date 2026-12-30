@@ -624,7 +624,8 @@ class FileUpdateService
     /**
      * The existing paths installRelease() would have to write but this
      * process cannot: the application directory, the entries the package
-     * replaces in it, the web root and the web root entries it overwrites.
+     * replaces in it, the VERSION file, the web root and the web root
+     * entries it overwrites.
      *
      * Checked before maintenance mode, because a failure halfway through the
      * file swap also stops the rollback (it writes the same paths), which
@@ -644,6 +645,8 @@ class FileUpdateService
 
         $base = $this->basePath();
         $check($base);
+        // Not replaced from the package, but written last (writeVersion()).
+        $check("{$base}/VERSION");
         foreach ($this->entries($extractPath.'/inventoros') as $name) {
             if (! in_array($name, self::APP_SKIP, true) && ! $this->isEnvFile($name)) {
                 $check("{$base}/{$name}");
@@ -845,7 +848,7 @@ class FileUpdateService
 
         foreach (self::RESTORED_FILES as $file) {
             if (File::exists("{$sourcePath}/{$file}")) {
-                File::copy("{$sourcePath}/{$file}", "{$basePath}/{$file}");
+                $this->copyFile("{$sourcePath}/{$file}", "{$basePath}/{$file}");
             }
         }
     }
