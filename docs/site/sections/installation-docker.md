@@ -56,7 +56,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 | Service | Command | Notes |
 |---|---|---|
-| `app` | FrankenPHP web server | Runs migrations on start (`RUN_MIGRATIONS=true`), exposes port 8080, health check on `/up` |
+| `app` | FrankenPHP web server | Runs migrations on start (`RUN_MIGRATIONS=true`), exposes port 8080, health check on `/up` (fails while the database cannot be reached; stays up in maintenance mode) |
 | `worker` | `php artisan queue:work --tries=3 --backoff=60,300,900 --max-time=3600 --sleep=3` | Sends queued mail, webhooks, imports and exports. No health check |
 | `scheduler` | `php artisan schedule:work` | Reorder-point checks, retention pruning and other scheduled jobs. No health check. Given 120 seconds to finish a running task when stopped |
 | `db` | PostgreSQL 17 | Data in the `db-data` volume, health check with `pg_isready` |
@@ -201,7 +201,7 @@ docker build -t inventoros .
 - **Only a blank page (or the tab icon) behind a proxy, with "Mixed Content" in the browser console.** The app does not trust the proxy, or `APP_URL` is not the `https://` address. See [Behind a reverse proxy](#behind-a-reverse-proxy).
 - **Every form answers "419 Page Expired".** The session cookie is not coming back. This happens when `SESSION_SECURE_COOKIE=true` while the app is opened over plain HTTP; leave it unset.
 - **A container shows `unhealthy`.** `docker inspect --format '{{json .State.Health}}' <container>` shows the failing probe. The `app` health check requests `/up` at the address `SERVER_NAME` makes Caddy listen on; with `SERVER_NAME` set to a domain it fails until Caddy has a certificate. Images up to v2.0.0 always probed port 8080, so changing `SERVER_NAME` marked them unhealthy. In the development stack (`docker-compose.yml`), older checkouts showed `worker` and `scheduler` as unhealthy because they inherited the web server's health check; update your checkout.
-- **`docker compose up` reports `dependency failed to start: container ... is unhealthy`.** The worker and scheduler wait for `app` to be healthy. `docker compose -f docker-compose.prod.yml logs app` shows why it is not (usually the database password or `APP_KEY`).
+- **`docker compose up` reports `dependency failed to start: container ... is unhealthy`.** The worker and scheduler wait for `app` to be healthy. `docker compose -f docker-compose.prod.yml logs app` shows why it is not (usually the database password or `APP_KEY`). `/up` answers 500 while the app cannot reach the database.
 
 ## Development stack
 
