@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Stock\Services;
 
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\Setting;
 use App\Domains\Platform\Services\SettingsService;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Models\PurchaseOrderItem;
+use App\Domains\Sales\Models\Order;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAudit;
 use App\Domains\Stock\Models\Warehouse;
@@ -434,6 +436,53 @@ final class WarehouseAccessService
         } else {
             $this->authorizeLocation($user, $audit->warehouse_location_id);
         }
+    }
+
+    /**
+     * authorizeStockAudit() as a yes or no: a whole-warehouse audit needs
+     * that warehouse, any other audit its location (an audit of no warehouse
+     * or location only for users not restricted to warehouses).
+     */
+    public function canAccessStockAudit(User $user, StockAudit $audit): bool
+    {
+        return $audit->warehouse_id !== null
+            ? $this->canAccessWarehouse($user, (int) $audit->warehouse_id)
+            : $this->canAccessLocation($user, $audit->warehouse_location_id);
+    }
+
+    /**
+     * The scan station's rule for the document a session works on, the same
+     * when the station looks a code up and when it opens or uses a session:
+     * - an order or shipment must be in a warehouse the user can access, and
+     *   one with no warehouse is only for users not restricted to warehouses
+     *   (stricter than canAccessOrder(), which leaves such orders open);
+     * - a stock audit follows canAccessStockAudit().
+     * A missing document counts as one with no warehouse.
+     */
+    public function canAccessDocument(User $user, Order|Shipment|StockAudit|null $document): bool
+    {
+        if ($document instanceof StockAudit) {
+            return $this->canAccessStockAudit($user, $document);
+        }
+
+        return $this->canAccessWarehouse($user, $document?->warehouse_id === null ? null : (int) $document->warehouse_id);
+    }
+
+    /**
+     * canAccessDocument(), refusing with the same exception (and message) as
+     * the rule behind it.
+     *
+     * @throws AuthorizationException
+     */
+    public function authorizeDocument(User $user, Order|Shipment|StockAudit|null $document): void
+    {
+        if ($document instanceof StockAudit) {
+            $this->authorizeStockAudit($user, $document);
+
+            return;
+        }
+
+        $this->authorizeWarehouse($user, $document?->warehouse_id === null ? null : (int) $document->warehouse_id);
     }
 
     public function scopeStockAudits($query, User $user): void

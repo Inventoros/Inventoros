@@ -1690,31 +1690,16 @@ class StationService
 
     /**
      * The warehouse rule for the document a session works on, the same when
-     * the session is opened and on everything done with it after:
-     * - an order or shipment must be in a warehouse the user can access, and
-     *   one with no warehouse is refused to warehouse-restricted users;
-     * - a stock audit follows core's own rule (authorizeStockAudit): a
-     *   whole-warehouse audit needs that warehouse, any other audit its
-     *   location (an audit of no warehouse or location is refused to
-     *   warehouse-restricted users).
-     * A missing document counts as one with no warehouse. A purchase order has
-     * no warehouse of its own: core checks the bin of each receipt when it
-     * books it.
+     * the session is opened and on everything done with it after; the
+     * resolver hides the same documents (WarehouseAccessService::
+     * canAccessDocument()). A purchase order has no warehouse of its own:
+     * core checks the bin of each receipt when it books it.
      *
      * @throws AuthorizationException
      */
     private function authorizeDocument(User $user, Order|Shipment|StockAudit|null $document): void
     {
-        if ($document instanceof StockAudit) {
-            $this->warehouseAccess->authorizeStockAudit($user, $document);
-
-            return;
-        }
-
-        $this->warehouseAccess->authorizeWarehouse(
-            $user,
-            $document?->warehouse_id === null ? null : (int) $document->warehouse_id,
-        );
+        $this->warehouseAccess->authorizeDocument($user, $document);
     }
 
     /**
