@@ -63,8 +63,9 @@ See [Behind a reverse proxy](installation-docker#behind-a-reverse-proxy) for the
 | `--yes` | asks | Install Docker without asking (needed when no terminal is attached, such as cloud-init) |
 | `--no-docker-install` | installs | Stop instead of installing Docker when it is missing |
 | `--no-backup` | backs up | Upgrade without backing up the database first |
+| `--allow-major` | refuses | Allow an upgrade to a new major version |
 
-Every option also has an environment variable: `INVENTOROS_VERSION`, `INVENTOROS_DIR`, `INVENTOROS_DOMAIN`, `INVENTOROS_URL`, `INVENTOROS_PORT`, `INVENTOROS_YES=true` and `INVENTOROS_BACKUP=false`.
+Every option also has an environment variable: `INVENTOROS_VERSION`, `INVENTOROS_DIR`, `INVENTOROS_DOMAIN`, `INVENTOROS_URL`, `INVENTOROS_PORT`, `INVENTOROS_YES=true`, `INVENTOROS_BACKUP=false` and `INVENTOROS_ALLOW_MAJOR=true`.
 
 Server without internet access? New passwords are checked against a list of breached passwords online; turn that off with `PASSWORD_CHECK_BREACHED=false` as described in [Docker configuration](installation-docker#configuration).
 
@@ -91,7 +92,10 @@ Run the installer again. It keeps your secrets and settings, backs up the databa
 ```bash
 sudo bash install.sh                    # latest release
 sudo bash install.sh --version 3.2.6    # a specific release
+sudo bash install.sh --allow-major      # latest release, even a new major version
 ```
+
+A new major version (for example 3.x to 4.0.0) can change how Inventoros is set up, so the installer refuses it unless you pass `--allow-major`, whether you asked for that version or it is simply the latest. Read the release's upgrade notes first. To stay on your major version, pass `--version` with its newest release.
 
 The new image is downloaded while the old release keeps running. The app is then stopped, and the database, `.env` and Compose files are saved to `/opt/inventoros/backups/<date>-from-<old version>`. If the backup fails, nothing is upgraded and the old release starts again. The backup does not include uploaded files or plugins, which stay in their Docker volumes; see [Updates & Backups](updates) for a full backup.
 

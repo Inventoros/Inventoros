@@ -127,4 +127,23 @@ bash /src/scripts/install.sh --version 2.6.0 --dir /tmp/inv --yes --no-backup >/
 # Downgrade is refused
 if bash /src/scripts/install.sh --version 2.4.0 --dir /tmp/inv --yes >/dev/null 2>&1; then fail "downgrade accepted"; fi
 
+# A new major version needs --allow-major, whether it is asked for or is the latest
+: > /tmp/docker-calls
+if bash /src/scripts/install.sh --version 3.0.0 --dir /tmp/inv --yes >/tmp/out 2>&1; then fail "major jump accepted"; fi
+grep -q -- "--allow-major" /tmp/out || { cat /tmp/out; fail "major jump message"; }
+grep -q ':2.6.0$' /tmp/inv/.env || fail "refused major jump changed the version"
+if grep -q '^compose stop' /tmp/docker-calls; then fail "refused major jump stopped the app"; fi
+mkdir -p /tmp/latest-stub
+cat > /tmp/latest-stub/curl <<'EOF'
+#!/bin/sh
+echo '{"tag_name": "v3.0.0"}'
+EOF
+chmod +x /tmp/latest-stub/curl
+if PATH="/tmp/latest-stub:$PATH" bash /src/scripts/install.sh --dir /tmp/inv --yes >/tmp/out 2>&1; then fail "re-run moved to a new major version"; fi
+grep -q -- "--allow-major" /tmp/out || { cat /tmp/out; fail "latest major jump message"; }
+grep -q ':2.6.0$' /tmp/inv/.env || fail "refused latest major jump changed the version"
+PATH="/tmp/latest-stub:$PATH" bash /src/scripts/install.sh --dir /tmp/inv --yes --allow-major >/tmp/out 2>&1 || { cat /tmp/out; fail "--allow-major"; }
+grep -q ':3.0.0$' /tmp/inv/.env || fail "--allow-major did not upgrade"
+[ -n "$(find /tmp/inv/backups -mindepth 1 -maxdepth 1 -name '*-from-2.6.0')" ] || fail "major upgrade made no backup"
+
 echo "Installer works under Bash $actual"

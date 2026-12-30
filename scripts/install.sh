@@ -11,7 +11,8 @@
 #
 # Re-running it is safe: secrets in an existing .env are kept, and passing
 # --version upgrades (or pins) the release. An upgrade backs up the database
-# first. Run `bash install.sh --help` for every option.
+# first, and moving to a new major version needs --allow-major. Run
+# `bash install.sh --help` for every option.
 
 set -Eeuo pipefail
 
@@ -27,6 +28,7 @@ PORT="${INVENTOROS_PORT:-}"
 ASSUME_YES="${INVENTOROS_YES:-false}"
 INSTALL_DOCKER=true
 BACKUP="${INVENTOROS_BACKUP:-true}"
+ALLOW_MAJOR="${INVENTOROS_ALLOW_MAJOR:-false}"
 BACKUP_DIR=""
 # At least the app's health check start period (600 s): a slow migration on
 # an upgrade must not be reported as a failure while it is still running.
@@ -77,11 +79,13 @@ Options:
   --yes               Do not ask before installing Docker
   --no-docker-install Fail instead of installing Docker when it is missing
   --no-backup         Upgrade without backing up the database first
+  --allow-major       Allow an upgrade to a new major version (for example
+                      3.x to 4.0.0). Read its upgrade notes first.
   -h, --help          Show this help
 
 Each option can also be set with an environment variable: INVENTOROS_VERSION,
 INVENTOROS_DIR, INVENTOROS_DOMAIN, INVENTOROS_URL, INVENTOROS_PORT,
-INVENTOROS_YES=true and INVENTOROS_BACKUP=false.
+INVENTOROS_YES=true, INVENTOROS_BACKUP=false and INVENTOROS_ALLOW_MAJOR=true.
 
 Examples:
   sudo bash install.sh
@@ -104,6 +108,7 @@ while [ $# -gt 0 ]; do
         --yes|-y) ASSUME_YES=true; shift ;;
         --no-docker-install) INSTALL_DOCKER=false; shift ;;
         --no-backup) BACKUP=false; shift ;;
+        --allow-major) ALLOW_MAJOR=true; shift ;;
         -h|--help) usage; exit 0 ;;
         *) die "Unknown option: $1. See --help." ;;
     esac
@@ -118,6 +123,7 @@ VERSION="${VERSION#v}"
 [ -z "$DOMAIN" ] || [ -z "$APP_URL_ARG" ] || die "Use either --domain (HTTPS served by Inventoros) or --url (behind your own proxy), not both."
 case "$ASSUME_YES" in true|1|yes) ASSUME_YES=true ;; *) ASSUME_YES=false ;; esac
 case "$BACKUP" in false|0|no) BACKUP=false ;; *) BACKUP=true ;; esac
+case "$ALLOW_MAJOR" in true|1|yes) ALLOW_MAJOR=true ;; *) ALLOW_MAJOR=false ;; esac
 
 # --- helpers ----------------------------------------------------------------
 
@@ -346,6 +352,11 @@ previous_version="${previous_image##*:}"
 if [ -n "$previous_image" ] && [ "$previous_version" != "$VERSION" ] && [[ "$previous_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ! version_ge "$VERSION" "$previous_version"; then
     die "This server runs $previous_version. Moving back to $VERSION is not supported: database migrations only run forward. Restore a backup to go back."
 fi
+# A new major version can change how Inventoros is set up, so it is never
+# taken on a plain re-run: the operator opts in after reading its notes.
+if [[ "$previous_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "${VERSION%%.*}" -gt "${previous_version%%.*}" ] && [ "$ALLOW_MAJOR" != true ]; then
+    die "This server runs $previous_version and $VERSION is a new major version. Read its upgrade notes (https://github.com/$REPO/releases/tag/v$VERSION), then re-run with --allow-major. To stay on ${previous_version%%.*}.x, pass --version with the newest ${previous_version%%.*}.x release instead. Nothing was changed."
+fi
 upgrading=false
 if [ -n "$previous_image" ] && [ "$previous_version" != "$VERSION" ]; then
     upgrading=true
@@ -517,7 +528,8 @@ cat <<EOF
   Files:   $INSTALL_DIR  (keep .env safe: APP_KEY encrypts stored secrets)
   Manage:  cd $INSTALL_DIR && docker compose ps | logs -f app | restart
   Upgrade: sudo bash install.sh --version X.Y.Z   (or re-run for the latest;
-           the database is backed up to $INSTALL_DIR/backups first)
+           a new major version also needs --allow-major, and the
+           database is backed up to $INSTALL_DIR/backups first)
   Backups: https://inventoros.com/docs/updates
 EOF
 [ -n "$DOMAIN" ] || printf '\n  %sFor HTTPS, re-run with --domain your.domain, or put a proxy in front and pass --url.%s\n' "$DIM" "$RESET"

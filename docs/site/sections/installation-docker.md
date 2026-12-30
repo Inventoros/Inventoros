@@ -91,7 +91,7 @@ The settings specific to the image:
 | `SERVER_NAME` | `:8080` | Caddy site address inside the container. Leave it alone unless the container should obtain HTTPS certificates itself (see [HTTPS without a proxy](#https-without-a-proxy)) |
 | `TRUSTED_PROXIES` | `private_ranges` | Reverse proxies whose `X-Forwarded-*` headers are believed (see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
 | `DB_WAIT_SECONDS` | `60` | How long to wait for the database port before starting |
-| `INVENTOROS_IMAGE` | `ghcr.io/inventoros/inventoros:latest` | Image the compose file runs; set an exact tag to pin a release (compose file only) |
+| `INVENTOROS_IMAGE` | the release the compose file came from | Image the compose file runs; set an exact tag to move to another release (compose file only) |
 | `PASSWORD_CHECK_BREACHED` | `true` | Check new passwords against a list of breached passwords online (only the first five characters of the password's SHA-1 hash are sent). Set `false` on a server without internet access. Not named in the compose file: add it to the shared `environment` block |
 | `SESSION_ENCRYPT` | `true` | Encrypt session data with `APP_KEY` before it is stored. Sessions briefly hold two-factor setup secrets and newly created API tokens and webhook secrets, so leave it on. `false` in the `.env` next to the compose file turns it off |
 | `SESSION_SECURE_COOKIE` | follows the request | Unset, the session cookie is marked Secure exactly when the request arrived over HTTPS (directly or through a trusted proxy). Set `true` to force it once the site is HTTPS-only |
@@ -184,7 +184,7 @@ docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-With a pinned release, change `INVENTOROS_IMAGE` in `.env` to the new version (for example `ghcr.io/inventoros/inventoros:3.2.6`) before pulling. Back up first: see [Updates & Backups](updates). Do not use the in-app updater inside a container: it replaces files in the running container, and those changes are lost when the container is recreated.
+First change `INVENTOROS_IMAGE` in `.env` to the new version (for example `ghcr.io/inventoros/inventoros:3.2.6`). Without it, `docker-compose.prod.yml` runs the release it was downloaded with (files before 3.2.7 used `latest`, which moved to every new release, major versions included). Before a new major version, read its upgrade notes. Back up first: see [Updates & Backups](updates). Do not use the in-app updater inside a container: it replaces files in the running container, and those changes are lost when the container is recreated.
 
 ## Building the image yourself
 
