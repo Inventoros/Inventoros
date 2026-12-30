@@ -7,6 +7,7 @@ namespace App\Domains\Sales\Support;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
+use App\Domains\Sales\Models\Order;
 
 /**
  * Whether the acting user may see a customer record's details (its email,
@@ -26,5 +27,20 @@ final class CustomerVisibility
         }
 
         return TokenAbilities::tokenAllows($user->currentAccessToken())(Permission::VIEW_CUSTOMERS->value);
+    }
+
+    /**
+     * Whether the user may see the address an order's invoice was last
+     * emailed to. With no email on the order (and no recipient typed), the
+     * invoice goes to the customer record's address, which needs
+     * view_customers; the order's own email, or no address at all, does not.
+     */
+    public static function allowsInvoiceRecipient(?User $user, Order $order): bool
+    {
+        $sentTo = trim((string) $order->invoice_sent_to);
+
+        return $sentTo === ''
+            || strcasecmp($sentTo, trim((string) $order->customer_email)) === 0
+            || self::allows($user);
     }
 }

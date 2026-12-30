@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "أحرف كبيرة وأرقام ومسافات و - . $ / + % (حتى 43)",
     "Choose an active product in this organization.": "اختر منتجاً نشطاً في هذه المؤسسة.",
     "Choose an active variant belonging to this product.": "اختر متغيراً نشطاً تابعاً لهذا المنتج.",
-    "A kit is sold without a variant.": "يُباع الطقم بدون متغير."
+    "A kit is sold without a variant.": "يُباع الطقم بدون متغير.",
+    "Invoice :number emailed to :to.": "أُرسلت الفاتورة :number بالبريد إلى :to.",
+    "Invoice :number emailed to the customer's address on file.": "أُرسلت الفاتورة :number إلى عنوان البريد المسجل للعميل."
 }

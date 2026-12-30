@@ -127,17 +127,20 @@ final class PaymentFieldVisibilityTest extends TestCase
         $this->actingAs($this->clerk)->get(route('customers.show', $this->customer))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->has('customer.orders', 1)
-                ->missing('customer.orders.0.amount_paid')
-                ->missing('customer.orders.0.payment_status')
-                ->missing('customer.orders.0.payments')
+                ->has('orders', 1)
+                ->missing('orders.0.amount_paid')
+                ->missing('orders.0.payment_status')
+                ->missing('orders.0.payments')
                 ->etc());
 
+        // The page lists number, date, status and total only, so the order
+        // rows carry no payment fields for anyone (#529).
         $this->actingAs($this->viewer)->get(route('customers.show', $this->customer))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('customer.orders.0.amount_paid', '30.00')
-                ->where('customer.orders.0.payment_status', 'partial')
+                ->has('orders', 1)
+                ->missing('orders.0.amount_paid')
+                ->missing('orders.0.payment_status')
                 ->etc());
     }
 

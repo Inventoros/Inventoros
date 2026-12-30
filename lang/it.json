@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "lettere maiuscole, cifre, spazi e - . $ / + % (fino a 43)",
     "Choose an active product in this organization.": "Scegli un prodotto attivo di questa organizzazione.",
     "Choose an active variant belonging to this product.": "Scegli una variante attiva di questo prodotto.",
-    "A kit is sold without a variant.": "Un kit si vende senza variante."
+    "A kit is sold without a variant.": "Un kit si vende senza variante.",
+    "Invoice :number emailed to :to.": "Fattura :number inviata a :to.",
+    "Invoice :number emailed to the customer's address on file.": "Fattura :number inviata all'indirizzo registrato del cliente."
 }

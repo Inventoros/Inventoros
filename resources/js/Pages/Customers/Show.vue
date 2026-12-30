@@ -26,11 +26,14 @@ const { t } = useI18n();
 const props = defineProps({
     pluginComponents: Object,
     customer: Object,
+    // The customer's orders, newest first; null when the viewer may not view orders.
+    orders: { type: Array, default: null },
     contacts: { type: Array, default: () => [] },
     portal: { type: Object, default: () => ({ enabled: false, canManageContacts: false, login_url: null }) },
 });
 
-const orders = computed(() => props.customer.orders || []);
+const canSeeOrders = computed(() => Array.isArray(props.orders));
+const orders = computed(() => props.orders || []);
 
 const totalSpend = computed(() =>
     orders.value.reduce((sum, o) => sum + parseFloat(o.total || 0), 0)
@@ -140,7 +143,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
         <PluginSlot slot="header" :components="pluginComponents?.header" />
 
         <!-- Key metrics -->
-        <section class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <section v-if="canSeeOrders" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <StatTile
                 :label="t('customers.show.recentOrders')"
                 :value="orders.length"
@@ -233,7 +236,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                 </div>
 
                 <!-- Order History -->
-                <Card :padded="false">
+                <Card v-if="canSeeOrders" :padded="false">
                     <div class="px-5 pt-5"><h3 class="text-sm font-semibold text-text-primary">{{ t('customers.show.recentOrders') }}</h3></div>
                     <div class="p-5">
                         <TableViewport v-if="orders.length > 0" class="w-full overflow-x-auto rounded-lg border border-border-subtle">
