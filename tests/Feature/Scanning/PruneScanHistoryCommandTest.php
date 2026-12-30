@@ -16,6 +16,7 @@ use App\Domains\Scanning\Models\ScanSessionUnit;
 use App\Domains\Stock\Models\ProductSerial;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
 
@@ -232,6 +233,29 @@ final class PruneScanHistoryCommandTest extends TestCase
 
         $this->assertNotNull($event, 'scan:prune-history is not scheduled.');
         $this->assertSame('20 4 * * *', $event->expression);
+        $this->assertStringContainsString('--days=180', (string) $event->command);
+    }
+
+    public function test_the_retention_comes_from_the_configuration(): void
+    {
+        config(['scanning.history_days' => 30]);
+        [$session, $scan] = $this->history(40, ScanSession::COMPLETED);
+        [$keptSession, $keptScan] = $this->history(20, ScanSession::COMPLETED);
+
+        $this->artisan('scan:prune-history')->assertSuccessful();
+
+        $this->assertDatabaseMissing('scans', ['id' => $scan->id]);
+        $this->assertDatabaseMissing('scan_sessions', ['id' => $session->id]);
+        $this->assertDatabaseHas('scans', ['id' => $keptScan->id]);
+        $this->assertDatabaseHas('scan_sessions', ['id' => $keptSession->id]);
+    }
+
+    public function test_the_prune_queries_have_indexes(): void
+    {
+        $columns = fn (string $table) => collect(Schema::getIndexes($table))->pluck('columns')->all();
+
+        $this->assertContains(['created_at'], $columns('scans'));
+        $this->assertContains(['status', 'updated_at'], $columns('scan_sessions'));
     }
 
     /**
