@@ -178,6 +178,8 @@ final class CpanelPackageVerifierTest extends TestCase
         foreach (['build-release.php', 'index.php', '.htaccess', 'INSTALL.md'] as $file) {
             $files['deploy/cpanel/'.$file] = File::get(base_path('deploy/cpanel/'.$file));
         }
+        // max_php in release.json is read from the installer's PHP ceiling.
+        $files['app/Http/Controllers/Install/InstallerController.php'] = File::get(base_path('app/Http/Controllers/Install/InstallerController.php'));
         foreach ($developmentFiles as $file) {
             $files[$file] = 'development fixture';
         }
