@@ -15,7 +15,6 @@ use LogicException;
 use RuntimeException;
 use Symfony\Component\Mailer\Bridge\Mailgun\Transport\MailgunTransportFactory;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Throwable;
 
@@ -48,6 +47,13 @@ final class OrganizationMailer
 
     /** How many checked addresses are tried, in order, before giving up. */
     public const PINNED_SMTP_MAX_ADDRESSES = 3;
+
+    /**
+     * Seconds to wait for a connection to one checked address before trying
+     * the next (never longer than the mail timeout). Replies, once
+     * connected, wait for the mail timeout.
+     */
+    public const PINNED_SMTP_CONNECT_TIMEOUT = 10;
 
     /** How symfony/mailer reports that TLS was required but not started. */
     private const MISSING_TLS_ERROR = 'TLS required but neither TLS or STARTTLS are in use';
@@ -228,19 +234,23 @@ final class OrganizationMailer
     /**
      * The SMTP connection to one checked address. Laravel's own smtp
      * transport has no way to pass peer_name, so this builds what Symfony's
-     * EsmtpTransportFactory would, with the TLS peer name added. The
-     * timeout is the mailer's, as for any other SMTP mailer: none set means
-     * PHP's default_socket_timeout (Symfony uses one value for connecting
-     * and for every reply, so a shorter one would also cut off slow replies).
+     * EsmtpTransportFactory would, with the TLS peer name added. Replies
+     * wait for the mailer's timeout, as for any other SMTP mailer: none set
+     * means PHP's default_socket_timeout. Opening the connection waits at
+     * most PINNED_SMTP_CONNECT_TIMEOUT seconds (PinnedSocketStream), so an
+     * address that never answers leaves time to try the next one.
      *
      * @param  array<string, mixed>  $config
      */
     public static function pinnedSmtpAddressTransport(array $config): PinnedEsmtpTransport
     {
         $port = (int) ($config['port'] ?? 0);
+        $stream = new PinnedSocketStream;
+        $stream->setConnectTimeout((float) ($config['connect_timeout'] ?? self::PINNED_SMTP_CONNECT_TIMEOUT));
+
         // As the factory does: implicit TLS for smtps, otherwise STARTTLS
         // when offered (null lets the transport pick by port).
-        $transport = new PinnedEsmtpTransport((string) $config['host'], $port, ($config['scheme'] ?? 'smtp') === 'smtps' ? true : null);
+        $transport = new PinnedEsmtpTransport((string) $config['host'], $port, ($config['scheme'] ?? 'smtp') === 'smtps' ? true : null, null, null, $stream);
         $transport->setRequireTls((bool) ($config['require_tls'] ?? false));
 
         if (! empty($config['username'])) {
@@ -250,17 +260,14 @@ final class OrganizationMailer
             $transport->setPassword((string) $config['password']);
         }
 
-        $stream = $transport->getStream();
-        if ($stream instanceof SocketStream) {
-            if (isset($config['timeout'])) {
-                $stream->setTimeout((float) $config['timeout']);
-            }
+        if (isset($config['timeout'])) {
+            $stream->setTimeout((float) $config['timeout']);
+        }
 
-            if (isset($config['peer_name'])) {
-                $options = $stream->getStreamOptions();
-                $options['ssl']['peer_name'] = (string) $config['peer_name'];
-                $stream->setStreamOptions($options);
-            }
+        if (isset($config['peer_name'])) {
+            $options = $stream->getStreamOptions();
+            $options['ssl']['peer_name'] = (string) $config['peer_name'];
+            $stream->setStreamOptions($options);
         }
 
         return $transport;
