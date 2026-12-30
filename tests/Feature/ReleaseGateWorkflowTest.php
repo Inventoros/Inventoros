@@ -279,6 +279,43 @@ class ReleaseGateWorkflowTest extends TestCase
         }
     }
 
+    public function test_a_docker_hub_image_name_with_a_registry_host_is_refused_before_anything_is_pushed(): void
+    {
+        $steps = $this->workflow('.github/workflows/docker.yml')['jobs']['publish']['steps'];
+        $checks = array_keys(array_filter($steps, fn (array $step) => ($step['id'] ?? null) === 'hub-name'));
+        $this->assertCount(1, $checks, 'publish has no step with id hub-name.');
+        $check = $steps[$checks[0]];
+        $this->assertSame("vars.DOCKERHUB_IMAGE != ''", $check['if']);
+        $this->assertSame('${{ vars.DOCKERHUB_IMAGE }}', $check['env']['DOCKERHUB_IMAGE']);
+        // Before the logins, the build and the push.
+        foreach ($steps as $index => $step) {
+            if (str_starts_with($step['uses'] ?? '', 'docker/') || str_contains($step['run'] ?? '', 'docker push')) {
+                $this->assertLessThan($index, $checks[0]);
+            }
+        }
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Runs the step with bash; covered on the Linux CI runners.');
+        }
+
+        $run = function (string $image) use ($check): Process {
+            $process = new Process(['bash', '-c', $check['run']], null, ['DOCKERHUB_IMAGE' => $image]);
+            $process->run();
+
+            return $process;
+        };
+
+        foreach (['mirror/app', 'docker.io/mirror/app', 'index.docker.io/mirror/app', 'mirror/app.web'] as $image) {
+            $this->assertSame(0, $run($image)->getExitCode(), $image);
+        }
+
+        foreach (['quay.io/mirror/app', 'localhost:5000/app', 'registry:5000/mirror/app', 'docker.io/quay.io/mirror/app'] as $image) {
+            $process = $run($image);
+            $this->assertNotSame(0, $process->getExitCode(), $image);
+            $this->assertStringContainsString('::error::DOCKERHUB_IMAGE', $process->getOutput(), $image);
+        }
+    }
+
     public function test_image_checks_write_nothing_into_the_build_context(): void
     {
         // A file left in the checkout changes the build context: the next
