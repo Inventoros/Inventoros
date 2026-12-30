@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Reporting\Exports;
 
+use Generator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
@@ -38,6 +41,13 @@ use Throwable;
  * memory an export needs grows with its rows. Here each chunk of rows is read,
  * written to the file and dropped, so memory stays flat however large the
  * export is.
+ *
+ * Pages are read by key, not by offset: each continues after the last row of
+ * the one before, in the export's own order. Rows added or deleted while the
+ * export runs therefore cannot shift the pages: a row is written at most once,
+ * and one that exists and matches for the whole export exactly once. For that
+ * the order must end in the model's key, and the columns before it must not
+ * change once a row is created.
  *
  * The file reads back the same as Laravel Excel's: the sheet is named
  * "Worksheet", every value goes through the same value binder (so numeric
@@ -143,12 +153,9 @@ class StreamingXlsxWriter
                 }
             }
 
-            // Pages in the export's own order, as Laravel Excel reads them
-            // (each export orders by a unique column last; see
-            // ExportOrderingTest). lazyById() would reorder the rows.
             $chunkSize = (int) config('excel.exports.chunk_size', 1000);
 
-            foreach ($export->query()->lazy($chunkSize) as $model) {
+            foreach ($this->rows($export->query(), $chunkSize) as $model) {
                 $mapped = $export instanceof WithMapping ? $export->map($model) : $model;
 
                 foreach (ArrayHelper::ensureMultipleRows(Sheet::mapArraybleRow($mapped)) as $row) {
@@ -170,6 +177,119 @@ class StreamingXlsxWriter
         }
 
         return $file;
+    }
+
+    /**
+     * The query's rows in its own order, one page at a time. lazy() would page
+     * by offset, and lazyById() would reorder the rows.
+     *
+     * @return Generator<int, Model>
+     */
+    private function rows(mixed $query, int $chunkSize): Generator
+    {
+        if (! $query instanceof Builder || $query->getQuery()->limit !== null || $query->getQuery()->offset !== null) {
+            throw new LogicException('The streaming XLSX writer only pages an Eloquent query without a limit or offset.');
+        }
+
+        $keys = $this->orderKeys($query);
+        $model = $query->getModel();
+
+        // Each row carries the values it was ordered by, read in the same
+        // query and as the database holds them.
+        $query = clone $query;
+
+        if ($query->getQuery()->columns === null) {
+            $query->select($model->qualifyColumn('*'));
+        }
+
+        foreach ($keys as $index => [$column]) {
+            $query->addSelect("{$column} as export_key_{$index}");
+        }
+
+        // PostgreSQL sorts NULL above every value, the others below.
+        $nullsAreLargest = $query->getQuery()->getConnection()->getDriverName() === 'pgsql';
+        $after = null;
+
+        do {
+            $page = clone $query;
+
+            if ($after !== null) {
+                $page->where(fn (Builder $q) => $this->whereAfter($q, $keys, $after, $nullsAreLargest));
+            }
+
+            $models = $page->limit($chunkSize)->get();
+            $last = $models->last();
+
+            if ($last !== null) {
+                $attributes = $last->getAttributes();
+                $after = array_map(fn (int $index) => $attributes["export_key_{$index}"], array_keys($keys));
+            }
+
+            yield from $models->all();
+        } while ($models->count() === $chunkSize);
+    }
+
+    /**
+     * The query's ORDER BY as (column, descending) pairs, ending in the key.
+     *
+     * @param  Builder<Model>  $query
+     * @return array<int, array{0: string, 1: bool}>
+     */
+    private function orderKeys(Builder $query): array
+    {
+        $model = $query->getModel();
+        $keys = [];
+
+        foreach ($query->getQuery()->orders ?? [] as $order) {
+            if (! is_string($order['column'] ?? null)) {
+                throw new LogicException('The streaming XLSX writer only pages by plain order columns.');
+            }
+
+            $column = str_contains($order['column'], '.') ? $order['column'] : $model->qualifyColumn($order['column']);
+            $keys[] = [$column, $order['direction'] === 'desc'];
+        }
+
+        if ($keys === [] || $keys[array_key_last($keys)][0] !== $model->getQualifiedKeyName()) {
+            throw new LogicException('The streaming XLSX writer needs an order that ends in the key.');
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Keep the rows that sort after the one with these values: past it in the
+     * first column, or equal there and past it in the next, and so on.
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<int, array{0: string, 1: bool}>  $keys
+     * @param  array<int, mixed>  $values
+     */
+    private function whereAfter(Builder $query, array $keys, array $values, bool $nullsAreLargest): void
+    {
+        [$column, $descending] = $keys[0];
+        $value = $values[0];
+        $nullsLast = $descending !== $nullsAreLargest;
+        $tied = count($keys) > 1;
+
+        if ($value !== null) {
+            $query->where($column, $descending ? '<' : '>', $value);
+
+            if ($nullsLast) {
+                $query->orWhereNull($column);
+            }
+        } elseif (! $nullsLast) {
+            $query->whereNotNull($column);
+        } elseif (! $tied) {
+            // Nothing sorts after a trailing NULL (a key is never NULL).
+            $query->whereRaw('0 = 1');
+        }
+
+        if ($tied) {
+            $query->orWhere(function (Builder $q) use ($column, $value, $keys, $values, $nullsAreLargest) {
+                $q->where($column, $value)
+                    ->where(fn (Builder $next) => $this->whereAfter($next, array_slice($keys, 1), array_slice($values, 1), $nullsAreLargest));
+            });
+        }
     }
 
     /**

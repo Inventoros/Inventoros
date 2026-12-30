@@ -16,9 +16,9 @@ use Tests\Feature\Api\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
 
 /**
- * Exports are read in chunks of 1000 rows with LIMIT/OFFSET. Rows that share
- * a created_at (an import, a bulk insert) need a unique tiebreak, or a row
- * can be skipped at one chunk boundary and repeated at the next.
+ * Exports are read in chunks of 1000 rows. Rows that share a created_at (an
+ * import, a bulk insert) need a unique tiebreak, or a row can be skipped at
+ * one chunk boundary and repeated at the next.
  */
 class ExportOrderingTest extends TestCase
 {

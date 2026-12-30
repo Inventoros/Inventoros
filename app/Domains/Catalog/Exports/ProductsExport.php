@@ -91,8 +91,10 @@ final class ProductsExport extends ProductSpreadsheetValueBinder implements From
             $query->lowStock();
         }
 
-        // Read in chunks: the id keeps rows created at the same moment in one
-        // order, so none is skipped or repeated at a chunk boundary.
+        // The writer continues each page after the last row it read, so the
+        // order ends in the id and uses columns that do not change once a row
+        // exists: then rows added or deleted during an export cannot make it
+        // skip or repeat another.
         return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
     }
 
