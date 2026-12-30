@@ -10,7 +10,9 @@ use App\Models\Customer;
 use App\Models\DataExport;
 use App\Models\Order\Order;
 use App\Models\Order\OrderItem;
+use App\Models\Role;
 use App\Models\Shipping\Shipment;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -140,5 +142,50 @@ class OrderReadWarehouseAccessTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('orders.show', $this->orderNone))
             ->assertInertia(fn (Assert $page) => $page->has('shipments', 2)->has('shipping.warehouses', 2));
+    }
+
+    public function test_the_dashboard_recent_orders_follow_the_users_warehouses(): void
+    {
+        $this->actingAs($this->restricted)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('recentOrders', 2))
+            ->assertDontSee('ORD-BRAVO');
+    }
+
+    public function test_the_dashboard_hides_a_customer_record_invoice_address_without_view_customers(): void
+    {
+        $this->customer->forceFill(['email' => 'records@casey.test'])->save();
+        $this->orderA->forceFill(['customer_email' => null, 'invoice_sent_to' => 'records@casey.test'])->save();
+        $clerk = $this->makeRoleUser(['view_orders', 'view_products']);
+
+        $this->actingAs($clerk)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('records@casey.test');
+    }
+
+    public function test_global_search_leaves_out_orders_of_other_warehouses(): void
+    {
+        $orders = $this->actingAs($this->restricted)
+            ->getJson(route('search', ['q' => 'ORD-']))
+            ->assertOk()
+            ->json('orders');
+
+        $titles = array_column($orders, 'title');
+        sort($titles);
+        $this->assertSame(['ORD-ALPHA', 'ORD-NOWHERE'], $titles);
+    }
+
+    private function makeRoleUser(array $permissions): User
+    {
+        $role = Role::create([
+            'name' => 'Clerk '.uniqid(), 'slug' => 'clerk-'.uniqid(), 'organization_id' => $this->organization->id,
+            'is_system' => false, 'permissions' => $permissions,
+        ]);
+        $user = User::factory()->forOrganization($this->organization->id)->create();
+        $user->roles()->attach($role->id);
+
+        return $user;
     }
 }
