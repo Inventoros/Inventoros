@@ -1,5 +1,35 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.4 to v3.2.5
+
+Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do this
+for you). The migration adds `parent_token_id` and an index to `personal_access_tokens`.
+
+- **Minted tokens are revoked with their parent.** Revoking a token (`DELETE /api/v1/tokens/{id}`,
+  `POST /api/v1/logout`, **Settings > API tokens**, a password reset, an administrator setting the
+  password, or removing a member) now also revokes every token minted from it with
+  `POST /api/v1/tokens`. Tokens created before 3.2.5 have no parent and are not linked: if a token
+  leaked before you upgraded, revoke the tokens minted from it by hand in **Settings > API tokens**,
+  in each organization. Create long-lived integration tokens in **Settings > API tokens** rather
+  than minting them from a token you will revoke.
+- **Customer portal sign-in limit.** 20 wrong passwords for one contact within an hour pause that
+  contact's portal sign-in, except in browsers that signed in to the contact before. Clear it from
+  the customer's page or with
+  `php artisan inventoros:unlock-sign-in <email> --portal --organization=<slug>`.
+- **Security events in the application log.** Each security event is also written to the
+  application log at `warning` level. If you ship logs to a collector, expect these lines; if your
+  log level is above `warning`, lower it to keep them. On cPanel and manual installs the default
+  log is `storage/logs/laravel.log`.
+- **Renamed event.** The console two-factor unlock is recorded as `two_factor.unlocked`. Activity
+  log filters or alerts on the new console unlock events should use `auth.sign_in_unlocked`,
+  `portal.sign_in_unlocked` and `two_factor.unlocked`.
+- **Scheduled reports** are sent through the organization's mailer, like the test email. If your
+  reports used to arrive through the server's default mailer, check the organization's mail
+  settings.
+- **Return notes.** Returns gain an internal notes field that the portal never shows. Notes written
+  before 3.2.5 stay in the customer-visible Notes field.
+- **New API tokens** in **Settings > API tokens** default to a 90-day lifetime.
+
 ## Upgrading from v3.2.3 to v3.2.4
 
 No migrations, commands or settings. This release narrows what users without the matching
