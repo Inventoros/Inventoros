@@ -34,6 +34,13 @@ class SchedulerHealth
 
     public const HEARTBEAT_EVENT = 'inventoros:scheduler-heartbeat';
 
+    /**
+     * The PHP version the scheduler last ran with. On shared hosting the cron
+     * PHP is often another binary or version than the web PHP, and the
+     * scheduler runs updates (see UpdateController::update()).
+     */
+    public const PHP_VERSION_KEY = 'inventoros:scheduler:php-version';
+
     /** The scheduler runs every minute; allow for a few missed runs. */
     public const STALE_AFTER_MINUTES = 10;
 
@@ -194,6 +201,26 @@ class SchedulerHealth
     public function beat(): void
     {
         Cache::forever(self::HEARTBEAT_KEY, now()->getTimestamp());
+        Cache::forever(self::PHP_VERSION_KEY, self::phpVersion());
+    }
+
+    /**
+     * The PHP version (major.minor.release) the scheduler ran with at its
+     * last heartbeat; null before the first one.
+     */
+    public function schedulerPhpVersion(): ?string
+    {
+        $version = Cache::get(self::PHP_VERSION_KEY);
+
+        return is_string($version) && $version !== '' ? $version : null;
+    }
+
+    /**
+     * This process's PHP version, major.minor.release.
+     */
+    public static function phpVersion(): string
+    {
+        return PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'.'.PHP_RELEASE_VERSION;
     }
 
     public function lastHeartbeat(): ?Carbon

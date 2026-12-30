@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Odzyskać teraz? Zostanie przywrócona kopia zapasowa utworzona przed aktualizacją, pliki i baza danych. Wszystko, co wprowadzono od {started}, zostanie utracone.",
       "confirmRecoverRestore": "Odzyskać teraz? {file} zostanie przywrócony ponownie, pliki i baza danych.",
       "confirmRecoverUp": "Odzyskać teraz? Żadne pliki nie zostały jeszcze zmienione albo operacja się zakończyła, więc zostanie tylko wyłączony tryb konserwacji.",
-      "confirmDeleteRecordedBackup": "{file} to kopia zapasowa, której nieukończona aktualizacja lub przywracanie potrzebuje do odzyskania. Bez niej Odzyskaj nie przywróci witryny. Usunąć mimo to?"
+      "confirmDeleteRecordedBackup": "{file} to kopia zapasowa, której nieukończona aktualizacja lub przywracanie potrzebuje do odzyskania. Bez niej Odzyskaj nie przywróci witryny. Usunąć mimo to?",
+      "schedulerPhp": "PHP harmonogramu: {version}",
+      "schedulerPhpUnknown": "PHP harmonogramu: jeszcze nieznany (harmonogram jeszcze się nie uruchomił)",
+      "webPhp": "PHP serwera WWW: {version}",
+      "phpMismatch": "Harmonogram używa PHP {scheduler}, a serwer WWW PHP {web}. Ustaw wpis cron na tę samą wersję PHP: harmonogram wykonuje z nią zaplanowane zadania."
     },
     "createRole": "Utwórz rolę",
     "createUser": "Utwórz użytkownika",

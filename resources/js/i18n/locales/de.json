@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Jetzt reparieren? Dabei wird die vor dem Update erstellte Sicherung zurückgespielt, Dateien und Datenbank. Alles, was seit {started} eingegeben wurde, geht verloren.",
       "confirmRecoverRestore": "Jetzt reparieren? Dabei wird {file} erneut zurückgespielt, Dateien und Datenbank.",
       "confirmRecoverUp": "Jetzt reparieren? Es wurden noch keine Dateien geändert oder der Vorgang war schon fertig, daher wird nur der Wartungsmodus beendet.",
-      "confirmDeleteRecordedBackup": "{file} ist die Sicherung, die das nicht abgeschlossene Update bzw. die Wiederherstellung zum Reparieren braucht. Ohne sie kann Reparieren die Website nicht wiederherstellen. Trotzdem löschen?"
+      "confirmDeleteRecordedBackup": "{file} ist die Sicherung, die das nicht abgeschlossene Update bzw. die Wiederherstellung zum Reparieren braucht. Ohne sie kann Reparieren die Website nicht wiederherstellen. Trotzdem löschen?",
+      "schedulerPhp": "Scheduler-PHP: {version}",
+      "schedulerPhpUnknown": "Scheduler-PHP: noch unbekannt (der Scheduler ist noch nicht gelaufen)",
+      "webPhp": "Webserver-PHP: {version}",
+      "phpMismatch": "Der Scheduler verwendet PHP {scheduler}, der Webserver PHP {web}. Richten Sie den Cron-Eintrag auf dieselbe PHP-Version aus: Der Scheduler führt damit die geplanten Aufgaben aus."
     },
     "createRole": "Rolle erstellen",
     "createUser": "Benutzer erstellen",

@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "现在修复吗？这会恢复更新前创建的备份（文件和数据库）。自 {started} 以来输入的所有内容都将丢失。",
       "confirmRecoverRestore": "现在修复吗？这会再次恢复 {file}（文件和数据库）。",
       "confirmRecoverUp": "现在修复吗？尚未更改任何文件，或操作已经完成，因此只会让站点退出维护模式。",
-      "confirmDeleteRecordedBackup": "{file} 是未完成的更新或恢复进行修复所需的备份。没有它，“修复”无法恢复站点。仍要删除吗？"
+      "confirmDeleteRecordedBackup": "{file} 是未完成的更新或恢复进行修复所需的备份。没有它，“修复”无法恢复站点。仍要删除吗？",
+      "schedulerPhp": "调度器 PHP：{version}",
+      "schedulerPhpUnknown": "调度器 PHP：尚不清楚（调度器尚未运行）",
+      "webPhp": "Web 服务器 PHP：{version}",
+      "phpMismatch": "调度器使用 PHP {scheduler}，Web 服务器使用 PHP {web}。请让 cron 条目使用相同的 PHP 版本：调度器用它运行定时任务。"
     },
     "createRole": "创建角色",
     "createUser": "创建用户",

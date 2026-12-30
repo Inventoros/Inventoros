@@ -28,6 +28,9 @@ const props = defineProps({
     backups: Array,
     githubRepo: String,
     interruptedUpdate: { type: Object, default: null },
+    // The PHP version the scheduler (cron) last ran with, and this web PHP.
+    schedulerPhpVersion: { type: String, default: null },
+    webPhpVersion: { type: String, default: null },
 });
 
 
@@ -324,6 +327,13 @@ const deleteBackup = async (backupFile) => {
         alert(t('admin.update.deleteBackupFailed'));
     }
 };
+
+// major.minor: a cron PHP of another minor version may lack extensions or
+// fall outside the release's supported range.
+const minorVersion = (version) => (version ?? '').split('.').slice(0, 2).join('.');
+const phpMismatch = computed(() => !!props.schedulerPhpVersion
+    && !!props.webPhpVersion
+    && minorVersion(props.schedulerPhpVersion) !== minorVersion(props.webPhpVersion));
 
 const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-text-secondary';
 </script>
@@ -655,7 +665,23 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                             <Info :size="16" class="mt-0.5 shrink-0 text-brand" />
                             <span>{{ t('admin.update.autoMigrations') }}</span>
                         </li>
+                        <li class="flex items-start gap-2.5">
+                            <Info :size="16" class="mt-0.5 shrink-0 text-brand" />
+                            <span>
+                                {{ t('admin.update.webPhp', { version: webPhpVersion }) }}<br>
+                                {{ schedulerPhpVersion
+                                    ? t('admin.update.schedulerPhp', { version: schedulerPhpVersion })
+                                    : t('admin.update.schedulerPhpUnknown') }}
+                            </span>
+                        </li>
                     </ul>
+                    <div
+                        v-if="phpMismatch"
+                        class="mt-4 flex items-start gap-2.5 rounded-lg border border-status-warning/30 bg-status-warning-soft p-3 text-sm text-text-secondary"
+                    >
+                        <TriangleAlert :size="16" class="mt-0.5 shrink-0 text-status-warning" />
+                        <span>{{ t('admin.update.phpMismatch', { scheduler: schedulerPhpVersion, web: webPhpVersion }) }}</span>
+                    </div>
                 </div>
             </Card>
         </div>

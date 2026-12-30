@@ -2328,7 +2328,11 @@
       "confirmRecoverUpdate": "Recuperar agora? Isso restaura o backup feito antes da atualização, arquivos e banco de dados. Tudo o que foi inserido desde {started} será perdido.",
       "confirmRecoverRestore": "Recuperar agora? Isso restaura {file} novamente, arquivos e banco de dados.",
       "confirmRecoverUp": "Recuperar agora? Nenhum arquivo havia sido alterado, ou o processo já tinha terminado, então isso apenas tira o site do modo de manutenção.",
-      "confirmDeleteRecordedBackup": "{file} é o backup de que a atualização ou restauração não concluída precisa para a recuperação. Sem ele, Recuperar não consegue restaurar o site. Excluir mesmo assim?"
+      "confirmDeleteRecordedBackup": "{file} é o backup de que a atualização ou restauração não concluída precisa para a recuperação. Sem ele, Recuperar não consegue restaurar o site. Excluir mesmo assim?",
+      "schedulerPhp": "PHP do agendador: {version}",
+      "schedulerPhpUnknown": "PHP do agendador: ainda desconhecido (o agendador ainda não foi executado)",
+      "webPhp": "PHP do servidor web: {version}",
+      "phpMismatch": "O agendador usa o PHP {scheduler} e o servidor web o PHP {web}. Aponte a entrada do cron para a mesma versão do PHP: o agendador executa as tarefas agendadas com ela."
     },
     "createRole": "Criar Função",
     "createUser": "Criar Usuário",
