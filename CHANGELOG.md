@@ -6,6 +6,35 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.7] - 2026-12-30
+
+Reliability of updates, the scheduler, Docker and the installers, plus small fixes. One migration (an index for scan history pruning). Read [UPGRADE.md](UPGRADE.md) before updating: `app:update` exit codes, the Docker image pin and SQLite defaults change.
+
+### Changed
+
+- **`php artisan app:update` exit codes:** 0 when it did what was asked or had nothing to do, 1 when it failed (now including GitHub being unreachable, which used to exit 0), 2 when it refused to start (another update or restore running, an unfinished one to recover, not enough disk space, or the site already running again on Recover). `--restore --no-interaction` needs `--force`.
+- **Only the three newest pre-update backups are kept** after an update succeeds (`INVENTOROS_UPDATE_KEEP_PRE_UPDATE_BACKUPS`, at least two). Pre-update backups leave out `storage/logs` and `storage/app/private/exports`. Backups you take yourself, the newest backup and the one an unfinished update needs are never deleted.
+- **The Docker production file pins the release it came with** instead of `latest`, and `install.sh` refuses to cross a major version unless you pass `--allow-major` (also with an explicit `--version`).
+- **SQLite uses WAL** with a 5 second busy timeout and immediate transactions. On a network file system (NFS, SMB) set `DB_SQLITE_JOURNAL_MODE=delete`.
+- **`/up` checks the database** and answers 500 while it is unreachable.
+- **Report date filters use the organization's day**; order dates are calendar days.
+- Scan history retention is configurable with `SCAN_HISTORY_DAYS` (default 180) and pruned through an index. Failed jobs older than 30 days and expired database cache rows are pruned nightly.
+- Release lookups are cached and time out sooner.
+
+### Fixed
+
+- An update or restore killed before it recorded anything no longer blocks updates for three hours; its lock is released once no update is running.
+- Temp file cleanup respects the update run lock, and the app starts in a fresh process after an update.
+- The updater checks that `VERSION` is writable before it changes anything.
+- A backup started from the Updates page keeps running past PHP's request time limit (up to 10 minutes) and when the browser is closed; a database dump it leaves behind is removed after a day.
+- Scheduled tasks get overlap windows that fit how long they run, and a task that keeps failing shows a warning to admins on the dashboard.
+- Docker gives migrations 10 minutes before health checks count, and the container stops with a clear error when the database never comes up.
+- The web installer writes `.env` atomically and marks the install finished last.
+- Negative bin quantities are set to 0 when the column becomes unsigned, and each one is logged with its product, location and old quantity so it can be recounted.
+- Approve and reject are hidden on cancelled transfers.
+- Changing a purchase order line's variant resets its destination.
+- Rounding in the work order start check.
+
 ## [3.2.6] - 2026-12-30
 
 Scan station and approval follow-ups. One migration (an index and a stored setting). Read [UPGRADE.md](UPGRADE.md) before updating.
