@@ -112,6 +112,15 @@ final class SalesOrderApprovalQueueTest extends TestCase
         $this->assertSame('ok', $order->approval_notes);
     }
 
+    public function test_approving_a_sales_order_books_nothing(): void
+    {
+        $this->actingAs($this->orderApprover);
+        $decided = app(ApprovalService::class)->approve($this->orderApprover, ApprovalService::SALES_ORDER, $this->order->id);
+
+        $this->assertSame(OrderApprovalStatus::APPROVED, $decided->approval_status);
+        $this->assertFalse(ApprovalService::bookedOnApproval($decided));
+    }
+
     public function test_rejecting_from_the_queue_cancels_and_restocks(): void
     {
         $this->assertSame(95, $this->product->fresh()->stock);

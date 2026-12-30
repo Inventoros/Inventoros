@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Approvals;
 
+use App\Domains\Approvals\Services\ApprovalService;
 use App\Enums\Permission;
 use App\Models\Inventory\StockAdjustmentRequest;
+use App\Models\Inventory\StockTransfer;
 use App\Models\PermissionSet;
+use App\Models\Purchasing\PurchaseOrder;
 use App\Models\Role;
 use App\Support\ApprovalSettings;
 use Database\Seeders\RoleSeeder;
@@ -99,6 +102,29 @@ class PendingApprovalsPageTest extends TestCase
         $this->actingAs($this->approver)
             ->get(route('approvals.index'))
             ->assertInertia(fn (Assert $page) => $page->has('pending', 2)->where('pendingApprovalsCount', 2));
+    }
+
+    public function test_approving_a_purchase_order_an_adjustment_or_an_ordinary_transfer_books_nothing(): void
+    {
+        $this->seedPending();
+        $service = app(ApprovalService::class);
+        $this->actingAs($this->approver);
+
+        $po = PurchaseOrder::where('created_by', $this->requester->id)->sole();
+        $decided = [
+            $service->approve($this->approver, ApprovalService::PURCHASE_ORDER, $po->id),
+            $service->approve($this->approver, ApprovalService::STOCK_ADJUSTMENT, StockAdjustmentRequest::sole()->id),
+            $service->approve($this->approver, ApprovalService::STOCK_TRANSFER, StockTransfer::sole()->id),
+        ];
+
+        foreach ($decided as $model) {
+            $this->assertFalse(ApprovalService::bookedOnApproval($model), $model::class.' was not booked by its approval');
+        }
+        // A rejection books nothing either.
+        $other = $this->draftPo();
+        $this->actingAs($this->requester)->post(route('purchase-orders.submit-approval', $other));
+        $this->actingAs($this->approver);
+        $this->assertFalse(ApprovalService::bookedOnApproval($service->reject($this->approver, ApprovalService::PURCHASE_ORDER, $other->id, 'No')));
     }
 
     // ==================== SETTINGS ====================

@@ -142,6 +142,42 @@ final class HeldMoveApprovalTest extends TestCase
         $this->assertSame('completed', $transfer->fresh()->status);
     }
 
+    public function test_the_answer_comes_from_the_approval_not_from_the_transfer_state(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+        // Completed some other way while its approval still waits: approving
+        // it books nothing, so the answer must not say it was completed.
+        $transfer->forceFill(['status' => 'completed'])->save();
+        $token = $this->approver->createToken('approve', ['*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)->postJson("/api/v1/approvals/stock_transfer/{$transfer->id}/approve")
+            ->assertOk()
+            ->assertJsonPath('message', 'Request approved');
+    }
+
+    public function test_the_booked_mark_stays_on_the_decided_model_and_is_never_stored(): void
+    {
+        $this->heldMove(3);
+        $transfer = StockTransfer::sole();
+
+        $this->actingAs($this->approver);
+        $decided = app(ApprovalService::class)->approve($this->approver, ApprovalService::STOCK_TRANSFER, $transfer->id);
+        $this->app['auth']->forgetGuards();
+
+        $this->assertTrue(ApprovalService::bookedOnApproval($decided));
+        $this->assertSame('completed', $decided->status);
+        // Not an attribute: it never reaches the row, the request summary
+        // or anything serialized from the model.
+        $this->assertArrayNotHasKey('booked_by_approval', $decided->getAttributes());
+        $this->assertArrayNotHasKey('bookedByApproval', $decided->getAttributes());
+        $this->assertStringNotContainsStringIgnoringCase('booked', json_encode($decided->toArray()));
+        $this->assertStringNotContainsStringIgnoringCase('booked', json_encode(app(ApprovalService::class)->describe(ApprovalService::STOCK_TRANSFER, $decided)));
+        // The transfer read back later was not decided by this call.
+        $this->assertFalse(ApprovalService::bookedOnApproval($transfer->fresh()));
+    }
+
     public function test_graphql_returns_the_transfer_status_after_approval(): void
     {
         $this->heldMove(3);
