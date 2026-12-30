@@ -224,8 +224,9 @@ class UpdateController extends Controller
     /**
      * Whether to hand an update to the scheduler: turned on
      * (update.via_scheduler), the scheduler ran in the last
-     * HANDOFF_HEARTBEAT_MINUTES, with the same PHP major.minor version as
-     * this web server, and the site is not already down (a bypass session
+     * HANDOFF_HEARTBEAT_MINUTES, as the same OS user (where known) and with
+     * the same PHP major.minor version as this web server, and the site is
+     * not already down (a bypass session
      * finishing an earlier run).
      */
     private function schedulerCanRunUpdates(): bool
@@ -236,6 +237,14 @@ class UpdateController extends Controller
 
         $heartbeat = $this->schedulerHealth->lastHeartbeat();
         if ($heartbeat === null || $heartbeat->lessThan(now()->subMinutes(self::HANDOFF_HEARTBEAT_MINUTES))) {
+            return false;
+        }
+
+        // Another OS user than the web server's cannot read the request's
+        // bypass secret. Compared only where both are known.
+        $schedulerUser = $this->schedulerHealth->schedulerProcessUser();
+        $webUser = $this->schedulerHealth->processUser();
+        if ($schedulerUser !== null && $webUser !== null && $schedulerUser !== $webUser) {
             return false;
         }
 

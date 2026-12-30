@@ -956,17 +956,58 @@ class UpdateService
         $requestedBy = $record['requested_by'] ?? null;
         $this->eventContext = ['requested_by' => $requestedBy, 'requested_at' => $record['requested_at'] ?? null];
 
+        // Without the secret the admin holds, the site would go down behind
+        // a link nobody has (a different cron user cannot read the file,
+        // say). Not started: the page then runs it in its own request.
+        $bypassSecret = $this->state->requestSecret();
+        if ($bypassSecret === null) {
+            try {
+                return $this->refuseRequestWithoutSecret($startedAt);
+            } finally {
+                $this->state->forgetRequestSecret();
+                $this->eventContext = [];
+                $this->state->releaseRunLock();
+                $lock->release();
+            }
+        }
+
         Log::info('Running the update handed to the scheduler', ['component' => 'update_service', 'requested_by' => $requestedBy]);
 
         try {
             // runUpdate() releases both locks when it ends.
-            $result = $this->runUpdate(null, $progressCallback, $this->state->requestSecret() ?? self::newBypassSecret(), null, $lock);
+            $result = $this->runUpdate(null, $progressCallback, $bypassSecret, null, $lock);
         } finally {
             $this->state->forgetRequestSecret();
             $this->eventContext = [];
         }
 
         $this->recordResult('update', $result, $startedAt, $this->currentVersion, $this->targetVersion);
+
+        return $result;
+    }
+
+    /**
+     * The update handed to the scheduler could not be started because its
+     * bypass secret cannot be read: record that (result and security log)
+     * and leave the site up.
+     *
+     * @return array{success: false, message: string, error: string}
+     */
+    private function refuseRequestWithoutSecret(string $startedAt): array
+    {
+        $message = 'Could not read the bypass secret of the update handed to the scheduler, so it was not started. Install it again from the Updates page.';
+        Log::error($message, ['component' => 'update_service'] + $this->eventContext);
+
+        $this->securityEvents->record(SecurityEvent::UPDATE_FAILED, [
+            'from_version' => $this->currentVersion,
+            'to_version' => null,
+            'rolled_back' => false,
+            'reason' => 'request_secret_missing',
+            'error' => UpdateSecurityEvents::error($message),
+        ] + $this->eventContext);
+
+        $result = ['success' => false, 'message' => $message, 'error' => 'request_secret_missing'];
+        $this->recordResult('update', $result, $startedAt, $this->currentVersion, null);
 
         return $result;
     }
