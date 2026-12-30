@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Limite di accesso azzerato per :email.",
     "The job was put back on the queue.": "Il job è stato rimesso in coda.",
     "This job cannot be retried: its class no longer exists.": "Questo job non può essere riprovato: la sua classe non esiste più.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Non può essere riprovato: un’importazione non riuscita elimina il file caricato. Importa di nuovo il file.",
     "The job could not be retried. See the application log.": "Impossibile riprovare il job. Consulta il log dell’applicazione.",
     "That failed job is no longer in the list.": "Quel job non riuscito non è più nell’elenco.",
     "The failed job was deleted.": "Il job non riuscito è stato eliminato.",

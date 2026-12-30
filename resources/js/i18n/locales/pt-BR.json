@@ -4813,6 +4813,7 @@
     "retry": "Tentar novamente",
     "retryAll": "Tentar todas novamente",
     "cannotRetry": "Não é possível tentar novamente: a classe não existe mais.",
+    "importAgain": "Não é possível tentar novamente: uma importação com falha exclui o arquivo enviado. Importe o arquivo novamente.",
     "confirmRetryAll": "Tentar novamente todas as tarefas com falha que permitirem?",
     "confirmDelete": "Excluir esta tarefa com falha? Depois não será possível tentá-la novamente.",
     "emptyTitle": "Nenhuma tarefa com falha",

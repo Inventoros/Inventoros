@@ -82,7 +82,7 @@ const destroy = (job) => {
                             <tr v-for="job in jobs.data" :key="job.uuid" class="align-top">
                                 <td class="px-4 py-3">
                                     <p class="break-all font-mono text-xs text-text-primary">{{ job.name || t('failedJobs.unknownJob') }}</p>
-                                    <p v-if="!job.retryable" class="mt-1 text-xs text-status-warning">{{ t('failedJobs.cannotRetry') }}</p>
+                                    <p v-if="!job.retryable" class="mt-1 text-xs text-status-warning">{{ job.reason === 'import_upload_gone' ? t('failedJobs.importAgain') : t('failedJobs.cannotRetry') }}</p>
                                 </td>
                                 <td class="px-4 py-3 text-text-secondary">{{ job.connection }} / {{ job.queue }}</td>
                                 <td class="px-4 py-3 text-text-secondary">{{ displayDateTime(job.failed_at) }}</td>

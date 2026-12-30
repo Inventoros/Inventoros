@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Se ha quitado el límite de inicio de sesión de :email.",
     "The job was put back on the queue.": "El trabajo se ha devuelto a la cola.",
     "This job cannot be retried: its class no longer exists.": "Este trabajo no se puede reintentar: su clase ya no existe.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "No se puede reintentar: una importación fallida elimina el archivo subido. Vuelve a importar el archivo.",
     "The job could not be retried. See the application log.": "No se pudo reintentar el trabajo. Consulta el registro de la aplicación.",
     "That failed job is no longer in the list.": "Ese trabajo fallido ya no está en la lista.",
     "The failed job was deleted.": "El trabajo fallido se ha eliminado.",

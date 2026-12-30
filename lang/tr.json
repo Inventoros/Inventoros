@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": ":email için giriş sınırı kaldırıldı.",
     "The job was put back on the queue.": "İş yeniden kuyruğa alındı.",
     "This job cannot be retried: its class no longer exists.": "Bu iş yeniden denenemez: sınıfı artık yok.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Yeniden denenemez: başarısız olan içe aktarma yüklenen dosyayı siler. Dosyayı yeniden içe aktarın.",
     "The job could not be retried. See the application log.": "İş yeniden denenemedi. Uygulama günlüğüne bakın.",
     "That failed job is no longer in the list.": "Bu başarısız iş artık listede değil.",
     "The failed job was deleted.": "Başarısız iş silindi.",

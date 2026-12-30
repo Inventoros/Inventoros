@@ -71,7 +71,9 @@ class FailedJobsController extends Controller
             }
 
             if (! $job['retryable']) {
-                return back()->with('error', __('This job cannot be retried: its class no longer exists.'));
+                return back()->with('error', $job['reason'] === 'import_upload_gone'
+                    ? __('Cannot be retried: a failed import deletes its uploaded file. Import the file again.')
+                    : __('This job cannot be retried: its class no longer exists.'));
             }
 
             return $this->requeue($request, $job)

@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "Limite de login removido para :email.",
     "The job was put back on the queue.": "A tarefa voltou para a fila.",
     "This job cannot be retried: its class no longer exists.": "Não é possível tentar novamente esta tarefa: a classe não existe mais.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Não é possível tentar novamente: uma importação com falha exclui o arquivo enviado. Importe o arquivo novamente.",
     "The job could not be retried. See the application log.": "Não foi possível tentar a tarefa novamente. Veja o log da aplicação.",
     "That failed job is no longer in the list.": "Essa tarefa com falha não está mais na lista.",
     "The failed job was deleted.": "A tarefa com falha foi excluída.",

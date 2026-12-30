@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Jobs\ProcessOrderImportJob;
+use App\Jobs\ProcessProductImportJob;
 use App\Services\Update\UpdateSecurityEvents;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -31,6 +33,9 @@ final class FailedJobs
 
     /** Framework jobs that carry a mailable, notification or listener. */
     private const WRAPPERS = [SendQueuedMailable::class, SendQueuedNotifications::class, CallQueuedListener::class];
+
+    /** Imports delete their uploaded file when they fail, so a retry has nothing to read. */
+    private const UPLOAD_IMPORTS = [ProcessOrderImportJob::class, ProcessProductImportJob::class];
 
     /**
      * Only a database store can be listed. Other drivers keep failed jobs
@@ -60,7 +65,7 @@ final class FailedJobs
     }
 
     /**
-     * @return array{uuid: string, name: string|null, connection: string, queue: string, failed_at: string, error: string, retryable: bool}|null
+     * @return array{uuid: string, name: string|null, connection: string, queue: string, failed_at: string, error: string, retryable: bool, reason: string|null}|null
      */
     public function find(string $id): ?array
     {
@@ -101,7 +106,7 @@ final class FailedJobs
         $count = 0;
 
         foreach ($this->query()->select(['id', 'payload'])->lazyById(500) as $row) {
-            if ($this->retryableJob($this->payload($row))) {
+            if ($this->refusal($this->payload($row)) === null) {
                 $count++;
             }
         }
@@ -124,12 +129,13 @@ final class FailedJobs
     }
 
     /**
-     * @return array{uuid: string, name: string|null, connection: string, queue: string, failed_at: string, error: string, retryable: bool}
+     * @return array{uuid: string, name: string|null, connection: string, queue: string, failed_at: string, error: string, retryable: bool, reason: string|null}
      */
     private function summary(object $row): array
     {
         $payload = $this->payload($row);
         $name = $payload['displayName'] ?? null;
+        $reason = $this->refusal($payload);
 
         return [
             'uuid' => (string) $row->{$this->key()},
@@ -138,7 +144,8 @@ final class FailedJobs
             'queue' => (string) $row->queue,
             'failed_at' => Carbon::parse($row->failed_at, config('app.timezone'))->toIso8601String(),
             'error' => $this->firstLine((string) $row->exception),
-            'retryable' => $this->retryableJob($payload),
+            'retryable' => $reason === null,
+            'reason' => $reason,
         ];
     }
 
@@ -153,15 +160,24 @@ final class FailedJobs
     }
 
     /**
+     * Why a job cannot be retried, or null when it can.
+     *
      * @param  array<string, mixed>  $payload
+     * @return 'missing_class'|'import_upload_gone'|null
      */
-    private function retryableJob(array $payload): bool
+    private function refusal(array $payload): ?string
     {
         $class = $payload['data']['commandName'] ?? null;
 
+        if (in_array($class, self::UPLOAD_IMPORTS, true)) {
+            return 'import_upload_gone';
+        }
+
         // A wrapper is named after what it carries, which must exist too.
-        return $this->classExists($class)
+        $exists = $this->classExists($class)
             && (! in_array($class, self::WRAPPERS, true) || $this->classExists($payload['displayName'] ?? null));
+
+        return $exists ? null : 'missing_class';
     }
 
     private function withoutAddresses(string $text): string

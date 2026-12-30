@@ -4813,6 +4813,7 @@
     "retry": "Ponów",
     "retryAll": "Ponów wszystkie",
     "cannotRetry": "Nie można ponowić: klasa zadania już nie istnieje.",
+    "importAgain": "Nie można ponowić: nieudany import usuwa przesłany plik. Zaimportuj plik ponownie.",
     "confirmRetryAll": "Ponowić wszystkie nieudane zadania, które można ponowić?",
     "confirmDelete": "Usunąć to nieudane zadanie? Nie będzie można go potem ponowić.",
     "emptyTitle": "Brak nieudanych zadań",

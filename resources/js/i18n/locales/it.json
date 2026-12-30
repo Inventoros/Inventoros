@@ -4813,6 +4813,7 @@
     "retry": "Riprova",
     "retryAll": "Riprova tutti",
     "cannotRetry": "Non può essere riprovato: la sua classe non esiste più.",
+    "importAgain": "Non può essere riprovato: un’importazione non riuscita elimina il file caricato. Importa di nuovo il file.",
     "confirmRetryAll": "Riprovare tutti i job non riusciti che lo consentono?",
     "confirmDelete": "Eliminare questo job non riuscito? Non potrà più essere riprovato.",
     "emptyTitle": "Nessun job non riuscito",

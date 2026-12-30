@@ -4813,6 +4813,7 @@
     "retry": "Erneut versuchen",
     "retryAll": "Alle erneut versuchen",
     "cannotRetry": "Kann nicht erneut ausgeführt werden: Die Klasse ist nicht mehr vorhanden.",
+    "importAgain": "Kann nicht erneut ausgeführt werden: Ein fehlgeschlagener Import löscht seine hochgeladene Datei. Importieren Sie die Datei erneut.",
     "confirmRetryAll": "Alle fehlgeschlagenen Jobs, bei denen das möglich ist, erneut ausführen?",
     "confirmDelete": "Diesen fehlgeschlagenen Job löschen? Er kann danach nicht mehr ausgeführt werden.",
     "emptyTitle": "Keine fehlgeschlagenen Jobs",

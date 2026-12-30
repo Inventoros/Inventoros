@@ -71,7 +71,7 @@ Each row shows the job's name, connection and queue, when it failed and the firs
 - **Retry all** does the same for the jobs that can be retried, up to 50 at a time (fewer on a slow server). The page says how many are left; click it again for the next batch.
 - **Delete** removes the job for good.
 
-A job whose class no longer exists, for example one that came from a plugin that has been removed, cannot be retried; delete it. Retries and deletions are recorded in the activity log (`queue.failed_job_retried`, `queue.failed_job_deleted`). Failed jobs are deleted after 30 days (`QUEUE_FAILED_PRUNE_HOURS` in `.env`).
+A job whose class no longer exists, for example one that came from a plugin that has been removed, cannot be retried; delete it. A failed product or order import cannot be retried either, because it deletes its uploaded file: import the file again, then delete the row. Retries and deletions are recorded in the activity log (`queue.failed_job_retried`, `queue.failed_job_deleted`). Failed jobs are deleted after 30 days (`QUEUE_FAILED_PRUNE_HOURS` in `.env`).
 
 The page lists failed jobs kept in the database, which is the default. With another `QUEUE_FAILED_DRIVER`, use `php artisan queue:retry` on the server.
 

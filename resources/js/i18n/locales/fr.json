@@ -4813,6 +4813,7 @@
     "retry": "Relancer",
     "retryAll": "Tout relancer",
     "cannotRetry": "Impossible de relancer : sa classe n’existe plus.",
+    "importAgain": "Impossible de relancer : une importation en échec supprime le fichier téléversé. Importez de nouveau le fichier.",
     "confirmRetryAll": "Relancer toutes les tâches en échec qui peuvent l’être ?",
     "confirmDelete": "Supprimer cette tâche en échec ? Elle ne pourra plus être relancée.",
     "emptyTitle": "Aucune tâche en échec",

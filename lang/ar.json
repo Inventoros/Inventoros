@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "تم مسح حد تسجيل الدخول لـ :email.",
     "The job was put back on the queue.": "أُعيدت المهمة إلى قائمة الانتظار.",
     "This job cannot be retried: its class no longer exists.": "لا يمكن إعادة محاولة هذه المهمة: لم تعد فئتها موجودة.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "تتعذر إعادة المحاولة: يحذف الاستيراد الفاشل ملفه المرفوع. استورد الملف مرة أخرى.",
     "The job could not be retried. See the application log.": "تعذرت إعادة محاولة المهمة. راجع سجل التطبيق.",
     "That failed job is no longer in the list.": "لم تعد هذه المهمة الفاشلة في القائمة.",
     "The failed job was deleted.": "تم حذف المهمة الفاشلة.",

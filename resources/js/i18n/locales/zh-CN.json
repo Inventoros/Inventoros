@@ -4813,6 +4813,7 @@
     "retry": "重试",
     "retryAll": "全部重试",
     "cannotRetry": "无法重试：该任务类已不存在。",
+    "importAgain": "无法重试：导入失败时会删除上传的文件。请重新导入该文件。",
     "confirmRetryAll": "重试所有可以重试的失败任务吗？",
     "confirmDelete": "删除这个失败的任务吗？删除后将无法重试。",
     "emptyTitle": "没有失败的任务",

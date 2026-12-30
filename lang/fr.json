@@ -397,6 +397,7 @@
     "Sign-in limit cleared for :email.": "La limite de connexion de :email a été levée.",
     "The job was put back on the queue.": "La tâche a été remise dans la file d’attente.",
     "This job cannot be retried: its class no longer exists.": "Impossible de relancer cette tâche : sa classe n’existe plus.",
+    "Cannot be retried: a failed import deletes its uploaded file. Import the file again.": "Impossible de relancer : une importation en échec supprime le fichier téléversé. Importez de nouveau le fichier.",
     "The job could not be retried. See the application log.": "La tâche n’a pas pu être relancée. Consultez le journal de l’application.",
     "That failed job is no longer in the list.": "Cette tâche en échec n’est plus dans la liste.",
     "The failed job was deleted.": "La tâche en échec a été supprimée.",
