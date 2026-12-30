@@ -447,6 +447,7 @@
       "schedulerStale": "스케줄러가 마지막으로 {date}에 실행되었습니다. 이메일, 웹훅, 재주문 알림, 예약 보고서가 대기 중입니다.",
       "queueBacklog": "15분 넘게 대기 중인 큐 작업: {count}. 이메일과 웹훅이 발송되지 않고 있습니다.",
       "failedJobs": "지난 24시간 동안 실패한 백그라운드 작업: {count}.",
+      "scheduledTaskFailing": "예약된 작업 {task}이(가) 최근 {count}회 실행에서 실패했습니다(마지막: {date}). 오류는 애플리케이션 로그에 있습니다.",
       "help": "cron 작업이 매분 php artisan schedule:run을 실행하는지 확인하세요. 자세한 내용은 cPanel 가이드를 참고하세요."
     },
     "description": "재고, 주문 및 재주문 우선순위 요약입니다.",

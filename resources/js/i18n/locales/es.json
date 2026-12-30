@@ -447,6 +447,7 @@
       "schedulerStale": "El programador se ejecutó por última vez el {date}. Los correos, webhooks, alertas de reposición e informes programados están en espera.",
       "queueBacklog": "Trabajos en cola esperando más de 15 minutos: {count}. Los correos y webhooks no se están enviando.",
       "failedJobs": "Trabajos en segundo plano que fallaron en las últimas 24 horas: {count}.",
+      "scheduledTaskFailing": "La tarea programada {task} falló en sus últimas {count} ejecuciones, la más reciente el {date}. El registro de la aplicación contiene el error.",
       "help": "Compruebe que la tarea cron ejecuta php artisan schedule:run cada minuto. Consulte la guía de cPanel para más detalles."
     },
     "description": "Resumen del inventario, los pedidos y las prioridades de reabastecimiento.",

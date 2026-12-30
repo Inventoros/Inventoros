@@ -164,6 +164,8 @@ Replace `/home/username/inventoros` with the folder that contains `artisan`, and
 
 When the app reports that an email was sent, it has been queued. It is delivered the next time the queue is processed, within about a minute.
 
+Administrators see a warning on the dashboard when the scheduler has stopped, queued jobs are piling up or failing, or a scheduled task has failed three runs in a row (or has not succeeded for three of its intervals). The warning names the task; the application log (`storage/logs`) has the error. A passing run clears it.
+
 ### Step 8: Enable HTTPS
 
 Secure your installation:
