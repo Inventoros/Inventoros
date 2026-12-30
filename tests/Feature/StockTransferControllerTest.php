@@ -783,6 +783,26 @@ class StockTransferControllerTest extends TestCase
         $this->assertEquals($initialStock, $this->product->stock);
     }
 
+    public function test_a_cancelled_transfer_no_longer_offers_approve_or_reject(): void
+    {
+        $transfer = $this->createTransfer([
+            'transferred_by' => $this->stockManager->id,
+            'approval_status' => StockTransfer::APPROVAL_PENDING,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('stock-transfers.show', $transfer))
+            ->assertInertia(fn ($page) => $page->where('approval.can_decide', true));
+
+        $this->actingAs($this->admin)
+            ->post(route('stock-transfers.cancel', $transfer))
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->admin)
+            ->get(route('stock-transfers.show', $transfer))
+            ->assertInertia(fn ($page) => $page->where('approval.can_decide', false));
+    }
+
     public function test_cannot_cancel_completed_transfer(): void
     {
         $transfer = $this->createTransfer(['status' => 'completed', 'completed_at' => now()]);
