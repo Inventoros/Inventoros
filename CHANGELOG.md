@@ -6,6 +6,17 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-29
+
+A security release fixing four access-check bugs reported privately. No migrations, permissions or settings. Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Security
+
+- **Shipment reads follow warehouse limits** ([#520](https://github.com/Inventoros/Inventoros/issues/520)). A user restricted to some warehouses could list and open shipments from other warehouses through REST (`/api/v1/shipments`, `/api/v1/shipments/{id}`, `/api/v1/orders/{id}/shipments`), GraphQL (`shipments`, `Order.shipments`) and the MCP `list_shipments` tool, though changing them was already refused. Reads now apply the same limits as writes, including hiding shipments with no warehouse.
+- **GraphQL supplier details check the token** ([#521](https://github.com/Inventoros/Inventoros/issues/521)). Supplier contact details, payment terms and notes nested under products, purchase orders and other types checked the user's role but not the API token, so a token issued without `view_suppliers` could read them. Both must now allow it.
+- **The order edit page sends only the customer picker fields** ([#522](https://github.com/Inventoros/Inventoros/issues/522)). It sent the whole linked customer, including tax ID, credit limit, payment terms and notes, to users with `edit_orders` but not `view_customers`.
+- **Purchase orders hide supplier details without `view_suppliers`** ([#523](https://github.com/Inventoros/Inventoros/issues/523)). The purchase order pages, the REST purchase order resource and the MCP `get_purchase_order` tool returned the whole supplier record. Without `view_suppliers` (role and, for the API, token) they now return the supplier's id, name, code and currency; the email is kept for users who can send purchase orders.
+
 ## [3.2.2] - 2026-12-29
 
 One migration: a unique index on batch numbers per product, skipped on installs that already have duplicate numbers. New REST endpoint: `PUT /api/v1/products/{product}/batches/{batch}`. New command: `inventoros:batches:ensure-unique-index`. No new permissions or settings. Read [UPGRADE.md](UPGRADE.md) before updating.
