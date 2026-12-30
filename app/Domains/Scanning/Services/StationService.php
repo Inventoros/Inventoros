@@ -1359,6 +1359,17 @@ class StationService
 
     private function undoMove(User $user, Scan $original, Scan $scan): void
     {
+        // A reviewed move whose review was rejected has been moved back
+        // already, by the approver's reversing transfer.
+        $moved = $original->effect_type === 'stock_transfer'
+            ? StockTransfer::withoutGlobalScopes()->where('organization_id', $user->organization_id)->find($original->effect_id)
+            : null;
+        if ($moved?->reversal_transfer_id !== null) {
+            throw StationRefusal::because('This move was reversed when its review was rejected (:transfer).', [
+                'transfer' => StockTransfer::withoutGlobalScopes()->whereKey($moved->reversal_transfer_id)->value('transfer_number'),
+            ]);
+        }
+
         $product = $this->productById($user, (int) $original->product_id);
         $variant = $original->product_variant_id === null ? null : $this->variantById($product, (int) $original->product_variant_id);
 

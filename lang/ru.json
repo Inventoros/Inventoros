@@ -404,5 +404,8 @@
     "Jobs put back on the queue: :count.": "Задач возвращено в очередь: :count.",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Задач возвращено в очередь: :count. Осталось задач, которые можно повторить: :remaining. Нажмите «Повторить все» ещё раз.",
     "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Задач возвращено в очередь: :count. Не удалось повторить: :failed. Осталось задач, которые можно повторить: :remaining. См. журнал приложения.",
-    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Перемещено: :qty x :item из :from в :to (:transfer). Ожидает проверки."
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Перемещено: :qty x :item из :from в :to (:transfer). Ожидает проверки.",
+    "Reverses transfer :transfer, whose review was rejected.": "Сторнирует перемещение :transfer, проверка которого отклонена.",
+    "Transfer :transfer could not be reversed: :reason": "Не удалось сторнировать перемещение :transfer: :reason",
+    "This move was reversed when its review was rejected (:transfer).": "Это перемещение сторнировано, когда его проверка была отклонена (:transfer)."
 }

@@ -404,5 +404,8 @@
     "Jobs put back on the queue: :count.": "Taken weer in de wachtrij gezet: :count.",
     "Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.": "Taken weer in de wachtrij gezet: :count. Resterende taken die opnieuw kunnen: :remaining. Klik opnieuw op ‘Alles opnieuw proberen’.",
     "Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.": "Taken weer in de wachtrij gezet: :count. Taken die niet opnieuw konden worden uitgevoerd: :failed. Resterende taken die opnieuw kunnen: :remaining. Zie het applicatielogboek.",
-    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Verplaatst: :qty x :item van :from naar :to (:transfer). De verplaatsing wacht op controle."
+    "Moved :qty x :item from :from to :to (:transfer). It is waiting for review.": "Verplaatst: :qty x :item van :from naar :to (:transfer). De verplaatsing wacht op controle.",
+    "Reverses transfer :transfer, whose review was rejected.": "Draait overboeking :transfer terug, waarvan de controle is afgewezen.",
+    "Transfer :transfer could not be reversed: :reason": "Overboeking :transfer kon niet worden teruggedraaid: :reason",
+    "This move was reversed when its review was rejected (:transfer).": "Deze verplaatsing is teruggedraaid toen de controle werd afgewezen (:transfer)."
 }
