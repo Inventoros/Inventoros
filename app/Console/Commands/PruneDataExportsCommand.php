@@ -10,6 +10,7 @@ use FilesystemIterator;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RecursiveDirectoryIterator;
@@ -21,8 +22,9 @@ use Throwable;
  * config('exports.retention_days').
  *
  * Also deletes spreadsheet cell cache files older than a day. A finished export
- * removes its own; a killed worker leaves them behind. This happens even when
- * export retention is off.
+ * removes its own; a killed worker leaves them behind. So does the XLSX writer:
+ * its half-written export files and temp folders are deleted after a day too.
+ * Both happen even when export retention is off.
  *
  * What counts as expired:
  *  - completed exports finished before the cutoff (the download link has
@@ -51,6 +53,7 @@ class PruneDataExportsCommand extends Command
     {
         if (! $this->option('dry-run')) {
             $this->sweepCellCache();
+            $this->sweepWriterFiles();
         }
 
         $days = DataExport::retentionDays();
@@ -135,6 +138,57 @@ class PruneDataExportsCommand extends Command
                 @unlink($file->getPathname());
             }
         }
+    }
+
+    /**
+     * Delete the streaming writer's export files and temp folders that no
+     * export can still be using. Other files in the folder are not its own.
+     */
+    private function sweepWriterFiles(): void
+    {
+        $path = (string) config('excel.temporary_files.local_path', storage_path('framework/cache/laravel-excel'));
+
+        if ($path === '' || ! is_dir($path)) {
+            return;
+        }
+
+        $cutoff = now()->subDay()->getTimestamp();
+
+        foreach (new FilesystemIterator($path, FilesystemIterator::SKIP_DOTS) as $entry) {
+            $name = $entry->getFilename();
+
+            if ($entry->isDir() && ! $entry->isLink()) {
+                if (str_starts_with($name, 'xlsx') && $this->newestChange($entry->getPathname()) < $cutoff) {
+                    File::deleteDirectory($entry->getPathname());
+                }
+            } elseif (str_starts_with($name, 'export-')) {
+                $modified = @filemtime($entry->getPathname());
+
+                if ($modified !== false && $modified < $cutoff) {
+                    @unlink($entry->getPathname());
+                }
+            }
+        }
+    }
+
+    /**
+     * When anything in the folder last changed. The folder's own time does not
+     * move while a running export appends to a file inside it.
+     */
+    private function newestChange(string $directory): int
+    {
+        $newest = (int) @filemtime($directory);
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST,
+            RecursiveIteratorIterator::CATCH_GET_CHILD,
+        );
+
+        foreach ($entries as $entry) {
+            $newest = max($newest, (int) @filemtime($entry->getPathname()));
+        }
+
+        return $newest;
     }
 
     /**
