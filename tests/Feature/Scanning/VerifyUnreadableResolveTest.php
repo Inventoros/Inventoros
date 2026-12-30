@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanning;
 
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Platform\Models\ActivityLog;
@@ -422,7 +424,148 @@ final class VerifyUnreadableResolveTest extends TestCase
         $this->assertNotContains('orders', array_slice($locked, 1));
     }
 
+    public function test_on_a_shipment_made_outside_the_station_the_serial_is_confirmed_or_swapped(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $order = $this->order([[$product, 2]]);
+        $line = $order->items[0];
+        $shipment = $this->coreShipment($order, 2);
+        $user = $this->shipmentResolver();
+
+        // Both units of the shipment were verified without their serial.
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment);
+        $first = $this->unreadableScan($user, $session, $product);
+        $second = $this->unreadableScan($user, $session, $product);
+        $this->complete($user, $session)->assertOk()->assertJsonPath('session.summary.without_serial.0.count', 2);
+
+        // CAM-1 is assigned to the line: confirmed, nothing changes.
+        $this->resolve($user, $session, $first, ['serial_id' => $serials[0]->id])
+            ->assertOk()
+            ->assertJsonPath('scan.outcome', 'recorded')
+            ->assertJsonPath('session.summary.without_serial.0.count', 1);
+
+        // CAM-3 is free and every other unit is known: it takes CAM-2's place.
+        $this->resolve($user, $session, $second, ['serial_id' => $serials[2]->id])
+            ->assertOk()
+            ->assertJsonPath('scan.outcome', 'applied')
+            ->assertJsonPath('session.summary.without_serial', [])
+            ->assertJsonPath('session.summary.resolved_serials.1.replaced', 'CAM-2');
+
+        $this->assertSame([$serials[0]->id, $serials[2]->id], $this->pinned($line));
+        $this->assertSame(ProductSerial::STATUS_AVAILABLE, $serials[1]->fresh()->status);
+        $this->assertSame('SHP:'.$shipment, ActivityLog::where('action', 'serial_unreadable_resolved')->latest('id')->first()->properties['document']);
+    }
+
+    public function test_on_a_shipment_picked_at_the_station_only_the_assigned_serial_is_confirmed(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $order = $this->order([[$product, 1]]);
+        $picked = $this->pickedShipment($order, $serials[0]);
+        $user = $this->shipmentResolver();
+        $session = $this->sessionId($user, 'verify', 'shipment', $picked);
+        $scanId = $this->unreadableScan($user, $session, $product);
+        $this->complete($user, $session)->assertOk();
+        $before = $this->serialState();
+
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[2]->id])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.message', 'SHP:'.$picked.' was picked at the scan station, so its serials cannot be changed at Verify. A serial that is not allocated to it was packed by mistake.');
+        $this->assertSame($before, $this->serialState());
+
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[0]->id])
+            ->assertOk()
+            ->assertJsonPath('scan.outcome', 'recorded')
+            ->assertJsonPath('session.summary.without_serial', []);
+        $this->assertSame($before, $this->serialState());
+    }
+
+    public function test_on_a_shipment_a_serial_a_station_pick_put_into_another_shipment_is_refused(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 2]]);
+        $first = $this->pickedShipment($order, $serials[0]);
+        $second = $this->pickedShipment($order, $serials[1]);
+        $user = $this->shipmentResolver();
+        $session = $this->sessionId($user, 'verify', 'shipment', $second);
+        $scanId = $this->unreadableScan($user, $session, $product);
+        $this->complete($user, $session)->assertOk();
+
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[0]->id])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.message', 'Serial CAM-1 belongs to SHP:'.$first.', not SHP:'.$second.'.');
+
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[1]->id])->assertOk();
+    }
+
+    public function test_a_cancelled_shipment_is_refused(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]]);
+        $shipment = $this->coreShipment($order, 1);
+        $user = $this->shipmentResolver();
+        $session = $this->sessionId($user, 'verify', 'shipment', $shipment);
+        $scanId = $this->unreadableScan($user, $session, $product);
+        $this->complete($user, $session)->assertOk();
+        Shipment::whereKey($shipment)->update(['status' => 'cancelled']);
+
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[0]->id])
+            ->assertStatus(422)
+            ->assertJsonPath('scan.message', 'SHP:'.$shipment.' is cancelled, so the serial cannot be recorded.');
+    }
+
+    public function test_a_scan_of_another_session_is_not_found(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $user = $this->resolver();
+        [$session] = $this->verifiedUnreadable($user, $this->order([[$product, 1]]), $product);
+        [, $otherScan] = $this->verifiedUnreadable($user, $this->order([[$product, 1]]), $product);
+
+        $this->resolve($user, $session, $otherScan, ['serial_id' => $serials[0]->id])->assertNotFound();
+    }
+
+    public function test_a_user_outside_the_documents_warehouse_is_refused_and_not_offered_it(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 2);
+        $order = $this->order([[$product, 1]], ['warehouse_id' => $this->main->id]);
+        $user = $this->resolver();
+        [$session, $scanId] = $this->verifiedUnreadable($user, $order, $product);
+
+        // The verifier was moved to the annex since.
+        $user = $this->restrictTo($user, $this->annex);
+        $this->resolve($user, $session, $scanId, ['serial_id' => $serials[0]->id])->assertForbidden();
+        $this->assertFalse(ActivityLog::where('action', 'serial_unreadable_resolved')->exists());
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($user)->get(route('scan.history'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('scans', fn ($scans) => collect($scans)->firstWhere('id', $scanId) !== null
+                    && ! isset(collect($scans)->firstWhere('id', $scanId)['resolve_url'])));
+    }
+
     // ---------- helpers ----------
+
+    private function shipmentResolver(): User
+    {
+        return $this->workerFor('verify', ['view_shipments', 'verify_without_serial', 'edit_products']);
+    }
+
+    private function coreShipment(Order $order, int $quantity): int
+    {
+        $this->actingAs($this->admin);
+        $shipment = app(ShipmentService::class)->create($order, ['carrier' => 'manual', 'items' => [['order_item_id' => $order->items[0]->id, 'quantity' => $quantity]]], $this->admin);
+        $this->app['auth']->forgetGuards();
+
+        return (int) $shipment->id;
+    }
+
+    private function pickedShipment(Order $order, ProductSerial $serial): int
+    {
+        $picker = $this->workerFor('pick');
+        $pick = $this->sessionId($picker, 'pick', 'order', $order->id);
+        $this->scan($picker, $pick, ['product_id' => $serial->product_id, 'serial_id' => $serial->id, 'location_id' => $this->binA->id, 'quantity' => 1])->assertOk();
+
+        return (int) $this->complete($picker, $pick)->assertOk()->json('session.summary.shipment_id');
+    }
 
     private function resolver(): User
     {
