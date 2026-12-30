@@ -6,13 +6,13 @@ namespace Tests\Feature;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Reporting\Exports\StreamingXlsxWriter;
 use App\Domains\Reporting\Models\DataExport;
 use App\Jobs\GenerateDataExportJob;
 use App\Jobs\ProcessOrderImportJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -37,7 +37,7 @@ class StuckBackgroundJobsTest extends TestCase
     public function test_an_export_whose_worker_was_killed_fails_on_the_next_attempt(): void
     {
         $export = $this->export('processing');
-        Excel::shouldReceive('store')->never();
+        $this->mock(StreamingXlsxWriter::class)->shouldReceive('store')->never();
 
         $this->work($export, attemptsAlreadyMade: 1);
 
@@ -62,7 +62,7 @@ class StuckBackgroundJobsTest extends TestCase
     public function test_an_export_that_throws_is_not_tried_again(): void
     {
         $export = $this->export('pending');
-        Excel::shouldReceive('store')->once()->andThrow(new RuntimeException('Disk full.'));
+        $this->mock(StreamingXlsxWriter::class)->shouldReceive('store')->once()->andThrow(new RuntimeException('Disk full.'));
 
         $this->work($export, attemptsAlreadyMade: 0);
 

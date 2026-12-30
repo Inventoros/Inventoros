@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Reporting\Exports\ExportFactory;
+use App\Domains\Reporting\Exports\StreamingXlsxWriter;
 use App\Domains\Reporting\Models\DataExport;
 use App\Models\Scopes\OrganizationScope;
 use Illuminate\Bus\Queueable;
@@ -14,7 +15,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
-use Maatwebsite\Excel\Facades\Excel;
 use RuntimeException;
 use Throwable;
 
@@ -24,7 +24,9 @@ use Throwable;
  * Dispatched by ImportExportController when an export exceeds the synchronous
  * row limit. The work — querying and writing the spreadsheet — runs here on the
  * queue instead of in the request lifecycle, so an arbitrarily large export can
- * no longer time out the HTTP request or exhaust request memory.
+ * no longer time out the HTTP request or exhaust request memory. Rows are
+ * written to the file as they are read (StreamingXlsxWriter), so the worker's
+ * memory does not grow with the export either.
  */
 final class GenerateDataExportJob implements ShouldQueue
 {
@@ -64,7 +66,7 @@ final class GenerateDataExportJob implements ShouldQueue
 
         $writer = ExportFactory::make($export->type, $export->organization_id, $export->filters ?? []);
 
-        if (Excel::store($writer, $export->path, $export->disk) === false) {
+        if (app(StreamingXlsxWriter::class)->store($writer, $export->path, $export->disk) === false) {
             throw new RuntimeException('The export file could not be stored.');
         }
 
