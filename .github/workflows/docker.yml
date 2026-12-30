@@ -124,6 +124,21 @@ jobs:
             -v inventoros-smoke-plugin-assets:/app/public/plugin-assets \
             "$image" -c 'test "$(cat /app/plugins/persistence-check.txt)" = plugin && test "$(cat /app/public/plugin-assets/persistence-check.txt)" = asset && test "$(whoami)" = app'
 
+      - name: An unreachable database stops the container with a reason
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -eux
+          image="$(printf '%s\n' "$IMAGE_TAGS" | head -n1)"
+          if docker run --rm -e APP_KEY="base64:$(openssl rand -base64 32)" \
+              -e DB_CONNECTION=pgsql -e DB_HOST=10.255.255.1 -e DB_WAIT_SECONDS=3 \
+              "$image" > db-wait.log 2>&1; then
+            cat db-wait.log
+            exit 1
+          fi
+          cat db-wait.log
+          grep -q "not reachable after 3s" db-wait.log
+
       - name: Installer end to end
         env:
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
