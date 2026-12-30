@@ -363,7 +363,8 @@ by `EXCEL_CACHE_STORAGE` (default `excel`, files in
 above the limit, so check free disk space and inodes first, and expect a large
 spreadsheet to be slow enough to hit the job's 10-minute timeout. Cell files are
 removed when the workbook is done; `exports:prune` also deletes any older than a
-day.
+day. It deletes the same way the half-written files that a killed export leaves
+in `storage/framework/cache/laravel-excel`.
 
 The scheduler also deletes failed queue jobs older than 30 days every night
 (`queue:prune-failed`; set `QUEUE_FAILED_PRUNE_HOURS` to keep them longer or
