@@ -142,13 +142,18 @@ const emailQueued = computed(() => {
     return Boolean(queuedAt) && (!sentAt || new Date(sentAt) < new Date(queuedAt));
 });
 
+// sent_to is left out for users who may not see the supplier's email.
 const sentSummary = computed(() => {
+    const to = props.purchaseOrder.sent_to;
     if (emailQueued.value) {
-        return t('documentEmail.queuedOn', { to: props.purchaseOrder.sent_to, date: formatDate(props.purchaseOrder.queued_at) });
+        const date = formatDate(props.purchaseOrder.queued_at);
+        return to ? t('documentEmail.queuedOn', { to, date }) : t('documentEmail.queuedOnDate', { date });
     }
-    return props.purchaseOrder.sent_at
-        ? t('documentEmail.sentOn', { to: props.purchaseOrder.sent_to, date: formatDate(props.purchaseOrder.sent_at) })
-        : null;
+    if (!props.purchaseOrder.sent_at) {
+        return null;
+    }
+    const date = formatDate(props.purchaseOrder.sent_at);
+    return to ? t('documentEmail.sentOn', { to, date }) : t('documentEmail.sentOnDate', { date });
 });
 
 const cancelPO = () => {

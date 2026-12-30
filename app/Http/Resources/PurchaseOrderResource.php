@@ -32,7 +32,8 @@ class PurchaseOrderResource extends JsonResource
             'expected_date' => $this->expected_date?->format('Y-m-d'),
             'received_date' => $this->received_date?->format('Y-m-d'),
             'sent_at' => $this->sent_at?->toIso8601String(),
-            'sent_to' => $this->sent_to,
+            // Normally the supplier's email: for users who may see it.
+            'sent_to' => $this->when(SupplierVisibility::allowsPurchaseOrderEmail($request->user()), fn () => $this->sent_to),
             'queued_at' => $this->queued_at?->toIso8601String(),
             'approval_status' => $this->approval_status,
             'approval_notes' => $this->approval_notes,

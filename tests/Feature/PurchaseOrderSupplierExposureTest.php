@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Documents\Services\DocumentPdfService;
+use App\Mail\PurchaseOrderEmail;
 use App\Mcp\Servers\InventorosServer;
 use App\Mcp\Tools\GetPurchaseOrderTool;
+use App\Mcp\Tools\SendPurchaseOrderTool;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
@@ -14,6 +17,8 @@ use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\Sanctum;
@@ -265,5 +270,175 @@ final class PurchaseOrderSupplierExposureTest extends TestCase
             ->tool(GetPurchaseOrderTool::class, ['id' => $this->po->id])
             ->assertOk()
             ->assertSee(self::EMAIL);
+    }
+
+    // ---- Documents (#524) -------------------------------------------------
+
+    private const CONTACT = ['SUPPLIER-CONTACT-SECRET', 'SUPPLIER-PHONE-SECRET', 'SUPPLIER-STREET-SECRET', self::EMAIL];
+
+    /**
+     * Render the purchase order PDF's HTML from the data the app actually
+     * hands the view, captured while $render builds the PDF.
+     *
+     * @param  \Closure(): mixed  $render
+     */
+    private function renderedPdfHtml(\Closure $render): string
+    {
+        $captured = null;
+        View::composer('pdf.purchase-order-invoice', function ($view) use (&$captured) {
+            $captured = $view->getData();
+        });
+
+        $render();
+
+        $this->assertNotNull($captured, 'The purchase order PDF was not rendered.');
+
+        return view('pdf.purchase-order-invoice', $captured)->render();
+    }
+
+    private function assertNameOnly(string $html): void
+    {
+        $this->assertStringContainsString('Acme Supply', $html);
+        foreach (self::CONTACT as $secret) {
+            $this->assertStringNotContainsString($secret, $html);
+        }
+    }
+
+    public function test_the_pdf_names_the_supplier_without_its_contact_details_without_view_suppliers(): void
+    {
+        $this->actingAs($this->memberWith(['view_purchase_orders'], 'pdf-viewer'));
+
+        $this->assertNameOnly($this->renderedPdfHtml(
+            fn () => $this->get(route('purchase-orders.invoice.preview', $this->po))->assertOk()
+        ));
+        $this->assertNameOnly($this->renderedPdfHtml(
+            fn () => $this->get(route('purchase-orders.invoice.download', $this->po))->assertOk()
+        ));
+    }
+
+    public function test_the_pdf_keeps_the_contact_details_with_view_suppliers(): void
+    {
+        $this->actingAs($this->memberWith(['view_purchase_orders', 'view_suppliers'], 'pdf-buyer'));
+
+        $html = $this->renderedPdfHtml(
+            fn () => $this->get(route('purchase-orders.invoice.preview', $this->po))->assertOk()
+        );
+        foreach (self::CONTACT as $secret) {
+            $this->assertStringContainsString($secret, $html);
+        }
+    }
+
+    public function test_the_view_data_defaults_to_the_full_supplier_block(): void
+    {
+        $html = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po))->render();
+        $this->assertStringContainsString('SUPPLIER-PHONE-SECRET', $html);
+
+        $narrow = view('pdf.purchase-order-invoice', app(DocumentPdfService::class)->purchaseOrderViewData($this->po, showSupplierContact: false))->render();
+        $this->assertNameOnly($narrow);
+    }
+
+    public function test_an_emailed_copy_to_another_address_leaves_out_the_contact_details_without_view_suppliers(): void
+    {
+        Mail::fake();
+        $sender = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders'], 'api-mailer');
+        $token = $sender->createToken('send', ['view_purchase_orders', 'edit_purchase_orders'])->plainTextToken;
+
+        $this->withToken($token)->postJson("/api/v1/purchase-orders/{$this->po->id}/send", ['to' => 'me@elsewhere.test'])->assertOk();
+
+        $mail = $this->queuedPurchaseOrderEmail();
+        $this->assertNameOnly($this->renderedPdfHtml(fn () => $mail->build()));
+    }
+
+    public function test_a_cc_on_a_supplier_send_also_gets_the_narrow_copy_without_view_suppliers(): void
+    {
+        Mail::fake();
+        $sender = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders'], 'web-mailer');
+
+        $this->actingAs($sender)->post(route('purchase-orders.send', $this->po), ['cc' => 'web-mailer@buyer.test'])->assertRedirect();
+
+        $mail = $this->queuedPurchaseOrderEmail();
+        $this->assertNameOnly($this->renderedPdfHtml(fn () => $mail->build()));
+    }
+
+    public function test_the_supplier_alone_gets_the_full_copy(): void
+    {
+        Mail::fake();
+        $sender = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders'], 'plain-mailer');
+
+        $this->actingAs($sender)->post(route('purchase-orders.send', $this->po))->assertRedirect();
+
+        $mail = $this->queuedPurchaseOrderEmail();
+        $this->assertStringContainsString('SUPPLIER-PHONE-SECRET', $this->renderedPdfHtml(fn () => $mail->build()));
+    }
+
+    public function test_mcp_send_to_the_callers_own_address_leaves_out_the_contact_details(): void
+    {
+        Mail::fake();
+        $sender = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders'], 'mcp-mailer');
+
+        InventorosServer::actingAs($sender)
+            ->tool(SendPurchaseOrderTool::class, ['id' => $this->po->id, 'to' => 'mcp-mailer@buyer.test'])
+            ->assertOk();
+
+        $mail = $this->queuedPurchaseOrderEmail();
+        $this->assertNameOnly($this->renderedPdfHtml(fn () => $mail->build()));
+    }
+
+    private function queuedPurchaseOrderEmail(): PurchaseOrderEmail
+    {
+        $mail = null;
+        Mail::assertQueued(PurchaseOrderEmail::class, function (PurchaseOrderEmail $queued) use (&$mail) {
+            $mail = $queued;
+
+            return true;
+        });
+
+        return $mail;
+    }
+
+    public function test_sent_to_needs_the_supplier_email_permission(): void
+    {
+        $this->po->forceFill(['sent_to' => self::EMAIL, 'sent_at' => now()])->save();
+        $receiver = $this->memberWith(['view_purchase_orders'], 'sent-to-viewer');
+
+        $this->actingAs($receiver)->get(route('purchase-orders.show', $this->po))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->missing('purchaseOrder.sent_to'));
+        $this->assertNoSupplierDetails($this->get(route('purchase-orders.index'))->assertOk());
+
+        $token = $receiver->createToken('view', ['view_purchase_orders'])->plainTextToken;
+        $this->withToken($token)->getJson("/api/v1/purchase-orders/{$this->po->id}")->assertOk()
+            ->assertJsonMissingPath('data.sent_to');
+        $this->withToken($token)->getJson('/api/v1/purchase-orders')->assertOk()
+            ->assertJsonMissingPath('data.0.sent_to');
+        $this->withToken($token)->postJson('/graphql', ['query' => "{ purchaseOrder(id: {$this->po->id}) { sent_to } }"])
+            ->assertJsonMissingPath('errors')
+            ->assertJsonPath('data.purchaseOrder.sent_to', null);
+    }
+
+    public function test_sent_to_needs_the_permission_on_the_token_too(): void
+    {
+        $this->po->forceFill(['sent_to' => self::EMAIL, 'sent_at' => now()])->save();
+        $user = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders', 'view_suppliers'], 'sent-to-scoped');
+        $token = $user->createToken('view', ['view_purchase_orders'])->plainTextToken;
+
+        $this->withToken($token)->getJson("/api/v1/purchase-orders/{$this->po->id}")->assertOk()
+            ->assertJsonMissingPath('data.sent_to');
+        $this->withToken($token)->postJson('/graphql', ['query' => "{ purchaseOrder(id: {$this->po->id}) { sent_to } }"])
+            ->assertJsonPath('data.purchaseOrder.sent_to', null);
+    }
+
+    public function test_sent_to_stays_for_users_who_may_send_the_purchase_order(): void
+    {
+        $this->po->forceFill(['sent_to' => self::EMAIL, 'sent_at' => now()])->save();
+        $sender = $this->memberWith(['view_purchase_orders', 'edit_purchase_orders'], 'sent-to-sender');
+
+        $this->actingAs($sender)->get(route('purchase-orders.show', $this->po))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('purchaseOrder.sent_to', self::EMAIL));
+
+        $token = $sender->createToken('send', ['view_purchase_orders', 'edit_purchase_orders'])->plainTextToken;
+        $this->withToken($token)->getJson("/api/v1/purchase-orders/{$this->po->id}")->assertOk()
+            ->assertJsonPath('data.sent_to', self::EMAIL);
+        $this->withToken($token)->postJson('/graphql', ['query' => "{ purchaseOrder(id: {$this->po->id}) { sent_to } }"])
+            ->assertJsonPath('data.purchaseOrder.sent_to', self::EMAIL);
     }
 }

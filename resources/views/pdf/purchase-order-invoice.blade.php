@@ -249,6 +249,8 @@
                         <div class="info-value">
                             @if($supplier)
                                 <strong>{{ $supplier->name }}</strong>
+                                {{-- The contact block is left off for a reader who may not see supplier details. --}}
+                                @if($showSupplierContact ?? false)
                                 @if($supplier->contact_name){{ $supplier->contact_name }}<br>@endif
                                 @if($supplier->email){{ $supplier->email }}<br>@endif
                                 @if($supplier->phone){{ $supplier->phone }}<br>@endif
@@ -257,6 +259,7 @@
                                     {{ $supplier->city }}@if($supplier->city && $supplier->state), @endif{{ $supplier->state }} {{ $supplier->zip_code }}<br>
                                 @endif
                                 @if($supplier->country){{ $supplier->country }}@endif
+                                @endif
                             @else
                                 <em>No supplier information</em>
                             @endif

@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Nota opcional para incluir en el correo",
     "attachmentNote": "{file} se adjuntará como PDF.",
     "sending": "Enviando...",
+    "sentOnDate": "Enviado el {date}",
     "sentOn": "Enviado a {to} el {date}",
     "noRecipient": "No hay una dirección de correo registrada. Ingresa un destinatario para enviar.",
     "sendPo": "Enviar al proveedor",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Emitida",
     "invoiceSent": "Enviada",
     "send": "Enviar",
+    "queuedOnDate": "En cola el {date}. Se enviará la próxima vez que se procese la cola de correo.",
     "queuedOn": "En cola para {to} el {date}. Se enviará la próxima vez que se procese la cola de correo.",
     "invoiceQueued": "En cola"
   },

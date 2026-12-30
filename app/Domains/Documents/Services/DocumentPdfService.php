@@ -22,9 +22,14 @@ class DocumentPdfService
 {
     public function __construct(private readonly OrderInvoiceNumberService $invoiceNumbers) {}
 
-    public function purchaseOrder(PurchaseOrder $purchaseOrder): DomPdf
+    /**
+     * $showSupplierContact false prints the supplier's name only, without its
+     * contact person, email, phone or address: the copy for a reader who may
+     * not see supplier details (see SupplierVisibility).
+     */
+    public function purchaseOrder(PurchaseOrder $purchaseOrder, bool $showSupplierContact = true): DomPdf
     {
-        return Pdf::loadView('pdf.purchase-order-invoice', $this->purchaseOrderViewData($purchaseOrder));
+        return Pdf::loadView('pdf.purchase-order-invoice', $this->purchaseOrderViewData($purchaseOrder, $showSupplierContact));
     }
 
     /**
@@ -32,7 +37,7 @@ class DocumentPdfService
      *
      * @return array<string, mixed>
      */
-    public function purchaseOrderViewData(PurchaseOrder $purchaseOrder): array
+    public function purchaseOrderViewData(PurchaseOrder $purchaseOrder, bool $showSupplierContact = true): array
     {
         $purchaseOrder->loadMissing(['items', 'organization', 'supplier']);
 
@@ -40,6 +45,7 @@ class DocumentPdfService
             'purchaseOrder' => $purchaseOrder,
             'organization' => $purchaseOrder->organization,
             'supplier' => $purchaseOrder->supplier,
+            'showSupplierContact' => $showSupplierContact,
             'generatedDate' => now()->format('F j, Y'),
             'exchangeRateSource' => self::exchangeRateSource($purchaseOrder),
             // Lines carry their own tax (by rate or as an amount): the lines

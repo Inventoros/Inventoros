@@ -44,6 +44,8 @@ Emailing purchase orders and invoices is rate limited per user and per organizat
 
 An emailed invoice is the customer's copy, the same as the customer portal PDF: it never shows payment references. It lists payments, amount paid and balance due only when the person sending it holds `view_payments` (and, over the API, the token allows it).
 
+A purchase order PDF prints the supplier's contact person, email, phone and address only for a reader who may see supplier details. Downloaded or previewed, that means the user holds `view_suppliers`. Emailed, the full copy goes out when the supplier's address on file is the only recipient or the sender holds `view_suppliers` (and, over the API or MCP, the token allows it); any other recipient or CC of a sender without it gets a copy that names the supplier only.
+
 ### Provider Options
 
 #### SMTP

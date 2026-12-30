@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Note facultative à inclure dans l'e-mail",
     "attachmentNote": "{file} sera joint au format PDF.",
     "sending": "Envoi...",
+    "sentOnDate": "Envoyé le {date}",
     "sentOn": "Envoyé à {to} le {date}",
     "noRecipient": "Aucune adresse e-mail enregistrée. Saisissez un destinataire pour envoyer.",
     "sendPo": "Envoyer au fournisseur",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Émise",
     "invoiceSent": "Envoyée",
     "send": "Envoyer",
+    "queuedOnDate": "Mis en file d'attente le {date}. Il partira au prochain passage de la file d'envoi.",
     "queuedOn": "Mis en file d'attente pour {to} le {date}. Il partira au prochain passage de la file d'envoi.",
     "invoiceQueued": "En file d'attente"
   },

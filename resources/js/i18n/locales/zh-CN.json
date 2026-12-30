@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "要附在邮件中的可选备注",
     "attachmentNote": "{file} 将作为 PDF 附件发送。",
     "sending": "发送中...",
+    "sentOnDate": "已于 {date} 发送",
     "sentOn": "已于 {date} 发送至 {to}",
     "noRecipient": "没有记录邮箱地址。请输入收件人后发送。",
     "sendPo": "发送给供应商",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "已开具",
     "invoiceSent": "已发送",
     "send": "发送",
+    "queuedOnDate": "已于 {date} 加入队列。邮件队列下次运行时发送。",
     "queuedOn": "已于 {date} 为 {to} 加入队列。邮件队列下次运行时发送。",
     "invoiceQueued": "排队中"
   },

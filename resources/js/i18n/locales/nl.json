@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Optionele notitie om in de e-mail op te nemen",
     "attachmentNote": "{file} wordt als PDF bijgevoegd.",
     "sending": "Verzenden...",
+    "sentOnDate": "Verzonden op {date}",
     "sentOn": "Verzonden naar {to} op {date}",
     "noRecipient": "Geen e-mailadres bekend. Voer een ontvanger in om te verzenden.",
     "sendPo": "Versturen naar leverancier",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Uitgegeven",
     "invoiceSent": "Verzonden",
     "send": "Verzenden",
+    "queuedOnDate": "In de wachtrij op {date}. Wordt verstuurd zodra de mailwachtrij weer draait.",
     "queuedOn": "In de wachtrij voor {to} op {date}. Wordt verstuurd zodra de mailwachtrij weer draait.",
     "invoiceQueued": "In wachtrij"
   },

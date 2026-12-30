@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "Observação opcional a incluir no e-mail",
     "attachmentNote": "{file} será anexado como PDF.",
     "sending": "Enviando...",
+    "sentOnDate": "Enviado em {date}",
     "sentOn": "Enviado para {to} em {date}",
     "noRecipient": "Nenhum endereço de e-mail cadastrado. Informe um destinatário para enviar.",
     "sendPo": "Enviar ao Fornecedor",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "Emitida",
     "invoiceSent": "Enviada",
     "send": "Enviar",
+    "queuedOnDate": "Na fila em {date}. Será enviado na próxima execução da fila de e-mails.",
     "queuedOn": "Na fila para {to} em {date}. Será enviado na próxima execução da fila de e-mails.",
     "invoiceQueued": "Na fila"
   },

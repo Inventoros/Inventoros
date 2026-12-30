@@ -3622,6 +3622,7 @@
     "messagePlaceholder": "メールに含めるメモ（任意）",
     "attachmentNote": "{file}がPDFとして添付されます。",
     "sending": "送信中...",
+    "sentOnDate": "{date}に送信済み",
     "sentOn": "{date}に{to}へ送信済み",
     "noRecipient": "メールアドレスが登録されていません。送信するには宛先を入力してください。",
     "sendPo": "仕入先に送信",
@@ -3637,6 +3638,7 @@
     "invoiceIssued": "発行済み",
     "invoiceSent": "送信済み",
     "send": "送信",
+    "queuedOnDate": "{date} にキューに追加されました。次回メールキューが処理されるときに送信されます。",
     "queuedOn": "{date} に {to} 宛てでキューに追加されました。次回メールキューが処理されるときに送信されます。",
     "invoiceQueued": "キュー待ち"
   },
