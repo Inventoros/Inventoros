@@ -351,15 +351,19 @@ link reports the export as expired, and the nightly `exports:prune` command
 deletes the file and its record, at most 1000 per run. Set
 `EXPORT_RETENTION_DAYS=0` to keep exports forever.
 
-A workbook being built or read is held in memory (`EXCEL_CACHE_DRIVER=memory`,
-the default), so a very large export can run out of PHP memory and is then
-marked failed. You can opt in to `EXCEL_CACHE_DRIVER=batch`, which moves cells
-above 60,000 to the store named by `EXCEL_CACHE_STORAGE` (default `excel`, files
-in `storage/framework/cache/excel`). That saves memory but writes one file per
-cell above the limit: a 50,000-line order export is about a million files. Check
-free disk space and inodes first, and expect such an export to be slow enough to
-hit the job's 10-minute timeout. Cell files are removed when the workbook is
-done; `exports:prune` also deletes any older than a day.
+Product, order and user exports are written to the file a row at a time, so
+the memory they need does not grow with the number of rows: a 50,000-line order
+export finishes within a 192 MB PHP memory limit.
+
+Imports, report exports and the activity log export still hold the whole
+spreadsheet in memory (`EXCEL_CACHE_DRIVER=memory`, the default). You can opt in
+to `EXCEL_CACHE_DRIVER=batch`, which moves cells above 60,000 to the store named
+by `EXCEL_CACHE_STORAGE` (default `excel`, files in
+`storage/framework/cache/excel`). That saves memory but writes one file per cell
+above the limit, so check free disk space and inodes first, and expect a large
+spreadsheet to be slow enough to hit the job's 10-minute timeout. Cell files are
+removed when the workbook is done; `exports:prune` also deletes any older than a
+day.
 
 The scheduler also deletes failed queue jobs older than 30 days every night
 (`queue:prune-failed`; set `QUEUE_FAILED_PRUNE_HOURS` to keep them longer or

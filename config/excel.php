@@ -16,12 +16,16 @@ return [
     'cache' => [
 
         /*
+         * For imports, report exports and the activity log export. Product,
+         * order and user exports are written a row at a time instead
+         * (StreamingXlsxWriter) and do not need it.
+         *
          * "memory" (the package default) keeps every cell in memory. A host
          * may opt in to "batch", which moves cells to the illuminate store
          * once more than the limit below are held. That saves memory but
-         * writes one file per cell above the limit: a large export can write
-         * hundreds of thousands of files (watch inode quotas) and run past
-         * the queued job's timeout.
+         * writes one file per cell above the limit: a large spreadsheet can
+         * write hundreds of thousands of files (watch inode quotas) and run
+         * past the queued job's timeout.
          */
         'driver' => env('EXCEL_CACHE_DRIVER', 'memory'),
 
