@@ -431,8 +431,9 @@ final class PickTrackedUnits
             return ['recordable' => false, 'reason' => $this->shippedElsewhereReason($item)];
         }
 
-        if ($outcome === 'swap' && $this->lineShort($session, $item)) {
-            return ['recordable' => false, 'reason' => $this->lineShortReason($item)];
+        $blocked = $outcome === 'swap' ? $this->swapBlockedReason($session, $item) : null;
+        if ($blocked !== null) {
+            return ['recordable' => false, 'reason' => $blocked];
         }
 
         return ['recordable' => true, 'reason' => null];
@@ -582,10 +583,14 @@ final class PickTrackedUnits
         $protected = $this->protectedSerialIds($session, $order, $item);
 
         // A swap releases an assigned serial that was not scanned. That is
-        // only safe once every unit of the line was scanned: on a short line
-        // it may still be in the box. Filling a short line releases nothing.
-        if ($this->allocation->serialScanOutcome($item, $serial, $protected) === 'swap' && $this->lineShort($session, $item)) {
-            throw new StationRefusal($this->lineShortReason($item));
+        // only safe once every unit of the line was scanned by its serial:
+        // otherwise it may still be in the box. Filling a line that holds
+        // fewer serials than it fulfilled releases nothing.
+        if ($this->allocation->serialScanOutcome($item, $serial, $protected) === 'swap') {
+            $blocked = $this->swapBlockedReason($session, $item);
+            if ($blocked !== null) {
+                throw new StationRefusal($blocked);
+            }
         }
 
         $before = $this->pinnedSerials($item);
@@ -706,24 +711,31 @@ final class PickTrackedUnits
     }
 
     /**
-     * Whether the session scanned fewer units than it expects for the order
-     * line (summed over its session lines for that order line).
+     * Why the session may not swap a serial out of the order line, or null
+     * when it may: every unit of the line in the box must have been scanned
+     * by its serial, so an assigned serial that was not scanned is not in
+     * the box. Refused when a unit was counted without a serial (Unreadable,
+     * or the plain barcode of a product whose serial is optional at Verify),
+     * and when fewer units were scanned than expected. Summed over the
+     * session lines for that order line.
      */
-    private function lineShort(ScanSession $session, OrderItem $item): bool
+    private function swapBlockedReason(ScanSession $session, OrderItem $item): ?string
     {
         $lines = ScanSessionLine::where('scan_session_id', $session->id)
             ->whereNotNull('source_id')
             ->get()
             ->filter(fn (ScanSessionLine $line) => (int) $this->orderItemForLine($line->line_key, $line->source_id)?->id === (int) $item->id);
 
-        return (int) $lines->sum('quantity') < (int) $lines->sum('expected');
-    }
-
-    private function lineShortReason(OrderItem $item): string
-    {
+        $withSerial = ScanSessionUnit::whereIn('scan_session_line_id', $lines->pluck('id')->all())
+            ->whereNotNull('product_serial_id')
+            ->count();
         $label = (string) ($item->sku ?: Product::withoutGlobalScopes()->whereKey($item->product_id)->value('sku'));
 
-        return __('Scan every unit of :item before recording its serials.', ['item' => $label]);
+        return match (true) {
+            (int) $lines->sum('quantity') > $withSerial => __('A unit of :item was verified without its serial, so its serials cannot be recorded here.', ['item' => $label]),
+            (int) $lines->sum('quantity') < (int) $lines->sum('expected') => __('Scan every unit of :item before recording its serials.', ['item' => $label]),
+            default => null,
+        };
     }
 
     private function shippedElsewhereReason(OrderItem $item): string

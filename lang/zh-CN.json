@@ -332,6 +332,7 @@
     "Serial :serial is not allocated to :document.": "序列号 :serial 未分配给 :document。",
     "It is free: record it on Done.": "该序列号未被占用：可在“完成”时记录。",
     "Scan every unit of :item before recording its serials.": "记录序列号前，请扫描 :item 的每个单元。",
+    "A unit of :item was verified without its serial, so its serials cannot be recorded here.": ":item 有一个单元在核验时未扫描序列号，因此无法在此记录其序列号。",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": ":item 的一部分已在扫描站之外发货，因此无法在此记录序列号。",
     "No scanned serial can be recorded.": "没有可记录的已扫描序列号。",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": ":item 的库存也位于您无权访问的仓库中，因此无法在此记录其序列号。",

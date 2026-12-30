@@ -332,6 +332,7 @@
     "Serial :serial is not allocated to :document.": "Seriennummer :serial ist :document nicht zugeordnet.",
     "It is free: record it on Done.": "Sie ist frei: Erfassen Sie sie bei „Fertig“.",
     "Scan every unit of :item before recording its serials.": "Scannen Sie jede Einheit von :item, bevor Sie seine Seriennummern erfassen.",
+    "A unit of :item was verified without its serial, so its serials cannot be recorded here.": "Eine Einheit von :item wurde ohne ihre Seriennummer geprüft, daher können seine Seriennummern hier nicht erfasst werden.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": "Ein Teil von :item wurde außerhalb der Scanstation versandt, daher kann die Seriennummer hier nicht erfasst werden.",
     "No scanned serial can be recorded.": "Keine gescannte Seriennummer kann erfasst werden.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": "Der Bestand von :item liegt auch in Lagern, auf die Sie keinen Zugriff haben, daher können seine Seriennummern hier nicht erfasst werden.",

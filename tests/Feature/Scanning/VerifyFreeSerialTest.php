@@ -306,6 +306,50 @@ final class VerifyFreeSerialTest extends TestCase
         $this->assertSame(0, ActivityLog::where('action', 'like', 'scanned_%')->count());
     }
 
+    public function test_recording_is_refused_on_a_line_with_a_unit_verified_as_unreadable(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $order = $this->order([[$product, 2]]);
+        $before = $this->serialState();
+
+        // The box holds CAM-3 and a unit whose label cannot be read: that one
+        // may be CAM-1 or CAM-2, so neither may be released for CAM-3.
+        $user = $this->workerFor('verify', ['edit_products', 'verify_without_serial']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->verifySerial($user, $session, $serials[2])->assertOk();
+        $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 1, 'serial_unreadable' => true])
+            ->assertOk()
+            ->assertJsonPath('session.record_serials.free', 0);
+
+        $this->complete($user, $session, ['record_serials' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'A unit of CAM was verified without its serial, so its serials cannot be recorded here.');
+
+        $this->assertSame($before, $this->serialState());
+        $this->assertSame(ScanSession::OPEN, ScanSession::findOrFail($session)->status);
+    }
+
+    public function test_recording_is_refused_on_a_line_with_a_unit_verified_by_its_barcode(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $product->forceFill(['verify_serial_scan' => Product::VERIFY_SERIAL_OPTIONAL])->save();
+        $order = $this->order([[$product, 2]]);
+        $before = $this->serialState();
+
+        $user = $this->workerFor('verify', ['edit_products']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->scan($user, $session, ['product_id' => $product->id, 'quantity' => 1])->assertOk();
+        $this->verifySerial($user, $session, $serials[2])
+            ->assertOk()
+            ->assertJsonPath('scan.message', 'Serial CAM-3 is not allocated to '.$order->order_number.'. A unit of CAM was verified without its serial, so its serials cannot be recorded here.');
+
+        $this->complete($user, $session, ['record_serials' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'A unit of CAM was verified without its serial, so its serials cannot be recorded here.');
+
+        $this->assertSame($before, $this->serialState());
+    }
+
     public function test_recording_still_records_complete_lines_beside_a_short_one(): void
     {
         [$camera, $cameras] = $this->serialProduct('CAM', 2);
