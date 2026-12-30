@@ -650,11 +650,16 @@ const formatOrderDate = (date, long = false) =>
                                     <dd class="mt-1 text-sm font-medium text-text-primary">{{ order.invoice_number }}</dd>
                                 </div>
                             </dl>
+                            <!-- invoice_sent_to is null when it is the customer record's address and the viewer may not view customers. -->
                             <p v-if="invoice.note === 'queued'" class="mt-3 text-xs text-text-secondary">
-                                {{ t('documentEmail.queuedOn', { to: order.invoice_sent_to, date: formatDate(order.invoice_queued_at) }) }}
+                                {{ order.invoice_sent_to
+                                    ? t('documentEmail.queuedOn', { to: order.invoice_sent_to, date: formatDate(order.invoice_queued_at) })
+                                    : t('documentEmail.queuedOnDate', { date: formatDate(order.invoice_queued_at) }) }}
                             </p>
                             <p v-else-if="invoice.note === 'sent'" class="mt-3 text-xs text-text-secondary">
-                                {{ t('documentEmail.sentOn', { to: order.invoice_sent_to, date: formatDate(order.invoice_sent_at) }) }}
+                                {{ order.invoice_sent_to
+                                    ? t('documentEmail.sentOn', { to: order.invoice_sent_to, date: formatDate(order.invoice_sent_at) })
+                                    : t('documentEmail.sentOnDate', { date: formatDate(order.invoice_sent_at) }) }}
                             </p>
                             <p v-else-if="invoice.note === 'notEmailed'" class="mt-3 text-xs text-text-tertiary">{{ t('orderInvoice.notEmailed') }}</p>
                             <p v-else class="text-xs text-text-tertiary">{{ t('documentEmail.invoiceNotIssued') }}</p>

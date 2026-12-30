@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大文字の英字、数字、スペース、- . $ / + %（43 文字まで）",
     "Choose an active product in this organization.": "この組織の有効な商品を選択してください。",
     "Choose an active variant belonging to this product.": "この商品の有効なバリエーションを選択してください。",
-    "A kit is sold without a variant.": "キットはバリエーションなしで販売されます。"
+    "A kit is sold without a variant.": "キットはバリエーションなしで販売されます。",
+    "Invoice :number emailed to :to.": "請求書 :number を :to に送信しました。",
+    "Invoice :number emailed to the customer's address on file.": "請求書 :number を登録済みの顧客アドレスに送信しました。"
 }

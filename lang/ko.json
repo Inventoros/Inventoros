@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "대문자, 숫자, 공백 및 - . $ / + % (최대 43자)",
     "Choose an active product in this organization.": "이 조직의 활성 제품을 선택하세요.",
     "Choose an active variant belonging to this product.": "이 제품의 활성 옵션을 선택하세요.",
-    "A kit is sold without a variant.": "키트는 옵션 없이 판매됩니다."
+    "A kit is sold without a variant.": "키트는 옵션 없이 판매됩니다.",
+    "Invoice :number emailed to :to.": "청구서 :number을(를) :to(으)로 보냈습니다.",
+    "Invoice :number emailed to the customer's address on file.": "청구서 :number을(를) 등록된 고객 주소로 보냈습니다."
 }

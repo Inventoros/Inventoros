@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "大写字母、数字、空格以及 - . $ / + %（最多 43 个）",
     "Choose an active product in this organization.": "请选择本组织中的启用商品。",
     "Choose an active variant belonging to this product.": "请选择属于该商品的启用变体。",
-    "A kit is sold without a variant.": "套件不按变体销售。"
+    "A kit is sold without a variant.": "套件不按变体销售。",
+    "Invoice :number emailed to :to.": "发票 :number 已发送至 :to。",
+    "Invoice :number emailed to the customer's address on file.": "发票 :number 已发送至客户登记的地址。"
 }

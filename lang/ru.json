@@ -364,5 +364,7 @@
     "uppercase letters, digits, spaces and - . $ / + % (up to 43)": "заглавные латинские буквы, цифры, пробелы и - . $ / + % (не более 43)",
     "Choose an active product in this organization.": "Выберите активный товар этой организации.",
     "Choose an active variant belonging to this product.": "Выберите активный вариант этого товара.",
-    "A kit is sold without a variant.": "Комплект продаётся без варианта."
+    "A kit is sold without a variant.": "Комплект продаётся без варианта.",
+    "Invoice :number emailed to :to.": "Счёт :number отправлен на :to.",
+    "Invoice :number emailed to the customer's address on file.": "Счёт :number отправлен на сохранённый адрес клиента."
 }

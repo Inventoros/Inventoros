@@ -403,8 +403,8 @@ final class OrderFormVariantAndCustomerTest extends TestCase
             ->get(route('customers.show', $customer))
             ->assertInertia(fn ($page) => $page
                 ->component('Customers/Show')
-                ->where('customer.orders.0.order_number', 'ORD-NEW')
-                ->where('customer.orders.1.order_number', 'ORD-OLD')
+                ->where('orders.0.order_number', 'ORD-NEW')
+                ->where('orders.1.order_number', 'ORD-OLD')
             );
     }
 }

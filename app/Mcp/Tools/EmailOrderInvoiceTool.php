@@ -81,9 +81,7 @@ class EmailOrderInvoiceTool extends McpTool
 
         // With no `to` and no email on the order, the invoice went to the
         // customer record's address: named only for users who may see it.
-        $sentTo = $request->get('to')
-            || strcasecmp((string) $order->invoice_sent_to, (string) $order->customer_email) === 0
-            || CustomerVisibility::allows($this->user())
+        $sentTo = $request->get('to') || CustomerVisibility::allowsInvoiceRecipient($this->user(), $order)
             ? $order->invoice_sent_to
             : null;
 

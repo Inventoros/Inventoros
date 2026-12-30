@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Domains\Sales\Models\Order;
+use App\Domains\Sales\Support\CustomerVisibility;
 use App\Domains\Sales\Support\PaymentVisibility;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,7 +29,9 @@ class OrderResource extends JsonResource
             'invoice_number' => $this->invoice_number,
             'invoice_issued_at' => $this->invoice_issued_at?->toIso8601String(),
             'invoice_sent_at' => $this->invoice_sent_at?->toIso8601String(),
-            'invoice_sent_to' => $this->invoice_sent_to,
+            // The customer record's address (when the order has none of its
+            // own) needs view_customers on the user and token.
+            'invoice_sent_to' => CustomerVisibility::allowsInvoiceRecipient($request->user(), $this->resource) ? $this->invoice_sent_to : null,
             'invoice_queued_at' => $this->invoice_queued_at?->toIso8601String(),
             'source' => $this->source,
             'external_id' => $this->external_id,

@@ -8,6 +8,7 @@ use App\Domains\Documents\Exceptions\DocumentEmailException;
 use App\Domains\Documents\Services\DocumentPdfService;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderInvoiceEmailService;
+use App\Domains\Sales\Support\CustomerVisibility;
 use App\Domains\Sales\Support\PaymentVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SendDocumentEmailRequest;
@@ -70,8 +71,13 @@ class InvoiceController extends Controller
             return redirect()->route('orders.show', $order)->with('error', $e->getMessage());
         }
 
-        return redirect()->route('orders.show', $order)
-            ->with('success', "Invoice {$order->invoice_number} emailed to {$order->invoice_sent_to}.");
+        // The customer record's address (no email on the order, none typed)
+        // is named only for users who may see customers.
+        $message = $request->recipient() !== null || CustomerVisibility::allowsInvoiceRecipient($request->user(), $order)
+            ? __('Invoice :number emailed to :to.', ['number' => $order->invoice_number, 'to' => $order->invoice_sent_to])
+            : __("Invoice :number emailed to the customer's address on file.", ['number' => $order->invoice_number]);
+
+        return redirect()->route('orders.show', $order)->with('success', $message);
     }
 
     /**
