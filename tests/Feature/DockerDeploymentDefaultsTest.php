@@ -44,6 +44,27 @@ final class DockerDeploymentDefaultsTest extends TestCase
         }
     }
 
+    /**
+     * A floating base tag rebuilds a release on whatever image it points to
+     * that day. The digest is written literally because Dependabot cannot
+     * follow an ARG in FROM; it bumps the digest instead.
+     */
+    public function test_the_base_image_is_pinned_by_digest_and_kept_up_to_date(): void
+    {
+        $dockerfile = (string) file_get_contents(base_path('Dockerfile'));
+
+        $this->assertMatchesRegularExpression('/^FROM dunglas\/frankenphp:1-php(\d+\.\d+)@sha256:[0-9a-f]{64} AS base$/m', $dockerfile);
+        preg_match('/^FROM dunglas\/frankenphp:1-php(\d+\.\d+)@/m', $dockerfile, $from);
+        preg_match('/^ARG PHP_VERSION=(\S+)$/m', $dockerfile, $arg);
+        $this->assertSame($from[1], $arg[1] ?? null, 'ARG PHP_VERSION must name the PHP of the pinned base image.');
+        $this->assertDoesNotMatchRegularExpression('/^FROM [^\n]*\$\{?PHP_VERSION/m', $dockerfile);
+
+        $updates = Yaml::parseFile(base_path('.github/dependabot.yml'))['updates'];
+        $docker = collect($updates)->firstWhere('package-ecosystem', 'docker');
+        $this->assertNotNull($docker, 'Dependabot must watch the Dockerfile base image.');
+        $this->assertSame('/', $docker['directory'] ?? null);
+    }
+
     public function test_the_image_health_check_follows_server_name(): void
     {
         $dockerfile = file_get_contents(base_path('Dockerfile'));

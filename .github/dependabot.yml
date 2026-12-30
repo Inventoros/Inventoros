@@ -6,3 +6,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The Dockerfile pins its base image by digest; this keeps the digest (and
+  # the tag) current.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
