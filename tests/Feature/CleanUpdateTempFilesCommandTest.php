@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Services\Update\BackupService;
 use App\Services\Update\FileUpdateService;
+use App\Services\Update\UpdateState;
 use App\Services\UpdateService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -130,6 +131,40 @@ final class CleanUpdateTempFilesCommandTest extends TestCase
         }
 
         $this->assertContains('update_1700000000_abcd1234.zip', $this->left());
+    }
+
+    public function test_it_refuses_while_an_update_holds_the_run_lock_after_its_cache_lock_expired(): void
+    {
+        // A slow update outlives the cache lock, but keeps the run lock
+        // until its process ends: its download must not be deleted.
+        $running = new UpdateState;
+        $this->assertTrue($running->acquireRunLock());
+
+        try {
+            $this->assertNull(app(UpdateService::class)->cleanTempFiles());
+
+            $this->artisan('update:clean-temp')
+                ->expectsOutputToContain('An update is in progress')
+                ->assertFailed();
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertContains('update_1700000000_abcd1234.zip', $this->left());
+        $this->assertContains('extracted_1700000000_abcd1234', $this->left());
+
+        // Once the update is over the command works again, and leaves the
+        // run lock free for the next update.
+        $this->artisan('update:clean-temp')->assertSuccessful();
+        $this->assertNotContains('update_1700000000_abcd1234.zip', $this->left());
+        $this->assertTrue($running->acquireRunLock());
+        $running->releaseRunLock();
+    }
+
+    public function test_the_update_lock_lasts_longer_than_a_slow_update(): void
+    {
+        // Two 300 s downloads and four artisan steps at 900 s each, with room to spare.
+        $this->assertGreaterThanOrEqual(3 * 3600, UpdateService::LOCK_SECONDS);
     }
 
     public function test_a_backup_sweeps_stale_update_leftovers_first(): void

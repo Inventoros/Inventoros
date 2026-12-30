@@ -26,6 +26,7 @@ The updater records its progress in `storage/app/update-state.json`. If the host
 
 - If the site is still in maintenance mode, open the Updates page through the bypass link and choose **Recover**, or run `php artisan app:update --recover`. Recover puts back the backup taken before the update (files and database) if the update had already started changing things, then brings the site back up.
 - If the site is already running again (someone repaired it by hand), Recover refuses, because restoring the pre-update backup would replace everything entered since. Choose **Discard record** on the Updates page, or run `php artisan app:update --discard`. To restore the pre-update backup anyway, run `php artisan app:update --recover --force`.
+- If Recover says an update is still running although none is, the server's file system cannot lock files and the killed update still holds the update lock, which lasts three hours. Run `php artisan cache:clear` and recover again.
 
 Restoring a backup from the list also clears the record and brings the site back up.
 
@@ -33,7 +34,7 @@ You can run the same update from the command line with `php artisan app:update` 
 
 Each update, backup and restore is recorded in the activity log as a security event: `update.started`, `update.finished` and `update.failed` (with the versions, the backup taken and, for a failure, the kind of error, its message with server paths shortened to `storage/...` or relative paths, and whether the backup was put back; the full message is in the application log), `backup.created`, `backup.restored`, `backup.restore_failed` and `backup.deleted` (with the backup's file name). An event from the Updates page names the administrator; one from `php artisan app:update` has no user and `via: console`, and is recorded in the installation's administrator organization. A restore, and a recovery that puts a backup back, is recorded after the database has been restored, so the entry survives it.
 
-The updater downloads and unpacks each release in `storage/app/temp` and deletes those files when it finishes, whether the update succeeded, failed or was rolled back. Leftovers more than a day old (for example from an update that was interrupted) are removed when the next update or backup starts, and the scheduler removes them nightly. To remove them now, run `php artisan update:clean-temp` (`--dry-run` lists what it would delete, `--older-than=24` keeps anything newer than 24 hours). It only deletes the updater's own files and does nothing while an update is running.
+The updater downloads and unpacks each release in `storage/app/temp` and deletes those files when it finishes, whether the update succeeded, failed or was rolled back. Leftovers more than a day old (for example from an update that was interrupted) are removed when the next update or backup starts, and the scheduler removes them nightly. To remove them now, run `php artisan update:clean-temp` (`--dry-run` lists what it would delete, `--older-than=24` keeps anything newer than 24 hours). It only deletes the updater's own files and does nothing while an update or restore is running, however long it takes.
 
 On Docker, do not use the in-app updater: the files it replaces are lost when the container is recreated. Pull the new image instead, as described in [Install with Docker](installation-docker#updating).
 
