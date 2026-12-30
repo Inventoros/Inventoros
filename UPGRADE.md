@@ -1,5 +1,48 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.3 to v3.2.4
+
+No migrations, commands or settings. This release narrows what users without the matching
+permission receive, so some users, plugins and integrations will see less than before:
+
+- **Users limited to some warehouses** no longer see orders bound to other warehouses
+  anywhere (order pages, invoices, exports, search, the dashboard, the customer page, REST,
+  GraphQL and MCP); they get a 403 or an error instead. Updating those orders, including
+  header-only `PUT /api/v1/orders/{id}` and GraphQL `updateOrder`, and recording, refunding
+  or voiding their payments is refused. Orders with no warehouse are unaffected. The order
+  page lists only shipments from the user's warehouses, and location labels, location
+  pickers (including the product form) and the dashboard stock figures cover only their
+  warehouses.
+- **Without `view_products`**, products nested in orders, purchase orders, returns,
+  transfers, adjustments, audits and suppliers carry only `id`, `name` and `sku` (variants:
+  `id`, `title`, `sku`) over REST and GraphQL and on the supplier, purchase order,
+  receiving, transfer, stock adjustment, return and stock movement pages. GraphQL
+  `Product.stock`, `is_active` and `has_variants` are now nullable; regenerate strict
+  clients.
+- **GraphQL `ReturnOrder.order`** is null without `view_orders`; use the new `order_number`
+  and `customer_name` fields.
+- **Purchase orders:** PDFs and emails print the supplier's name only unless the sender
+  holds `view_suppliers` or the supplier is the only recipient. `sent_to` is hidden without
+  `view_suppliers` or `edit_purchase_orders`. Plugins calling
+  `DocumentPdfService::purchaseOrder()` or building `PurchaseOrderEmail` themselves must
+  pass `showSupplierContact: true` to keep the contact block.
+- **Customers:** the customer page sends `orders` (a short projection) only with
+  `view_orders`; `invoice_sent_to` is hidden without `view_customers` unless the caller
+  typed the address.
+- **Payments:** REST record, refund and void responses and MCP `record_payment` leave out the
+  order's payment position without `view_payments`.
+- **Other pages:** the stock adjustment page sends `reference` as `{id, number, url}`; the
+  product and customer pages no longer carry `organization`; colleague records are
+  `{id, name}` (emails need `view_users`); the warehouse edit page sends its member list only
+  with `manage_warehouse_users`. Plugins that read other fields from these page props must
+  load them themselves.
+- **MCP:** a refused recipient no longer lists the addresses on file.
+- **Portal contacts:** an organization member's own email is refused on invite and resend.
+  Existing contacts that use a member's address keep access until you revoke them from the
+  customer's page.
+- **Saved exports:** downloading a products, orders or order-lines export needs
+  `view_products` or `view_orders`.
+
 ## Upgrading from v3.2.2 to v3.2.3
 
 No migrations, commands or settings. This release fixes four access checks, so some
