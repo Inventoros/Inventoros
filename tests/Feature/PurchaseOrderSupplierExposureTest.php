@@ -257,7 +257,10 @@ final class PurchaseOrderSupplierExposureTest extends TestCase
             ->tool(GetPurchaseOrderTool::class, ['id' => $this->po->id])
             ->assertOk()
             ->assertSee(self::EMAIL);
+    }
 
+    public function test_mcp_purchase_order_keeps_the_supplier_email_for_users_who_may_view_suppliers(): void
+    {
         InventorosServer::actingAs($this->memberWith(['view_purchase_orders', 'view_suppliers'], 'mcp-buyer'))
             ->tool(GetPurchaseOrderTool::class, ['id' => $this->po->id])
             ->assertOk()
