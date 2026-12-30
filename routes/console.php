@@ -23,10 +23,13 @@ Schedule::command('queue:work inventory-resets --queue=inventory-resets --stop-w
 // Failed jobs are tried three times, waiting 1, 5 and 15 minutes between
 // attempts. Each run stops taking new jobs after 50 seconds, then finishes its current
 // job (which may take up to 600 seconds). withoutOverlapping prevents another
-// scheduled worker starting meanwhile. See config/queue.php `run_via_scheduler`.
+// scheduled worker starting meanwhile; its lock lapses after 15 minutes so a
+// killed worker does not stop the queue for a day (a second worker meanwhile
+// is safe: each job is reserved by one worker). See config/queue.php
+// `run_via_scheduler`.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60,300,900')
     ->everyMinute()
-    ->withoutOverlapping()
+    ->withoutOverlapping(15)
     ->when(fn (): bool => (bool) config('queue.run_via_scheduler'));
 
 // Heartbeat for the dashboard's "scheduler is not running" warning.
@@ -34,43 +37,46 @@ Schedule::call(fn () => app(SchedulerHealth::class)->beat())
     ->everyMinute()
     ->name(SchedulerHealth::HEARTBEAT_EVENT);
 
+// The overlap locks below lapse after 30 to 120 minutes (Laravel's default is
+// 24 hours), so a task killed mid-run is skipped for a while, not for a day.
+
 // Scheduled cycle counts: turn every due schedule into a draft stock audit.
 // Hourly, so a schedule's run time is honoured to within the hour.
-Schedule::command('inventory:run-cycle-counts')->hourly()->withoutOverlapping();
+Schedule::command('inventory:run-cycle-counts')->hourly()->withoutOverlapping(60);
 
 // Scheduled saved-report emails. Schedules are set to the minute in the
 // organization's time zone; each run sends whatever has come due since the
 // last one and claims it, so overlapping runs never double-send.
-Schedule::command('reports:send-scheduled')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('reports:send-scheduled')->everyFifteenMinutes()->withoutOverlapping(60);
 
 // Stock reservations past their expiry stopped counting when they expired;
 // release them so their owners hear about it (stock_reservation_released).
-Schedule::command('reservations:release-expired')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('reservations:release-expired')->everyFiveMinutes()->withoutOverlapping(30);
 
 // Safety net: fulfil any backorder whose stock is now available, in case a
 // stock-increase path did not reconcile it directly (stock_adjusted hook).
-Schedule::command('inventory:reconcile-backorders')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('inventory:reconcile-backorders')->everyFifteenMinutes()->withoutOverlapping(60);
 
 // Carrier tracking poll for in-transit shipments (backstop for the EasyPost
 // webhook). Rate-limited per organization inside the command.
-Schedule::command('shipping:track')->everyThirtyMinutes()->withoutOverlapping();
+Schedule::command('shipping:track')->everyThirtyMinutes()->withoutOverlapping(60);
 
 // Exchange rates for purchase orders in a supplier's currency. Hourly, so
 // each organization's chosen frequency (and back-off after a failure) is
 // honoured to within the hour; identical requests are made once per run.
-Schedule::command('exchange-rates:sync')->hourly()->withoutOverlapping();
+Schedule::command('exchange-rates:sync')->hourly()->withoutOverlapping(60);
 
 // Retention pruning — see PruneActivityLogsCommand and
 // PruneWebhookDeliveriesCommand for the rationale (PII, table-size
 // runaway). Run nightly at off-peak times. Defaults are conservative:
 // 365 days for activity logs, 30 days for non-failed webhook
 // deliveries; operators can override per their compliance policy.
-Schedule::command('activity-logs:prune')->dailyAt('03:00')->withoutOverlapping();
-Schedule::command('webhooks:prune')->dailyAt('03:30')->withoutOverlapping();
+Schedule::command('activity-logs:prune')->dailyAt('03:00')->withoutOverlapping(120);
+Schedule::command('webhooks:prune')->dailyAt('03:30')->withoutOverlapping(120);
 
 // Queued export files past config('exports.retention_days'); capped per run
 // (see PruneDataExportsCommand) so a backlog clears over several nights.
-Schedule::command('exports:prune')->dailyAt('03:45')->withoutOverlapping();
+Schedule::command('exports:prune')->dailyAt('03:45')->withoutOverlapping(120);
 
 // Update downloads and extracted packages a crashed or interrupted update
 // left in storage/app/temp (see CleanUpdateTempFilesCommand). A day old at
@@ -79,9 +85,9 @@ Schedule::command('update:clean-temp --older-than=24')->dailyAt('04:00');
 
 // Paid plugin licences: refresh each connected organization's signed
 // entitlements from the marketplace once a day.
-Schedule::command('marketplace:refresh-entitlements')->dailyAt('04:15')->withoutOverlapping();
+Schedule::command('marketplace:refresh-entitlements')->dailyAt('04:15')->withoutOverlapping(120);
 
 // Scan station history: scans and closed sessions older than 180 days. The
 // core records the scans made (adjustments, transfers, shipments, audit
 // counts) are untouched; open sessions are kept whatever their age.
-Schedule::command('scan:prune-history')->dailyAt('04:20')->withoutOverlapping();
+Schedule::command('scan:prune-history')->dailyAt('04:20')->withoutOverlapping(120);
