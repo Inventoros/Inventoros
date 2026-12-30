@@ -268,6 +268,105 @@ final class UpdateStateTest extends TestCase
         $this->assertSame($before, $this->recorded());
     }
 
+    public function test_an_update_records_its_result_and_its_progress_lines(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        [$github, $backups, $files] = $this->mocks();
+        $backups->shouldReceive('createBackup')->andReturn('/backups/backup_1.zip');
+        $files->shouldReceive('installRelease');
+        $files->shouldReceive('writeVersion');
+        // Lines of an earlier run are dropped when this one begins.
+        $this->state()->appendProgress('An earlier run');
+        $this->freezeSecond();
+
+        $service = new UpdateService($github, $backups, $files, $this->state());
+        $this->assertTrue($service->update(self::URL)['success']);
+
+        $messages = array_column($this->state()->progress(), 'message');
+        $this->assertSame('Starting update process...', $messages[0]);
+        $this->assertContains('Update completed successfully!', $messages);
+        $this->assertNotContains('An earlier run', $messages);
+        $this->assertSame(now()->toIso8601String(), $this->state()->progress()[0]['at']);
+
+        $result = $this->state()->lastResult();
+        $this->assertSame('update', $result['operation']);
+        $this->assertTrue($result['success']);
+        $this->assertSame('Update completed successfully', $result['message']);
+        $this->assertSame($service->getCurrentVersion(), $result['from_version']);
+        $this->assertSame('9.9.9', $result['to_version']);
+        $this->assertSame(now()->toIso8601String(), $result['started_at']);
+        $this->assertSame(now()->toIso8601String(), $result['finished_at']);
+        $this->assertSame([$this->root.'/update-result.json'], glob($this->root.'/update-result.json*'));
+    }
+
+    public function test_a_failed_update_records_a_failed_result(): void
+    {
+        $files = Mockery::mock(FileUpdateService::class);
+        $files->shouldReceive('downloadRelease')->andThrow(new \RuntimeException('download failed'));
+        $files->shouldReceive('cleanup');
+
+        (new UpdateService(Mockery::mock(GitHubReleaseService::class), Mockery::mock(BackupService::class), $files, $this->state()))->update(self::URL);
+
+        $result = $this->state()->lastResult();
+        $this->assertFalse($result['success']);
+        $this->assertSame('Update failed: download failed', $result['message']);
+        $this->assertSame('download failed', $result['error']);
+    }
+
+    public function test_an_update_refused_because_another_runs_leaves_that_runs_result_alone(): void
+    {
+        $this->state()->recordResult('restore', ['success' => true, 'message' => 'Backup restored successfully'], '2026-12-30T10:00:00+00:00', '3.2.7', null);
+        $running = $this->state();
+        $this->assertTrue($running->acquireRunLock());
+
+        try {
+            [$github, $backups, $files] = $this->mocks();
+            $result = (new UpdateService($github, $backups, $files, $this->state()))->update(self::URL);
+        } finally {
+            $running->releaseRunLock();
+        }
+
+        $this->assertSame('update_in_progress', $result['error']);
+        $this->assertSame('restore', $this->state()->lastResult()['operation']);
+    }
+
+    public function test_a_restore_and_a_recovery_record_their_results(): void
+    {
+        Artisan::shouldReceive('call')->andReturn(0);
+        $files = $this->restoreFiles();
+        $files->shouldReceive('replaceFiles')->once();
+        $backups = Mockery::mock(BackupService::class);
+        $backups->shouldReceive('restoreDatabase')->andReturn('php-dump');
+        $service = new UpdateService(Mockery::mock(GitHubReleaseService::class), $backups, $files, $this->state());
+
+        $this->assertTrue($service->restoreFromBackup($this->backupZip())['success']);
+        $this->assertSame('restore', $this->state()->lastResult()['operation']);
+        $this->assertTrue($this->state()->lastResult()['success']);
+
+        $this->state()->begin('update', 'maintenance', null, '3.0.0', '3.1.0');
+        $this->assertTrue($service->recover()['success']);
+        $this->assertSame('recover', $this->state()->lastResult()['operation']);
+        $this->assertTrue($this->state()->lastResult()['success']);
+    }
+
+    public function test_progress_keeps_the_last_fifty_lines_on_one_line_each(): void
+    {
+        $state = $this->state();
+        $state->startProgress();
+        for ($i = 1; $i <= 60; $i++) {
+            $state->appendProgress("Line {$i}");
+        }
+        $state->appendProgress("Two\nlines");
+
+        $messages = array_column($state->progress(), 'message');
+        $this->assertCount(50, $messages);
+        $this->assertSame('Line 12', $messages[0]);
+        $this->assertSame('Two lines', $messages[49]);
+
+        $state->startProgress();
+        $this->assertSame([], $state->progress());
+    }
+
     public function test_the_state_file_is_replaced_whole_never_written_in_place(): void
     {
         $state = $this->state();

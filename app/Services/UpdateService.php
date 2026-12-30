@@ -57,6 +57,9 @@ class UpdateService
      */
     private ?Lock $heldLock = null;
 
+    /** The version the running update installs, once its package was read. */
+    private ?string $targetVersion = null;
+
     /**
      * @var string The current installed version of the application
      */
@@ -260,6 +263,24 @@ class UpdateService
      */
     public function update(?string $downloadUrl = null, ?callable $progressCallback = null, #[\SensitiveParameter] ?string $bypassSecret = null, ?array $release = null): array
     {
+        $startedAt = now()->toIso8601String();
+        $this->targetVersion = null;
+
+        $result = $this->runUpdate($downloadUrl, $progressCallback, $bypassSecret, $release);
+
+        $this->recordResult('update', $result, $startedAt, $this->currentVersion, $this->targetVersion);
+
+        return $result;
+    }
+
+    /**
+     * The update itself (see update()).
+     *
+     * @param  array<string, mixed>|null  $release
+     * @return array{success: bool, message: string, backup_path?: string, new_version?: string, error?: string}
+     */
+    private function runUpdate(?string $downloadUrl, ?callable $progressCallback, #[\SensitiveParameter] ?string $bypassSecret, ?array $release): array
+    {
         // Serialize updates: a second admin (or a scheduled trigger) must never run a
         // concurrent update — parallel file replacement + migrations would corrupt the
         // install — so fail fast if another update already holds the lock.
@@ -307,6 +328,7 @@ class UpdateService
                 ];
             }
 
+            $this->state->startProgress();
             $this->log($progressCallback, 'Starting update process...');
             // Before the backup below, so a rollback keeps this row.
             $this->securityEvents->record(SecurityEvent::UPDATE_STARTED, ['from_version' => $this->currentVersion]);
@@ -359,6 +381,7 @@ class UpdateService
             $this->log($progressCallback, 'Checking the release package...');
             $manifest = $this->fileService->validateRelease($extractPath, $expectedVersion);
             $newVersion = $manifest['version'];
+            $this->targetVersion = $newVersion;
 
             // Step 4c: Make sure the backup, the staged copies and a possible
             // rollback fit on the disk; running out halfway through leaves
@@ -559,6 +582,7 @@ class UpdateService
             return $this->performRestore($backupPath);
         }
 
+        $startedAt = now()->toIso8601String();
         $lock = Cache::lock(self::LOCK, self::LOCK_SECONDS);
 
         if (! $this->acquireLocks($lock)) {
@@ -572,10 +596,14 @@ class UpdateService
         $this->heldLock = $lock;
 
         try {
+            $this->state->startProgress();
+            $this->log(null, 'Restoring '.basename($backupPath).'...');
             $this->sweepStagedCopies();
 
             $result = $this->performRestore($backupPath, $bypassSecret, recordState: true);
             $this->recordRestore($backupPath, $result);
+            $this->log(null, $result['message']);
+            $this->recordResult('restore', $result, $startedAt, $this->currentVersion, null);
 
             return $result;
         } finally {
@@ -605,6 +633,23 @@ class UpdateService
      * @return array{success: bool, recovered: bool, message: string, error?: string}
      */
     public function recover(#[\SensitiveParameter] ?string $bypassSecret = null, bool $force = false): array
+    {
+        $startedAt = now()->toIso8601String();
+        $record = $this->state->read();
+
+        $result = $this->runRecovery($bypassSecret, $force);
+
+        $this->recordResult('recover', $result, $startedAt, $record['from_version'] ?? null, $record['to_version'] ?? null);
+
+        return $result;
+    }
+
+    /**
+     * The recovery itself (see recover()).
+     *
+     * @return array{success: bool, recovered: bool, message: string, error?: string}
+     */
+    private function runRecovery(#[\SensitiveParameter] ?string $bypassSecret, bool $force): array
     {
         $state = $this->state->read();
 
@@ -683,6 +728,8 @@ class UpdateService
 
             $this->sweepStagedCopies();
 
+            $this->state->startProgress();
+            $this->log(null, 'Recovering the interrupted '.$state['operation'].'...');
             Log::info('Recovering an interrupted '.$state['operation'], [
                 'component' => 'update_service',
                 'phase' => $state['phase'],
@@ -975,6 +1022,26 @@ class UpdateService
                 + array_filter($properties, fn ($value) => $value !== null)
                 + ($succeeded ? [] : ['error' => UpdateSecurityEvents::error((string) ($result['error'] ?? $result['message'] ?? ''))]),
         );
+    }
+
+    /**
+     * Record how a run ended, for the Updates page (see
+     * UpdateState::recordResult()). Not for a refusal because another run
+     * holds the locks: the result file is that run's. Best effort.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    private function recordResult(string $operation, array $result, string $startedAt, ?string $fromVersion, ?string $toVersion): void
+    {
+        if (($result['error'] ?? null) === 'update_in_progress') {
+            return;
+        }
+
+        try {
+            $this->state->recordResult($operation, $result, $startedAt, $fromVersion, $toVersion);
+        } catch (\Throwable $e) {
+            Log::warning('Could not record the result of the '.$operation, ['component' => 'update_service', 'error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -1273,6 +1340,13 @@ class UpdateService
     protected function log(?callable $callback, string $message): void
     {
         Log::info($message, ['component' => 'update_service']);
+
+        // For the Updates page, which follows the run by polling.
+        try {
+            $this->state->appendProgress($message);
+        } catch (\Throwable $e) {
+            Log::warning('Could not record update progress', ['component' => 'update_service', 'error' => $e->getMessage()]);
+        }
 
         if ($callback) {
             $callback($message);
