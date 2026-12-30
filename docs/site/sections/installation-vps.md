@@ -340,6 +340,11 @@ running. Database, Redis and Beanstalkd queues default to 660 seconds; keep any
 visibility timeout above 600 seconds in AWS. After changing these settings,
 rebuild the configuration cache and restart workers.
 
+A queued export or order import that times out or fails with an error is not
+tried again: the person who started it is told after that one attempt. An export
+whose worker was killed, for example when PHP runs out of memory, is marked
+failed when the queue takes it up again (after the retry window above).
+
 Large exports are written to `EXPORT_DISK` and can be downloaded for
 `EXPORT_RETENTION_DAYS` (default 7) after they finish. After that the download
 link reports the export as expired, and the nightly `exports:prune` command

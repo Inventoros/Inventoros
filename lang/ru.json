@@ -410,5 +410,6 @@
     "This move was reversed when its review was rejected (:transfer).": "Это перемещение сторнировано, когда его проверка была отклонена (:transfer).",
     "Review acknowledged.": "Проверка подтверждена.",
     "Rejected and reversed by transfer :transfer.": "Отклонено и сторнировано перемещением :transfer.",
-    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Перемещение :transfer уже отменено на станции сканирования (:undo). Вместо этого подтвердите его."
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Перемещение :transfer уже отменено на станции сканирования (:undo). Вместо этого подтвердите его.",
+    "The export ran out of memory or was stopped before it finished.": "Экспорту не хватило памяти, или он был остановлен до завершения."
 }

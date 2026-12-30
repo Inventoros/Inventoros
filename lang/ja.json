@@ -410,5 +410,6 @@
     "This move was reversed when its review was rejected (:transfer).": "この移動は確認が却下されたときに元に戻されました(:transfer)。",
     "Review acknowledged.": "確認済みにしました。",
     "Rejected and reversed by transfer :transfer.": "却下し、移動 :transfer で元に戻しました。",
-    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "移動 :transfer はスキャンステーションですでに取り消されています(:undo)。代わりに確認済みにしてください。"
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "移動 :transfer はスキャンステーションですでに取り消されています(:undo)。代わりに確認済みにしてください。",
+    "The export ran out of memory or was stopped before it finished.": "エクスポートはメモリ不足になったか、完了前に停止されました。"
 }

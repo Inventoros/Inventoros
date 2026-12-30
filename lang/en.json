@@ -410,5 +410,6 @@
     "This move was reversed when its review was rejected (:transfer).": "This move was reversed when its review was rejected (:transfer).",
     "Review acknowledged.": "Review acknowledged.",
     "Rejected and reversed by transfer :transfer.": "Rejected and reversed by transfer :transfer.",
-    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead."
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.",
+    "The export ran out of memory or was stopped before it finished.": "The export ran out of memory or was stopped before it finished."
 }

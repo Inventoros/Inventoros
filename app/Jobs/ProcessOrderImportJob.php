@@ -21,9 +21,10 @@ use Throwable;
 /**
  * Processes a large order import off the web request and notifies the user.
  *
- * Mirrors ProcessProductImportJob. Retrying is safe: OrdersImport skips any
- * external_reference already imported, so orders created by a partially
- * completed attempt are not duplicated.
+ * A timeout or exception fails the import at once. An attempt whose worker was
+ * killed is run again, which is safe: OrdersImport skips any external_reference
+ * already imported, so orders created by a partially completed attempt are not
+ * duplicated.
  */
 final class ProcessOrderImportJob implements ShouldQueue
 {
@@ -36,13 +37,11 @@ final class ProcessOrderImportJob implements ShouldQueue
 
     public int $timeout = 600;
 
-    /**
-     * @return array<int, int>
-     */
-    public function backoff(): array
-    {
-        return [30, 120];
-    }
+    // A run that times out or throws is reported at once: trying it again
+    // takes another ten minutes and ends the same way.
+    public bool $failOnTimeout = true;
+
+    public int $maxExceptions = 1;
 
     public function __construct(
         public int $organizationId,

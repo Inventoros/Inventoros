@@ -410,5 +410,6 @@
     "This move was reversed when its review was rejected (:transfer).": "Questo spostamento è stato stornato quando la sua verifica è stata rifiutata (:transfer).",
     "Review acknowledged.": "Verifica confermata.",
     "Rejected and reversed by transfer :transfer.": "Rifiutato e stornato con il trasferimento :transfer.",
-    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Il trasferimento :transfer è già stato annullato alla stazione di scansione (:undo). Confermalo invece."
+    "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Il trasferimento :transfer è già stato annullato alla stazione di scansione (:undo). Confermalo invece.",
+    "The export ran out of memory or was stopped before it finished.": "L'esportazione ha esaurito la memoria o è stata interrotta prima di terminare."
 }

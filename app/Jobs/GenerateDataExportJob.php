@@ -37,6 +37,12 @@ final class GenerateDataExportJob implements ShouldQueue
 
     public int $timeout = 600;
 
+    // A run that times out or throws is reported at once: trying it again
+    // takes another ten minutes and ends the same way.
+    public bool $failOnTimeout = true;
+
+    public int $maxExceptions = 1;
+
     public function __construct(public int $exportId) {}
 
     public function handle(): void
@@ -44,6 +50,15 @@ final class GenerateDataExportJob implements ShouldQueue
         // No authenticated user on the queue, so the organization scope is a
         // no-op here; opt out explicitly to make the cross-context intent clear.
         $export = DataExport::withoutGlobalScope(OrganizationScope::class)->findOrFail($this->exportId);
+
+        // Still "processing" on a later attempt: the worker was killed, most
+        // likely out of memory. That is not an exception, so maxExceptions
+        // never counts it.
+        if ($this->attempts() > 1 && $export->status === 'processing') {
+            $this->fail(new RuntimeException(__('The export ran out of memory or was stopped before it finished.')));
+
+            return;
+        }
 
         $export->update(['status' => 'processing', 'completed_at' => null, 'error' => null]);
 
