@@ -331,6 +331,7 @@
     "Picked :qty x :item from batch :batch at :location for :order.": ":qty x :item prélevé(s) du lot :batch dans :location pour :order.",
     "Serial :serial is not allocated to :document.": "Le numéro de série :serial n'est pas attribué à :document.",
     "It is free: record it on Done.": "Il est libre : enregistrez-le à « Terminé ».",
+    "Scan every unit of :item before recording its serials.": "Scannez chaque unité de :item avant d'enregistrer ses numéros de série.",
     "Part of :item was shipped outside the scan station, so it cannot be recorded here.": "Une partie de :item a été expédiée hors de la station de scan, le numéro de série ne peut donc pas être enregistré ici.",
     "No scanned serial can be recorded.": "Aucun numéro de série scanné ne peut être enregistré.",
     "The stock of :item is also in warehouses you cannot access, so its serials cannot be recorded here.": "Le stock de :item se trouve aussi dans des entrepôts auxquels vous n'avez pas accès, ses numéros de série ne peuvent donc pas être enregistrés ici.",

@@ -281,6 +281,83 @@ final class VerifyFreeSerialTest extends TestCase
         $this->assertSame([$serials[1]->id], $this->pinned($order->items[0]));
     }
 
+    public function test_recording_is_refused_on_a_line_still_short(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 3);
+        $order = $this->order([[$product, 2]]);
+        $this->assertSame([$serials[0]->id, $serials[1]->id], $this->pinned($order->items[0]));
+        $before = $this->serialState();
+
+        // Only CAM-3 was scanned: the box may still hold CAM-1 or CAM-2, so
+        // neither may be released for it.
+        $user = $this->workerFor('verify', ['edit_products']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->verifySerial($user, $session, $serials[2])
+            ->assertOk()
+            ->assertJsonPath('scan.message', 'Serial CAM-3 is not allocated to '.$order->order_number.'. Scan every unit of CAM before recording its serials.')
+            ->assertJsonPath('session.record_serials.free', 0);
+
+        $this->complete($user, $session, ['record_serials' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Scan every unit of CAM before recording its serials.');
+
+        $this->assertSame($before, $this->serialState());
+        $this->assertSame(ScanSession::OPEN, ScanSession::findOrFail($session)->status);
+        $this->assertSame(0, ActivityLog::where('action', 'like', 'scanned_%')->count());
+    }
+
+    public function test_recording_still_records_complete_lines_beside_a_short_one(): void
+    {
+        [$camera, $cameras] = $this->serialProduct('CAM', 2);
+        [$lens, $lenses] = $this->serialProduct('LENS', 3);
+        $order = $this->order([[$camera, 1], [$lens, 2]]);
+        [$cameraLine, $lensLine] = [$order->items[0], $order->items[1]];
+        $lensesBefore = $this->pinned($lensLine);
+
+        $user = $this->workerFor('verify', ['edit_products']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->verifySerial($user, $session, $cameras[1])->assertOk();
+        $this->verifySerial($user, $session, $lenses[2])->assertOk();
+
+        // The camera line is complete, so CAM-2 is recorded; the lens line is
+        // short, so LENS-3 stays a mismatch with its reason.
+        $this->complete($user, $session, ['record_serials' => true])
+            ->assertOk()
+            ->assertJsonPath('session.summary.result', 'mismatch')
+            ->assertJsonCount(1, 'session.summary.recorded_serials')
+            ->assertJsonPath('session.summary.recorded_serials.0.serial', 'CAM-2')
+            ->assertJsonPath('session.summary.mismatched_units.0.code', 'LENS-3')
+            ->assertJsonPath('session.summary.mismatched_units.0.kind', 'not_allocated')
+            ->assertJsonPath('session.summary.mismatched_units.0.reason', 'Scan every unit of LENS before recording its serials.');
+
+        $this->assertSame([$cameras[1]->id], $this->pinned($cameraLine));
+        $this->assertSame($lensesBefore, $this->pinned($lensLine));
+    }
+
+    public function test_a_serial_a_station_pick_took_from_the_line_is_never_swapped_out(): void
+    {
+        [$product, $serials] = $this->serialProduct('CAM', 4);
+        $order = $this->order([[$product, 2]]);
+        $line = $order->items[0];
+        // A station pick shipped CAM-2; the rest of the line is verified with
+        // two free serials. CAM-3 takes CAM-1's place, and CAM-4 has nothing
+        // left to replace: CAM-2 is held by the pick.
+        $this->pickedShipment($order, $serials[1]);
+        $before = $this->serialState();
+
+        $user = $this->workerFor('verify', ['edit_products']);
+        $session = $this->sessionId($user, 'verify', 'order', $order->id);
+        $this->verifySerial($user, $session, $serials[2])->assertOk();
+        $this->verifySerial($user, $session, $serials[3])->assertOk();
+
+        $this->complete($user, $session, ['record_serials' => true])
+            ->assertStatus(422)
+            ->assertJsonPath('rescan.0.code', 'CAM-4');
+
+        $this->assertSame($before, $this->serialState());
+        $this->assertSame([$serials[0]->id, $serials[1]->id], $this->pinned($line));
+    }
+
     public function test_a_serial_held_by_an_open_pick_is_not_free(): void
     {
         [$product, $serials] = $this->serialProduct('CAM', 4);
