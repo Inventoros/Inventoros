@@ -1,5 +1,31 @@
 # Upgrade Guide
 
+## Upgrading from v3.2.6 to v3.2.7
+
+Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
+this for you). One adds an index on scan history.
+
+- **Scripts that run `php artisan app:update`:** exit code 2 now means it refused to start (it
+  was 1), and GitHub being unreachable exits 1 (it was 0). With `--restore --no-interaction`
+  add `--force`.
+- **Pre-update backups:** after each successful update only the three newest are kept. Backups
+  made by the updater in 3.2.6 and earlier are named `backup_<date>.zip`, so they count as
+  backups you took yourself and are never deleted automatically; remove them from the Updates
+  page when you no longer need them.
+- **Docker:** `docker-compose.prod.yml` now runs `ghcr.io/inventoros/inventoros:3.2.7` unless
+  `INVENTOROS_IMAGE` in `.env` says otherwise. Files downloaded before 3.2.7 used `latest`;
+  download the new file or set `INVENTOROS_IMAGE` to the release you want. `install.sh` needs
+  `--allow-major` to move to a new major version.
+- **SQLite:** the database now runs in WAL mode, which keeps `-wal` and `-shm` files next to
+  it. On NFS or SMB set `DB_SQLITE_JOURNAL_MODE=delete`. Stop queue workers before
+  `migrate:fresh` or `db:wipe` in development.
+- **Health checks:** `/up` answers 500 while the database is unreachable.
+- **Reports:** Created filters use the organization's time zone and order dates are calendar
+  days, so saved and scheduled reports of organizations outside UTC may include slightly
+  different rows.
+- **Retention:** scan history is kept `SCAN_HISTORY_DAYS` days (default 180); failed jobs are
+  deleted after 30 days.
+
 ## Upgrading from v3.2.5 to v3.2.6
 
 Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do

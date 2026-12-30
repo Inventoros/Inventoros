@@ -90,7 +90,7 @@ INVENTOROS_YES=true, INVENTOROS_BACKUP=false and INVENTOROS_ALLOW_MAJOR=true.
 Examples:
   sudo bash install.sh
   sudo bash install.sh --domain inventory.example.com
-  sudo bash install.sh --version 3.2.6 --port 8088
+  sudo bash install.sh --version 3.2.7 --port 8088
 EOF
 }
 
