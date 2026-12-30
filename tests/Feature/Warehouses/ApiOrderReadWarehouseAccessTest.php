@@ -131,4 +131,30 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
         Mail::assertNothingQueued();
         Mail::assertNothingSent();
     }
+
+    public function test_a_header_only_rest_update_of_an_order_of_another_warehouse_is_refused(): void
+    {
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $this->putJson("/api/v1/orders/{$this->orderB->id}", [])->assertForbidden()->assertDontSee('ORD-BRAVO');
+        $this->putJson("/api/v1/orders/{$this->orderB->id}", ['notes' => 'Changed', 'status' => 'shipped'])->assertForbidden();
+
+        $fresh = $this->orderB->fresh();
+        $this->assertNull($fresh->notes);
+        $this->assertSame('processing', $fresh->status->value);
+
+        $this->putJson("/api/v1/orders/{$this->orderNone->id}", ['notes' => 'Fine'])->assertOk();
+        $this->assertSame('Fine', $this->orderNone->fresh()->notes);
+    }
+
+    public function test_a_graphql_update_of_an_order_of_another_warehouse_is_refused(): void
+    {
+        Sanctum::actingAs($this->restricted, ['*']);
+
+        $response = $this->postJson('/graphql', ['query' => "mutation { updateOrder(id: {$this->orderB->id}, notes: \"Changed\") { order_number notes } }"]);
+
+        $this->assertNotEmpty($response->json('errors'));
+        $this->assertNull($response->json('data.updateOrder'));
+        $this->assertNull($this->orderB->fresh()->notes);
+    }
 }
