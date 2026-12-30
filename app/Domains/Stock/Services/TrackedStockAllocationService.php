@@ -133,14 +133,19 @@ final class TrackedStockAllocationService
      * the line's pinned serials are re-read under lock here, so a change
      * since the caller loaded them is seen.
      *
+     * $context adds properties to the activity entry, such as the scan
+     * session that recorded the serial (scan_session_id, which the entry's
+     * description then names too).
+     *
      * @param  array<int, int>  $protectedSerialIds
+     * @param  array<string, scalar|null>  $context
      * @return 'confirm'|'swap'|'assign'
      *
      * @throws InvalidStateException with one error code per reason the serial is refused
      *
      * @api
      */
-    public function applyScannedSerial(OrderItem $item, ProductSerial $serial, array $protectedSerialIds): string
+    public function applyScannedSerial(OrderItem $item, ProductSerial $serial, array $protectedSerialIds, array $context = []): string
     {
         $locked = ProductSerial::withoutGlobalScopes()->whereKey($serial->getKey())->lockForUpdate()->first();
         if ($locked === null) {
@@ -166,11 +171,12 @@ final class TrackedStockAllocationService
         $serial->save();
 
         $order = $this->orderNumber($item);
+        $where = isset($context['scan_session_id']) ? " in scan session #{$context['scan_session_id']}" : '';
         $this->logScan($item, $product, $outcome === 'swap' ? 'scanned_serial_swapped' : 'scanned_serial_assigned',
             $outcome === 'swap'
-                ? "Order {$order}: scanned serial {$serial->serial_number} replaced {$out?->serial_number} of {$product->name}"
-                : "Order {$order}: scanned serial {$serial->serial_number} of {$product->name} assigned",
-            ['added' => $serial->serial_number, 'removed' => $out?->serial_number],
+                ? "Order {$order}: scanned serial {$serial->serial_number} replaced {$out?->serial_number} of {$product->name}{$where}"
+                : "Order {$order}: scanned serial {$serial->serial_number} of {$product->name} assigned{$where}",
+            ['added' => $serial->serial_number, 'removed' => $out?->serial_number] + $context,
         );
 
         return $outcome;

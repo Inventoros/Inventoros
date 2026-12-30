@@ -2,6 +2,8 @@
 // The latest scans and what each did: everyone's for an admin, the viewer's
 // own otherwise. An admin also sees open sessions and can cancel one that
 // someone left open (a pick session holds its order's units until it ends).
+// A unit verified without its serial, on a finished verification, can have its
+// serial recorded here (the server sends resolve_url when this user may).
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -13,6 +15,7 @@ import axios from 'axios';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, XCircle } from '@lucide/vue';
 import { displayDateTime } from '@/lib/dates';
+import { resolveSerialError, resolveSerialPayload } from '@/lib/scanning/recordSerials';
 
 const { t } = useI18n();
 
@@ -41,6 +44,43 @@ async function cancelSession(session) {
         cancelError.value = error?.response?.data?.message || t('scanStation.history.cancelFailed');
     } finally {
         cancelling.value = null;
+    }
+}
+
+// "Record serial" for a unit verified without it: one form open at a time.
+const resolving = ref(null);
+const serialText = ref('');
+const resolveClientId = ref('');
+const resolveBusy = ref(false);
+const resolveError = ref('');
+
+function openResolve(scan) {
+    resolving.value = scan.id;
+    serialText.value = '';
+    resolveError.value = '';
+    resolveClientId.value = `history-${scan.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function closeResolve() {
+    resolving.value = null;
+    resolveError.value = '';
+}
+
+async function submitResolve(scan) {
+    const payload = resolveSerialPayload(serialText.value, resolveClientId.value);
+    if (!payload || resolveBusy.value) return;
+    resolveBusy.value = true;
+    resolveError.value = '';
+    try {
+        await axios.post(scan.resolve_url, payload);
+        closeResolve();
+    } catch (error) {
+        resolveError.value = resolveSerialError(error?.response) || t('scanStation.station.networkError');
+        // A refusal is kept under this client id: the next try needs a new one.
+        resolveClientId.value = `${resolveClientId.value.slice(0, 40)}-${Math.random().toString(36).slice(2, 8)}`;
+    } finally {
+        resolveBusy.value = false;
+        router.reload({ only: ['scans'], preserveScroll: true });
     }
 }
 
@@ -175,6 +215,34 @@ const outcomeClass = (outcome) => OUTCOME_CLASSES[outcome] ?? OUTCOME_CLASSES.lo
                             <td class="min-w-64 px-3 py-2.5">
                                 <span :class="{ 'line-through': scan.undone }">{{ scan.message }}</span>
                                 <span v-if="scan.undone" class="text-text-tertiary"> ({{ t('scanStation.station.undone') }})</span>
+                                <div v-if="scan.resolve_url" class="mt-2">
+                                    <Button
+                                        v-if="resolving !== scan.id"
+                                        variant="secondary"
+                                        size="sm"
+                                        :data-testid="`record-serial-${scan.id}`"
+                                        @click="openResolve(scan)"
+                                    >
+                                        {{ t('scanStation.history.recordSerial') }}
+                                    </Button>
+                                    <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="submitResolve(scan)">
+                                        <div>
+                                            <label :for="`record-serial-input-${scan.id}`" class="mb-1 block text-xs font-medium text-text-secondary">{{ t('scanStation.history.serialNumber') }}</label>
+                                            <input
+                                                :id="`record-serial-input-${scan.id}`"
+                                                v-model="serialText"
+                                                type="text"
+                                                autocomplete="off"
+                                                maxlength="255"
+                                                class="h-9 w-56 rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary ds-focus-ring"
+                                                @keydown.esc.prevent="closeResolve"
+                                            />
+                                        </div>
+                                        <Button type="submit" size="sm" :disabled="resolveBusy || !serialText.trim()">{{ t('scanStation.history.recordSerial') }}</Button>
+                                        <Button type="button" variant="secondary" size="sm" @click="closeResolve">{{ t('common.cancel') }}</Button>
+                                        <p v-if="resolveError" role="alert" class="w-full text-sm text-status-danger">{{ resolveError }}</p>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     </tbody>

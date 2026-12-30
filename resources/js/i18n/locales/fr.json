@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Paramètres d’expédition modifiés",
         "settings_exchange_rates_changed": "Paramètres des taux de change modifiés",
         "serial_unreadable": "Vérifié sans numéro de série (illisible)",
-        "serial_unreadable_undone": "Vérification sans numéro de série annulée"
+        "serial_unreadable_undone": "Vérification sans numéro de série annulée",
+        "serial_unreadable_resolved": "Numéro de série enregistré pour une unité vérifiée sans lui"
       },
       "subjects": {
         "Customer": "Client",
@@ -4740,7 +4741,9 @@
       "actions": "Actions",
       "cancelSession": "Annuler la session",
       "cancelConfirm": "Annuler la session {workflow} commencée par {user} ? Les changements déjà appliqués restent en place.",
-      "cancelFailed": "La session n'a pas pu être annulée."
+      "cancelFailed": "La session n'a pas pu être annulée.",
+      "recordSerial": "Enregistrer le numéro de série",
+      "serialNumber": "Numéro de série"
     },
     "settings": {
       "tab": "Station de scan",

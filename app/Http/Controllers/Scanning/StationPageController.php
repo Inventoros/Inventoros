@@ -14,6 +14,7 @@ use App\Domains\Scanning\Support\PendingUndo;
 use App\Domains\Scanning\Support\StationPermissions;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -92,11 +93,14 @@ final class StationPageController extends Controller
             ->limit(self::HISTORY_LIMIT)
             ->get();
         $undoStates = PendingUndo::states($scans);
+        $resolvable = $this->resolvable($user, $scans);
         $scans = $scans
             ->map(fn (Scan $scan) => $scan->toStation($undoStates[$scan->id] ?? null) + [
                 'user' => $scan->user?->name,
                 'session_id' => $scan->scan_session_id,
-            ])
+            ] + (in_array($scan->id, $resolvable, true) ? [
+                'resolve_url' => route('scan.sessions.unreadable.serial', ['session' => $scan->scan_session_id, 'scan' => $scan->id]),
+            ] : []))
             ->all();
 
         return Inertia::render('Scanning/History', [
@@ -107,6 +111,51 @@ final class StationPageController extends Controller
             'openSessions' => $user->isAdmin() ? $this->openSessions($user) : [],
             'stationUrl' => route('scan.station'),
         ]);
+    }
+
+    /**
+     * Units verified without their serial whose serial this user may record
+     * now: the verification is finished, the scan is not undone and nothing
+     * recorded its serial yet. The server checks everything again.
+     *
+     * @param  Collection<int, Scan>  $scans
+     * @return list<int> scan ids
+     */
+    private function resolvable(User $user, Collection $scans): array
+    {
+        if (! $user->hasPermission(Permission::VERIFY_WITHOUT_SERIAL) || ! $user->hasPermission('edit_products')) {
+            return [];
+        }
+
+        $overrides = $scans->filter(fn (Scan $scan) => $scan->action === 'verify'
+            && $scan->outcome === Scan::RECORDED
+            && $scan->undone_at === null
+            && ($scan->undo_data['unreadable'] ?? false));
+        if ($overrides->isEmpty()) {
+            return [];
+        }
+
+        $sessions = ScanSession::forOrganization((int) $user->organization_id)
+            ->whereIn('id', $overrides->pluck('scan_session_id')->unique()->all())
+            ->where('status', ScanSession::COMPLETED)
+            ->get(['id', 'workflow', 'reference_type'])
+            ->filter(fn (ScanSession $session) => StationPermissions::allows($user, $session->workflow, $session->reference_type))
+            ->keyBy('id');
+
+        $resolved = Scan::forOrganization((int) $user->organization_id)
+            ->whereIn('scan_session_id', $sessions->keys()->all())
+            ->where('action', 'resolve_serial')
+            ->where('outcome', '!=', Scan::REFUSED)
+            ->where('effect_type', 'scan')
+            ->pluck('effect_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return $overrides
+            ->filter(fn (Scan $scan) => $sessions->has($scan->scan_session_id) && ! in_array($scan->id, $resolved, true))
+            ->map(fn (Scan $scan) => (int) $scan->id)
+            ->values()
+            ->all();
     }
 
     /**

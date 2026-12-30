@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Ajustes de envío modificados",
         "settings_exchange_rates_changed": "Ajustes de tipos de cambio modificados",
         "serial_unreadable": "Verificado sin número de serie (ilegible)",
-        "serial_unreadable_undone": "Verificación sin número de serie deshecha"
+        "serial_unreadable_undone": "Verificación sin número de serie deshecha",
+        "serial_unreadable_resolved": "Número de serie registrado para una unidad verificada sin él"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -4740,7 +4741,9 @@
       "actions": "Acciones",
       "cancelSession": "Cancelar sesión",
       "cancelConfirm": "¿Cancelar la sesión de {workflow} iniciada por {user}? Los cambios que ya aplicó se mantienen.",
-      "cancelFailed": "No se pudo cancelar la sesión."
+      "cancelFailed": "No se pudo cancelar la sesión.",
+      "recordSerial": "Registrar número de serie",
+      "serialNumber": "Número de serie"
     },
     "settings": {
       "tab": "Estación de escaneo",

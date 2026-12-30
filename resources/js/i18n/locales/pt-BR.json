@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Configurações de envio alteradas",
         "settings_exchange_rates_changed": "Configurações de taxas de câmbio alteradas",
         "serial_unreadable": "Verificado sem número de série (ilegível)",
-        "serial_unreadable_undone": "Verificação sem número de série desfeita"
+        "serial_unreadable_undone": "Verificação sem número de série desfeita",
+        "serial_unreadable_resolved": "Número de série registrado para uma unidade verificada sem ele"
       },
       "subjects": {
         "Customer": "Cliente",
@@ -4740,7 +4741,9 @@
       "actions": "Ações",
       "cancelSession": "Cancelar sessão",
       "cancelConfirm": "Cancelar a sessão de {workflow} iniciada por {user}? As mudanças já aplicadas continuam como estão.",
-      "cancelFailed": "Não foi possível cancelar a sessão."
+      "cancelFailed": "Não foi possível cancelar a sessão.",
+      "recordSerial": "Registrar número de série",
+      "serialNumber": "Número de série"
     },
     "settings": {
       "tab": "Estação de leitura",

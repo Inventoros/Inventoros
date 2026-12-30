@@ -27,3 +27,19 @@ export function recordedSerialText(t, row) {
         ? t('scanStation.station.recordedSerial', { serial: row.serial, replaced: row.replaced })
         : t('scanStation.station.recordedSerialAssigned', { serial: row.serial });
 }
+
+/**
+ * The body that records the serial of a unit verified without it (the scan
+ * history's "Record serial"), or null when nothing was entered. The client id
+ * stays the same for the open form, so a double submit is applied once.
+ */
+export function resolveSerialPayload(text, clientId) {
+    const serial = String(text ?? '').trim();
+
+    return serial === '' ? null : { serial, client_id: clientId };
+}
+
+/** The message of a refused or failed "Record serial" request, if the server sent one. */
+export function resolveSerialError(response) {
+    return response?.data?.scan?.message || response?.data?.message || null;
+}

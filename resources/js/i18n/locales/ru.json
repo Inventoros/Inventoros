@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Настройки доставки изменены",
         "settings_exchange_rates_changed": "Настройки курсов валют изменены",
         "serial_unreadable": "Проверено без серийного номера (не читается)",
-        "serial_unreadable_undone": "Отменена проверка без серийного номера"
+        "serial_unreadable_undone": "Отменена проверка без серийного номера",
+        "serial_unreadable_resolved": "Записан серийный номер единицы, проверенной без него"
       },
       "subjects": {
         "Customer": "Клиент",
@@ -4740,7 +4741,9 @@
       "actions": "Действия",
       "cancelSession": "Отменить сессию",
       "cancelConfirm": "Отменить сессию «{workflow}», начатую пользователем {user}? Уже применённые изменения останутся.",
-      "cancelFailed": "Не удалось отменить сессию."
+      "cancelFailed": "Не удалось отменить сессию.",
+      "recordSerial": "Записать серийный номер",
+      "serialNumber": "Серийный номер"
     },
     "settings": {
       "tab": "Станция сканирования",

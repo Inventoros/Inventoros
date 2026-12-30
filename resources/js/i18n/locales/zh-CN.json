@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "已更改配送设置",
         "settings_exchange_rates_changed": "已更改汇率设置",
         "serial_unreadable": "已在无序列号的情况下核验（无法读取）",
-        "serial_unreadable_undone": "已撤销无序列号的核验"
+        "serial_unreadable_undone": "已撤销无序列号的核验",
+        "serial_unreadable_resolved": "已为无序列号核验的单元记录序列号"
       },
       "subjects": {
         "Customer": "客户",
@@ -4740,7 +4741,9 @@
       "actions": "操作",
       "cancelSession": "取消会话",
       "cancelConfirm": "取消 {user} 开始的{workflow}会话？已应用的更改保持不变。",
-      "cancelFailed": "无法取消该会话。"
+      "cancelFailed": "无法取消该会话。",
+      "recordSerial": "记录序列号",
+      "serialNumber": "序列号"
     },
     "settings": {
       "tab": "扫描站",

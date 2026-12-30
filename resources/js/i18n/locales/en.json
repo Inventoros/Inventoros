@@ -2076,7 +2076,8 @@
         "settings_shipping_changed": "Shipping settings changed",
         "settings_exchange_rates_changed": "Exchange rate settings changed",
         "serial_unreadable": "Verified without serial (unreadable)",
-        "serial_unreadable_undone": "Undid a verify without serial"
+        "serial_unreadable_undone": "Undid a verify without serial",
+        "serial_unreadable_resolved": "Serial recorded for a unit verified without it"
       },
       "subjects": {
         "Customer": "Customer",
@@ -4740,7 +4741,9 @@
       "actions": "Actions",
       "cancelSession": "Cancel session",
       "cancelConfirm": "Cancel the {workflow} session started by {user}? Changes it already applied stay as they are.",
-      "cancelFailed": "The session could not be cancelled."
+      "cancelFailed": "The session could not be cancelled.",
+      "recordSerial": "Record serial",
+      "serialNumber": "Serial number"
     },
     "settings": {
       "tab": "Scan station",

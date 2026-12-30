@@ -607,7 +607,10 @@ final class PickTrackedUnits
         }
 
         $before = $this->pinnedSerials($item);
-        $outcome = $this->allocation->applyScannedSerial($item, $serial, $protected);
+        $outcome = $this->allocation->applyScannedSerial($item, $serial, $protected, [
+            'scan_session_id' => $session->id,
+            'document' => $session->reference_label,
+        ]);
 
         if ($outcome !== 'swap') {
             return null;
@@ -616,6 +619,79 @@ final class PickTrackedUnits
         $out = array_diff_key($before, $this->pinnedSerials($item));
 
         return $out === [] ? null : (string) reset($out);
+    }
+
+    /**
+     * Record the serial of a unit a finished verification counted without it
+     * (Unreadable), on the session line it was counted on. The caller holds
+     * the transaction, the order row lock and the session lock; this locks
+     * the product, then the serial.
+     *
+     * The unit is recorded on the session first, as if it had been scanned
+     * by its serial: it is in the box, so it is never swapped out, and it no
+     * longer counts as a unit without a serial. Then the serial is confirmed
+     * when the line already holds it (core is unchanged), or recorded through
+     * recordScannedSerial() under its rules: a swap is still refused while
+     * another unit of the line has no serial, since that unit may be the
+     * assigned serial a swap would release.
+     *
+     * Refused on a line with a return that was not rejected (core releases
+     * a returned line's serials without knowing which units came back), for
+     * a serial already scanned in the session (another unit), and, on a
+     * shipment, for a serial a station pick put into another shipment.
+     *
+     * @return array{outcome: 'confirm'|'assign'|'swap', replaced: string|null}
+     *
+     * @throws StationRefusal|InvalidStateException
+     */
+    public function resolveUnreadable(User $user, ScanSession $session, Order $order, ScanSessionLine $line, OrderItem $item, ProductSerial $serial): array
+    {
+        $label = (string) ($item->sku ?: Product::withoutGlobalScopes()->whereKey($item->product_id)->value('sku'));
+
+        if ($this->onReturn($item)) {
+            throw StationRefusal::because(':item is on a return, so its serials cannot be recorded here.', ['item' => $label]);
+        }
+
+        if ($this->scannedInSession($session, $serial)) {
+            throw StationRefusal::because('Serial :serial was already scanned in this session.', ['serial' => $serial->serial_number]);
+        }
+
+        $elsewhere = $session->reference_type === 'shipment' ? $this->pickedShipmentFor($session, $serial, (int) $order->id) : null;
+        if ($elsewhere !== null) {
+            throw StationRefusal::because('Serial :serial belongs to :shipment, not :document.', [
+                'serial' => $serial->serial_number,
+                'shipment' => $elsewhere['number'],
+                'document' => $session->reference_label,
+            ]);
+        }
+
+        // Lock order: the product, then the serial.
+        Product::withoutGlobalScopes()->whereKey($item->product_id)->lockForUpdate()->first();
+        $locked = ProductSerial::withoutGlobalScopes()->whereKey($serial->id)->lockForUpdate()->first()
+            ?? throw StationRefusal::because('That serial or batch was not found.');
+        $serial->setRawAttributes($locked->getAttributes(), true);
+
+        $this->record($line, $serial, null, 1);
+
+        if ($this->allocation->serialScanOutcome($item, $serial, $this->protectedSerialIds($session, $order, $item)) === 'confirm') {
+            return ['outcome' => 'confirm', 'replaced' => null];
+        }
+
+        $replaced = $this->recordScannedSerial($user, $session, $order, $item, $serial);
+
+        return ['outcome' => $replaced === null ? 'assign' : 'swap', 'replaced' => $replaced];
+    }
+
+    /**
+     * Whether a return that was not rejected names the order line.
+     */
+    private function onReturn(OrderItem $item): bool
+    {
+        return DB::table('return_order_items')
+            ->join('return_orders', 'return_orders.id', '=', 'return_order_items.return_order_id')
+            ->where('return_order_items.order_item_id', $item->id)
+            ->where('return_orders.status', '!=', 'rejected')
+            ->exists();
     }
 
     /**
