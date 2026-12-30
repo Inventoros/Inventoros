@@ -442,20 +442,33 @@ final class PickTrackedUnits
     /**
      * How many free serials a verify session could record, and whether this
      * user may record them ("Record scanned serials" on Done): the setting is
-     * on, the user may edit products, and the session does not check a
-     * shipment a station pick created.
+     * on, the user may edit products, the session does not check a shipment
+     * a station pick created, and the warehouse rule for tracked stock allows
+     * every product of the free serials.
      *
      * @return array{free: int, allowed: bool}
      */
     public function recordableSerials(User $user, ScanSession $session): array
     {
-        $free = count(array_filter($this->mismatchedUnits($session), fn (array $unit) => $unit['kind'] === 'free'));
+        $free = array_values(array_filter($this->mismatchedUnits($session), fn (array $unit) => $unit['kind'] === 'free'));
+
+        // The warehouse rule recordScannedSerial() applies, for the products
+        // of the free serials, so a user it refuses is not offered the button.
+        $products = Product::withoutGlobalScopes()
+            ->whereIn('id', ProductSerial::withoutGlobalScopes()
+                ->where('organization_id', $session->organization_id)
+                ->whereIn('serial_number', array_column($free, 'code'))
+                ->whereIn('product_id', $this->productIdsFor($session) ?? [])
+                ->pluck('product_id')
+                ->all())
+            ->get();
 
         return [
-            'free' => $free,
+            'free' => count($free),
             'allowed' => ScanningSettings::forOrganization((int) $session->organization_id)->verifySerialSubstitution
                 && $user->hasPermission('edit_products')
-                && ! $this->pickedAtStation($session),
+                && ! $this->pickedAtStation($session)
+                && $products->every(fn (Product $product) => $this->warehouseAllows($user, $product)),
         ];
     }
 
