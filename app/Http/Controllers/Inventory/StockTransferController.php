@@ -199,7 +199,9 @@ class StockTransferController extends Controller
             'canDispatch' => $this->warehouseAccess->canAccessLocation($request->user(), $stockTransfer->from_location_id),
             'canReceive' => $this->warehouseAccess->canAccessLocation($request->user(), $stockTransfer->to_location_id),
             'approval' => [
+                // A transfer cancelled while it waited has nothing left to decide.
                 'can_decide' => $stockTransfer->approval_status === StockTransfer::APPROVAL_PENDING
+                    && $stockTransfer->status !== 'cancelled'
                     && app(ApprovalService::class)->canDecide($request->user(), ApprovalService::STOCK_TRANSFER, $stockTransfer),
             ],
         ]);
