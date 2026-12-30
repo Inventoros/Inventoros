@@ -97,6 +97,7 @@ const approvalsForm = useForm({
     stock_adjustments_quantity_threshold: props.approvalSettings.stock_adjustments_quantity_threshold ?? '',
     stock_adjustments_value_threshold: props.approvalSettings.stock_adjustments_value_threshold ?? '',
     stock_transfers_enabled: !!props.approvalSettings.stock_transfers_enabled,
+    stock_transfers_mode: props.approvalSettings.stock_transfers_mode === 'review_after' ? 'review_after' : 'before',
     admins_can_self_approve: props.approvalSettings.admins_can_self_approve ?? true,
     orders_enabled: !!props.approvalSettings.orders_enabled,
 });
@@ -412,13 +413,33 @@ const tabs = computed(() => [
                         </fieldset>
 
                         <!-- Stock transfers -->
-                        <label :class="toggleRow">
-                            <input v-model="approvalsForm.stock_transfers_enabled" type="checkbox" :class="toggleBox" :disabled="!canManage" />
-                            <span>
-                                <span class="block text-sm font-medium text-text-primary">{{ t('approvals.settings.stockTransfers') }}</span>
-                                <span class="block text-xs text-text-tertiary">{{ t('approvals.settings.stockTransfersHelp') }}</span>
-                            </span>
-                        </label>
+                        <fieldset class="space-y-2">
+                            <label :class="toggleRow">
+                                <input v-model="approvalsForm.stock_transfers_enabled" type="checkbox" :class="toggleBox" :disabled="!canManage" />
+                                <span>
+                                    <span class="block text-sm font-medium text-text-primary">{{ t('approvals.settings.stockTransfers') }}</span>
+                                    <span class="block text-xs text-text-tertiary">{{ t('approvals.settings.stockTransfersHelp') }}</span>
+                                </span>
+                            </label>
+                            <div v-if="approvalsForm.stock_transfers_enabled" class="space-y-2 ps-8" role="radiogroup" :aria-label="t('approvals.settings.stationMoves')" data-testid="stock-transfers-mode">
+                                <p class="text-xs font-medium text-text-secondary">{{ t('approvals.settings.stationMoves') }}</p>
+                                <label :class="toggleRow">
+                                    <input v-model="approvalsForm.stock_transfers_mode" type="radio" name="stock_transfers_mode" value="before" class="mt-0.5 h-5 w-5 shrink-0 border-border-strong text-brand ds-focus-ring disabled:opacity-60" :disabled="!canManage" />
+                                    <span>
+                                        <span class="block text-sm font-medium text-text-primary">{{ t('approvals.settings.transfersBefore') }}</span>
+                                        <span class="block text-xs text-text-tertiary">{{ t('approvals.settings.transfersBeforeHelp') }}</span>
+                                    </span>
+                                </label>
+                                <label :class="toggleRow">
+                                    <input v-model="approvalsForm.stock_transfers_mode" type="radio" name="stock_transfers_mode" value="review_after" class="mt-0.5 h-5 w-5 shrink-0 border-border-strong text-brand ds-focus-ring disabled:opacity-60" :disabled="!canManage" />
+                                    <span>
+                                        <span class="block text-sm font-medium text-text-primary">{{ t('approvals.settings.transfersReviewAfter') }}</span>
+                                        <span class="block text-xs text-text-tertiary">{{ t('approvals.settings.transfersReviewAfterHelp') }}</span>
+                                    </span>
+                                </label>
+                                <p v-if="approvalsForm.errors.stock_transfers_mode" :class="fieldError">{{ approvalsForm.errors.stock_transfers_mode }}</p>
+                            </div>
+                        </fieldset>
 
                         <!-- Sales orders -->
                         <label :class="toggleRow">

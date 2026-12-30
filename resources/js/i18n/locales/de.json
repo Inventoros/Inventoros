@@ -3773,7 +3773,12 @@
       "stockTransfers": "Umlagerungen müssen vor dem Versand genehmigt werden",
       "stockTransfersHelp": "Neue Umlagerungen warten auf Genehmigung, bevor sie als unterwegs oder abgeschlossen markiert werden können.",
       "adminsSelfApprove": "Administratoren können ihre eigenen Anfragen genehmigen",
-      "adminsSelfApproveHelp": "Niemand sonst kann eine selbst gestellte Anfrage genehmigen. Deaktivieren Sie dies, damit für Administratoren dieselbe Regel gilt."
+      "adminsSelfApproveHelp": "Niemand sonst kann eine selbst gestellte Anfrage genehmigen. Deaktivieren Sie dies, damit für Administratoren dieselbe Regel gilt.",
+      "stationMoves": "Umlagerungen an der Scan-Station",
+      "transfersBefore": "Vor der Buchung genehmigen",
+      "transfersBeforeHelp": "Eine Umlagerung an der Scan-Station wartet wie jede andere Umlagerung auf Genehmigung und wird gebucht, sobald sie genehmigt ist.",
+      "transfersReviewAfter": "Nach der Buchung prüfen (nur Umlagerungen an der Scan-Station)",
+      "transfersReviewAfterHelp": "Eine Umlagerung an der Scan-Station wird sofort gebucht und zur Prüfung vorgelegt. Bestätigen behält sie bei; Ablehnen bringt die Ware mit einer zweiten Umlagerung zurück. Umlagerungen von anderer Stelle warten weiterhin auf Genehmigung."
     }
   },
   "cycleCounts": {

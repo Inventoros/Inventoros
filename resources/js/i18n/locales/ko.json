@@ -3773,7 +3773,12 @@
       "stockTransfers": "재고 이동은 발송 전에 승인 필요",
       "stockTransfersHelp": "새 이동은 승인을 받아야 운송 중 또는 완료로 표시할 수 있습니다.",
       "adminsSelfApprove": "관리자는 자신의 요청을 승인할 수 있음",
-      "adminsSelfApproveHelp": "그 외에는 누구도 자신이 올린 요청을 승인할 수 없습니다. 끄면 관리자에게도 동일한 규칙이 적용됩니다."
+      "adminsSelfApproveHelp": "그 외에는 누구도 자신이 올린 요청을 승인할 수 없습니다. 끄면 관리자에게도 동일한 규칙이 적용됩니다.",
+      "stationMoves": "스캔 스테이션 이동",
+      "transfersBefore": "기록하기 전에 승인",
+      "transfersBeforeHelp": "스캔 스테이션에서 한 이동은 다른 이동과 마찬가지로 승인을 기다리며, 승인되면 기록됩니다.",
+      "transfersReviewAfter": "이동 후 검토 (스캔 스테이션 이동만)",
+      "transfersReviewAfterHelp": "스캔 스테이션에서 한 이동은 즉시 기록되고 검토 대기로 올라갑니다. 확인하면 그대로 유지되고, 거부하면 두 번째 이동으로 상품이 되돌아갑니다. 다른 곳에서 만든 이동은 계속 승인을 기다립니다."
     }
   },
   "cycleCounts": {
