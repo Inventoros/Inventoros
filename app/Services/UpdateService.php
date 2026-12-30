@@ -385,7 +385,7 @@ class UpdateService
             // in-flight requests/jobs; maintenance only prevents new normal jobs.
             $this->recordPhase('backup');
             $this->log($progressCallback, 'Creating backup...');
-            $backupPath = $this->backupService->createBackup();
+            $backupPath = $this->backupService->createBackup(preUpdate: true);
             $this->log($progressCallback, 'Database backed up using '.$this->backupService->lastDatabaseBackupMethod());
 
             // From here on a recovery must restore this backup, so the update
@@ -472,6 +472,10 @@ class UpdateService
                 'to_version' => $newVersion,
                 'backup' => UpdateSecurityEvents::backupName($backupPath),
             ]);
+
+            // Only now that the update succeeded: the older pre-update
+            // backups are no longer the only way back.
+            $this->pruneOldPreUpdateBackups($backupPath);
 
             return [
                 'success' => true,
@@ -844,6 +848,36 @@ class UpdateService
     {
         return ! isset($state['corrupt'])
             && ! in_array($state['phase'] ?? null, ['maintenance', 'backup', 'complete'], true);
+    }
+
+    /**
+     * Keep the newest update.keep_pre_update_backups pre-update backups (at
+     * least two) after a successful update. This run's backup and the one an
+     * unfinished update or restore recorded are never deleted, nor are
+     * backups made by hand. Best effort: a failure is logged and never turns
+     * the finished update into a failed one.
+     */
+    protected function pruneOldPreUpdateBackups(string $newBackup): void
+    {
+        try {
+            $protected = [$newBackup];
+            $recorded = $this->state->read()['backup_path'] ?? null;
+            if (is_string($recorded)) {
+                $protected[] = $recorded;
+            }
+
+            $deleted = $this->backupService->prunePreUpdateBackups((int) config('update.keep_pre_update_backups', 3), $protected);
+
+            foreach ($deleted as $name) {
+                $this->securityEvents->record(SecurityEvent::BACKUP_DELETED, ['backup' => $name, 'reason' => 'pre_update_retention']);
+            }
+
+            if ($deleted !== []) {
+                Log::info('Deleted old pre-update backups', ['component' => 'update_service', 'deleted' => $deleted]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not delete old pre-update backups', ['component' => 'update_service', 'error' => $e->getMessage()]);
+        }
     }
 
     /**
