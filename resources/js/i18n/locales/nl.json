@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Verzendinstellingen gewijzigd",
         "settings_exchange_rates_changed": "Wisselkoersinstellingen gewijzigd",
         "serial_unreadable": "Gecontroleerd zonder serienummer (onleesbaar)",
-        "serial_unreadable_undone": "Controle zonder serienummer ongedaan gemaakt"
+        "serial_unreadable_undone": "Controle zonder serienummer ongedaan gemaakt",
+        "serial_unreadable_resolved": "Serienummer vastgelegd voor een eenheid die zonder serienummer is gecontroleerd"
       },
       "subjects": {
         "Customer": "Klant",
@@ -4740,7 +4741,9 @@
       "actions": "Acties",
       "cancelSession": "Sessie annuleren",
       "cancelConfirm": "De sessie {workflow} van {user} annuleren? Wijzigingen die al zijn toegepast blijven staan.",
-      "cancelFailed": "De sessie kon niet worden geannuleerd."
+      "cancelFailed": "De sessie kon niet worden geannuleerd.",
+      "recordSerial": "Serienummer vastleggen",
+      "serialNumber": "Serienummer"
     },
     "settings": {
       "tab": "Scanstation",

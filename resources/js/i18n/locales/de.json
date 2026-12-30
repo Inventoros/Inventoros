@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Versandeinstellungen geändert",
         "settings_exchange_rates_changed": "Wechselkurseinstellungen geändert",
         "serial_unreadable": "Ohne Seriennummer geprüft (unlesbar)",
-        "serial_unreadable_undone": "Prüfung ohne Seriennummer rückgängig gemacht"
+        "serial_unreadable_undone": "Prüfung ohne Seriennummer rückgängig gemacht",
+        "serial_unreadable_resolved": "Seriennummer für eine ohne sie geprüfte Einheit erfasst"
       },
       "subjects": {
         "Customer": "Kunde",
@@ -4740,7 +4741,9 @@
       "actions": "Aktionen",
       "cancelSession": "Sitzung abbrechen",
       "cancelConfirm": "Die Sitzung {workflow} von {user} abbrechen? Bereits angewendete Änderungen bleiben bestehen.",
-      "cancelFailed": "Die Sitzung konnte nicht abgebrochen werden."
+      "cancelFailed": "Die Sitzung konnte nicht abgebrochen werden.",
+      "recordSerial": "Seriennummer erfassen",
+      "serialNumber": "Seriennummer"
     },
     "settings": {
       "tab": "Scanstation",

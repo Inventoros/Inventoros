@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Gönderim ayarları değiştirildi",
         "settings_exchange_rates_changed": "Döviz kuru ayarları değiştirildi",
         "serial_unreadable": "Seri numarası olmadan doğrulandı (okunamıyor)",
-        "serial_unreadable_undone": "Seri numarasız doğrulama geri alındı"
+        "serial_unreadable_undone": "Seri numarasız doğrulama geri alındı",
+        "serial_unreadable_resolved": "Seri numarası olmadan doğrulanan birimin seri numarası kaydedildi"
       },
       "subjects": {
         "Customer": "Müşteri",
@@ -4740,7 +4741,9 @@
       "actions": "İşlemler",
       "cancelSession": "Oturumu iptal et",
       "cancelConfirm": "{user} tarafından başlatılan {workflow} oturumu iptal edilsin mi? Zaten uygulanmış değişiklikler olduğu gibi kalır.",
-      "cancelFailed": "Oturum iptal edilemedi."
+      "cancelFailed": "Oturum iptal edilemedi.",
+      "recordSerial": "Seri numarasını kaydet",
+      "serialNumber": "Seri numarası"
     },
     "settings": {
       "tab": "Tarama istasyonu",

@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "配送設定を変更",
         "settings_exchange_rates_changed": "為替レート設定を変更",
         "serial_unreadable": "シリアル番号なしで検証（読み取り不可）",
-        "serial_unreadable_undone": "シリアルなしの検証を取り消し"
+        "serial_unreadable_undone": "シリアルなしの検証を取り消し",
+        "serial_unreadable_resolved": "シリアル番号なしで検証したユニットのシリアル番号を記録"
       },
       "subjects": {
         "Customer": "顧客",
@@ -4740,7 +4741,9 @@
       "actions": "操作",
       "cancelSession": "セッションをキャンセル",
       "cancelConfirm": "{user} が開始した{workflow}セッションをキャンセルしますか？すでに適用された変更はそのまま残ります。",
-      "cancelFailed": "セッションをキャンセルできませんでした。"
+      "cancelFailed": "セッションをキャンセルできませんでした。",
+      "recordSerial": "シリアル番号を記録",
+      "serialNumber": "シリアル番号"
     },
     "settings": {
       "tab": "スキャンステーション",

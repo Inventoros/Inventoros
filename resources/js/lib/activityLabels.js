@@ -66,6 +66,7 @@ export const ACTION_KEYS = [
     'settings.exchange_rates_changed',
     'serial_unreadable',
     'serial_unreadable_undone',
+    'serial_unreadable_resolved',
 ];
 
 // Model basenames that appear as activity subjects.

@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "تم تغيير إعدادات الشحن",
         "settings_exchange_rates_changed": "تم تغيير إعدادات أسعار الصرف",
         "serial_unreadable": "تم التحقّق دون رقم تسلسلي (غير مقروء)",
-        "serial_unreadable_undone": "تم التراجع عن تحقّق دون رقم تسلسلي"
+        "serial_unreadable_undone": "تم التراجع عن تحقّق دون رقم تسلسلي",
+        "serial_unreadable_resolved": "تم تسجيل الرقم التسلسلي لوحدة تم التحقّق منها دونه"
       },
       "subjects": {
         "Customer": "عميل",
@@ -4740,7 +4741,9 @@
       "actions": "الإجراءات",
       "cancelSession": "إلغاء الجلسة",
       "cancelConfirm": "إلغاء جلسة {workflow} التي بدأها {user}؟ تبقى التغييرات التي طبقتها بالفعل كما هي.",
-      "cancelFailed": "تعذر إلغاء الجلسة."
+      "cancelFailed": "تعذر إلغاء الجلسة.",
+      "recordSerial": "تسجيل الرقم التسلسلي",
+      "serialNumber": "الرقم التسلسلي"
     },
     "settings": {
       "tab": "محطة المسح",

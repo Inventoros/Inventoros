@@ -28,6 +28,9 @@ Route::prefix('scan')->name('scan.')->middleware('throttle:600,1')->group(functi
     Route::post('/sessions/{session}/complete', [StationController::class, 'complete'])->whereNumber('session')->name('sessions.complete');
     Route::post('/sessions/{session}/cancel', [StationController::class, 'cancel'])->whereNumber('session')->name('sessions.cancel');
     Route::post('/scans/{scan}/undo', [StationController::class, 'undo'])->whereNumber('scan')->name('scans.undo');
+    Route::post('/sessions/{session}/unreadable/{scan}/serial', [StationController::class, 'resolveUnreadable'])
+        ->whereNumber(['session', 'scan'])
+        ->name('sessions.unreadable.serial');
 });
 
 Route::prefix('scan')->name('scan.')->middleware('permission:view_products')->group(function () {

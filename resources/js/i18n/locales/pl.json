@@ -2180,7 +2180,8 @@
         "settings_shipping_changed": "Zmieniono ustawienia wysyłki",
         "settings_exchange_rates_changed": "Zmieniono ustawienia kursów walut",
         "serial_unreadable": "Zweryfikowano bez numeru seryjnego (nieczytelny)",
-        "serial_unreadable_undone": "Cofnięto weryfikację bez numeru seryjnego"
+        "serial_unreadable_undone": "Cofnięto weryfikację bez numeru seryjnego",
+        "serial_unreadable_resolved": "Zapisano numer seryjny jednostki zweryfikowanej bez niego"
       },
       "subjects": {
         "Customer": "Klient",
@@ -4740,7 +4741,9 @@
       "actions": "Akcje",
       "cancelSession": "Anuluj sesję",
       "cancelConfirm": "Anulować sesję {workflow} rozpoczętą przez {user}? Zmiany już zastosowane pozostaną bez zmian.",
-      "cancelFailed": "Nie udało się anulować sesji."
+      "cancelFailed": "Nie udało się anulować sesji.",
+      "recordSerial": "Zapisz numer seryjny",
+      "serialNumber": "Numer seryjny"
     },
     "settings": {
       "tab": "Stacja skanowania",
