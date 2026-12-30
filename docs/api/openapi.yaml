@@ -1694,7 +1694,7 @@ paths:
     get:
       tags: [Customers]
       summary: List a customer's orders
-      description: "Requires both `view_customers` and `view_orders`."
+      description: "Requires both `view_customers` and `view_orders`. A user limited to some warehouses gets only orders bound to those warehouses and orders with no warehouse."
       parameters:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
