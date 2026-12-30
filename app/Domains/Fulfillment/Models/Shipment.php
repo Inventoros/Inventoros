@@ -156,7 +156,9 @@ class Shipment extends Model
      */
     public function items(): HasMany
     {
-        return $this->hasMany(ShipmentItem::class);
+        // By id on every surface that lists lines: without an ORDER BY the
+        // database may return them in any order.
+        return $this->hasMany(ShipmentItem::class)->orderBy('shipment_items.id');
     }
 
     /**

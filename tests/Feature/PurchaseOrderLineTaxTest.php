@@ -481,7 +481,7 @@ final class PurchaseOrderLineTaxTest extends TestCase
 
         $po = PurchaseOrder::firstOrFail();
         $this->assertSame('55.50', $po->tax);
-        $this->assertSame('27.000', $po->items()->orderByDesc('id')->first()->tax_rate);
+        $this->assertSame('27.000', $po->items()->reorder('id', 'desc')->first()->tax_rate);
 
         InventorosServer::actingAs($this->admin)
             ->tool(GetPurchaseOrderTool::class, ['id' => $po->id])

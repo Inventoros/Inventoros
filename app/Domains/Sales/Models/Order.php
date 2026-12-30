@@ -238,7 +238,9 @@ class Order extends Model
      */
     public function items(): HasMany
     {
-        return $this->hasMany(OrderItem::class);
+        // By id on every surface that lists lines: without an ORDER BY the
+        // database may return them in any order.
+        return $this->hasMany(OrderItem::class)->orderBy('order_items.id');
     }
 
     /**
