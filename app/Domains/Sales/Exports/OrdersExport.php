@@ -70,6 +70,13 @@ final class OrdersExport implements FromQuery, WithHeadings, WithMapping, WithSt
             $query->where('customer_id', $this->filters['customer_id']);
         }
 
+        // A warehouse-restricted exporter: orders of their warehouses and
+        // orders with none (WarehouseAccessService::scopeOrders).
+        if (is_array($this->filters['warehouse_ids'] ?? null)) {
+            $ids = $this->filters['warehouse_ids'];
+            $query->where(fn ($q) => $q->whereNull('warehouse_id')->orWhereIn('warehouse_id', $ids));
+        }
+
         // Read in chunks: the id keeps rows created at the same moment in one
         // order, so none is skipped or repeated at a chunk boundary.
         return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');

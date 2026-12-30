@@ -10,6 +10,7 @@ use App\Domains\Sales\Models\CustomerContact;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Support\CustomerForm;
 use App\Domains\Sales\Support\OrderVisibility;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Requests\Customer\StoreCustomerRequest;
 use App\Http\Requests\Customer\UpdateCustomerRequest;
 use Illuminate\Http\JsonResponse;
@@ -104,9 +105,11 @@ class CustomerController extends Controller
         }
 
         // Newest first: the page lists the most recent orders. Only for
-        // users who may view orders, and only what the list shows.
+        // users who may view orders, only orders of their warehouses (and
+        // those with none), and only what the list shows.
         $orders = OrderVisibility::allows($request->user())
-            ? $customer->orders()->latest('order_date')->latest('id')
+            ? $customer->orders()->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $request->user()))
+                ->latest('order_date')->latest('id')
                 ->get(['id', 'order_number', 'order_date', 'created_at', 'status', 'total', 'currency'])
                 ->map(fn (Order $order) => $order->only(['id', 'order_number', 'order_date', 'created_at', 'status', 'total', 'currency']))
             : null;

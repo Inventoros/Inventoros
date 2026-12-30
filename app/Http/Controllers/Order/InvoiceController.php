@@ -10,6 +10,7 @@ use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderInvoiceEmailService;
 use App\Domains\Sales\Support\CustomerVisibility;
 use App\Domains\Sales\Support\PaymentVisibility;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SendDocumentEmailRequest;
 use Illuminate\Http\RedirectResponse;
@@ -92,5 +93,7 @@ class InvoiceController extends Controller
         if ($order->organization_id !== $user->organization_id) {
             abort(403, 'Unauthorized access to this order.');
         }
+
+        app(WarehouseAccessService::class)->authorizeOrder($user, $order->warehouse_id);
     }
 }

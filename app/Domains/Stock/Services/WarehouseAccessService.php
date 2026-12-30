@@ -277,6 +277,50 @@ final class WarehouseAccessService
     }
 
     /**
+     * Whether the user may see an order bound to this warehouse (the order's
+     * warehouse_id). The same rule the order changes in OrderService apply
+     * (approve, reject, cancel and restock, item edits): an order bound to a
+     * warehouse needs that warehouse, and an order with no warehouse is open
+     * to everyone who may see orders.
+     */
+    public function canAccessOrder(User $user, int|string|null $orderWarehouseId): bool
+    {
+        return $orderWarehouseId === null || $orderWarehouseId === ''
+            || $this->canAccessWarehouse($user, (int) $orderWarehouseId);
+    }
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function authorizeOrder(User $user, int|string|null $orderWarehouseId): void
+    {
+        if (! $this->canAccessOrder($user, $orderWarehouseId)) {
+            throw new AuthorizationException('You do not have access to this order\'s warehouse.');
+        }
+    }
+
+    /**
+     * Narrow an orders query to the orders the user may see (see
+     * canAccessOrder): orders with no warehouse, and orders bound to one of
+     * the user's warehouses.
+     *
+     * @template TBuilder of Builder|QueryBuilderContract
+     *
+     * @param  TBuilder  $query
+     * @return TBuilder
+     */
+    public function scopeOrders($query, User $user, string $column = 'orders.warehouse_id')
+    {
+        $ids = $this->accessibleWarehouseIds($user);
+
+        if ($ids !== null) {
+            $query->where(fn ($inner) => $inner->whereNull($column)->orWhereIn($column, $ids));
+        }
+
+        return $query;
+    }
+
+    /**
      * Narrow a warehouses query to the user's warehouses.
      *
      * @template TBuilder of Builder|QueryBuilderContract
