@@ -166,17 +166,27 @@ jobs:
       - name: The slow-starting container ends healthy
         run: |
           set -eu
+          # Wait until it is healthy, then judge from its health events: a
+          # container that was unhealthy for a while turns healthy again at
+          # the next passing probe, so its current state alone proves nothing.
           for _ in $(seq 1 90); do
             status="$(docker inspect --format '{{.State.Health.Status}}' inventoros-slow)"
             echo "health: $status"
-            case "$status" in
-              healthy) exit 0 ;;
-              unhealthy) docker logs --tail 50 inventoros-slow; exit 1 ;;
-            esac
+            [ "$status" != healthy ] || break
             sleep 10
           done
-          docker logs --tail 50 inventoros-slow
-          exit 1
+          created="$(date -d "$(docker inspect --format '{{.Created}}' inventoros-slow)" +%s)"
+          events="$(docker events --since "$created" --until "$(date +%s)" \
+            --filter container=inventoros-slow --format '{{.Action}}' | grep '^health_status' || true)"
+          printf 'health events:\n%s\n' "$events"
+          if printf '%s\n' "$events" | grep -q 'unhealthy'; then
+            docker logs --tail 50 inventoros-slow
+            exit 1
+          fi
+          if ! printf '%s\n' "$events" | grep -qx 'health_status: healthy'; then
+            docker logs --tail 50 inventoros-slow
+            exit 1
+          fi
 
       - name: Installer logs
         if: failure()
