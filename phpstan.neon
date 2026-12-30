@@ -1,0 +1,12 @@
+# Static analysis (Larastan). Run: vendor/bin/phpstan analyse
+# Findings that existed when this was added are in phpstan-baseline.neon;
+# regenerate it only to remove fixed entries:
+#   vendor/bin/phpstan analyse --generate-baseline
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 1
+    paths:
+        - app
