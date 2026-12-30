@@ -1,7 +1,12 @@
 # Import / Export
 
 **Workspace > Import / Export** has a tab each for products, orders and users.
-Exporting needs `export_data` (users also need `view_users`). Importing needs
+Exporting needs `export_data` plus the data's view permission (`view_products`,
+`view_orders` for orders and order lines, `view_users`), and downloading a saved
+export from "Your exports" needs the same, so losing the view permission closes
+files already made. A user limited to some warehouses exports only the orders
+they may see: orders bound to their warehouses and orders with no warehouse.
+Importing needs
 `import_data`; orders also need `create_orders`, and users also need
 `create_users`.
 
