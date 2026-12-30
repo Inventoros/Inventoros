@@ -6,6 +6,24 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.2.6] - 2026-12-30
+
+Scan station and approval follow-ups. One migration (an index and a stored setting). Read [UPGRADE.md](UPGRADE.md) before updating.
+
+### Added
+
+- **Record free serials scanned at Verify.** When a packer scans a free unit of the right product that the order does not hold, **Record scanned serials** on Done writes it to the order line in place of an assigned serial that was not scanned. A serial scanned in the session is never released, and recording is refused on short lines, lines with a unit verified without its serial, shipments a station pick created, and lines partly shipped outside the station. Controlled by **Settings > Organization > Scan station** (`verify_serial_substitution`): on for new organizations, off for organizations that existed before 3.2.6. Needs `edit_products` and access to the product's warehouses.
+- **Record the serial of an Unreadable unit later.** From **History**, **Record serial** on a unit verified without its serial confirms it or records it by the same rules. The activity log gets a `serial_unreadable_resolved` entry linked to the original one.
+- **Variant stock at the scan station.** Move, adjust and blind-receive variants per location, under the same warehouse limits as transfers and adjustments in the app.
+
+### Fixed
+
+- Scan history pruning keeps a pick while its shipment has not left, so a shipped status corrected later still lets the station swap units.
+- Approvals record whether approving booked the stock transfer, for every approval type.
+- The station and its code lookup share one warehouse-access rule.
+- Scanning a product sold by variant at the station is refused with a clear message instead of failing without a record.
+- Scan sessions are indexed by shipment.
+
 ## [3.2.5] - 2026-12-30
 
 A security hardening release that closes the remaining items from the December security review. One migration (a column and index on API tokens). Read [UPGRADE.md](UPGRADE.md) before updating.
