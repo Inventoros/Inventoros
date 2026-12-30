@@ -202,6 +202,15 @@ class ReleaseGateWorkflowTest extends TestCase
             $meta($jobs['publish'])['tags'],
         );
         $this->assertStringContainsString('is-newest-release.sh', collect($jobs['publish']['steps'])->firstWhere('id', 'latest')['run']);
+
+        // :X and :X.Y move only for the newest release of that line, so a
+        // patch on an older line does not take them back (v3.2.8 after v3.3.0).
+        $tags = $meta($jobs['publish'])['tags'];
+        $this->assertStringContainsString("type=semver,pattern={{major}}.{{minor}},enable=\${{ steps.latest.outputs.minor == 'true' }}", $tags);
+        $this->assertStringContainsString("type=semver,pattern={{major}},enable=\${{ !startsWith(github.ref, 'refs/tags/v0.') && steps.latest.outputs.major == 'true' }}", $tags);
+        $run = collect($jobs['publish']['steps'])->firstWhere('id', 'latest')['run'];
+        $this->assertStringContainsString('is-newest-release.sh "$GITHUB_REF_NAME" major', $run);
+        $this->assertStringContainsString('is-newest-release.sh "$GITHUB_REF_NAME" minor', $run);
     }
 
     public function test_newest_release_ignores_older_lines_and_pre_releases(): void
@@ -210,8 +219,8 @@ class ReleaseGateWorkflowTest extends TestCase
             $this->markTestSkipped('Runs the script with bash; covered on the Linux CI runners.');
         }
 
-        $newest = function (string $tag, array $tags): string {
-            $process = new Process(['bash', base_path('.github/scripts/is-newest-release.sh'), $tag]);
+        $newest = function (string $tag, array $tags, string $scope = 'all'): string {
+            $process = new Process(['bash', base_path('.github/scripts/is-newest-release.sh'), $tag, $scope]);
             $process->setInput(implode("\n", array_map(fn ($t) => str_repeat('a', 40)."\trefs/tags/{$t}", $tags))."\n");
             $process->mustRun();
 
@@ -224,6 +233,18 @@ class ReleaseGateWorkflowTest extends TestCase
         $this->assertSame('false', $newest('v3.3.0-rc.1', ['v3.2.0', 'v3.3.0-rc.1']));
         $this->assertSame('true', $newest('v3.2.0', ['v3.2.0', 'v3.3.0-rc.1', 'v1.0.0B-CPANEL']));
         $this->assertSame('true', $newest('v1.0.0', []));
+
+        // Within a major or minor line.
+        $tags = ['v3.2.7', 'v3.2.8', 'v3.3.0', 'v3.4.0-rc.1', 'v4.0.0'];
+        $this->assertSame('false', $newest('v3.2.8', $tags));
+        $this->assertSame('false', $newest('v3.2.8', $tags, 'major'));
+        $this->assertSame('true', $newest('v3.2.8', $tags, 'minor'));
+        $this->assertSame('true', $newest('v3.3.0', $tags, 'major'));
+        $this->assertSame('false', $newest('v3.2.7', $tags, 'minor'));
+        $this->assertSame('true', $newest('v4.0.0', $tags, 'major'));
+        // A pre-release is never the newest of its line, nor counted above one.
+        $this->assertSame('false', $newest('v3.4.0-rc.1', $tags, 'major'));
+        $this->assertSame('false', $newest('v3.4.0-rc.1', $tags, 'minor'));
     }
 
     /**
