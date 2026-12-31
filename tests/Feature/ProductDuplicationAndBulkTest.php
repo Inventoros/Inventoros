@@ -214,6 +214,22 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertStringContainsString('COPY', $copy->sku);
     }
 
+    public function test_duplicate_skips_a_sku_held_by_a_deleted_product(): void
+    {
+        $product = $this->createProduct(['sku' => 'ORIG-SKU-002']);
+        // A deleted copy still holds its SKU: the unique index counts it.
+        $this->createProduct(['sku' => 'ORIG-SKU-002-COPY', 'name' => 'Old copy'])->delete();
+
+        $this->actingAs($this->admin)
+            ->post(route('products.duplicate', $product))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $copy = Product::where('name', 'Test Product (Copy)')->first();
+        $this->assertNotNull($copy);
+        $this->assertSame('ORIG-SKU-002-COPY-1', $copy->sku);
+    }
+
     public function test_duplicated_product_has_zero_stock(): void
     {
         $product = $this->createProduct(['stock' => 500]);
