@@ -37,14 +37,6 @@ const EXEMPT = {
     'Pages/Orders/Show.vue': ['paymentForm.type'],
 };
 
-// Pages still to fix; each entry leaves this list with its fix.
-const PENDING = {
-    'Pages/Admin/Roles/Create.vue': ['form.permission_set_ids'],
-    'Pages/Orders/Show.vue': ['paymentForm.notes'],
-    'Pages/PurchaseOrders/Edit.vue': ['form.shipping'],
-    'Pages/Settings/Shipping.vue': ['form.default_parcel'],
-};
-
 function vueFiles(dir) {
     return readdirSync(dir).flatMap((name) => {
         const path = join(dir, name);
@@ -71,7 +63,7 @@ test('every validated form field shows its error', () => {
     const offenders = [];
     for (const file of vueFiles(root)) {
         const name = relative(root, file).split('\\').join('/');
-        const skip = new Set([...(EXEMPT[name] || []), ...(PENDING[name] || [])]);
+        const skip = new Set(EXEMPT[name] || []);
         for (const { form, field } of fieldsWithoutErrors(readFileSync(file, 'utf8'))) {
             if (!skip.has(`${form}.${field}`)) offenders.push(`${name}: ${form}.${field}`);
         }
