@@ -13,6 +13,7 @@ use App\Domains\Organizations\Support\OrganizationCreation;
 use App\Domains\Reporting\Services\OrganizationOverviewService;
 use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Requests\Organizations\StoreOrganizationRequest;
+use App\Support\Search;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,8 @@ final class OrganizationController extends Controller
 
         $filters = $request->validate(['search' => ['nullable', 'string', 'max:255']]);
         $search = $filters['search'] ?? '';
-        $page = $query->when($search !== '', fn ($q) => $q->whereLike('name', '%'.$search.'%'))
+        // Wildcards in the term are matched literally, as in every other search.
+        $page = $query->when($search !== '', fn ($q) => Search::apply($q, ['name'], $search))
             ->paginate(25)->withQueryString();
         $organizations = collect($page->items());
 

@@ -151,6 +151,19 @@ final class OrganizationsOverviewTest extends TestCase
         $this->assertSame(['Client 26'], $seen);
     }
 
+    public function test_search_matches_underscores_and_percent_signs_literally(): void
+    {
+        $viewer = $this->homeUser($this->organization('Home'));
+        foreach (['Acme_West', 'AcmeXWest', '100% Cotton', '1000 Cotton'] as $name) {
+            $this->addMember($this->organization($name), $viewer);
+        }
+
+        $this->actingAs($viewer)->get(route('organizations.index', ['search' => 'Acme_West']))
+            ->assertInertia(fn ($page) => $page->where('organizations.total', 1)->where('organizations.data.0.name', 'Acme_West'));
+        $this->actingAs($viewer)->get(route('organizations.index', ['search' => '100%']))
+            ->assertInertia(fn ($page) => $page->where('organizations.total', 1)->where('organizations.data.0.name', '100% Cotton'));
+    }
+
     public function test_single_organization_viewers_need_the_creation_right(): void
     {
         $home = $this->organization('Home');
