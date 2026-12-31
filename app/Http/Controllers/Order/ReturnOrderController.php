@@ -83,6 +83,9 @@ class ReturnOrderController extends Controller
         $order = Order::with(['items.product', 'items.variant'])
             ->forOrganization($organizationId)
             ->findOrFail($request->input('order_id'));
+        // The order picker leaves out orders of other warehouses; opening
+        // one by id must not show its lines either.
+        app(ReturnOrderService::class)->authorizeOrder($order, $request->user());
         PaymentVisibility::hideOnOrders($request->user(), $order);
         ProductVisibility::narrowModels($request->user(), $order->items->pluck('product'));
         ProductVisibility::narrowModels($request->user(), $order->items->pluck('variant'));

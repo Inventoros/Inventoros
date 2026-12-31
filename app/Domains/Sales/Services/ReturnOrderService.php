@@ -104,6 +104,27 @@ final class ReturnOrderService
     }
 
     /**
+     * The rule returnableOrders() lists by, for an order opened directly: a
+     * restricted user may raise a return only against an order with goods
+     * from one of their warehouses.
+     *
+     * @throws AuthorizationException when none of the order's lines comes from the user's warehouses
+     */
+    public function authorizeOrder(Order $order, User $user): void
+    {
+        if (! $this->warehouseAccess->isRestricted($user)) {
+            return;
+        }
+
+        $order->loadMissing('items.product');
+
+        $this->warehouseAccess->authorizeAnyLocation(
+            $user,
+            $order->items->map(fn ($item) => $item->product?->location_id)->all(),
+        );
+    }
+
+    /**
      * @throws AuthorizationException when none of the return's lines comes back to the user's warehouses
      */
     public function authorizeView(ReturnOrder $returnOrder, User $user): void
