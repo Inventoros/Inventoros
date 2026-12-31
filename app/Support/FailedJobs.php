@@ -27,6 +27,9 @@ final class FailedJobs
 {
     public const PER_PAGE = 50;
 
+    /** Retryable jobs counted at most; more are shown as "1000+". */
+    public const COUNT_LIMIT = 1000;
+
     private const NAME_LENGTH = 200;
 
     private const ERROR_LENGTH = 300;
@@ -100,15 +103,16 @@ final class FailedJobs
     }
 
     /**
-     * How many jobs in the store can be retried.
+     * How many jobs in the store can be retried, counting no further than
+     * $limit: each one means decoding its payload.
      */
-    public function retryableCount(): int
+    public function retryableCount(int $limit = PHP_INT_MAX): int
     {
         $count = 0;
 
         foreach ($this->query()->select(['id', 'payload'])->lazyById(500) as $row) {
-            if ($this->refusal($this->payload($row)) === null) {
-                $count++;
+            if ($this->refusal($this->payload($row)) === null && ++$count >= $limit) {
+                break;
             }
         }
 
