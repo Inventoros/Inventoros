@@ -12,6 +12,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, Plus, Trash2, ChevronUp, ChevronDown, RefreshCw } from '@lucide/vue';
 import axios from 'axios';
+import { reportFilterPayload } from '@/lib/reportFilters';
 
 const { t } = useI18n();
 
@@ -135,7 +136,7 @@ const previewReport = async () => {
         const payload = {
             data_source: form.data_source,
             columns: form.columns,
-            filters: form.filters.filter(f => f.field && f.operator),
+            filters: reportFilterPayload(form.filters),
             sort: form.sort.field ? form.sort : null,
         };
         const response = await axios.post(route('reports.builder.preview'), payload);
@@ -150,8 +151,7 @@ const previewReport = async () => {
 // Save
 const saveReport = () => {
     const data = { ...form.data() };
-    // Clean filters
-    data.filters = data.filters.filter(f => f.field && f.operator);
+    data.filters = reportFilterPayload(data.filters);
     if (data.filters.length === 0) data.filters = null;
     if (!data.sort?.field) data.sort = null;
     if (!data.chart_type) {
