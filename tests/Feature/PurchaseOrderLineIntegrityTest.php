@@ -172,4 +172,40 @@ final class PurchaseOrderLineIntegrityTest extends TestCase
 
         $this->assertSame(2, (int) $po->items()->value('quantity_ordered'));
     }
+
+    public function test_the_currency_is_a_supported_code_stored_in_capitals(): void
+    {
+        $line = ['product_id' => $this->product->id, 'quantity' => 1, 'unit_cost' => '1.00'];
+        $header = ['supplier_id' => $this->supplier->id, 'order_date' => now()->toDateString(), 'items' => [$line]];
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.store'), $header + ['currency' => 'Z1'])
+            ->assertSessionHasErrors('currency');
+        $this->assertSame(0, PurchaseOrder::count());
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.store'), $header + ['currency' => ' usd '])
+            ->assertSessionHasNoErrors();
+        $po = PurchaseOrder::firstOrFail();
+        $this->assertSame('USD', $po->currency);
+
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), $header + ['currency' => 'Z1'])
+            ->assertSessionHasErrors('currency');
+        $this->assertSame('USD', $po->fresh()->currency);
+    }
+
+    public function test_an_edit_keeps_a_currency_the_purchase_order_already_has(): void
+    {
+        $po = $this->draft();
+        $po->forceFill(['currency' => 'XTS'])->save();
+
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), [
+                'supplier_id' => $this->supplier->id, 'order_date' => now()->toDateString(), 'currency' => 'XTS',
+                'items' => [['product_id' => $this->product->id, 'quantity' => 4, 'unit_cost' => '1.00']],
+            ])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(4, (int) $po->items()->value('quantity_ordered'));
+    }
 }
