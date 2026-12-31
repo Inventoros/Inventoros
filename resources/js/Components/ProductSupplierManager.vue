@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import Button from '@/Components/ui/Button.vue';
 import CurrencySelect from '@/Components/CurrencySelect.vue';
 import { useCurrency } from '@/composables/useCurrency';
+import { usePermissions } from '@/composables/usePermissions';
 import { Plus, Trash2, Truck } from '@lucide/vue';
 
 /**
@@ -29,6 +30,7 @@ const emit = defineEmits(['update:modelValue']);
 
 const { t } = useI18n();
 const { organizationCurrency } = useCurrency();
+const { canVisit } = usePermissions();
 
 const options = computed(() => {
     const byId = new Map();
@@ -234,7 +236,7 @@ const currencyInput = '-ms-px h-9 w-[5.5rem] shrink-0 rounded-e-md border border
         <div v-if="options.length === 0" class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border-subtle py-6 text-center">
             <Truck :size="20" class="text-text-tertiary" />
             <p class="text-sm text-text-tertiary">{{ t('productSuppliers.noSuppliersYet') }}</p>
-            <Link :href="route('suppliers.create')" class="text-sm font-medium text-brand hover:underline">
+            <Link v-if="canVisit('suppliers.create')" :href="route('suppliers.create')" class="text-sm font-medium text-brand hover:underline">
                 {{ t('productSuppliers.createSupplier') }}
             </Link>
         </div>
