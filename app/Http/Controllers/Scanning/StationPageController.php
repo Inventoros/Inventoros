@@ -84,7 +84,9 @@ final class StationPageController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $workflow = (string) $request->query('workflow', '');
+        // A crafted ?workflow[]= arrives as a list: ignore it like any unknown filter.
+        $workflow = $request->query('workflow', '');
+        $workflow = is_string($workflow) ? $workflow : '';
         $known = array_key_exists($workflow, StationPermissions::WORKFLOWS);
 
         $scans = Scan::forOrganization((int) $user->organization_id)
