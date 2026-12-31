@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "Kies rollen die beschikbaar zijn in deze organisatie.",
     "Choose warehouses in this organization.": "Kies magazijnen van deze organisatie.",
     "This user is not a member of the organization.": "Deze gebruiker is geen lid van de organisatie.",
+    "The selected :attribute is not a member of this organization.": "De gekozen persoon voor :attribute is geen lid van deze organisatie.",
     "The role must be admin, manager or member.": "De rol moet beheerder, manager of lid zijn.",
     "This is the user's home organization; change their role or account through the user screens.": "Dit is de thuisorganisatie van de gebruiker. Wijzig de rol of het account via de pagina Gebruikers.",
     "Cannot remove the last administrator of the organization.": "Je kunt de laatste beheerder van de organisatie niet verwijderen.",

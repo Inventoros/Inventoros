@@ -23,7 +23,7 @@ final class OrganizationMember implements ValidationRule
 
         if ($this->organizationId === null || ! $isId
             || ! User::query()->memberOf($this->organizationId)->whereKey((int) $value)->exists()) {
-            $fail('The selected :attribute is not a member of this organization.');
+            $fail('The selected :attribute is not a member of this organization.')->translate();
         }
     }
 }

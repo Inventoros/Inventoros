@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "Выберите роли, доступные в этой организации.",
     "Choose warehouses in this organization.": "Выберите склады этой организации.",
     "This user is not a member of the organization.": "Этот пользователь не состоит в организации.",
+    "The selected :attribute is not a member of this organization.": "Человек, выбранный в поле :attribute, не является участником этой организации.",
     "The role must be admin, manager or member.": "Роль должна быть одной из следующих: администратор, менеджер или участник.",
     "This is the user's home organization; change their role or account through the user screens.": "Это основная организация пользователя. Измените его роль или учётную запись на странице пользователей.",
     "Cannot remove the last administrator of the organization.": "Нельзя удалить последнего администратора организации.",

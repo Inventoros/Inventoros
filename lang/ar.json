@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "اختر أدوارًا متاحة في هذه المؤسسة.",
     "Choose warehouses in this organization.": "اختر مستودعات تابعة لهذه المؤسسة.",
     "This user is not a member of the organization.": "هذا المستخدم ليس عضوًا في المؤسسة.",
+    "The selected :attribute is not a member of this organization.": "الشخص المحدد في :attribute ليس عضوًا في هذه المؤسسة.",
     "The role must be admin, manager or member.": "يجب أن يكون الدور مسؤولًا أو مديرًا أو عضوًا.",
     "This is the user's home organization; change their role or account through the user screens.": "هذه هي المؤسسة الأصلية للمستخدم. غيّر دوره أو حسابه من صفحة المستخدمين.",
     "Cannot remove the last administrator of the organization.": "لا يمكن إزالة آخر مسؤول في المؤسسة.",
