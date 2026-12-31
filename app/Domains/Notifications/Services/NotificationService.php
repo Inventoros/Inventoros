@@ -473,9 +473,13 @@ final class NotificationService
     public static function createOrderCreatedNotification(Order $order): void
     {
         // Members holding view_orders through a role assigned there, except
-        // the creator.
+        // the creator, who may see the order: the alert names its customer
+        // and total, so a warehouse-restricted user only hears of orders in
+        // their warehouses and orders with none (the orders list's rule).
+        $access = app(WarehouseAccessService::class);
         $users = self::membersWithAssignedRole((int) $order->organization_id, Permission::VIEW_ORDERS)
-            ->reject(fn (User $user) => (int) $user->id === (int) $order->created_by);
+            ->reject(fn (User $user) => (int) $user->id === (int) $order->created_by)
+            ->filter(fn (User $user) => $access->canAccessOrder($user, $order->warehouse_id));
 
         $creatorName = $order->creator ? $order->creator->name : 'Unknown';
 
