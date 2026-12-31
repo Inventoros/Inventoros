@@ -346,27 +346,38 @@ class DashboardController extends Controller
         // counts. `total` (net) is kept for plugins that read it.
         $stockMovements = collect();
         if ($canViewMovements) {
-            $since = now()->subDays(29)->startOfDay();
+            // The organization's last 30 days, not the server's: each day
+            // starts at midnight in its time zone. A day's number is found
+            // by comparing created_at with where each day starts, which
+            // every database does alike.
+            $localToday = OrganizationCalendar::today($user->organization);
+            $days = collect(range(29, 0))->map(fn (int $daysAgo) => $localToday->subDays($daysAgo));
+            $starts = $days->map(fn ($day) => $day->setTimezone(config('app.timezone'))->toDateTimeString());
+            $dayNumber = 'CASE';
+            for ($i = 1; $i < 30; $i++) {
+                $dayNumber .= ' WHEN created_at < ? THEN '.($i - 1);
+            }
+            $dayNumber .= ' ELSE 29 END';
+
             // Movements at the user's warehouses only, like the stock
             // adjustments page.
             $byDay = StockAdjustment::where('organization_id', $user->organization_id)
                 ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeByLocation($query, $user, 'stock_adjustments.location_id'))
-                ->where('created_at', '>=', $since)
+                ->where('created_at', '>=', $starts[0])
                 ->where(fn ($query) => $query->whereNull('reference_type')->orWhere('reference_type', '!=', (new StockTransfer)->getMorphClass()))
                 ->whereNotIn('type', ['assembly_consumption', 'assembly_production', 'assembly_reversal', ProductService::OPENING_STOCK_TYPE])
-                ->selectRaw('DATE(created_at) as date')
+                ->selectRaw($dayNumber.' as day_number', $starts->slice(1)->values()->all())
                 ->selectRaw('COALESCE(SUM(CASE WHEN adjustment_quantity > 0 THEN adjustment_quantity ELSE 0 END), 0) as units_in')
                 ->selectRaw('COALESCE(SUM(CASE WHEN adjustment_quantity < 0 THEN -adjustment_quantity ELSE 0 END), 0) as units_out')
-                ->groupBy('date')
+                ->groupBy('day_number')
                 ->get()
-                ->keyBy(fn ($row) => substr((string) $row->date, 0, 10));
+                ->keyBy(fn ($row) => (int) $row->day_number);
 
-            $stockMovements = collect(range(29, 0))->map(function (int $daysAgo) use ($byDay) {
-                $date = now()->subDays($daysAgo)->toDateString();
-                $in = (int) ($byDay[$date]->units_in ?? 0);
-                $out = (int) ($byDay[$date]->units_out ?? 0);
+            $stockMovements = $days->map(function ($day, int $number) use ($byDay) {
+                $in = (int) ($byDay[$number]->units_in ?? 0);
+                $out = (int) ($byDay[$number]->units_out ?? 0);
 
-                return ['date' => $date, 'in' => $in, 'out' => $out, 'total' => $in - $out];
+                return ['date' => $day->toDateString(), 'in' => $in, 'out' => $out, 'total' => $in - $out];
             });
         }
 
