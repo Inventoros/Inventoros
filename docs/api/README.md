@@ -217,16 +217,16 @@ All paths are relative to `/api/v1`.
 | Shipments             | `GET/POST /orders/{id}/shipments`, `GET /shipments`, `GET /shipments/{id}`, `POST /shipments/{id}/{rates,buy-label,void-label,ship}` |
 | Customers             | `GET/POST /customers`, `GET/PUT/DELETE /customers/{id}`, `GET /customers/{id}/orders`            |
 | Returns (RMA)         | `GET/POST /returns`, `GET /returns/{id}`, `PATCH /returns/{id}/items`, `POST /returns/{id}/{approve,receive,complete,reject}` |
-| Stock Transfers       | `GET/POST /stock-transfers`, `GET /stock-transfers/{id}`, `POST /stock-transfers/{id}/{ship,complete,cancel}` |
+| Stock Transfers       | `GET/POST /stock-transfers`, `GET /stock-transfers/{id}`, `POST /stock-transfers/{id}/{prepare,ship,complete,cancel}` |
 | Stock Adjustments     | `GET/POST /stock-adjustments`, `GET /stock-adjustments/{id}`                                     |
-| Stock Audits          | `GET/POST /stock-audits`, `GET /stock-audits/{id}`, `POST /stock-audits/{id}/{start,complete}`, `POST /stock-audits/{id}/items/{item}/count` |
+| Stock Audits          | `GET/POST /stock-audits`, `GET /stock-audits/{id}`, `GET /stock-audits/{id}/items`, `GET /stock-audits/{id}/items/{item}`, `GET /stock-audits/{id}/lookup`, `POST /stock-audits/{id}/{start,complete}`, `POST /stock-audits/{id}/items/{item}/{count,review}` |
 | Suppliers             | `GET/POST /suppliers`, `GET/PUT/DELETE /suppliers/{id}`                                          |
 | Purchase Orders       | `GET/POST /purchase-orders`, `GET/PUT/DELETE /purchase-orders/{id}`, `POST /purchase-orders/{id}/{receive,send,mark-sent,cancel,submit-for-approval}` |
 | Approvals             | `GET /approvals`, `GET /approvals/mine`, `POST /approvals/{type}/{id}/{approve,reject}` (`type` is `purchase_order`, `stock_adjustment`, `stock_transfer` or `sales_order`) |
 | Work Orders           | `GET/POST /work-orders`, `GET/DELETE /work-orders/{id}`, `POST /work-orders/{id}/{start,complete,cancel}` |
 | Barcode Lookup        | `GET /barcode/{code}`                                                                            |
 | Permission Sets       | `GET/POST /permission-sets`, `GET /permission-sets/categories`, `GET/PUT/DELETE /permission-sets/{id}` |
-| Saved Reports         | `GET/POST /reports`, `GET/PUT/DELETE /reports/{id}`, `GET /reports/{id}/export` (CSV)            |
+| Saved Reports         | `GET/POST /reports`, `GET/PUT/DELETE /reports/{id}`, `GET /reports/{id}/export` (`?format=csv`, `xlsx` or `pdf`)            |
 | Webhooks              | `GET/POST /webhooks`, `GET/PUT/DELETE /webhooks/{id}`, `POST /webhooks/{id}/regenerate-secret`, `GET /webhooks/{id}/deliveries` |
 | Users                 | `GET/POST /users`, `GET/PUT /users/{id}`                                                          |
 
@@ -249,7 +249,7 @@ TOKEN="1|paste-your-token-here"
 curl -G "${APP_URL}/api/v1/products" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Accept: application/json" \
-  --data-urlencode "out_of_stock=1" \
+  --data-urlencode "low_stock=1" \
   --data-urlencode "per_page=25"
 ```
 
