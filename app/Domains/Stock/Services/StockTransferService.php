@@ -280,8 +280,10 @@ final class StockTransferService
 
                 $target = $item->product_variant_id !== null ? ProductVariant::where('product_id', $product->id)->whereKey($item->product_variant_id)->lockForUpdate()->firstOrFail() : $product;
                 if ($target->stock < $item->quantity) {
+                    $label = $target instanceof ProductVariant ? $product->name.' ('.($target->title ?: $target->sku).')' : $product->name;
+
                     throw new InsufficientStockException(
-                        "Insufficient stock for {$product->name}: have {$product->stock}, transfer requires {$item->quantity}."
+                        "Insufficient stock for {$label}: have {$target->stock}, transfer requires {$item->quantity}."
                     );
                 }
 
