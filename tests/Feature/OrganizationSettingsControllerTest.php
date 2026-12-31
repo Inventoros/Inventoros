@@ -14,7 +14,9 @@ class OrganizationSettingsControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $member;
+
     protected Organization $organization;
 
     protected function setUp(): void
@@ -142,6 +144,17 @@ class OrganizationSettingsControllerTest extends TestCase
             'email' => 'updated@organization.com',
             'phone' => '987-654-3210',
         ]);
+    }
+
+    public function test_an_organization_address_longer_than_the_column_holds_is_refused(): void
+    {
+        $this->actingAs($this->admin)
+            ->patch(route('settings.organization.update.general'), [
+                'name' => 'Test Organization',
+                'address' => str_repeat('a', 70000),
+            ])->assertSessionHasErrors('address');
+
+        $this->assertSame('123 Test St', $this->organization->fresh()->address);
     }
 
     public function test_member_cannot_update_general_settings(): void
