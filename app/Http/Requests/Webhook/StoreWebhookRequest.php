@@ -21,7 +21,7 @@ final class StoreWebhookRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'url' => ['required', 'url', 'max:2048', function ($attribute, $value, $fail) {
+            'url' => ['required', 'url:http,https', 'max:2048', function ($attribute, $value, $fail) {
                 $host = parse_url($value, PHP_URL_HOST);
                 if (in_array($host, ['localhost', '127.0.0.1', '0.0.0.0', '::1', '169.254.169.254'])) {
                     $fail('Webhook URL must not point to a local or metadata address.');
