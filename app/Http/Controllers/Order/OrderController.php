@@ -351,6 +351,9 @@ class OrderController extends Controller
         if ($order->organization_id !== $request->user()->organization_id) {
             abort(403, 'Unauthorized action.');
         }
+        // Cancelling an order that gives no stock back never reaches the
+        // restock checks, so the order's warehouse is checked here.
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
 
         $validated = $request->validated();
 
@@ -440,6 +443,9 @@ class OrderController extends Controller
         if ($order->organization_id !== $request->user()->organization_id) {
             abort(403, 'Unauthorized action.');
         }
+        // A cancelled or shipped order restocks nothing, so deleting it never
+        // reaches the restock checks: check the order's warehouse here.
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
 
         try {
             DB::transaction(function () use ($order) {
@@ -534,6 +540,7 @@ class OrderController extends Controller
         if ($order->organization_id !== $request->user()->organization_id) {
             abort(403, 'Unauthorized action.');
         }
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
 
         try {
             app(BackorderService::class)->reconcileOrder($order, $request->user());
