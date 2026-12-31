@@ -7,6 +7,7 @@ namespace App\Domains\Stock\Models;
 use App\Domains\Organizations\Models\Concerns\BelongsToOrganization;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -126,13 +127,16 @@ class CycleCountSchedule extends Model
      * The first run time after $now on this schedule's cadence, anchored on
      * the current next_run_at so the time of day is kept. Runs missed while
      * the scheduler was down are skipped, not replayed one by one.
+     *
+     * The steps are taken in the organization's time zone, so the local time
+     * of day survives a daylight saving change. Returned in UTC.
      */
     public function nextRunAfter(Carbon $now): Carbon
     {
         // Step from the anchor rather than from the previous step, so a
         // monthly schedule on the 31st lands on the 30th in a short month
         // and goes back to the 31st after it.
-        $anchor = ($this->next_run_at ?? $now)->copy();
+        $anchor = ($this->next_run_at ?? $now)->copy()->setTimezone(OrganizationCalendar::timezone($this->organization));
         $step = 1;
 
         do {
@@ -144,6 +148,6 @@ class CycleCountSchedule extends Model
             $step++;
         } while ($next->lessThanOrEqualTo($now));
 
-        return $next;
+        return $next->utc();
     }
 }
