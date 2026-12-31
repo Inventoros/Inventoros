@@ -333,12 +333,14 @@ const deletePlugin = (slug, name) => {
             >
                 <UploadCloud :size="40" class="mx-auto text-text-tertiary" />
                 <div class="mt-4 text-sm">
-                    <label
-                        for="plugin-upload"
-                        class="cursor-pointer font-medium text-brand transition-colors hover:text-brand-hover"
+                    <button
+                        type="button"
+                        class="rounded font-medium text-brand transition-colors hover:text-brand-hover ds-focus-ring"
+                        :disabled="uploadForm.processing"
+                        @click="fileInput?.click()"
                     >
                         {{ t('plugins.chooseZip') }}
-                    </label>
+                    </button>
                     <span class="text-text-secondary"> {{ t('plugins.dragDrop') }}</span>
                     <input
                         ref="fileInput"
