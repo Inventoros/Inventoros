@@ -102,4 +102,21 @@ final class PurchaseOrderLineIntegrityTest extends TestCase
 
         $this->assertSame('20.00', $po->fresh()->subtotal);
     }
+
+    public function test_a_line_quantity_beyond_the_column_range_is_a_validation_error(): void
+    {
+        $line = ['product_id' => $this->product->id, 'quantity' => 2147483648, 'unit_cost' => '0.00'];
+        $header = ['supplier_id' => $this->supplier->id, 'order_date' => now()->toDateString(), 'currency' => 'USD'];
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.store'), $header + ['items' => [$line]])
+            ->assertSessionHasErrors('items.0.quantity');
+        $this->assertSame(0, PurchaseOrder::count());
+
+        $po = $this->draft();
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), $header + ['items' => [$line]])
+            ->assertSessionHasErrors('items.0.quantity');
+        $this->assertSame(2, (int) $po->items()->value('quantity_ordered'));
+    }
 }
