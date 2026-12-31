@@ -46,7 +46,7 @@ class OrderItemInputType extends InputType
             'discount_value' => [
                 'type' => Type::float(),
                 'description' => 'Line discount: a percentage (0-100) or an amount up to the line subtotal',
-                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
             ],
             'tax' => [
                 'type' => Type::float(),
