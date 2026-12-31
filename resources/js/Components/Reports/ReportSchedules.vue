@@ -100,7 +100,7 @@ const describe = (schedule) => {
         return `${freq}, ${t(`reportBuilder.schedules.days.${schedule.day_of_week}`)} ${schedule.time_of_day}`;
     }
     if (schedule.frequency === 'monthly') {
-        return `${freq}, ${t('reportBuilder.schedules.dayOfMonth').toLowerCase()} ${schedule.day_of_month}, ${schedule.time_of_day}`;
+        return t('reportBuilder.schedules.monthlyOn', { frequency: freq, day: schedule.day_of_month, time: schedule.time_of_day });
     }
     return `${freq}, ${schedule.time_of_day}`;
 };

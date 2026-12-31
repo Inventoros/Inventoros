@@ -29,6 +29,7 @@ const PLURAL_KEYS = {
     'reports.profitMargin.estimatedCost': ['1 unit was sold', '3 units were sold'],
     'reports.profitMargin.missingCost': ['1 unit sold has', '3 units sold have'],
     'reports.abcAnalysis.productCount': ['1 product', '3 products'],
+    'reports.salesAnalysis.orderCount': ['1 order', '3 orders'],
     'importExport.result.errorRows': ['1 row with errors', '3 rows with errors'],
     'importExport.result.warningRows': ['1 row with warnings', '3 rows with warnings'],
     'settings.apiTokens.abilitiesCount': ['1 permission', '3 permissions'],
