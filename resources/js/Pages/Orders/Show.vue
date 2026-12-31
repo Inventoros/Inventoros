@@ -751,7 +751,7 @@ const formatOrderDate = (date, long = false) =>
                         <h3 class="text-base font-semibold text-text-primary">
                             {{ paymentForm.type === 'refund' ? t('payments.recordRefund') : t('payments.recordPayment') }}
                         </h3>
-                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary" @click="closePaymentModal">
+                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary" :aria-label="t('common.close')" @click="closePaymentModal">
                             <X :size="18" />
                         </button>
                     </div>
@@ -814,7 +814,7 @@ const formatOrderDate = (date, long = false) =>
                 <form class="relative mx-4 w-full max-w-md rounded-xl border border-border-subtle bg-surface-raised p-6 shadow-lg" @click.stop @submit.prevent="submitVoid">
                     <div class="mb-4 flex items-center justify-between">
                         <h3 class="text-base font-semibold text-text-primary">{{ t('payments.voidTitle') }}</h3>
-                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary" @click="voidingPayment = null">
+                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary" :aria-label="t('common.close')" @click="voidingPayment = null">
                             <X :size="18" />
                         </button>
                     </div>

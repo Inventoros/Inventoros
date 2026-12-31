@@ -238,6 +238,7 @@ const getEffectivePurchasePrice = (variant) => {
                         <span class="font-medium text-gray-900 dark:text-gray-100">{{ option.name }}</span>
                         <button
                             type="button"
+                            :aria-label="t('common.delete')"
                             @click="removeOption(optIndex)"
                             :disabled="disabled"
                             class="text-red-400 hover:text-red-300 disabled:opacity-50"
@@ -257,6 +258,7 @@ const getEffectivePurchasePrice = (variant) => {
                             {{ value }}
                             <button
                                 type="button"
+                                :aria-label="t('common.delete')"
                                 @click="removeValueFromOption(optIndex, valIndex)"
                                 :disabled="disabled"
                                 class="ms-1 hover:text-red-400 disabled:opacity-50"
