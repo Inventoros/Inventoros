@@ -6,6 +6,7 @@ namespace App\Http\Requests\PurchaseOrder;
 
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +26,7 @@ final class UpdatePurchaseOrderRequest extends FormRequest
     public function rules(): array
     {
         $organizationId = $this->user()->organization_id;
+        $purchaseOrder = $this->route('purchaseOrder');
 
         return [
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('organization_id', $organizationId)],
@@ -35,7 +37,9 @@ final class UpdatePurchaseOrderRequest extends FormRequest
             'tax' => 'nullable|numeric|decimal:0,2|min:0',
             'notes' => 'nullable|string',
             'items' => 'required|array|min:1',
-            'items.*.id' => 'nullable|exists:purchase_order_items,id',
+            // A line of this purchase order; a new line has no id.
+            'items.*.id' => ['nullable', Rule::exists('purchase_order_items', 'id')
+                ->where('purchase_order_id', $purchaseOrder instanceof Model ? $purchaseOrder->getKey() : (int) $purchaseOrder)],
             'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.quantity' => 'required|integer|min:1|max:2147483647',

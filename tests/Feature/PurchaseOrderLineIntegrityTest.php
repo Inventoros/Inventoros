@@ -8,6 +8,7 @@ use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\Supplier;
 use App\Models\Purchasing\PurchaseOrder;
+use App\Models\Purchasing\PurchaseOrderItem;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use App\Services\PurchaseOrderService;
@@ -117,6 +118,58 @@ final class PurchaseOrderLineIntegrityTest extends TestCase
         $this->actingAs($this->admin)
             ->put(route('purchase-orders.update', $po), $header + ['items' => [$line]])
             ->assertSessionHasErrors('items.0.quantity');
+        $this->assertSame(2, (int) $po->items()->value('quantity_ordered'));
+    }
+
+    /** A line on another organization's purchase order. */
+    private function foreignLineId(): int
+    {
+        $other = Organization::create(['name' => 'Other', 'email' => 'o@other.test', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $otherSupplier = Supplier::create(['organization_id' => $other->id, 'name' => 'Other Supplier', 'is_active' => true]);
+        $otherProduct = Product::create([
+            'organization_id' => $other->id, 'sku' => 'NUT', 'name' => 'Nut', 'price' => 1,
+            'currency' => 'USD', 'stock' => 0, 'min_stock' => 0, 'is_active' => true,
+        ]);
+        $po = PurchaseOrder::create([
+            'organization_id' => $other->id, 'supplier_id' => $otherSupplier->id, 'po_number' => 'PO-OTHER',
+            'status' => PurchaseOrder::STATUS_SENT, 'order_date' => now(), 'subtotal' => 5, 'tax' => 0,
+            'shipping' => 0, 'total' => 5, 'currency' => 'USD',
+        ]);
+
+        return (int) $po->items()->create([
+            'product_id' => $otherProduct->id, 'product_name' => 'Nut', 'sku' => 'NUT', 'quantity_ordered' => 5,
+            'quantity_received' => 0, 'unit_cost' => 1, 'subtotal' => 5, 'tax' => 0, 'total' => 5,
+        ])->id;
+    }
+
+    public function test_receiving_refuses_a_line_of_another_purchase_order(): void
+    {
+        $po = $this->draft();
+        $po->forceFill(['status' => PurchaseOrder::STATUS_SENT])->save();
+        $foreign = $this->foreignLineId();
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.process-receiving', $po), [
+                'items' => [['id' => $foreign, 'quantity_to_receive' => 5]],
+            ])
+            ->assertSessionHasErrors('items.0.id');
+
+        $this->assertSame(0, (int) PurchaseOrderItem::whereKey($foreign)->value('quantity_received'));
+    }
+
+    public function test_an_edit_refuses_a_line_of_another_purchase_order(): void
+    {
+        $po = $this->draft();
+
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), [
+                'supplier_id' => $this->supplier->id,
+                'order_date' => now()->toDateString(),
+                'currency' => 'USD',
+                'items' => [['id' => $this->foreignLineId(), 'product_id' => $this->product->id, 'quantity' => 3, 'unit_cost' => '10.00']],
+            ])
+            ->assertSessionHasErrors('items.0.id');
+
         $this->assertSame(2, (int) $po->items()->value('quantity_ordered'));
     }
 }
