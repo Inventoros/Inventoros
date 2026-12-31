@@ -134,6 +134,8 @@
     "All notifications marked as read": "Todas las notificaciones se han marcado como leídas.",
     "Notification deleted": "Notificación eliminada.",
     "Read notifications cleared": "Notificaciones leídas borradas.",
+    "Record changes": "Cambios en registros",
+    "Security": "Seguridad",
     "Shipping settings saved.": "Configuración de envíos guardada.",
     "Enter your EasyPost production API key.": "Introduce tu clave de API de producción de EasyPost.",
     "Enter your EasyPost test API key to use test mode.": "Introduce tu clave de API de prueba de EasyPost para usar el modo de prueba.",

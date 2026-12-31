@@ -134,6 +134,8 @@
     "All notifications marked as read": "すべての通知を既読にしました。",
     "Notification deleted": "通知を削除しました。",
     "Read notifications cleared": "既読の通知を消去しました。",
+    "Record changes": "レコードの変更",
+    "Security": "セキュリティ",
     "Shipping settings saved.": "配送設定を保存しました。",
     "Enter your EasyPost production API key.": "EasyPost の本番 API キーを入力してください。",
     "Enter your EasyPost test API key to use test mode.": "テストモードを使うには EasyPost のテスト API キーを入力してください。",

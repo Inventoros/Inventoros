@@ -134,6 +134,8 @@
     "All notifications marked as read": "모든 알림을 읽음으로 표시했습니다.",
     "Notification deleted": "알림을 삭제했습니다.",
     "Read notifications cleared": "읽은 알림을 모두 지웠습니다.",
+    "Record changes": "레코드 변경",
+    "Security": "보안",
     "Shipping settings saved.": "배송 설정을 저장했습니다.",
     "Enter your EasyPost production API key.": "EasyPost 프로덕션 API 키를 입력하세요.",
     "Enter your EasyPost test API key to use test mode.": "테스트 모드를 사용하려면 EasyPost 테스트 API 키를 입력하세요.",

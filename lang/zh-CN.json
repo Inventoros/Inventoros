@@ -134,6 +134,8 @@
     "All notifications marked as read": "所有通知已标记为已读。",
     "Notification deleted": "通知已删除。",
     "Read notifications cleared": "已读通知已清除。",
+    "Record changes": "记录变更",
+    "Security": "安全",
     "Shipping settings saved.": "配送设置已保存。",
     "Enter your EasyPost production API key.": "请输入您的 EasyPost 生产环境 API 密钥。",
     "Enter your EasyPost test API key to use test mode.": "要使用测试模式，请输入您的 EasyPost 测试 API 密钥。",

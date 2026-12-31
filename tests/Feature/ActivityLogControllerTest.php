@@ -14,7 +14,9 @@ class ActivityLogControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $member;
+
     protected Organization $organization;
 
     protected function setUp(): void
@@ -94,5 +96,16 @@ class ActivityLogControllerTest extends TestCase
         $response = $this->get(route('activity-log.index'));
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_the_category_filter_is_labelled_in_the_users_language(): void
+    {
+        $this->admin->forceFill(['notification_preferences' => ['preferences' => ['language' => 'de']]])->save();
+
+        $this->actingAs($this->admin)
+            ->get(route('activity-log.index'))
+            ->assertInertia(fn ($page) => $page
+                ->where('categories.0.label', 'Datensatzänderungen')
+                ->where('categories.1.label', 'Sicherheit'));
     }
 }

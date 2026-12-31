@@ -134,6 +134,8 @@
     "All notifications marked as read": "تم وضع علامة مقروء على جميع الإشعارات.",
     "Notification deleted": "تم حذف الإشعار.",
     "Read notifications cleared": "تم مسح الإشعارات المقروءة.",
+    "Record changes": "تغييرات السجلات",
+    "Security": "الأمان",
     "Shipping settings saved.": "تم حفظ إعدادات الشحن.",
     "Enter your EasyPost production API key.": "أدخل مفتاح API الخاص بالإنتاج في EasyPost.",
     "Enter your EasyPost test API key to use test mode.": "أدخل مفتاح API التجريبي في EasyPost لاستخدام وضع الاختبار.",
