@@ -90,8 +90,8 @@ class ShippingSettingsController extends Controller
 
             if (blank($request->input($field)) && blank($settings->{$field})) {
                 $v->errors()->add($field, $request->boolean('easypost_test_mode')
-                    ? 'Enter your EasyPost test API key to use test mode.'
-                    : 'Enter your EasyPost production API key.');
+                    ? __('Enter your EasyPost test API key to use test mode.')
+                    : __('Enter your EasyPost production API key.'));
             }
         });
 

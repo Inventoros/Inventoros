@@ -123,6 +123,8 @@
     "Notification deleted": "Melding verwijderd.",
     "Read notifications cleared": "Gelezen meldingen gewist.",
     "Shipping settings saved.": "Verzendinstellingen opgeslagen.",
+    "Enter your EasyPost production API key.": "Voer je EasyPost-productie-API-sleutel in.",
+    "Enter your EasyPost test API key to use test mode.": "Voer je EasyPost-test-API-sleutel in om de testmodus te gebruiken.",
     "Webhook URL regenerated. Update it in your EasyPost dashboard.": "Webhook-URL opnieuw gegenereerd. Werk deze bij in uw EasyPost-dashboard.",
     "Warehouse access policy updated.": "Toegangsbeleid voor magazijnen bijgewerkt.",
     "Secret regenerated": "Geheime sleutel opnieuw gegenereerd.",

@@ -94,6 +94,23 @@ class ShippingSettingsTest extends TestCase
             ->assertSessionHasErrors('easypost_api_key');
     }
 
+    public function test_the_missing_key_message_is_in_the_users_language(): void
+    {
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->patch(route('settings.shipping.update'), $this->payload([
+                'easypost_test_mode' => false, 'easypost_api_key' => '',
+            ]))
+            ->assertSessionHasErrors(['easypost_api_key' => 'Geben Sie Ihren EasyPost-Produktions-API-Schlüssel ein.']);
+
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->patch(route('settings.shipping.update'), $this->payload([
+                'easypost_test_mode' => true, 'easypost_test_api_key' => '',
+            ]))
+            ->assertSessionHasErrors(['easypost_test_api_key' => 'Geben Sie Ihren EasyPost-Test-API-Schlüssel ein, um den Testmodus zu verwenden.']);
+    }
+
     public function test_a_warehouse_from_another_organization_is_rejected(): void
     {
         $other = Organization::create(['name' => 'O', 'email' => 'o@o.test', 'currency' => 'USD', 'timezone' => 'UTC']);

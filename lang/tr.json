@@ -123,6 +123,8 @@
     "Notification deleted": "Bildirim silindi.",
     "Read notifications cleared": "Okunan bildirimler temizlendi.",
     "Shipping settings saved.": "Gönderim ayarları kaydedildi.",
+    "Enter your EasyPost production API key.": "EasyPost üretim API anahtarınızı girin.",
+    "Enter your EasyPost test API key to use test mode.": "Test modunu kullanmak için EasyPost test API anahtarınızı girin.",
     "Webhook URL regenerated. Update it in your EasyPost dashboard.": "Webhook URL’si yeniden oluşturuldu. EasyPost panelinizde güncelleyin.",
     "Warehouse access policy updated.": "Depo erişim politikası güncellendi.",
     "Secret regenerated": "Gizli anahtar yeniden oluşturuldu.",
