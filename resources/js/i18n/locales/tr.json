@@ -2942,6 +2942,7 @@
       "options": "seçenekler",
       "existingOptions": "Mevcut Seçenekler",
       "addValuePlaceholder": "Değer ekle...",
+      "addValueTo": "{option} için değer ekle",
       "addOption": "Seçenek Ekle",
       "optionNamePlaceholder": "ör. Beden, Renk, Malzeme",
       "optionValuesPlaceholder": "ör. Küçük, Orta, Büyük",

@@ -2942,6 +2942,7 @@
       "options": "选项",
       "existingOptions": "现有选项",
       "addValuePlaceholder": "添加值...",
+      "addValueTo": "为 {option} 添加值",
       "addOption": "添加选项",
       "optionNamePlaceholder": "例如：尺寸、颜色、材质",
       "optionValuesPlaceholder": "例如：小号、中号、大号",

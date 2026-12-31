@@ -2942,6 +2942,7 @@
       "options": "options",
       "existingOptions": "Options existantes",
       "addValuePlaceholder": "Ajouter une valeur...",
+      "addValueTo": "Ajouter une valeur à {option}",
       "addOption": "Ajouter une option",
       "optionNamePlaceholder": "ex. : Taille, Couleur, Matière",
       "optionValuesPlaceholder": "ex. : Petit, Moyen, Grand",

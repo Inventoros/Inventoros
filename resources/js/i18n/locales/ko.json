@@ -2942,6 +2942,7 @@
       "options": "옵션",
       "existingOptions": "기존 옵션",
       "addValuePlaceholder": "값 추가...",
+      "addValueTo": "{option}에 값 추가",
       "addOption": "옵션 추가",
       "optionNamePlaceholder": "예: 크기, 색상, 소재",
       "optionValuesPlaceholder": "예: 소, 중, 대",

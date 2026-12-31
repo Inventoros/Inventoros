@@ -2942,6 +2942,7 @@
       "options": "варианты",
       "existingOptions": "Существующие варианты",
       "addValuePlaceholder": "Добавить значение...",
+      "addValueTo": "Добавить значение в {option}",
       "addOption": "Добавить вариант",
       "optionNamePlaceholder": "напр., Размер, Цвет, Материал",
       "optionValuesPlaceholder": "напр., Маленький, Средний, Большой",
