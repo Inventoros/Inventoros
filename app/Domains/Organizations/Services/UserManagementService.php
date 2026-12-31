@@ -77,17 +77,13 @@ final class UserManagementService
 
         $this->assertCanAssignRoles($data['role_ids'] ?? [], $actor, $data['role']);
 
-        // Don't allow removing admin from the last admin
-        if ($data['role'] !== 'admin' && $user->role === 'admin') {
-            $adminCount = User::where('organization_id', $actor->organization_id)
-                ->where('role', 'admin')
-                ->count();
-
-            if ($adminCount <= 1) {
-                throw ValidationException::withMessages([
-                    'role' => 'Cannot remove admin role from the last administrator.',
-                ]);
-            }
+        // Don't allow removing admin from the last admin. Administrators
+        // added from other organizations count, as on the member screens.
+        if ($data['role'] !== 'admin' && $user->role === 'admin'
+            && app(OrganizationMembershipService::class)->isLastAdministrator((int) $actor->organization_id, $user)) {
+            throw ValidationException::withMessages([
+                'role' => 'Cannot remove admin role from the last administrator.',
+            ]);
         }
 
         $updateData = [
