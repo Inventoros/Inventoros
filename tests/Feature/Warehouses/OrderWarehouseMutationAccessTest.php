@@ -171,6 +171,26 @@ final class OrderWarehouseMutationAccessTest extends TestCase
         $this->assertSame(48, $this->bin($this->productB, $this->locationB->id));
     }
 
+    /**
+     * Orders that give no stock back (already cancelled, or recorded without
+     * taking stock) never reach the restock checks, so the web actions have
+     * to check the order's warehouse themselves.
+     */
+    public function test_web_cannot_delete_cancel_or_fulfil_an_order_of_an_unassigned_warehouse(): void
+    {
+        $inBravo = ['warehouse_id' => $this->warehouseB->id];
+        $cancelled = app(OrderService::class)->create(['status' => 'cancelled'] + $this->payload($this->productB) + $inBravo, $this->admin);
+        $historical = app(OrderService::class)->create($this->payload($this->productB) + $inBravo, $this->admin, 'manual', false);
+
+        $this->actingAs($this->restricted)->delete(route('orders.destroy', $cancelled))->assertForbidden();
+        $this->actingAs($this->restricted)->put(route('orders.update', $historical), ['status' => 'cancelled'] + $this->payload($this->productB))
+            ->assertForbidden();
+        $this->actingAs($this->restricted)->post(route('orders.fulfill-backorder', $historical))->assertForbidden();
+
+        $this->assertNotSoftDeleted($cancelled);
+        $this->assertSame('pending', $historical->fresh()->status->value);
+    }
+
     public function test_line_replacement_cannot_consume_foreign_stock_and_preserves_original_lines(): void
     {
         ProductLocationStock::where('product_id', $this->productA->id)->where('location_id', $this->locationB->id)->delete();
