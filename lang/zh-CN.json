@@ -67,6 +67,8 @@
     "Warehouse deleted successfully.": "已删除：仓库。",
     "Warehouse user assignments updated successfully.": "已更新：仓库用户分配。",
     "Default warehouse updated successfully.": "已更新：默认仓库。",
+    "The default warehouse must stay active. Make another warehouse the default first.": "默认仓库必须保持启用。请先将其他仓库设为默认仓库。",
+    "Activate this warehouse before making it the default.": "请先启用此仓库，再将其设为默认仓库。",
     "Webhook created successfully": "已创建：Webhook。",
     "Webhook updated successfully": "已更新：Webhook。",
     "Webhook deleted successfully": "已删除：Webhook。",

@@ -67,6 +67,8 @@
     "Warehouse deleted successfully.": "Usunięto: Magazyn.",
     "Warehouse user assignments updated successfully.": "Zaktualizowano: Przypisania użytkowników magazynu.",
     "Default warehouse updated successfully.": "Zaktualizowano: Magazyn domyślny.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "Magazyn domyślny musi pozostać aktywny. Najpierw ustaw inny magazyn jako domyślny.",
+    "Activate this warehouse before making it the default.": "Aktywuj ten magazyn, zanim ustawisz go jako domyślny.",
     "Webhook created successfully": "Utworzono: Webhook.",
     "Webhook updated successfully": "Zaktualizowano: Webhook.",
     "Webhook deleted successfully": "Usunięto: Webhook.",

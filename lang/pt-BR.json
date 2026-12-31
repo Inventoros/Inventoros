@@ -67,6 +67,8 @@
     "Warehouse deleted successfully.": "Exclusão concluída: Depósito.",
     "Warehouse user assignments updated successfully.": "Atualização concluída: Atribuições de usuários do depósito.",
     "Default warehouse updated successfully.": "Atualização concluída: Depósito padrão.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "O depósito padrão deve permanecer ativo. Defina outro depósito como padrão primeiro.",
+    "Activate this warehouse before making it the default.": "Ative este depósito antes de torná-lo o padrão.",
     "Webhook created successfully": "Criação concluída: Webhook.",
     "Webhook updated successfully": "Atualização concluída: Webhook.",
     "Webhook deleted successfully": "Exclusão concluída: Webhook.",

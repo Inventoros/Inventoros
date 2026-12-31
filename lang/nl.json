@@ -67,6 +67,8 @@
     "Warehouse deleted successfully.": "Verwijderd: Magazijn.",
     "Warehouse user assignments updated successfully.": "Bijgewerkt: Magazijngebruikertoewijzingen.",
     "Default warehouse updated successfully.": "Bijgewerkt: Standaardmagazijn.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "Het standaardmagazijn moet actief blijven. Maak eerst een ander magazijn de standaard.",
+    "Activate this warehouse before making it the default.": "Activeer dit magazijn voordat u het de standaard maakt.",
     "Webhook created successfully": "Aangemaakt: Webhook.",
     "Webhook updated successfully": "Bijgewerkt: Webhook.",
     "Webhook deleted successfully": "Verwijderd: Webhook.",

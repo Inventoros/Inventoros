@@ -67,6 +67,8 @@
     "Warehouse deleted successfully.": "Eliminación completada: Almacén.",
     "Warehouse user assignments updated successfully.": "Actualización completada: Asignaciones de usuarios del almacén.",
     "Default warehouse updated successfully.": "Actualización completada: Almacén predeterminado.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "El almacén predeterminado debe seguir activo. Primero establezca otro almacén como predeterminado.",
+    "Activate this warehouse before making it the default.": "Active este almacén antes de establecerlo como predeterminado.",
     "Webhook created successfully": "Creación completada: Webhook.",
     "Webhook updated successfully": "Actualización completada: Webhook.",
     "Webhook deleted successfully": "Eliminación completada: Webhook.",

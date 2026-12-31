@@ -292,6 +292,13 @@ class WarehouseController extends Controller
 
         $validated = $request->validated();
 
+        // Orders and imports without a warehouse go to the default one.
+        if ($warehouse->is_default && array_key_exists('is_active', $validated) && ! $validated['is_active']) {
+            $message = __('The default warehouse must stay active. Make another warehouse the default first.');
+
+            return redirect()->back()->withErrors(['is_active' => $message])->with('error', $message);
+        }
+
         $warehouse->update($validated);
 
         return redirect()->route('warehouses.show', $warehouse)
@@ -361,6 +368,11 @@ class WarehouseController extends Controller
         }
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
+
+        if (! $warehouse->is_active) {
+            return redirect()->back()
+                ->with('error', __('Activate this warehouse before making it the default.'));
+        }
 
         app(WarehouseService::class)->makeDefault($warehouse);
 
