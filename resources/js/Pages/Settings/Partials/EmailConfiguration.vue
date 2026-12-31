@@ -90,6 +90,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                     <option value="mailgun">{{ t('settings.email.mailgun') }}</option>
                     <option value="sendgrid">{{ t('settings.email.sendgrid') }}</option>
                 </select>
+                <p v-if="form.errors['provider']" :class="fieldError">{{ form.errors['provider'] }}</p>
             </div>
 
             <!-- From Address -->
@@ -150,6 +151,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             :class="fieldInput"
                             placeholder="587"
                         />
+                        <p v-if="form.errors['smtp.port']" :class="fieldError">{{ form.errors['smtp.port'] }}</p>
                     </div>
                 </div>
 
@@ -162,6 +164,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         type="text"
                         :class="fieldInput"
                     />
+                    <p v-if="form.errors['smtp.username']" :class="fieldError">{{ form.errors['smtp.username'] }}</p>
                 </div>
 
                 <div>
@@ -175,6 +178,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         :placeholder="emailConfig.smtp?.password_set ? t('settings.email.secretSaved') : t('settings.email.passwordHint')"
                         autocomplete="new-password"
                     />
+                    <p v-if="form.errors['smtp.password']" :class="fieldError">{{ form.errors['smtp.password'] }}</p>
                 </div>
 
                 <div>
@@ -191,6 +195,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         <option value="ssl">{{ t('settings.email.ssl') }}</option>
                         <option value="none">{{ t('settings.email.none') }}</option>
                     </select>
+                    <p v-if="form.errors['smtp.encryption']" :class="fieldError">{{ form.errors['smtp.encryption'] }}</p>
                     <p :id="fieldIdPrefix + '-8-hint'" class="mt-1 text-xs text-text-tertiary">
                         {{ t('settings.email.encryptionHint') }}
                     </p>
@@ -211,6 +216,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         :class="fieldInput"
                         placeholder="mg.yourcompany.com"
                     />
+                    <p v-if="form.errors['mailgun.domain']" :class="fieldError">{{ form.errors['mailgun.domain'] }}</p>
                 </div>
 
                 <div>
@@ -224,6 +230,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         :placeholder="emailConfig.mailgun?.secret_set ? t('settings.email.secretSaved') : 'key-...'"
                         autocomplete="new-password"
                     />
+                    <p v-if="form.errors['mailgun.secret']" :class="fieldError">{{ form.errors['mailgun.secret'] }}</p>
                 </div>
             </div>
 
@@ -242,6 +249,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         :placeholder="emailConfig.sendgrid?.api_key_set ? t('settings.email.secretSaved') : 'SG....'"
                         autocomplete="new-password"
                     />
+                    <p v-if="form.errors['sendgrid.api_key']" :class="fieldError">{{ form.errors['sendgrid.api_key'] }}</p>
                 </div>
             </div>
 

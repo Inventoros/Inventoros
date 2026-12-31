@@ -44,7 +44,6 @@ const PENDING = {
     'Pages/PurchaseOrders/Edit.vue': ['form.shipping'],
     'Pages/Reports/Builder/Create.vue': ['form.description', 'form.filters', 'form.sort', 'form.chart_type', 'form.chart_field'],
     'Pages/Reports/Builder/Edit.vue': ['form.description', 'form.filters', 'form.sort', 'form.chart_type', 'form.chart_field'],
-    'Pages/Settings/Partials/EmailConfiguration.vue': ['form.provider', 'form.mailgun', 'form.sendgrid'],
     'Pages/Settings/Shipping.vue': ['form.default_parcel'],
 };
 
