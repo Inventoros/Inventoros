@@ -262,6 +262,10 @@ class OrderController extends Controller
             ], 404);
         }
 
+        // A cancelled or shipped order restocks nothing, so deleting it never
+        // reaches the restock's warehouse check: check the order's here.
+        app(WarehouseAccessService::class)->authorizeOrder($request->user(), $order->warehouse_id);
+
         try {
             return DB::transaction(function () use ($order) {
                 // Restock only when the units are still on hand and unreturned. The
