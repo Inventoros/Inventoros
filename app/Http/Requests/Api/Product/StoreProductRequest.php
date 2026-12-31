@@ -28,7 +28,9 @@ final class StoreProductRequest extends FormRequest
         $organizationId = $this->user()->organization_id;
 
         return [
-            'sku' => ['required', 'string', 'max:255'],
+            // Unique in the organization, as on the web form: a duplicate
+            // would otherwise hit the database's unique index as a 500.
+            'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->where('organization_id', $organizationId)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'price' => ['nullable', 'numeric', 'min:0'],

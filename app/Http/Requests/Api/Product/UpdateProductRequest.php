@@ -30,7 +30,7 @@ final class UpdateProductRequest extends FormRequest
         $organizationId = $this->user()->organization_id;
 
         return [
-            'sku' => ['sometimes', 'string', 'max:255'],
+            'sku' => ['sometimes', 'string', 'max:255', Rule::unique('products', 'sku')->where('organization_id', $organizationId)->ignore($this->route('product') instanceof Product ? $this->route('product')->id : null)],
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'price' => ['nullable', 'numeric', 'min:0'],

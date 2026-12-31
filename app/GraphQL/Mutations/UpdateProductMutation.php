@@ -16,6 +16,7 @@ use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\Rule;
 use Rebing\GraphQL\Support\Facades\GraphQL;
 use Rebing\GraphQL\Support\Mutation;
 
@@ -158,7 +159,15 @@ class UpdateProductMutation extends Mutation
      */
     protected function rules(array $args = []): array
     {
-        return ['stock' => ['prohibited']] + $this->productSupplierRules((int) auth()->user()?->organization_id);
+        $organizationId = (int) auth()->user()?->organization_id;
+
+        return [
+            'stock' => ['prohibited'],
+            // Unique in the organization, as on the web and REST surfaces.
+            'sku' => ['sometimes', 'string', 'max:255', Rule::unique('products', 'sku')
+                ->where('organization_id', $organizationId)
+                ->ignore(is_numeric($args['id'] ?? null) ? (int) $args['id'] : null)],
+        ] + $this->productSupplierRules($organizationId);
     }
 
     /**

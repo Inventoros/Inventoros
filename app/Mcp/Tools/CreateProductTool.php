@@ -52,7 +52,7 @@ class CreateProductTool extends McpTool
         $orgId = $this->organizationId();
 
         $validated = $request->validate([
-            'sku' => ['required', 'string', 'max:255'],
+            'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->where('organization_id', $orgId)],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'price' => ['nullable', 'numeric', 'min:0'],
