@@ -272,6 +272,22 @@ final class PluginMarketplaceTest extends TestCase
             );
     }
 
+    public function test_a_malformed_catalog_entry_does_not_take_the_page_down(): void
+    {
+        $slug = $this->slug();
+        $entry = $this->entry($slug, 'zip', ['name' => ['en' => 'Nested'], 'summary' => ['x'], 'pricing_type' => ['paid']]);
+        Http::fake([self::BASE.'/plugins' => Http::response(['data' => [$entry]])]);
+
+        $this->actingAs($this->admin)
+            ->get(route('plugins.marketplace'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('marketplace.plugins.0.slug', $slug)
+                ->where('marketplace.plugins.0.name', $slug)
+                ->where('marketplace.plugins.0.summary', '')
+                ->where('marketplace.plugins.0.pricing_type', 'free'));
+    }
+
     public function test_a_viewer_can_browse_but_not_install(): void
     {
         $slug = $this->slug();

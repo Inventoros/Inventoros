@@ -60,15 +60,15 @@ class PluginMarketplaceController extends Controller
 
             return [
                 'slug' => $entry['slug'],
-                'name' => (string) ($entry['name'] ?? $entry['slug']),
-                'summary' => (string) ($entry['summary'] ?? ''),
+                'name' => $this->text($entry['name'] ?? null) ?? $entry['slug'],
+                'summary' => $this->text($entry['summary'] ?? null) ?? '',
                 'version' => $version,
                 'requires' => $entry['requires'] ?? null,
                 'author' => $entry['author'] ?? null,
                 // Loaded by the browser as an image: https only, no mixed content.
                 'icon' => $this->safeUrl($entry['icon'] ?? null, httpsOnly: true),
                 'homepage' => $this->safeUrl($entry['homepage'] ?? null),
-                'pricing_type' => (string) ($entry['pricing_type'] ?? 'free'),
+                'pricing_type' => $this->text($entry['pricing_type'] ?? null) ?? 'free',
                 'price' => $entry['price'] ?? null,
                 'billing_interval' => $entry['billing_interval'] ?? null,
                 'is_free' => (bool) ($entry['is_free'] ?? false),
@@ -192,6 +192,15 @@ class PluginMarketplaceController extends Controller
             'from' => $result['from'],
             'to' => $result['to'],
         ]));
+    }
+
+    /**
+     * A catalog value shown as text; null when it is missing or not text, so
+     * one malformed entry cannot take the page down.
+     */
+    private function text(mixed $value): ?string
+    {
+        return is_string($value) || is_int($value) || is_float($value) ? (string) $value : null;
     }
 
     /**
