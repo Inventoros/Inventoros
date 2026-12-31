@@ -198,6 +198,23 @@ final class ProductOpeningStockLocationAccessTest extends TestCase
         $this->assertNoProduct('MCP-B');
     }
 
+    public function test_web_cannot_duplicate_a_product_into_an_unassigned_warehouse(): void
+    {
+        // The copy keeps the original's location, so duplicating is placing
+        // a new product there.
+        $this->actingAs($this->restricted)
+            ->post(route('products.duplicate', $this->productB))
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('products', ['sku' => 'BRAVO-1-COPY']);
+
+        $this->actingAs($this->restricted)
+            ->post(route('products.duplicate', $this->productA))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('products', ['sku' => $this->productA->sku.'-COPY', 'location_id' => $this->locationA->id]);
+    }
+
     public function test_unrestricted_users_are_unchanged(): void
     {
         $this->actingAs($this->admin)
