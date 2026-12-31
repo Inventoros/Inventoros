@@ -56,6 +56,22 @@ class PortalInvitationTest extends TestCase
         $this->assertSame($contact->id, $log->subject_id);
     }
 
+    public function test_contact_actions_answer_in_the_staff_members_language(): void
+    {
+        $org = $this->makeOrganization('Acme Wholesale');
+        $staff = $this->makeStaffWithPermissions($org, 'rep@example.test', ['view_customers', 'edit_customers']);
+        $customer = $this->makeCustomer($org, 'Buyer Ltd');
+
+        $this->actingAs($staff)->withUnencryptedCookie('locale', 'fr')
+            ->post(route('customers.contacts.store', $customer), ['name' => 'Jane Buyer', 'email' => 'jane@buyer.test'])
+            ->assertSessionHas('success', 'Invitation envoyée à jane@buyer.test.');
+
+        $contact = CustomerContact::where('email', 'jane@buyer.test')->firstOrFail();
+        $this->actingAs($staff)->withUnencryptedCookie('locale', 'fr')
+            ->delete(route('customers.contacts.destroy', [$customer, $contact]))
+            ->assertSessionHas('success', 'Accès au portail révoqué pour jane@buyer.test.');
+    }
+
     public function test_staff_without_edit_customers_cannot_invite(): void
     {
         $org = $this->makeOrganization('Acme Wholesale');

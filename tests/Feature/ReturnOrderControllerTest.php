@@ -726,6 +726,20 @@ class ReturnOrderControllerTest extends TestCase
         $this->assertEquals($this->admin->id, $returnOrder->processed_by);
     }
 
+    public function test_return_actions_answer_in_the_users_language(): void
+    {
+        $order = $this->createOrder();
+        $approved = $this->createReturnOrder($order);
+        $rejected = $this->createReturnOrder($order);
+
+        $this->actingAs($this->admin)->withUnencryptedCookie('locale', 'fr')
+            ->post(route('returns.approve', $approved))
+            ->assertSessionHas('success', 'Retour approuvé.');
+        $this->actingAs($this->admin)->withUnencryptedCookie('locale', 'fr')
+            ->post(route('returns.reject', $rejected), ['notes' => 'Non'])
+            ->assertSessionHas('success', 'Retour refusé.');
+    }
+
     public function test_cannot_approve_non_pending_return(): void
     {
         $order = $this->createOrder();
