@@ -204,7 +204,7 @@ const thClass =
                     </div>
                     <div class="mt-3 flex min-w-72 items-start justify-around gap-3">
                         <div v-for="item in byStatus" :key="item.status" class="flex flex-1 flex-col items-center gap-1 text-center">
-                            <Badge :variant="statusVariant(item.status)" size="sm" dot class="capitalize">{{ t(`orders.statuses.${item.status}`) }}</Badge>
+                            <Badge :variant="statusVariant(item.status)" size="sm" dot class="capitalize">{{ t(`orders.status.${item.status}`) }}</Badge>
                             <span class="text-xs text-text-tertiary">{{ item.count }} {{ t('nav.orders').toLowerCase() }}</span>
                             <span v-if="plusOthers(item.by_currency, 'revenue')" class="text-[11px] text-text-tertiary">{{ plusOthers(item.by_currency, 'revenue') }}</span>
                         </div>

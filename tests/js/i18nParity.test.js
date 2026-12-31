@@ -48,6 +48,27 @@ test('literal translation keys used by first-party UI exist in the source locale
     assert.deepEqual(missing, []);
 });
 
+// t(`orders.status.${status}`) only works when "orders.status" is a group in
+// en.json; a misspelled group renders the raw key for every value.
+test('dynamic translation keys point into a group the source locale has', () => {
+    const missing = [];
+    const group = (path) => path.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), read('en.json'));
+    const visit = (directory) => {
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            const file = join(directory, entry.name);
+            if (entry.isDirectory()) visit(file);
+            else if (/\.(vue|js)$/.test(entry.name)) {
+                for (const match of readFileSync(file, 'utf8').matchAll(/\b(?:t|te|\$t)\(\s*`([\w.]+)\.\$\{/g)) {
+                    const node = group(match[1]);
+                    if (!node || typeof node !== 'object') missing.push(`${file}: ${match[1]}`);
+                }
+            }
+        }
+    };
+    visit(join(localesDir, '../..'));
+    assert.deepEqual(missing, []);
+});
+
 test('there are 13 non-English locales to check', () => {
     assert.equal(locales.length, 13);
 });
