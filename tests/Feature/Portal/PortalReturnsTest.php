@@ -83,6 +83,25 @@ class PortalReturnsTest extends TestCase
             ->where('subject_id', $return->id)->exists());
     }
 
+    public function test_the_return_request_confirmation_is_in_the_contacts_language(): void
+    {
+        $org = $this->makeOrganization('Acme Wholesale');
+        $customer = $this->makeCustomer($org, 'Buyer A');
+        $contact = $this->makeContact($customer, 'a@buyer.test');
+        $product = $this->makeProduct($org, 'SKU-1', stock: 50);
+        $order = $this->makeOrder($customer, 'ORD-A-1', OrderStatus::DELIVERED, [
+            ['product' => $product, 'quantity' => 4, 'unit_price' => 10],
+        ]);
+
+        $this->actingAs($contact, 'customer')->withUnencryptedCookie('locale', 'fr')
+            ->post($this->portalUrl($org, 'orders/'.$order->id.'/return'), [
+                'type' => 'return',
+                'reason' => 'Cassé',
+                'items' => [['order_item_id' => $order->items()->first()->id, 'quantity' => 1, 'condition' => 'damaged']],
+            ])
+            ->assertSessionHas('success', 'Retour '.ReturnOrder::firstOrFail()->return_number." demandé. Nous allons l'examiner et vous tiendrons informé.");
+    }
+
     public function test_returns_cannot_exceed_the_remaining_quantity(): void
     {
         $org = $this->makeOrganization('Acme Wholesale');

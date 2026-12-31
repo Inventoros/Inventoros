@@ -52,7 +52,7 @@ class CustomerContactController extends Controller
 
         $contact = $this->invitations->invite($customer, $validated['name'], $validated['email'], $request->user());
 
-        return back()->with('success', "Invitation sent to {$contact->email}.");
+        return back()->with('success', __('Invitation sent to :email.', ['email' => $contact->email]));
     }
 
     public function resend(Request $request, Customer $customer, CustomerContact $contact): RedirectResponse
@@ -64,7 +64,7 @@ class CustomerContactController extends Controller
         }
 
         if ($contact->status() === CustomerContact::STATUS_ACTIVE) {
-            return back()->with('error', "{$contact->email} has already set a password. They can use Forgot password on the sign-in page.");
+            return back()->with('error', __(':email has already set a password. They can use Forgot password on the sign-in page.', ['email' => $contact->email]));
         }
 
         try {
@@ -74,7 +74,7 @@ class CustomerContactController extends Controller
             return back()->with('error', $e->validator->errors()->first('email'));
         }
 
-        return back()->with('success', "Invitation sent to {$contact->email}.");
+        return back()->with('success', __('Invitation sent to :email.', ['email' => $contact->email]));
     }
 
     /**
@@ -112,7 +112,7 @@ class CustomerContactController extends Controller
             $this->invitations->revoke($contact, $request->user());
         }
 
-        return back()->with('success', "Portal access revoked for {$contact->email}.");
+        return back()->with('success', __('Portal access revoked for :email.', ['email' => $contact->email]));
     }
 
     private function authorizeCustomer(Request $request, Customer $customer): void

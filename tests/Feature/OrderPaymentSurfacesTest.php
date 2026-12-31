@@ -145,6 +145,16 @@ class OrderPaymentSurfacesTest extends TestCase
         $this->assertSame(PaymentStatus::UNPAID, $order->fresh()->payment_status);
     }
 
+    public function test_web_void_answers_in_the_users_language(): void
+    {
+        $order = $this->order();
+        $payment = app(OrderPaymentService::class)->record($order, $this->admin, ['amount' => 20, 'method' => 'card']);
+
+        $this->actingAs($this->admin)->withUnencryptedCookie('locale', 'fr')
+            ->post(route('orders.payments.void', [$order, $payment]))
+            ->assertSessionHas('success', 'Paiement annulé.');
+    }
+
     public function test_web_void_rejects_a_payment_from_another_order(): void
     {
         $order = $this->order();

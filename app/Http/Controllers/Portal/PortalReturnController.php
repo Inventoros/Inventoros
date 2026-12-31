@@ -134,7 +134,7 @@ class PortalReturnController extends PortalController
 
         return redirect()
             ->route('portal.returns.show', ['returnOrder' => $returnOrder->id])
-            ->with('success', "Return {$returnOrder->return_number} requested. We'll review it and let you know.");
+            ->with('success', __('Return :number requested. We\'ll review it and let you know.', ['number' => $returnOrder->return_number]));
     }
 
     private function notReturnable(Order $order): RedirectResponse

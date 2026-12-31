@@ -179,7 +179,7 @@ class ReturnOrderController extends Controller
 
         return $this->transition(
             fn () => $returns->updateLines($returnOrder, $request->user(), $request->validated()['items']),
-            'Return lines updated.',
+            __('Return lines updated.'),
         );
     }
 
@@ -190,7 +190,7 @@ class ReturnOrderController extends Controller
     {
         $this->authorizeReturn($returnOrder);
 
-        return $this->transition(fn () => $returns->approve($returnOrder, auth()->user()), 'Return approved successfully.');
+        return $this->transition(fn () => $returns->approve($returnOrder, auth()->user()), __('Return approved successfully.'));
     }
 
     /**
@@ -201,7 +201,7 @@ class ReturnOrderController extends Controller
     {
         $this->authorizeReturn($returnOrder);
 
-        return $this->transition(fn () => $returns->receive($returnOrder, auth()->user()), 'Return received and inventory updated.');
+        return $this->transition(fn () => $returns->receive($returnOrder, auth()->user()), __('Return received and inventory updated.'));
     }
 
     /**
@@ -211,7 +211,7 @@ class ReturnOrderController extends Controller
     {
         $this->authorizeReturn($returnOrder);
 
-        return $this->transition(fn () => $returns->complete($returnOrder, auth()->user()), 'Return completed successfully.');
+        return $this->transition(fn () => $returns->complete($returnOrder, auth()->user()), __('Return completed successfully.'));
     }
 
     /**
@@ -223,7 +223,7 @@ class ReturnOrderController extends Controller
 
         $notes = $request->validated()['notes'] ?? null;
 
-        return $this->transition(fn () => $returns->reject($returnOrder, $request->user(), $notes), 'Return rejected.');
+        return $this->transition(fn () => $returns->reject($returnOrder, $request->user(), $notes), __('Return rejected.'));
     }
 
     private function authorizeReturn(ReturnOrder $returnOrder): void

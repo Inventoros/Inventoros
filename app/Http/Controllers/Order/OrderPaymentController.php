@@ -53,7 +53,7 @@ class OrderPaymentController extends Controller
         $this->payments->void($payment, $request->user(), $validated['reason'] ?? null, $request->boolean('allow_overpayment'));
 
         return redirect()->route('orders.show', $order)
-            ->with('success', $payment->isRefund() ? 'Refund voided.' : 'Payment voided.');
+            ->with('success', $payment->isRefund() ? __('Refund voided.') : __('Payment voided.'));
     }
 
     /**
