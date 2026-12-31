@@ -44,7 +44,7 @@ class SignInAttemptCountingTest extends TestCase
 
         $this->hasher = $this->recordingHasher(fn (): array => [
             'account' => RateLimiter::attempts($this->accountKey()),
-            'address' => RateLimiter::attempts('owner@example.com|'.self::ADDRESS),
+            'address' => RateLimiter::attempts('login|'.sha1('owner@example.com').'|'.self::ADDRESS),
         ]);
         Hash::swap($this->hasher);
         Auth::forgetGuards();
@@ -170,7 +170,7 @@ class SignInAttemptCountingTest extends TestCase
 
         $this->assertAuthenticatedAs($this->user);
         $this->assertSame(0, RateLimiter::attempts($this->accountKey()), 'A successful sign-in clears the count.');
-        $this->assertSame(0, RateLimiter::attempts('owner@example.com|'.self::ADDRESS));
+        $this->assertSame(0, RateLimiter::attempts('login|'.sha1('owner@example.com').'|'.self::ADDRESS));
     }
 
     public function test_the_right_password_on_the_last_attempt_within_the_budget_signs_in_through_the_api(): void
