@@ -829,6 +829,18 @@ final class PluginMarketplaceTest extends TestCase
 
     // ---------------------------------------------------------------- account
 
+    public function test_marketplace_actions_have_their_own_limit_not_one_shared_with_other_routes(): void
+    {
+        // The organization switch allows 30 a minute; eleven of those must
+        // not use up the ten marketplace actions a minute.
+        for ($i = 0; $i < 11; $i++) {
+            $this->actingAs($this->admin)->post(route('organizations.switch'), ['organization_id' => 0]);
+        }
+
+        $this->actingAs($this->admin)->post(route('plugins.marketplace.connect'), ['token' => ''])
+            ->assertSessionHasErrors('token');
+    }
+
     public function test_connecting_an_account_validates_and_stores_the_token_encrypted(): void
     {
         Http::fake([self::BASE.'/me' => Http::response(['data' => ['name' => 'Buyer', 'email' => 'buyer@example.com', 'owned' => []]])]);

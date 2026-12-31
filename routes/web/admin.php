@@ -74,13 +74,15 @@ Route::prefix('plugins')->name('plugins.')->middleware('permission:view_plugins'
     Route::middleware(['permission:manage_plugins', EnsurePluginAdministrator::class])->group(function () {
         Route::post('/upload', [PluginController::class, 'upload'])->middleware(EnsurePluginAdministrator::CODE)->name('upload');
 
+        // A plain throttle:N,1 counts every such route of the user together,
+        // so these have their own counter (the third argument).
         Route::prefix('marketplace')->name('marketplace')->group(function () {
-            Route::post('/connect', [PluginMarketplaceController::class, 'connect'])->middleware('throttle:10,1')->name('.connect');
+            Route::post('/connect', [PluginMarketplaceController::class, 'connect'])->middleware('throttle:10,1,marketplace')->name('.connect');
             Route::delete('/connect', [PluginMarketplaceController::class, 'disconnect'])->name('.disconnect');
             Route::post('/{slug}/install', [PluginMarketplaceController::class, 'install'])
-                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1'])->name('.install');
+                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1,marketplace'])->name('.install');
             Route::post('/{slug}/update', [PluginMarketplaceController::class, 'update'])
-                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1'])->name('.update');
+                ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]*')->middleware([EnsurePluginAdministrator::CODE, 'throttle:10,1,marketplace'])->name('.update');
         });
 
         Route::post('/{plugin}/activate', [PluginController::class, 'activate'])->middleware(EnsurePluginAdministrator::CODE)->name('activate');
@@ -98,7 +100,7 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::get('/', [SettingsController::class, 'hub'])->name('index');
 
     Route::get('/storage', [StorageSettingsController::class, 'index'])->name('storage.index');
-    Route::post('/storage/check', [StorageSettingsController::class, 'check'])->middleware('throttle:6,1')->name('storage.check');
+    Route::post('/storage/check', [StorageSettingsController::class, 'check'])->middleware('throttle:6,1,storage-check')->name('storage.check');
 
     // Failed queue jobs of the whole installation, so gated like updates.
     Route::prefix('failed-jobs')->name('failed-jobs.')->middleware(['permission:manage_organization', EnsureUpdateAdministrator::class])->group(function () {
