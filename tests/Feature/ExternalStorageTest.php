@@ -91,6 +91,22 @@ class ExternalStorageTest extends TestCase
         $this->get(route('settings.storage.index'))->assertInertia(fn (Assert $page) => $page->where('disks.0.last_check', null));
     }
 
+    public function test_the_check_has_its_own_limit_not_one_shared_with_other_routes(): void
+    {
+        // Seven requests to another throttled route (the organization switch
+        // allows 30 a minute) must not use up the six checks a minute.
+        for ($i = 0; $i < 7; $i++) {
+            $this->post(route('organizations.switch'), ['organization_id' => 0]);
+        }
+
+        $this->postJson(route('settings.storage.check'), ['disk' => 'local'])->assertOk();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson(route('settings.storage.check'), ['disk' => 'local'])->assertOk();
+        }
+        $this->postJson(route('settings.storage.check'), ['disk' => 'local'])->assertTooManyRequests();
+    }
+
     public function test_bad_configuration_returns_a_safe_failure(): void
     {
         config(['filesystems.uploads_disk' => 'missing']);
