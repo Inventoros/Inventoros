@@ -41,7 +41,6 @@ const EXEMPT = {
 const PENDING = {
     'Pages/Admin/Roles/Create.vue': ['form.permission_set_ids'],
     'Pages/Orders/Show.vue': ['paymentForm.notes'],
-    'Pages/Plugins/Index.vue': ['uploadForm.plugin'],
     'Pages/PurchaseOrders/Edit.vue': ['form.shipping'],
     'Pages/Settings/Shipping.vue': ['form.default_parcel'],
 };
