@@ -274,8 +274,9 @@ class OrderController extends Controller
                 // isn't restocked into phantom inventory.
                 $this->orderService->restockForDeletion($order);
 
-                // Delete order items, then the order itself.
-                $order->items()->delete();
+                // Soft-deleted with its lines kept, as on the web: deleting
+                // the lines would cascade to shipment lines and batch
+                // allocations and unlink the serials they sold.
                 $order->delete();
 
                 return response()->json([

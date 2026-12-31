@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Domains\Fulfillment\Models\Shipment;
+use App\Domains\Fulfillment\Models\ShipmentItem;
 use App\Models\Order\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -12,7 +14,8 @@ use Tests\TestCase;
 
 /**
  * DELETE /api/v1/orders/{order} follows the web delete: the order's
- * warehouse is checked even when nothing is restocked.
+ * warehouse is checked even when nothing is restocked, and the order is
+ * soft-deleted with its lines kept.
  */
 class OrderDeleteApiTest extends TestCase
 {
@@ -66,5 +69,32 @@ class OrderDeleteApiTest extends TestCase
 
         $this->assertSoftDeleted($own);
         $this->assertSoftDeleted($unbound);
+    }
+
+    public function test_deleting_keeps_the_order_lines_and_their_shipment_lines(): void
+    {
+        // The REST delete used to hard-delete the lines, which cascaded to
+        // the shipment lines and batch allocations and unlinked sold serials;
+        // the web delete keeps them with the soft-deleted order.
+        $order = $this->order('shipped', $this->warehouseA->id);
+        $line = $order->items()->create([
+            'product_id' => $this->productA->id,
+            'product_name' => $this->productA->name,
+            'sku' => $this->productA->sku,
+            'quantity' => 2,
+            'unit_price' => 10,
+            'subtotal' => 20,
+            'tax' => 0,
+            'total' => 20,
+        ]);
+        $shipment = Shipment::create(['organization_id' => $this->organization->id, 'order_id' => $order->id, 'status' => 'delivered', 'carrier' => 'manual']);
+        ShipmentItem::create(['shipment_id' => $shipment->id, 'order_item_id' => $line->id, 'quantity' => 2]);
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $this->deleteJson("/api/v1/orders/{$order->id}")->assertOk();
+
+        $this->assertSoftDeleted($order);
+        $this->assertDatabaseHas('order_items', ['id' => $line->id]);
+        $this->assertDatabaseHas('shipment_items', ['shipment_id' => $shipment->id, 'order_item_id' => $line->id]);
     }
 }
