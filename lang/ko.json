@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "삭제 완료: 공급업체.",
     "Work order created successfully.": "생성 완료: 작업 지시.",
     "Work order started successfully.": "시작 완료: 작업 지시.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "이 작업 지시에는 한 줄에 기록할 수 있는 양(99,999,999.99)보다 많은 부품이 필요합니다. 더 작은 작업 지시로 나누세요.",
     "Order created successfully.": "생성 완료: 주문.",
     "Order updated successfully.": "업데이트 완료: 주문.",
     "Order deleted successfully.": "삭제 완료: 주문.",

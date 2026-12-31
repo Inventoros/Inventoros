@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "Verwijderd: Leverancier.",
     "Work order created successfully.": "Aangemaakt: Werkorder.",
     "Work order started successfully.": "Gestart: Werkorder.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "Deze werkorder heeft meer van een onderdeel nodig dan één regel kan vastleggen (99.999.999,99). Splits hem in kleinere werkorders.",
     "Order created successfully.": "Aangemaakt: Bestelling.",
     "Order updated successfully.": "Bijgewerkt: Bestelling.",
     "Order deleted successfully.": "Verwijderd: Bestelling.",

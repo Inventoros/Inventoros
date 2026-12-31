@@ -115,6 +115,7 @@
     "Supplier deleted successfully.": "Supplier deleted successfully.",
     "Work order created successfully.": "Work order created successfully.",
     "Work order started successfully.": "Work order started successfully.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.",
     "Order created successfully.": "Order created successfully.",
     "Order updated successfully.": "Order updated successfully.",
     "Order deleted successfully.": "Order deleted successfully.",

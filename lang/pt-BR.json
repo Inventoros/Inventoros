@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "Exclusão concluída: Fornecedor.",
     "Work order created successfully.": "Criação concluída: Ordem de produção.",
     "Work order started successfully.": "Início concluído: Ordem de produção.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "Esta ordem de produção precisa de mais de um componente do que uma linha pode registrar (99.999.999,99). Divida-a em ordens menores.",
     "Order created successfully.": "Criação concluída: Pedido.",
     "Order updated successfully.": "Atualização concluída: Pedido.",
     "Order deleted successfully.": "Exclusão concluída: Pedido.",
