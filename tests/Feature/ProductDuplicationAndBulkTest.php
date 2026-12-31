@@ -466,6 +466,35 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertEquals(0.00, (float) $product->price);
     }
 
+    public function test_bulk_price_percentage_rounds_half_cents_up(): void
+    {
+        // 0.10 + 15% = 0.115 and 0.70 + 15% = 0.805: both sit on a half cent,
+        // which binary floats store just below the half.
+        $first = $this->createProduct(['name' => 'Washer', 'price' => 0.10]);
+        $second = $this->createProduct(['name' => 'Nut', 'price' => 0.70]);
+
+        $this->actingAs($this->admin)
+            ->post(route('products.bulk.update-price'), [
+                'ids' => [$first->id, $second->id],
+                'type' => 'percentage',
+                'value' => 15,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('0.12', $first->fresh()->price);
+        $this->assertSame('0.81', $second->fresh()->price);
+
+        // The exact math takes plain decimals only: an exponent is a field error.
+        $this->actingAs($this->admin)
+            ->post(route('products.bulk.update-price'), [
+                'ids' => [$first->id],
+                'type' => 'fixed',
+                'value' => '1e1',
+            ])
+            ->assertSessionHasErrors('value');
+        $this->assertSame('0.12', $first->fresh()->price);
+    }
+
     // ==================== BULK EXPORT TESTS ====================
 
     public function test_admin_can_bulk_export_products(): void
