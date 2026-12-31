@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Rules\CurrentPassword;
+use App\Domains\Organizations\Rules\UniqueUserEmail;
 use App\Domains\Organizations\Services\KnownSignInDevice;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Http\Controllers\Controller;
@@ -90,7 +91,7 @@ class AccountSettingsController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,'.$user->id,
+            'email' => ['required', 'email', 'max:255', new UniqueUserEmail($user->id)],
             // Changing the sign-in email needs the current password.
             'current_password' => $changesEmail ? ['required', 'string', new CurrentPassword($user)] : ['exclude'],
         ]);

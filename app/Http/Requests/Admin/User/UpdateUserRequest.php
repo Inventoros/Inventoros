@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin\User;
 
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Rules\UniqueUserEmail;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ final class UpdateUserRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', new UniqueUserEmail($user->id)],
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'role' => 'required|in:admin,manager,member',
             'role_ids' => 'nullable|array',
