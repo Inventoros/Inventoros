@@ -186,6 +186,27 @@ class SavedReportApiTest extends TestCase
         ]);
     }
 
+    public function test_changing_the_data_source_needs_its_columns(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $report = $this->createSavedReport(['data_source' => 'products', 'columns' => ['name', 'sku', 'stock']]);
+
+        // The product columns used to be kept under the new source, leaving
+        // a report that could no longer run.
+        $this->putJson("/api/v1/reports/{$report->id}", ['data_source' => 'orders'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('columns');
+
+        $this->assertSame('products', $report->fresh()->data_source);
+
+        $this->putJson("/api/v1/reports/{$report->id}", ['data_source' => 'orders', 'columns' => ['order_number', 'total']])
+            ->assertOk();
+
+        $this->assertSame(['order_number', 'total'], $report->fresh()->columns);
+        $this->getJson("/api/v1/reports/{$report->id}")->assertOk();
+    }
+
     public function test_cannot_update_another_users_report(): void
     {
         Sanctum::actingAs($this->otherUser);

@@ -21,7 +21,9 @@ final class UpdateSavedReportRequest extends FormRequest
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'data_source' => ['sometimes', 'string', 'max:50'],
-            'columns' => ['sometimes', 'array', 'min:1'],
+            // A new data source needs its own columns: the old ones would
+            // be kept and the report would fail to run.
+            'columns' => ['required_with:data_source', 'array', 'min:1'],
             'columns.*' => ['string', 'max:100'],
             'filters' => ['nullable', 'array'],
             'filters.*.field' => ['required_with:filters', 'string', 'max:100'],
