@@ -92,6 +92,7 @@
     "Product updated successfully.": "已更新：产品。",
     "Product duplicated successfully.": "已复制：产品。",
     "Product deleted successfully.": "已删除：产品。",
+    "The new price of :name would be above :max. No prices were changed.": ":name 的新价格将超过 :max。未更改任何价格。",
     "Location created successfully.": "已创建：库位。",
     "Location updated successfully.": "已更新：库位。",
     "Location deleted successfully.": "已删除：库位。",

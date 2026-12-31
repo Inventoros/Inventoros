@@ -92,6 +92,7 @@
     "Product updated successfully.": "تم التحديث: المنتج.",
     "Product duplicated successfully.": "تم النسخ: المنتج.",
     "Product deleted successfully.": "تم الحذف: المنتج.",
+    "The new price of :name would be above :max. No prices were changed.": "سيتجاوز السعر الجديد لـ :name الحد :max. لم يتم تغيير أي سعر.",
     "Location created successfully.": "تم الإنشاء: الموقع.",
     "Location updated successfully.": "تم التحديث: الموقع.",
     "Location deleted successfully.": "تم الحذف: الموقع.",

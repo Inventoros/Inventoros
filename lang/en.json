@@ -90,6 +90,7 @@
     "Product updated successfully.": "Product updated successfully.",
     "Product duplicated successfully.": "Product duplicated successfully.",
     "Product deleted successfully.": "Product deleted successfully.",
+    "The new price of :name would be above :max. No prices were changed.": "The new price of :name would be above :max. No prices were changed.",
     "Location created successfully.": "Location created successfully.",
     "Location updated successfully.": "Location updated successfully.",
     "Location deleted successfully.": "Location deleted successfully.",

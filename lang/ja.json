@@ -92,6 +92,7 @@
     "Product updated successfully.": "商品：更新しました。",
     "Product duplicated successfully.": "商品：複製しました。",
     "Product deleted successfully.": "商品：削除しました。",
+    "The new price of :name would be above :max. No prices were changed.": ":name の新しい価格が :max を超えます。価格は変更されていません。",
     "Location created successfully.": "ロケーション：作成しました。",
     "Location updated successfully.": "ロケーション：更新しました。",
     "Location deleted successfully.": "ロケーション：削除しました。",

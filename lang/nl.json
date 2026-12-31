@@ -92,6 +92,7 @@
     "Product updated successfully.": "Bijgewerkt: Product.",
     "Product duplicated successfully.": "Gedupliceerd: Product.",
     "Product deleted successfully.": "Verwijderd: Product.",
+    "The new price of :name would be above :max. No prices were changed.": "De nieuwe prijs van :name zou boven :max liggen. Er zijn geen prijzen gewijzigd.",
     "Location created successfully.": "Aangemaakt: Locatie.",
     "Location updated successfully.": "Bijgewerkt: Locatie.",
     "Location deleted successfully.": "Verwijderd: Locatie.",

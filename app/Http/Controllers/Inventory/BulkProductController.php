@@ -22,6 +22,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class BulkProductController extends Controller
 {
+    /** The largest price the decimal(10, 2) price column holds. */
+    private const MAX_PRICE = '99999999.99';
+
     /**
      * Bulk delete selected products.
      *
@@ -102,18 +105,32 @@ class BulkProductController extends Controller
             ->whereIn('id', $validated['ids'])
             ->get();
 
-        DB::transaction(function () use ($products, $validated) {
+        $newPrices = [];
+        foreach ($products as $product) {
+            // Exact decimal math, rounded half up to the cent: float math
+            // stores 0.115 just below the half and rounds it down.
+            $currentPrice = (string) $product->price;
+
+            $newPrice = $validated['type'] === 'percentage'
+                ? Money::add($currentPrice, Money::percentOf($currentPrice, (string) $validated['value']))
+                : Money::add($currentPrice, (string) $validated['value']);
+
+            // The price column is decimal(10, 2): refuse the whole change
+            // rather than fail part way with a database error.
+            if (Money::compare($newPrice, self::MAX_PRICE) > 0) {
+                return redirect()->back()->withErrors(['value' => __('The new price of :name would be above :max. No prices were changed.', [
+                    'name' => $product->name,
+                    'max' => number_format((float) self::MAX_PRICE, 2),
+                ])]);
+            }
+
+            // Ensure price does not go below zero
+            $newPrices[$product->id] = Money::isNegative($newPrice) ? '0.00' : $newPrice;
+        }
+
+        DB::transaction(function () use ($products, $newPrices) {
             foreach ($products as $product) {
-                // Exact decimal math, rounded half up to the cent: float math
-                // stores 0.115 just below the half and rounds it down.
-                $currentPrice = (string) $product->price;
-
-                $newPrice = $validated['type'] === 'percentage'
-                    ? Money::add($currentPrice, Money::percentOf($currentPrice, (string) $validated['value']))
-                    : Money::add($currentPrice, (string) $validated['value']);
-
-                // Ensure price does not go below zero
-                $product->price = Money::isNegative($newPrice) ? '0.00' : $newPrice;
+                $product->price = $newPrices[$product->id];
                 $product->save();
             }
         });

@@ -92,6 +92,7 @@
     "Product updated successfully.": "Mise à jour effectuée: Produit.",
     "Product duplicated successfully.": "Duplication effectuée: Produit.",
     "Product deleted successfully.": "Suppression effectuée: Produit.",
+    "The new price of :name would be above :max. No prices were changed.": "Le nouveau prix de :name dépasserait :max. Aucun prix n'a été modifié.",
     "Location created successfully.": "Création effectuée: Emplacement.",
     "Location updated successfully.": "Mise à jour effectuée: Emplacement.",
     "Location deleted successfully.": "Suppression effectuée: Emplacement.",

@@ -92,6 +92,7 @@
     "Product updated successfully.": "Atualização concluída: Produto.",
     "Product duplicated successfully.": "Duplicação concluída: Produto.",
     "Product deleted successfully.": "Exclusão concluída: Produto.",
+    "The new price of :name would be above :max. No prices were changed.": "O novo preço de :name ficaria acima de :max. Nenhum preço foi alterado.",
     "Location created successfully.": "Criação concluída: Localização.",
     "Location updated successfully.": "Atualização concluída: Localização.",
     "Location deleted successfully.": "Exclusão concluída: Localização.",
