@@ -6,9 +6,12 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Install\InstallerController;
 use App\Support\PublicPath;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\File;
 use Tests\Feature\Concerns\UnlocksInstaller;
 use Tests\TestCase;
@@ -46,7 +49,7 @@ final class PublicPathConfigTest extends TestCase
      * Boot a second application the way `php artisan` does, then hand the
      * facades and container back to the test application.
      */
-    private function bootFreshConsoleApp(?string $explicitPublicPath = null): \Illuminate\Foundation\Application
+    private function bootFreshConsoleApp(?string $explicitPublicPath = null): Application
     {
         $app = require base_path('bootstrap/app.php');
         if ($explicitPublicPath !== null) {
@@ -56,9 +59,9 @@ final class PublicPathConfigTest extends TestCase
         try {
             $app->make(Kernel::class)->bootstrap();
         } finally {
-            \Illuminate\Container\Container::setInstance($this->app);
-            \Illuminate\Support\Facades\Facade::clearResolvedInstances();
-            \Illuminate\Support\Facades\Facade::setFacadeApplication($this->app);
+            Container::setInstance($this->app);
+            Facade::clearResolvedInstances();
+            Facade::setFacadeApplication($this->app);
         }
 
         return $app;
@@ -95,6 +98,7 @@ final class PublicPathConfigTest extends TestCase
 
         $this->assertSame($web, $app->publicPath());
         $this->assertSame($web.DIRECTORY_SEPARATOR.'plugin-assets', $app->publicPath('plugin-assets'));
+        $this->assertSame($web, $app->make('dompdf')->getBasePath());
     }
 
     public function test_an_explicit_public_path_from_the_front_controller_wins(): void
@@ -105,6 +109,8 @@ final class PublicPathConfigTest extends TestCase
         $app = $this->bootFreshConsoleApp($this->root.'/home/inventoros');
 
         $this->assertSame($this->root.'/home/inventoros', $app->publicPath());
+        $this->assertSame(realpath($app->publicPath()), $app->make('dompdf')->getBasePath());
+        $this->assertStringStartsWith('%PDF-', $app->make('dompdf.wrapper')->loadHTML('<p>Packing slip</p>')->output());
     }
 
     public function test_the_installer_records_the_web_root_of_a_split_install(): void

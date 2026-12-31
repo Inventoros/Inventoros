@@ -43,15 +43,18 @@ final class PublicPath
      */
     public static function apply(Application $app): void
     {
-        if (self::normalize($app->publicPath()) !== self::normalize($app->basePath('public'))) {
-            return;
-        }
+        if (self::normalize($app->publicPath()) === self::normalize($app->basePath('public'))) {
+            $resolved = self::resolve($app->basePath(), $app['config']->get('app.public_path'));
+            if ($resolved === null) {
+                return;
+            }
 
-        $resolved = self::resolve($app->basePath(), $app['config']->get('app.public_path'));
-
-        if ($resolved !== null) {
             $app->usePublicPath($resolved);
         }
+
+        // The PDF provider otherwise resolves <app>/public directly. Both
+        // HTTP and CLI must use the effective web root on a split install.
+        $app['config']->set('dompdf.public_path', $app->publicPath());
     }
 
     /**
