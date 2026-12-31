@@ -450,7 +450,8 @@ final class UpdateSchedulerHandOffTest extends TestCase
 
         $service->requestUpdate($this->admin->id, 'secret-for-the-test');
         $this->travel(UpdateService::STALE_REQUEST_SECONDS + 1)->seconds();
-        $this->getJson(route('admin.update.status'))->assertOk()->assertJson(['record' => null]);
+        $this->getJson(route('admin.update.status'))->assertOk()
+            ->assertJson(['record' => null, 'last_result' => ['success' => false, 'error' => 'request_expired']]);
         $this->assertFileDoesNotExist($this->secretFile());
 
         $service->requestUpdate($this->admin->id, 'secret-for-the-test');
@@ -474,6 +475,14 @@ final class UpdateSchedulerHandOffTest extends TestCase
         $this->assertNull($this->state()->read());
         $this->assertFileDoesNotExist($this->secretFile());
         $this->assertFalse(app()->isDownForMaintenance());
+
+        // The admin who closed the page learns what became of it.
+        $result = $this->state()->lastResult();
+        $this->assertFalse($result['success']);
+        $this->assertSame('request_expired', $result['error']);
+        $failed = ActivityLog::where('action', SecurityEvent::UPDATE_FAILED->value)->sole();
+        $this->assertSame('request_expired', $failed->properties['reason']);
+        $this->assertSame($this->admin->id, $failed->properties['requested_by']);
     }
 
     public function test_a_fresh_request_is_not_withdrawn(): void
