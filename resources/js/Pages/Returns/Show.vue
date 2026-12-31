@@ -408,6 +408,8 @@ const thClass = 'px-4 py-2.5 text-xs font-medium tracking-tight text-text-second
                     <div class="mb-4 flex items-center justify-between">
                         <h3 class="text-base font-semibold text-text-primary">{{ t('returns.show.reject') }}</h3>
                         <button
+                            type="button"
+                            :aria-label="t('common.close')"
                             @click="showRejectModal = false"
                             class="text-text-tertiary transition-colors hover:text-text-primary"
                         >

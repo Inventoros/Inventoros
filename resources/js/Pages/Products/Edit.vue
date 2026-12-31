@@ -682,6 +682,8 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             {{ t('products.quickAddCategory.title') }}
                         </h2>
                         <button
+                            type="button"
+                            :aria-label="t('common.close')"
                             @click="showCategoryModal = false"
                             class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-text-primary"
                         >
@@ -743,6 +745,8 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             {{ t('products.quickAddLocation.title') }}
                         </h2>
                         <button
+                            type="button"
+                            :aria-label="t('common.close')"
                             @click="showLocationModal = false"
                             class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-text-primary"
                         >

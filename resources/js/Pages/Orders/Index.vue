@@ -284,7 +284,7 @@ const selectClass =
                 <form class="relative mx-4 w-full max-w-md rounded-xl border border-border-subtle bg-surface-raised p-6 shadow-lg" @click.stop @submit.prevent="submitMarkPaid">
                     <div class="mb-4 flex items-center justify-between">
                         <h3 class="text-base font-semibold text-text-primary">{{ t('payments.markPreTracking.title') }}</h3>
-                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary ds-focus-ring" @click="showMarkPaidModal = false">
+                        <button type="button" class="text-text-tertiary transition-colors hover:text-text-primary ds-focus-ring" :aria-label="t('common.close')" @click="showMarkPaidModal = false">
                             <X :size="18" />
                         </button>
                     </div>
