@@ -475,6 +475,30 @@ class ReturnOrderControllerTest extends TestCase
         ]);
     }
 
+    public function test_a_return_names_an_order_and_lines_of_the_users_organization(): void
+    {
+        $otherOrg = Organization::create(['name' => 'Other Organization', 'email' => 'other@org.com']);
+        $otherOrder = $this->createOrder(['organization_id' => $otherOrg->id, 'order_number' => 'ORD-OTHER-001']);
+        $otherLine = $otherOrder->items->first();
+
+        $this->actingAs($this->admin)
+            ->post(route('returns.store'), [
+                'order_id' => $otherOrder->id,
+                'type' => 'return',
+                'reason' => 'Defective product',
+                'items' => [[
+                    'order_item_id' => $otherLine->id,
+                    'product_id' => $otherLine->product_id,
+                    'quantity' => 1,
+                    'condition' => 'damaged',
+                    'restock' => false,
+                ]],
+            ])
+            ->assertSessionHasErrors(['order_id', 'items.0.order_item_id']);
+
+        $this->assertSame(0, ReturnOrder::withoutGlobalScopes()->count());
+    }
+
     public function test_return_binds_the_product_to_the_order_line_not_a_forged_payload(): void
     {
         // Order line is for $this->product; the client forges a different
