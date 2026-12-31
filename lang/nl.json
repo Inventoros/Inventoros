@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "Was jij dit niet? Dan gebruikt iemand anders mogelijk je sessie. Kies op de aanmeldpagina \"Wachtwoord vergeten?\" om een nieuw wachtwoord in te stellen, waardoor je andere browsersessies worden afgemeld, en laat het je beheerder weten. Was jij het wel, dan kun je het opnieuw proberen zodra de pauze voorbij is.",
     "Regards,": "Met vriendelijke groet,",
     "':code' cannot be printed as :type. It must be :requirement.": "':code' kan niet als :type worden afgedrukt. Vereist: :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "Barcode :barcode uit deze SKU wordt al gebruikt door :name. Voer in plaats daarvan zelf een barcode in.",
     "Unknown barcode type. Use one of: auto, :types.": "Onbekend barcodetype. Gebruik een van: auto, :types.",
     "printable ASCII characters (up to 80)": "afdrukbare ASCII-tekens (maximaal 80)",
     "13 digits with a valid check digit": "13 cijfers met een geldig controlecijfer",

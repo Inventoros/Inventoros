@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.",
     "Regards,": "Regards,",
     "':code' cannot be printed as :type. It must be :requirement.": "':code' cannot be printed as :type. It must be :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.",
     "Unknown barcode type. Use one of: auto, :types.": "Unknown barcode type. Use one of: auto, :types.",
     "printable ASCII characters (up to 80)": "printable ASCII characters (up to 80)",
     "13 digits with a valid check digit": "13 digits with a valid check digit",

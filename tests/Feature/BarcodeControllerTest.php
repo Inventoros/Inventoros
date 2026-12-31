@@ -112,6 +112,47 @@ class BarcodeControllerTest extends TestCase
             ->assertStatus(400);
     }
 
+    public function test_generate_from_sku_refuses_a_barcode_another_product_already_has(): void
+    {
+        // Only the digits of a SKU are used, so TEE-7 and MUG-7 give the same
+        // EAN-13. A scan would then always find the first product.
+        $tee = Product::create([
+            'organization_id' => $this->organization->id,
+            'sku' => 'TEE-7',
+            'name' => 'Tee',
+            'price' => 10,
+            'stock' => 0,
+            'min_stock' => 0,
+        ]);
+        $mug = Product::create([
+            'organization_id' => $this->organization->id,
+            'sku' => 'MUG-7',
+            'name' => 'Mug',
+            'price' => 10,
+            'stock' => 0,
+            'min_stock' => 0,
+            'barcode' => 'MUG-OLD',
+        ]);
+
+        $barcode = $this->actingAs($this->admin)
+            ->postJson(route('products.barcode.generate-from-sku', $tee))
+            ->assertOk()
+            ->json('barcode');
+
+        $this->actingAs($this->admin)
+            ->postJson(route('products.barcode.generate-from-sku', $mug))
+            ->assertStatus(422)
+            ->assertJsonPath('message', fn (string $message) => str_contains($message, 'Tee'));
+
+        $this->assertSame($barcode, $tee->fresh()->barcode);
+        $this->assertSame('MUG-OLD', $mug->fresh()->barcode);
+
+        // Generating it again for the product that has it is fine.
+        $this->actingAs($this->admin)
+            ->postJson(route('products.barcode.generate-from-sku', $tee))
+            ->assertOk();
+    }
+
     public function test_guest_cannot_access_barcode_routes(): void
     {
         $response = $this->get(route('products.barcode.generate', $this->product));

@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "Если это были не вы, вашим сеансом может пользоваться кто-то другой. Нажмите «Забыли пароль?» на странице входа, чтобы задать новый пароль (при этом другие ваши сеансы в браузерах будут завершены), и сообщите администратору. Если это были вы, попробуйте снова, когда пауза закончится.",
     "Regards,": "С уважением,",
     "':code' cannot be printed as :type. It must be :requirement.": "«:code» нельзя напечатать как :type. Требуется: :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "Штрихкод :barcode из этого SKU уже используется товаром :name. Введите штрихкод вручную.",
     "Unknown barcode type. Use one of: auto, :types.": "Неизвестный тип штрихкода. Используйте один из: auto, :types.",
     "printable ASCII characters (up to 80)": "печатные символы ASCII (не более 80)",
     "13 digits with a valid check digit": "13 цифр с верной контрольной цифрой",

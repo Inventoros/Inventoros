@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "心当たりがない場合は、他の誰かがあなたのセッションを使用している可能性があります。サインインページの「パスワードをお忘れですか？」から新しいパスワードを設定し（他のブラウザーのセッションはサインアウトされます）、管理者に知らせてください。ご自身の操作であれば、停止が終わった後に再度お試しください。",
     "Regards,": "よろしくお願いいたします。",
     "':code' cannot be printed as :type. It must be :requirement.": "':code' は :type として印刷できません。:requirement である必要があります。",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "この SKU から作成したバーコード :barcode は :name で既に使われています。バーコードを手入力してください。",
     "Unknown barcode type. Use one of: auto, :types.": "不明なバーコードの種類です。次のいずれかを指定してください: auto, :types。",
     "printable ASCII characters (up to 80)": "印字可能な ASCII 文字（80 文字まで）",
     "13 digits with a valid check digit": "正しいチェックディジットを持つ 13 桁の数字",

@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "Bu siz değilseniz, oturumunuzu başka biri kullanıyor olabilir. Oturum açma sayfasındaki \"Şifrenizi mi unuttunuz?\" bağlantısıyla yeni bir şifre belirleyin (bu, diğer tarayıcı oturumlarınızı kapatır) ve yöneticinize haber verin. Siz idiyseniz, duraklama bittiğinde yeniden deneyebilirsiniz.",
     "Regards,": "Saygılarımızla,",
     "':code' cannot be printed as :type. It must be :requirement.": "':code' :type olarak yazdırılamaz. Gereken: :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "Bu SKU'dan oluşturulan :barcode barkodu zaten :name tarafından kullanılıyor. Bunun yerine barkodu elle girin.",
     "Unknown barcode type. Use one of: auto, :types.": "Bilinmeyen barkod türü. Şunlardan birini kullanın: auto, :types.",
     "printable ASCII characters (up to 80)": "yazdırılabilir ASCII karakterleri (en fazla 80)",
     "13 digits with a valid check digit": "geçerli kontrol basamağı olan 13 rakam",

@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "본인이 아니라면 다른 사람이 세션을 사용하고 있을 수 있습니다. 로그인 페이지의 \"비밀번호를 잊으셨나요?\"에서 새 비밀번호를 설정하고(다른 브라우저 세션은 로그아웃됩니다) 관리자에게 알리세요. 본인이었다면 일시 중지가 끝난 후 다시 시도할 수 있습니다.",
     "Regards,": "감사합니다.",
     "':code' cannot be printed as :type. It must be :requirement.": "':code'은(는) :type(으)로 인쇄할 수 없습니다. 필요한 형식: :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "이 SKU로 만든 바코드 :barcode는 이미 :name에서 사용 중입니다. 바코드를 직접 입력하세요.",
     "Unknown barcode type. Use one of: auto, :types.": "알 수 없는 바코드 유형입니다. 다음 중 하나를 사용하세요: auto, :types.",
     "printable ASCII characters (up to 80)": "인쇄 가능한 ASCII 문자(최대 80자)",
     "13 digits with a valid check digit": "유효한 검사 숫자가 포함된 13자리 숫자",

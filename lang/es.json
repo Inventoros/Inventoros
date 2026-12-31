@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "Si no fue usted, es posible que otra persona esté usando su sesión. Use «¿Olvidaste tu contraseña?» en la página de inicio de sesión para elegir una contraseña nueva, lo que cierra sus otras sesiones del navegador, e informe a su administrador. Si fue usted, puede volver a intentarlo cuando termine la pausa.",
     "Regards,": "Saludos,",
     "':code' cannot be printed as :type. It must be :requirement.": "':code' no se puede imprimir como :type. Debe ser: :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "El código de barras :barcode de este SKU ya lo usa :name. Introduce un código de barras a mano.",
     "Unknown barcode type. Use one of: auto, :types.": "Tipo de código de barras desconocido. Use uno de estos: auto, :types.",
     "printable ASCII characters (up to 80)": "caracteres ASCII imprimibles (hasta 80)",
     "13 digits with a valid check digit": "13 dígitos con un dígito de control válido",

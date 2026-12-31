@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "如果这不是您本人，可能有其他人正在使用您的会话。请在登录页面使用“忘记密码？”设置新密码（这会让您在其他浏览器中的会话退出登录），并告知您的管理员。如果是您本人，可在暂停结束后重试。",
     "Regards,": "此致",
     "':code' cannot be printed as :type. It must be :requirement.": "“:code”无法打印为 :type。要求：:requirement。",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "由此 SKU 生成的条形码 :barcode 已被 :name 使用。请改为手动输入条形码。",
     "Unknown barcode type. Use one of: auto, :types.": "未知的条码类型。请使用以下之一：auto, :types。",
     "printable ASCII characters (up to 80)": "可打印的 ASCII 字符（最多 80 个）",
     "13 digits with a valid check digit": "带有效校验位的 13 位数字",
