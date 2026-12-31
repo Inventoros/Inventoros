@@ -10,6 +10,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus, Search, Eye, ClipboardList } from '@lucide/vue';
 import { displayDate, displayTime } from '@/lib/dates';
+import { adjustmentTypeLabel } from '@/lib/adjustmentTypes';
 
 const { t, te } = useI18n();
 
@@ -69,7 +70,7 @@ const typeVariant = (type) =>
         order: 'neutral',
     }[type] || 'info');
 
-const typeLabel = (value, label) => (te(`stockAdjustments.types.${value}`) ? t(`stockAdjustments.types.${value}`) : label);
+const typeLabel = (value) => adjustmentTypeLabel(value, t, te);
 
 const selectClass =
     'h-9 w-full rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary ds-focus-ring';
@@ -114,7 +115,7 @@ const thClass =
                         <label for="type" class="mb-1 block text-xs font-medium text-text-secondary">{{ t('common.type') }}</label>
                         <select id="type" v-model="selectedType" :class="selectClass">
                             <option value="">{{ t('common.allTypes') }}</option>
-                            <option v-for="(label, value) in types" :key="value" :value="value">{{ typeLabel(value, label) }}</option>
+                            <option v-for="(label, value) in types" :key="value" :value="value">{{ typeLabel(value) }}</option>
                         </select>
                     </div>
 
@@ -202,7 +203,7 @@ const thClass =
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <Badge :variant="typeVariant(adjustment.type)" size="sm">
-                                {{ typeLabel(adjustment.type, types[adjustment.type] || adjustment.type) }}
+                                {{ typeLabel(adjustment.type) }}
                             </Badge>
                         </td>
                         <td class="px-4 py-3 whitespace-nowrap text-end tabular-nums text-text-secondary">

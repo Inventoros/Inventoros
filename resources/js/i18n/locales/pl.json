@@ -1472,7 +1472,22 @@
       "loss": "Strata",
       "recount": "Przeliczenie stanów",
       "correction": "Korekta",
-      "opening_stock": "Stan początkowy"
+      "opening_stock": "Stan początkowy",
+      "count": "Inwentaryzacja",
+      "transfer": "Przesunięcie",
+      "increase": "Zwiększenie",
+      "decrease": "Zmniejszenie",
+      "received": "Przyjęcie",
+      "purchase": "Przyjęcie zamówienia zakupu",
+      "order_fulfillment": "Realizacja zamówienia",
+      "order_cancellation": "Anulowanie zamówienia",
+      "assembly_consumption": "Materiały zlecenia produkcyjnego",
+      "assembly_production": "Produkcja zlecenia produkcyjnego",
+      "assembly_reversal": "Cofnięcie zlecenia produkcyjnego",
+      "transfer_shipped": "Przesunięcie (wydanie)",
+      "transfer_received": "Przesunięcie (przyjęcie)",
+      "inter_company_out": "Przesunięcie do innej organizacji",
+      "inter_company_in": "Przesunięcie z innej organizacji"
     },
     "index": {
       "allProducts": "Wszystkie produkty",

@@ -1472,7 +1472,22 @@
       "loss": "丢失",
       "recount": "库存盘点",
       "correction": "更正",
-      "opening_stock": "期初库存"
+      "opening_stock": "期初库存",
+      "count": "盘点",
+      "transfer": "调拨",
+      "increase": "增加",
+      "decrease": "减少",
+      "received": "收货",
+      "purchase": "采购订单收货",
+      "order_fulfillment": "订单履约",
+      "order_cancellation": "订单取消",
+      "assembly_consumption": "工单用料",
+      "assembly_production": "工单产出",
+      "assembly_reversal": "工单冲回",
+      "transfer_shipped": "调拨出库",
+      "transfer_received": "调拨入库",
+      "inter_company_out": "调拨至其他组织",
+      "inter_company_in": "从其他组织调入"
     },
     "index": {
       "allProducts": "所有产品",

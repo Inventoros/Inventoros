@@ -1472,7 +1472,22 @@
       "loss": "فقدان",
       "recount": "إعادة جرد المخزون",
       "correction": "تصحيح",
-      "opening_stock": "المخزون الافتتاحي"
+      "opening_stock": "المخزون الافتتاحي",
+      "count": "جرد المخزون",
+      "transfer": "تحويل",
+      "increase": "زيادة",
+      "decrease": "تخفيض",
+      "received": "استلام",
+      "purchase": "استلام أمر شراء",
+      "order_fulfillment": "تنفيذ طلب",
+      "order_cancellation": "إلغاء طلب",
+      "assembly_consumption": "مواد أمر العمل",
+      "assembly_production": "إنتاج أمر العمل",
+      "assembly_reversal": "عكس أمر العمل",
+      "transfer_shipped": "تحويل صادر",
+      "transfer_received": "تحويل وارد",
+      "inter_company_out": "تحويل إلى مؤسسة أخرى",
+      "inter_company_in": "تحويل من مؤسسة أخرى"
     },
     "index": {
       "allProducts": "جميع المنتجات",

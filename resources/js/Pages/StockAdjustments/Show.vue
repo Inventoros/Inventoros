@@ -10,8 +10,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, Boxes, ArrowUp, ArrowDown, Clock, CheckCircle2 } from '@lucide/vue';
 import { displayDate, displayTime } from '@/lib/dates';
+import { adjustmentTypeLabel } from '@/lib/adjustmentTypes';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const props = defineProps({
     adjustment: Object,
@@ -31,16 +32,7 @@ const typeVariant = (type) =>
         order: 'neutral',
     }[type] || 'info');
 
-const typeLabels = computed(() => ({
-    'manual': t('stockAdjustments.types.manual'),
-    'recount': t('stockAdjustments.types.recount'),
-    'damage': t('stockAdjustments.types.damage'),
-    'loss': t('stockAdjustments.types.loss'),
-    'return': t('stockAdjustments.types.return'),
-    'correction': t('stockAdjustments.types.correction'),
-    'order': t('stockAdjustments.types.order'),
-    'opening_stock': t('stockAdjustments.types.opening_stock'),
-}));
+const typeLabel = (type) => adjustmentTypeLabel(type, t, te);
 
 const isIncrease = computed(() => props.adjustment.adjustment_quantity > 0);
 const isDecrease = computed(() => props.adjustment.adjustment_quantity < 0);
@@ -70,7 +62,7 @@ const changeTextClass = computed(() => isIncrease.value ? 'text-status-success' 
             :description="t('stockAdjustments.show.adjustmentNumber', { id: adjustment.id })"
         >
             <template #actions>
-                <Badge :variant="typeVariant(adjustment.type)" size="sm">{{ typeLabels[adjustment.type] || adjustment.type }}</Badge>
+                <Badge :variant="typeVariant(adjustment.type)" size="sm">{{ typeLabel(adjustment.type) }}</Badge>
                 <Button variant="secondary" size="sm" as="Link" :href="route('stock-adjustments.index')">
                     <ArrowLeft :size="14" />
                     {{ t('stockAdjustments.show.backToList') }}
@@ -132,7 +124,7 @@ const changeTextClass = computed(() => isIncrease.value ? 'text-status-success' 
                         <dt class="mb-1 text-xs text-text-tertiary">{{ t('common.type') }}</dt>
                         <dd>
                             <Badge :variant="typeVariant(adjustment.type)" size="sm">
-                                {{ typeLabels[adjustment.type] || adjustment.type }}
+                                {{ typeLabel(adjustment.type) }}
                             </Badge>
                         </dd>
                     </div>

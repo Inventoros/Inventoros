@@ -13,6 +13,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { displayDate } from '@/lib/dates';
+import { adjustmentTypeLabel } from '@/lib/adjustmentTypes';
 import {
     ArrowLeftRight,
     TrendingUp,
@@ -198,7 +199,7 @@ const thClass =
                             <div class="text-xs text-text-tertiary">{{ adj.product.sku }}</div>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
-                            <Badge :variant="typeVariant(adj.type)" size="sm">{{ te(`stockAdjustments.types.${adj.type}`) ? t(`stockAdjustments.types.${adj.type}`) : adj.type }}</Badge>
+                            <Badge :variant="typeVariant(adj.type)" size="sm">{{ adjustmentTypeLabel(adj.type, t, te) }}</Badge>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-end tabular-nums text-text-secondary">
                             {{ adj.quantity_before }}

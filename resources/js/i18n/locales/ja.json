@@ -1472,7 +1472,22 @@
       "loss": "紛失",
       "recount": "棚卸し",
       "correction": "訂正",
-      "opening_stock": "期首在庫"
+      "opening_stock": "期首在庫",
+      "count": "在庫カウント",
+      "transfer": "在庫移動",
+      "increase": "増加",
+      "decrease": "減少",
+      "received": "入荷",
+      "purchase": "発注の入荷",
+      "order_fulfillment": "注文の出荷",
+      "order_cancellation": "注文のキャンセル",
+      "assembly_consumption": "作業指示の材料",
+      "assembly_production": "作業指示の生産",
+      "assembly_reversal": "作業指示の取り消し",
+      "transfer_shipped": "移動出庫",
+      "transfer_received": "移動入庫",
+      "inter_company_out": "他の組織への移動",
+      "inter_company_in": "他の組織からの移動"
     },
     "index": {
       "allProducts": "すべての商品",
