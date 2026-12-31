@@ -134,6 +134,18 @@ class QrCodeTest extends TestCase
         $this->assertStringContainsString('QR-SKU-1', $bulk);
     }
 
+    public function test_bulk_print_answers_ids_sent_as_a_list_with_400_not_500(): void
+    {
+        // ?ids[]=1 is a list, not the comma-separated text the pages send.
+        $this->actingAs($this->admin)
+            ->get(route('products.qr.bulk-print').'?ids[]='.$this->product->id)
+            ->assertStatus(400);
+
+        $this->actingAs($this->admin)
+            ->get(route('locations.qr.bulk-print').'?ids[]='.$this->location->id)
+            ->assertStatus(400);
+    }
+
     public function test_product_qr_is_org_scoped(): void
     {
         $otherOrg = Organization::create(['name' => 'Other', 'email' => 'o@example.com', 'currency' => 'USD', 'timezone' => 'UTC']);

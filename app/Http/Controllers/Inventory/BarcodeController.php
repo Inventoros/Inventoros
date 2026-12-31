@@ -184,7 +184,9 @@ class BarcodeController extends Controller
      */
     public function bulkPrint(Request $request)
     {
-        $ids = array_filter(explode(',', $request->query('ids', '')));
+        // Comma-separated text; a list (?ids[]=1) is not a valid request.
+        $ids = $request->query('ids', '');
+        $ids = is_string($ids) ? array_filter(explode(',', $ids)) : [];
 
         if (empty($ids)) {
             abort(400, 'No product IDs provided');

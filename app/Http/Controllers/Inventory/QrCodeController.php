@@ -182,8 +182,10 @@ class QrCodeController extends Controller
      */
     private function ids(Request $request): array
     {
+        // Comma-separated text; a list (?ids[]=1) is not a valid request.
+        $raw = $request->query('ids', '');
         $ids = array_values(array_filter(
-            array_map('intval', explode(',', (string) $request->query('ids', ''))),
+            array_map('intval', explode(',', is_string($raw) ? $raw : '')),
             fn (int $id) => $id > 0,
         ));
 
