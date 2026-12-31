@@ -288,7 +288,7 @@ class StockAuditController extends Controller
      * @param  StockAudit  $stockAudit  The stock audit to delete
      * @return RedirectResponse
      */
-    public function destroy(Request $request, StockAudit $stockAudit)
+    public function destroy(Request $request, StockAudit $stockAudit, StockAuditService $audits)
     {
         if ($stockAudit->organization_id !== $request->user()->organization_id) {
             abort(403, 'Unauthorized action.');
@@ -301,7 +301,12 @@ class StockAuditController extends Controller
                 ->with('error', __('Only draft audits can be deleted.'));
         }
 
-        $stockAudit->delete();
+        try {
+            $audits->deleteDraft($stockAudit, $request->user());
+        } catch (InvalidStateException) {
+            return redirect()->route('stock-audits.show', $stockAudit)
+                ->with('error', __('Only draft audits can be deleted.'));
+        }
 
         return redirect()->route('stock-audits.index')
             ->with('success', __('Stock audit deleted successfully.'));
