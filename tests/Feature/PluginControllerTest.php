@@ -12,6 +12,7 @@ use App\Services\PluginService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\InteractsWithFixturePlugins;
@@ -108,6 +109,24 @@ class PluginControllerTest extends TestCase
                 $this->assertStringNotContainsString(base_path(), json_encode($plugin, JSON_UNESCAPED_SLASHES));
             }
         }
+    }
+
+    public function test_the_plugin_list_reads_the_plugin_records_once(): void
+    {
+        foreach (range(1, 3) as $i) {
+            Plugin::create(['slug' => $this->makeFixturePlugin(['version' => "1.0.{$i}"]), 'is_active' => false]);
+        }
+        $queries = 0;
+        DB::listen(function ($query) use (&$queries): void {
+            if (preg_match('/from ["`]?plugins["`]?/i', $query->sql) === 1) {
+                $queries++;
+            }
+        });
+
+        $plugins = app(PluginService::class)->getAllPlugins();
+
+        $this->assertGreaterThanOrEqual(3, count($plugins));
+        $this->assertSame(1, $queries);
     }
 
     public function test_member_cannot_view_plugins(): void
