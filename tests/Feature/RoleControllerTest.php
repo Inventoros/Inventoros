@@ -14,10 +14,15 @@ class RoleControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $member;
+
     protected User $viewOnlyUser;
+
     protected Organization $organization;
+
     protected Role $adminRole;
+
     protected Role $memberRole;
 
     protected function setUp(): void
@@ -122,7 +127,7 @@ class RoleControllerTest extends TestCase
     {
         return Role::create(array_merge([
             'name' => 'Custom Role',
-            'slug' => 'custom-role-' . uniqid(),
+            'slug' => 'custom-role-'.uniqid(),
             'description' => 'A custom organization role',
             'permissions' => ['view_products', 'view_orders'],
             'organization_id' => $this->organization->id,
@@ -272,6 +277,28 @@ class RoleControllerTest extends TestCase
             'organization_id' => $this->organization->id,
             'is_system' => false,
         ]);
+    }
+
+    public function test_a_role_description_longer_than_the_column_holds_is_refused(): void
+    {
+        // A MySQL TEXT column holds 64 KB; a longer description failed the
+        // save with a database error instead of a validation message.
+        $this->actingAs($this->admin)->post(route('roles.store'), [
+            'name' => 'Long description',
+            'description' => str_repeat('a', 70000),
+        ])->assertSessionHasErrors('description');
+
+        $role = Role::create([
+            'name' => 'Existing', 'slug' => 'existing-long', 'organization_id' => $this->organization->id,
+            'permissions' => [], 'is_system' => false,
+        ]);
+        $this->actingAs($this->admin)->put(route('roles.update', $role), [
+            'name' => 'Existing',
+            'description' => str_repeat('a', 70000),
+        ])->assertSessionHasErrors('description');
+
+        $this->assertDatabaseMissing('roles', ['name' => 'Long description']);
+        $this->assertNull($role->fresh()->description);
     }
 
     public function test_member_can_create_role(): void

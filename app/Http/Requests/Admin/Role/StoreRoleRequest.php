@@ -20,7 +20,8 @@ final class StoreRoleRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            // A TEXT column holds 64 KB (MySQL, MariaDB), up to 4 bytes a character.
+            'description' => 'nullable|string|max:10000',
             'permissions' => 'nullable|array',
             'permissions.*' => ['string', Rule::in(Permission::values())],
             'permission_set_ids' => 'nullable|array',
