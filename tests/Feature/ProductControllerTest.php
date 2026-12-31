@@ -440,6 +440,46 @@ class ProductControllerTest extends TestCase
         $this->assertDatabaseMissing('products', ['sku' => 'IMG-BAD']);
     }
 
+    public function test_product_creation_refuses_amounts_the_columns_cannot_hold(): void
+    {
+        // price/purchase_price are decimal(10, 2) and stock fields are 32-bit
+        // integers: MySQL and PostgreSQL reject larger values with a database
+        // error, so the form must refuse them first.
+        $response = $this->actingAs($this->admin)
+            ->post(route('products.store'), [
+                'sku' => 'HUGE-1',
+                'name' => 'Huge',
+                'price' => 100000000,
+                'purchase_price' => 100000000,
+                'currency' => 'USD',
+                'stock' => 2147483648,
+                'min_stock' => 2147483648,
+                'max_stock' => 2147483648,
+                'reorder_point' => 2147483648,
+                'reorder_quantity' => 2147483648,
+            ]);
+
+        $response->assertSessionHasErrors(['price', 'purchase_price', 'stock', 'min_stock', 'max_stock', 'reorder_point', 'reorder_quantity']);
+        $this->assertDatabaseMissing('products', ['sku' => 'HUGE-1']);
+    }
+
+    public function test_product_update_refuses_amounts_the_columns_cannot_hold(): void
+    {
+        $product = $this->createProduct(['price' => 10]);
+
+        $this->actingAs($this->admin)
+            ->put(route('products.update', $product), [
+                'sku' => $product->sku,
+                'name' => $product->name,
+                'price' => 100000000,
+                'min_stock' => 2147483648,
+                'variants' => [['option_values' => ['Size' => 'S'], 'price' => 100000000, 'stock' => 2147483648]],
+            ])
+            ->assertSessionHasErrors(['price', 'min_stock', 'variants.0.price', 'variants.0.stock']);
+
+        $this->assertSame('10.00', $product->fresh()->price);
+    }
+
     public function test_product_creation_validates_category_exists(): void
     {
         $response = $this->actingAs($this->admin)
