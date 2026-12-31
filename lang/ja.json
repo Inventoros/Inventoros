@@ -123,6 +123,8 @@
     "Notification deleted": "通知を削除しました。",
     "Read notifications cleared": "既読の通知を消去しました。",
     "Shipping settings saved.": "配送設定を保存しました。",
+    "Enter your EasyPost production API key.": "EasyPost の本番 API キーを入力してください。",
+    "Enter your EasyPost test API key to use test mode.": "テストモードを使うには EasyPost のテスト API キーを入力してください。",
     "Webhook URL regenerated. Update it in your EasyPost dashboard.": "Webhook URLを再生成しました。EasyPostのダッシュボードで更新してください。",
     "Warehouse access policy updated.": "倉庫へのアクセス方針を更新しました。",
     "Secret regenerated": "シークレットを再生成しました。",

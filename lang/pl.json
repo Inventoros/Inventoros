@@ -123,6 +123,8 @@
     "Notification deleted": "Powiadomienie usunięte.",
     "Read notifications cleared": "Przeczytane powiadomienia wyczyszczone.",
     "Shipping settings saved.": "Ustawienia wysyłki zapisane.",
+    "Enter your EasyPost production API key.": "Wpisz produkcyjny klucz API EasyPost.",
+    "Enter your EasyPost test API key to use test mode.": "Wpisz testowy klucz API EasyPost, aby używać trybu testowego.",
     "Webhook URL regenerated. Update it in your EasyPost dashboard.": "Adres URL webhooka wygenerowano ponownie. Zaktualizuj go w panelu EasyPost.",
     "Warehouse access policy updated.": "Zasady dostępu do magazynów zaktualizowane.",
     "Secret regenerated": "Sekret wygenerowano ponownie.",

@@ -123,6 +123,8 @@
     "Notification deleted": "通知已删除。",
     "Read notifications cleared": "已读通知已清除。",
     "Shipping settings saved.": "配送设置已保存。",
+    "Enter your EasyPost production API key.": "请输入您的 EasyPost 生产环境 API 密钥。",
+    "Enter your EasyPost test API key to use test mode.": "要使用测试模式，请输入您的 EasyPost 测试 API 密钥。",
     "Webhook URL regenerated. Update it in your EasyPost dashboard.": "Webhook URL已重新生成。请在EasyPost控制面板中更新。",
     "Warehouse access policy updated.": "仓库访问策略已更新。",
     "Secret regenerated": "密钥已重新生成。",
