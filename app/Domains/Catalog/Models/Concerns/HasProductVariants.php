@@ -6,6 +6,7 @@ namespace App\Domains\Catalog\Models\Concerns;
 
 use App\Domains\Catalog\Models\ProductOption;
 use App\Domains\Catalog\Models\ProductVariant;
+use App\Domains\Currency\Support\Money;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -91,7 +92,8 @@ trait HasProductVariants
     }
 
     /**
-     * Get the price range for products with variants.
+     * Get the price range for products with variants. A variant with no
+     * price of its own sells at the product's price, so it counts at that.
      *
      * @return array{min: string, max: string}
      */
@@ -101,15 +103,12 @@ trait HasProductVariants
             return ['min' => $this->price, 'max' => $this->price];
         }
 
-        $variants = $this->variants()->whereNotNull('price')->get();
-        if ($variants->isEmpty()) {
-            return ['min' => $this->price, 'max' => $this->price];
-        }
+        $prices = $this->variants()->pluck('price')
+            ->map(fn ($price) => $price ?? $this->price)
+            ->sort(fn ($a, $b) => Money::compare($a, $b))
+            ->values();
 
-        return [
-            'min' => $variants->min('price') ?? $this->price,
-            'max' => $variants->max('price') ?? $this->price,
-        ];
+        return ['min' => $prices->first(), 'max' => $prices->last()];
     }
 
     /**
