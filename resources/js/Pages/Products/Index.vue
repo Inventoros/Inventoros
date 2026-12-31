@@ -21,6 +21,7 @@ const BarcodeScannerModal = defineAsyncComponent(() => import('@/Components/Barc
 import { useI18n } from 'vue-i18n';
 import { formatMoney } from '@/lib/money';
 import { isAtOrBelowMinimum } from '@/lib/productStock';
+import { runExclusive } from '@/lib/exclusive';
 import { usePermissions } from '@/composables/usePermissions';
 
 const { hasPermission, canVisit } = usePermissions();
@@ -220,9 +221,8 @@ const bulkExport = () => {
     document.body.removeChild(form);
 };
 
-const duplicateProduct = (product) => {
-    router.post(route('products.duplicate', product.id));
-};
+const duplicating = ref(false);
+const duplicateProduct = (product) => runExclusive(duplicating, (done) => router.post(route('products.duplicate', product.id), {}, { onFinish: done }));
 
 const selectClass =
     'h-9 w-full rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary ds-focus-ring';
@@ -366,7 +366,7 @@ const thClass =
                             <div class="record-row-actions flex items-center justify-end gap-1">
                                 <Link :href="route('products.show', product.id)" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-brand" :title="t('common.view')"><Eye :size="16" /></Link>
                                 <button v-if="product.barcode || product.sku" @click="printBarcode(product.id)" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-text-primary" :title="t('products.printBarcode')"><Barcode :size="16" /></button>
-                                <button v-if="hasPermission('create_products')" @click="duplicateProduct(product)" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-status-warning" :title="t('products.duplicate')"><Copy :size="16" /></button>
+                                <button v-if="hasPermission('create_products')" @click="duplicateProduct(product)" :disabled="duplicating" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-status-warning" :title="t('products.duplicate')"><Copy :size="16" /></button>
                                 <Link v-if="canVisit('products.edit')" :href="route('products.edit', product.id)" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-status-success" :title="t('common.edit')"><Pencil :size="16" /></Link>
                                 <button v-if="hasPermission('delete_products')" @click="deleteProduct(product)" class="rounded-md p-1.5 text-text-tertiary transition-colors hover:bg-surface-sunken hover:text-status-danger" :title="t('common.delete')"><Trash2 :size="16" /></button>
                             </div>
