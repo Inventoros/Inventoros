@@ -55,7 +55,8 @@ class ProductComponentController extends Controller
             'component_product_id' => [
                 'required',
                 'integer',
-                Rule::exists('products', 'id')->where('organization_id', $organizationId),
+                // A live product: a deleted one cannot be sold or built from.
+                Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at'),
                 function ($attribute, $value, $fail) use ($product) {
                     // Prevent self-referencing
                     if ((int) $value === $product->id) {

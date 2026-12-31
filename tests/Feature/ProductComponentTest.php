@@ -346,6 +346,26 @@ class ProductComponentTest extends TestCase
         $response->assertJsonValidationErrors('component_product_id');
     }
 
+    public function test_a_deleted_product_cannot_be_added_as_a_component(): void
+    {
+        $kit = $this->createProduct(['name' => 'Kit Product', 'type' => 'kit']);
+        $deleted = $this->createProduct(['name' => 'Discontinued']);
+        $deleted->delete();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('products.components.store', $kit), [
+                'component_product_id' => $deleted->id,
+                'quantity' => 1,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('component_product_id');
+
+        $this->assertDatabaseMissing('product_components', [
+            'parent_product_id' => $kit->id,
+            'component_product_id' => $deleted->id,
+        ]);
+    }
+
     // ==================== CROSS-ORG TESTS ====================
 
     public function test_cross_org_product_cannot_be_added_as_component(): void
