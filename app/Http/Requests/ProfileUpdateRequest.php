@@ -6,9 +6,9 @@ namespace App\Http\Requests;
 
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Rules\CurrentPassword;
+use App\Domains\Organizations\Rules\UniqueUserEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Form request for validating user profile updates.
@@ -43,7 +43,7 @@ final class ProfileUpdateRequest extends FormRequest
                 'lowercase',
                 'email',
                 'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id),
+                new UniqueUserEmail($this->user()->id),
             ] : ['required', 'string', 'email', 'max:255'],
             // Changing the sign-in email needs the current password.
             'current_password' => $this->changesEmail() ? ['required', 'string', new CurrentPassword($this->user())] : ['exclude'],
