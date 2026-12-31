@@ -229,11 +229,11 @@ class ProductVariantController extends Controller
         }
 
         $validated = $request->validate([
-            'quantity' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'not_in:0', 'between:-2147483648,2147483647'],
             'location_id' => ['nullable', 'integer', Rule::exists('product_locations', 'id')->where('organization_id', $product->organization_id)->whereNull('deleted_at')],
             'type' => ['required', 'string', 'in:increase,decrease,recount,damage,return,received'],
             'reason' => ['nullable', 'string', 'max:255'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
         $locationId = isset($validated['location_id']) ? (int) $validated['location_id'] : $product->location_id;
