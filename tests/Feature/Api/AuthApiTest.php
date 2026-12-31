@@ -438,6 +438,18 @@ class AuthApiTest extends TestCase
         $this->assertNotNull(PersonalAccessToken::find($tokenId));
     }
 
+    public function test_revoking_a_non_numeric_token_id_is_not_found(): void
+    {
+        Sanctum::actingAs($this->user);
+        $token = $this->user->createToken('Keep');
+
+        // It used to reach the int-typed controller argument and answer 500.
+        $this->deleteJson('/api/v1/tokens/abc')->assertNotFound();
+        $this->deleteJson('/api/v1/tokens/1.5')->assertNotFound();
+
+        $this->assertNotNull(PersonalAccessToken::find($token->accessToken->id));
+    }
+
     public function test_unauthenticated_cannot_create_token(): void
     {
         $response = $this->postJson('/api/v1/tokens', [
