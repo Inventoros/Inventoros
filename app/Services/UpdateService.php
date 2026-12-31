@@ -1137,12 +1137,30 @@ class UpdateService
      */
     private function dropStaleRequest(): void
     {
-        if (! self::isStaleRequest($this->state->read()) || ! $this->state->clear()) {
+        $record = $this->state->read();
+
+        if (! self::isStaleRequest($record) || ! $this->state->clear()) {
             return;
         }
 
         $this->state->forgetRequestSecret();
-        Log::warning('Withdrew an update the scheduler did not start within '.self::STALE_REQUEST_SECONDS.' seconds', ['component' => 'update_service']);
+
+        // The admin may have closed the page, so the result and the security
+        // log say what became of it.
+        $message = 'The update handed to the scheduler was not started within '.intdiv(self::STALE_REQUEST_SECONDS, 60).' minutes, so it was withdrawn. Install it again from the Updates page.';
+        $context = ['requested_by' => $record['requested_by'] ?? null, 'requested_at' => $record['requested_at'] ?? null];
+        Log::warning($message, ['component' => 'update_service'] + $context);
+
+        $this->securityEvents->record(SecurityEvent::UPDATE_FAILED, [
+            'from_version' => $this->currentVersion,
+            'to_version' => null,
+            'rolled_back' => false,
+            'reason' => 'request_expired',
+            'error' => UpdateSecurityEvents::error($message),
+        ] + $context);
+
+        $result = ['success' => false, 'message' => $message, 'error' => 'request_expired'];
+        $this->recordResult('update', $result, is_string($context['requested_at']) ? $context['requested_at'] : now()->toIso8601String(), $this->currentVersion, null);
     }
 
     /**
