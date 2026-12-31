@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Domains\Organizations\Enums\SecurityEvent;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
 use App\Domains\Reporting\Exports\ActivityLogExport;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Controller for managing activity logs.
@@ -25,8 +27,7 @@ class ActivityLogController extends Controller
     /**
      * Display a listing of activity logs.
      *
-     * @param Request $request The incoming HTTP request
-     * @return Response
+     * @param  Request  $request  The incoming HTTP request
      */
     public function index(Request $request): Response
     {
@@ -71,7 +72,7 @@ class ActivityLogController extends Controller
             ->withQueryString();
 
         // Get filter options
-        $users = \App\Domains\Organizations\Models\User::query()->memberOf((int) $request->user()->organization_id)
+        $users = User::query()->memberOf((int) $request->user()->organization_id)
             ->select('id', 'name')
             ->orderBy('name')
             ->get();
@@ -96,8 +97,8 @@ class ActivityLogController extends Controller
             'activities' => $activities,
             'filters' => $request->only(['user_id', 'category', 'action', 'subject_type', 'date_from', 'date_to', 'search']),
             'categories' => [
-                ['value' => ActivityLog::CATEGORY_AUDIT, 'label' => 'Record changes'],
-                ['value' => ActivityLog::CATEGORY_SECURITY, 'label' => 'Security'],
+                ['value' => ActivityLog::CATEGORY_AUDIT, 'label' => __('Record changes')],
+                ['value' => ActivityLog::CATEGORY_SECURITY, 'label' => __('Security')],
             ],
             'securityEvents' => SecurityEvent::options(),
             'users' => $users,
@@ -109,8 +110,8 @@ class ActivityLogController extends Controller
     /**
      * Export activity logs to CSV or XLSX.
      *
-     * @param Request $request The incoming HTTP request with optional filters
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @param  Request  $request  The incoming HTTP request with optional filters
+     * @return BinaryFileResponse
      */
     public function export(Request $request)
     {
@@ -120,7 +121,7 @@ class ActivityLogController extends Controller
 
         $format = $request->input('format', 'xlsx');
         $extension = $format === 'csv' ? 'csv' : 'xlsx';
-        $filename = 'activity_log_' . now()->format('Y-m-d_His') . '.' . $extension;
+        $filename = 'activity_log_'.now()->format('Y-m-d_His').'.'.$extension;
 
         return Excel::download(
             new ActivityLogExport($organizationId, $filters),

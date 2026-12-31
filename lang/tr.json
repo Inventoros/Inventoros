@@ -142,6 +142,8 @@
     "All notifications marked as read": "Tüm bildirimler okundu olarak işaretlendi.",
     "Notification deleted": "Bildirim silindi.",
     "Read notifications cleared": "Okunan bildirimler temizlendi.",
+    "Record changes": "Kayıt değişiklikleri",
+    "Security": "Güvenlik",
     "Shipping settings saved.": "Gönderim ayarları kaydedildi.",
     "Enter your EasyPost production API key.": "EasyPost üretim API anahtarınızı girin.",
     "Enter your EasyPost test API key to use test mode.": "Test modunu kullanmak için EasyPost test API anahtarınızı girin.",

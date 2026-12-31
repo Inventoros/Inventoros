@@ -142,6 +142,8 @@
     "All notifications marked as read": "Все уведомления отмечены как прочитанные.",
     "Notification deleted": "Уведомление удалено.",
     "Read notifications cleared": "Прочитанные уведомления удалены.",
+    "Record changes": "Изменения записей",
+    "Security": "Безопасность",
     "Shipping settings saved.": "Настройки доставки сохранены.",
     "Enter your EasyPost production API key.": "Введите рабочий API-ключ EasyPost.",
     "Enter your EasyPost test API key to use test mode.": "Введите тестовый API-ключ EasyPost, чтобы использовать тестовый режим.",
