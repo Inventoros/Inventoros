@@ -202,7 +202,7 @@ final class StationPresenter
 
         $this->warehouseAccess->authorizeLocation($user, $location);
 
-        $rows = ProductLocationStock::query()
+        $products = ProductLocationStock::query()
             ->where('product_location_stocks.location_id', $location->id)
             ->where('product_location_stocks.quantity', '!=', 0)
             ->join('products', 'products.id', '=', 'product_location_stocks.product_id')
@@ -210,18 +210,50 @@ final class StationPresenter
             ->whereNull('products.deleted_at')
             ->orderBy('products.name')
             ->limit(200)
-            ->get(['products.id as product_id', 'products.name', 'products.sku', 'products.barcode', 'product_location_stocks.quantity']);
-
-        return [
-            'location' => $this->location($location),
-            'items' => $rows->map(fn ($row) => [
+            ->get(['products.id as product_id', 'products.name', 'products.sku', 'products.barcode', 'product_location_stocks.quantity'])
+            ->map(fn ($row) => [
                 'product_id' => (int) $row->product_id,
+                'variant_id' => null,
                 'name' => $row->name,
                 'sku' => $row->sku,
                 'barcode' => $row->barcode,
                 'quantity' => (int) $row->quantity,
-            ])->all(),
-            'total' => (int) $rows->sum('quantity'),
+            ]);
+
+        // Variants keep their own stock in each bin.
+        $variants = VariantLocationStock::query()
+            ->where('variant_location_stocks.location_id', $location->id)
+            ->where('variant_location_stocks.quantity', '!=', 0)
+            ->join('product_variants', 'product_variants.id', '=', 'variant_location_stocks.product_variant_id')
+            ->join('products', 'products.id', '=', 'product_variants.product_id')
+            ->where('products.organization_id', $user->organization_id)
+            ->whereNull('products.deleted_at')
+            ->whereNull('product_variants.deleted_at')
+            ->orderBy('products.name')
+            ->orderBy('product_variants.id')
+            ->limit(200)
+            ->get([
+                'products.id as product_id', 'product_variants.id as variant_id', 'products.name', 'product_variants.title',
+                'product_variants.sku', 'products.sku as product_sku', 'product_variants.barcode', 'variant_location_stocks.quantity',
+            ])
+            ->map(fn ($row) => [
+                'product_id' => (int) $row->product_id,
+                'variant_id' => (int) $row->variant_id,
+                'name' => trim($row->name.' '.$row->title),
+                'sku' => $row->sku ?: $row->product_sku,
+                'barcode' => $row->barcode,
+                'quantity' => (int) $row->quantity,
+            ]);
+
+        $items = $products->concat($variants)
+            ->sortBy(fn (array $item) => mb_strtolower((string) $item['name']))
+            ->take(200)
+            ->values();
+
+        return [
+            'location' => $this->location($location),
+            'items' => $items->all(),
+            'total' => (int) $items->sum('quantity'),
         ];
     }
 

@@ -333,6 +333,23 @@ final class VariantStockTest extends TestCase
         $this->resolveCode($user, 'CAP-3-R')->assertOk()->assertJsonPath('variant.binned', true);
     }
 
+    public function test_locate_lists_the_variant_stock_a_bin_holds(): void
+    {
+        $user = $this->workerFor('locate');
+        $session = $this->sessionId($user, 'locate');
+
+        $contents = $this->resolveCode($user, 'A-01', ['session_id' => $session])->assertOk()->json('contents');
+
+        // The bolts (product stock) and the large shirts (variant stock).
+        $this->assertSame(15, $contents['total']);
+        $shirt = collect($contents['items'])->firstWhere('sku', 'SHIRT-1-L');
+        $this->assertNotNull($shirt, 'the variant in the bin is listed');
+        $this->assertSame(5, $shirt['quantity']);
+        $this->assertSame($this->shirt->id, $shirt['product_id']);
+        $this->assertSame($this->large->id, $shirt['variant_id']);
+        $this->assertSame(10, collect($contents['items'])->firstWhere('sku', 'BOLT-1')['quantity']);
+    }
+
     public function test_a_restricted_user_cannot_receive_a_variant_with_no_bin_without_a_location(): void
     {
         $cap = $this->product('CAP-2', 'Cap', 0);

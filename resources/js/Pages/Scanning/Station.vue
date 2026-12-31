@@ -1067,7 +1067,7 @@ const tool = 'min-h-11';
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="row in result.contents.items" :key="row.product_id" class="border-t border-border-subtle">
+                                <tr v-for="row in result.contents.items" :key="`${row.product_id}:${row.variant_id ?? ''}`" class="border-t border-border-subtle">
                                     <td class="px-2 py-2 [overflow-wrap:anywhere]"><span class="font-mono font-bold">{{ row.sku }}</span> {{ row.name }}</td>
                                     <td class="px-2 py-2 text-end font-bold tabular-nums">{{ row.quantity }}</td>
                                 </tr>
