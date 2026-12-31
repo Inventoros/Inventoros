@@ -599,7 +599,12 @@ final class ProductService
             foreach ($data['images'] as $image) {
                 $preview = $image['preview'] ?? '';
                 if (str_starts_with($preview, 'data:image/')) {
-                    $this->validateBase64Image($preview);
+                    try {
+                        $this->validateBase64Image($preview);
+                    } catch (InvalidArgumentException $invalid) {
+                        // Bad input, not a server fault: a field error.
+                        throw ValidationException::withMessages(['images' => __($invalid->getMessage())]);
+                    }
                     $content = base64_decode(substr($preview, strpos($preview, ',') + 1));
                     $path = 'products/'.Str::uuid().'.'.$this->getImageExtensionFromBase64($preview);
                     // Track before writing: a timed-out upload may have reached S3.
