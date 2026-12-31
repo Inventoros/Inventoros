@@ -41,7 +41,7 @@ final class StoreWarehouseRequest extends FormRequest
             'timezone' => ['nullable', 'string', 'max:50'],
             'currency' => ['nullable', 'string', 'max:3'],
             'is_active' => ['boolean'],
-            'priority' => ['nullable', 'integer', 'min:0'],
+            'priority' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'capacity' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
         ];
     }
