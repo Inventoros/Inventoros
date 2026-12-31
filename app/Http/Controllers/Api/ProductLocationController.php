@@ -41,7 +41,7 @@ class ProductLocationController extends Controller
         $query = ProductLocation::withCount('products')
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(WarehouseAccessService::class)->scopeLocations($q, $request->user()))
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     Search::apply($q, ['name', 'code'], $search);
                 });
@@ -53,7 +53,7 @@ class ProductLocationController extends Controller
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ['created_at', 'updated_at', 'name'];
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'name';
-        $sortDir = ($request->input('sort_dir') === 'desc') ? 'desc' : 'asc';
+        $sortDir = ($this->filter($request, 'sort_dir') === 'desc') ? 'desc' : 'asc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

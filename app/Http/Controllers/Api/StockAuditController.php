@@ -61,7 +61,7 @@ class StockAuditController extends Controller
             ->withCount('items')
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(WarehouseAccessService::class)->scopeStockAudits($q, $request->user()))
-            ->when($request->input('status'), function ($query, $status) {
+            ->when($this->filter($request, 'status'), function ($query, $status) {
                 $query->byStatus($status);
             })
             ->when($request->input('audit_type'), function ($query, $type) {
@@ -71,7 +71,7 @@ class StockAuditController extends Controller
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ['created_at', 'updated_at', 'audit_number', 'status', 'started_at', 'completed_at'];
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'created_at';
-        $sortDir = ($request->input('sort_dir') === 'asc') ? 'asc' : 'desc';
+        $sortDir = ($this->filter($request, 'sort_dir') === 'asc') ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

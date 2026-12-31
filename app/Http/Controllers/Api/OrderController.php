@@ -69,14 +69,13 @@ class OrderController extends Controller
             ->when($request->input('warehouse_id'), function ($query, $warehouseId) {
                 $query->where('warehouse_id', $warehouseId);
             })
-            // A string or number (JSON clients send numeric searches); an
-            // array (?search[]=a) is ignored rather than a 500.
-            ->when(is_string($request->input('search')) || is_int($request->input('search')) || is_float($request->input('search')) ? $request->input('search') : null, function ($query, $search) {
+            // An array (?search[]=a) is ignored rather than a 500.
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     Search::apply($q, ['order_number', 'customer_name', 'customer_email', 'external_id', 'external_reference', 'metadata->channel_order_number', 'metadata->shopify->name'], $search);
                 });
             })
-            ->when($request->input('status'), function ($query, $status) {
+            ->when($this->filter($request, 'status'), function ($query, $status) {
                 $query->byStatus($status);
             })
             ->when($request->input('source'), function ($query, $source) {
@@ -98,7 +97,7 @@ class OrderController extends Controller
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ListSortColumns::ORDERS;
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'created_at';
-        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+        $sortDir = strtolower((string) $this->filter($request, 'sort_dir')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

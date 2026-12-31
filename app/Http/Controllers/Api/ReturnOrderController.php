@@ -45,7 +45,7 @@ class ReturnOrderController extends Controller
             ->withCount('items')
             ->forOrganization($request->user()->organization_id)
             ->tap(fn ($q) => $this->returns->scopeForUser($q, $request->user()))
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     Search::apply($q, ['return_number'], $search)
                         ->orWhereHas('order', function ($oq) use ($search) {
@@ -53,7 +53,7 @@ class ReturnOrderController extends Controller
                         });
                 });
             })
-            ->when($request->input('status'), fn ($query, $status) => $query->byStatus($status))
+            ->when($this->filter($request, 'status'), fn ($query, $status) => $query->byStatus($status))
             ->when($request->input('type'), fn ($query, $type) => $query->byType($type))
             ->when($request->input('order_id'), fn ($query, $orderId) => $query->where('order_id', $orderId))
             ->latest()

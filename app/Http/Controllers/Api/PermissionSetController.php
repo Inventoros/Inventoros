@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Domains\Organizations\Models\PermissionSet;
 use App\Domains\Organizations\Models\User;
+use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\CheckApiPermission;
 use App\Http\Requests\Api\PermissionSet\StorePermissionSetRequest;
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
  */
 class PermissionSetController extends Controller
 {
+    use HandlesApiResponses;
+
     /**
      * List permission sets.
      */
@@ -30,7 +33,7 @@ class PermissionSetController extends Controller
 
         $sets = PermissionSet::forOrganization($organizationId)
             ->active()
-            ->when($request->input('category'), function ($query, $category) {
+            ->when($this->filter($request, 'category'), function ($query, $category) {
                 $query->inCategory($category);
             })
             ->when($request->input('templates_only'), function ($query) {
