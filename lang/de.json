@@ -238,6 +238,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Umgelagert: :qty x :item von :from nach :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "Umlagerung von :qty x :item von :from nach :to wartet auf Freigabe (:transfer). Sie wird mit der Freigabe gebucht.",
     "Transfer :transfer could not be completed: :reason": "Umlagerung :transfer konnte nicht abgeschlossen werden: :reason",
+    "Purchase order :po was cancelled.": "Einkaufsbestellung :po wurde storniert.",
     "Request approved.": "Anfrage genehmigt.",
     "Request approved and completed.": "Anfrage genehmigt und abgeschlossen.",
     "Request rejected.": "Anfrage abgelehnt.",

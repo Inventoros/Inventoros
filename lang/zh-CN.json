@@ -238,6 +238,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "已移库：:qty x :item，从 :from 移到 :to（:transfer）。",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "从 :from 移到 :to 的 :qty x :item 移库操作正在等待审批（:transfer）。审批通过后即入账。",
     "Transfer :transfer could not be completed: :reason": "调拨单 :transfer 无法完成：:reason",
+    "Purchase order :po was cancelled.": "采购订单 :po 已取消。",
     "Request approved.": "请求已批准。",
     "Request approved and completed.": "请求已批准并完成。",
     "Request rejected.": "请求已拒绝。",
