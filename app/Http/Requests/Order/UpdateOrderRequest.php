@@ -32,14 +32,16 @@ final class UpdateOrderRequest extends FormRequest
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'customer_name' => 'required|string|max:255',
             'customer_email' => 'nullable|email|max:255',
-            'customer_address' => 'nullable|string',
+            // TEXT columns: 16,000 characters fit its 64 KB on MySQL in any
+            // character set.
+            'customer_address' => 'nullable|string|max:16000',
             'status' => 'required|in:pending,processing,shipped,delivered,cancelled',
             'order_date' => 'required|date',
             'shipping' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
             'tax' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
             'discount_type' => ['nullable', Rule::in(DiscountType::values())],
             'discount_value' => 'nullable|numeric|decimal:0,2|min:0|max:99999999',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:16000',
             'items' => 'required|array|min:1',
             'items.*.id' => 'nullable|exists:order_items,id',
             'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)],

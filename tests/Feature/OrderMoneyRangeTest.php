@@ -101,6 +101,21 @@ final class OrderMoneyRangeTest extends TestCase
         $this->assertSame(99, (int) $this->product->fresh()->stock);
     }
 
+    public function test_web_order_text_longer_than_its_column_is_a_field_error(): void
+    {
+        // customer_address and notes are TEXT columns (64 KB on MySQL), so a
+        // longer value failed the insert instead of coming back to the form.
+        $tooLong = ['customer_address' => str_repeat('a', 70000), 'notes' => str_repeat('n', 70000)];
+        $this->actingAs($this->admin);
+
+        $this->post(route('orders.store'), $this->webOrder($tooLong))->assertSessionHasErrors(array_keys($tooLong));
+        $this->assertSame(0, Order::count());
+
+        $order = app(OrderService::class)->create($this->webOrder(['notes' => 'Kept']), $this->admin);
+        $this->put(route('orders.update', $order), $this->webOrder($tooLong))->assertSessionHasErrors(array_keys($tooLong));
+        $this->assertSame('Kept', $order->fresh()->notes);
+    }
+
     public function test_rest_refuses_amounts_larger_than_an_order_holds(): void
     {
         Sanctum::actingAs($this->admin, ['*']);
