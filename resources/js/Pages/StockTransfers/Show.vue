@@ -211,6 +211,14 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                     {{ t('stockTransfers.show.openReversal', { transfer: transfer.reversal_transfer.transfer_number }) }}
                 </Link>
             </div>
+            <div v-if="transfer.reversed_transfer" class="rounded-md border border-border-subtle bg-surface-sunken px-4 py-3 text-sm text-text-secondary" data-testid="reverses-banner">
+                <Link
+                    :href="route('stock-transfers.show', transfer.reversed_transfer.id)"
+                    class="inline-flex min-h-11 items-center font-medium text-text-primary underline ds-focus-ring"
+                >
+                    {{ t('stockTransfers.show.reversesTransfer', { transfer: transfer.reversed_transfer.transfer_number }) }}
+                </Link>
+            </div>
             <!-- Transfer Info -->
             <Card :padded="false">
                 <div class="flex items-center justify-between px-5 pt-5">

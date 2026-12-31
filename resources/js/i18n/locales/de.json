@@ -4349,7 +4349,8 @@
       "shipTransfer": "Transfer versenden",
       "receiveTransfer": "Transfer empfangen",
       "reviewBanner": "Diese Umlagerung wurde an der Scan-Station sofort gebucht und wird nachträglich geprüft.",
-      "openReversal": "Umlagerung {transfer} öffnen"
+      "openReversal": "Umlagerung {transfer} öffnen",
+      "reversesTransfer": "Macht Umlagerung {transfer} rückgängig, deren Prüfung abgelehnt wurde"
     }
   },
   "tax": {

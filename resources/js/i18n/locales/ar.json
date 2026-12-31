@@ -4349,7 +4349,8 @@
       "shipTransfer": "شحن التحويل",
       "receiveTransfer": "استلام التحويل",
       "reviewBanner": "قُيّد هذا التحريك في محطة المسح عند حدوثه، وتجري مراجعته بعد ذلك.",
-      "openReversal": "فتح التحويل {transfer}"
+      "openReversal": "فتح التحويل {transfer}",
+      "reversesTransfer": "يعكس التحويل {transfer} الذي رُفضت مراجعته"
     }
   },
   "tax": {

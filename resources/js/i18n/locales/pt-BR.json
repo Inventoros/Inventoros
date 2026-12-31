@@ -4349,7 +4349,8 @@
       "shipTransfer": "Enviar transferência",
       "receiveTransfer": "Receber transferência",
       "reviewBanner": "Esta movimentação foi registrada na estação de leitura no momento em que aconteceu e é revisada depois.",
-      "openReversal": "Abrir a transferência {transfer}"
+      "openReversal": "Abrir a transferência {transfer}",
+      "reversesTransfer": "Estorna a transferência {transfer}, cuja revisão foi rejeitada"
     }
   },
   "tax": {

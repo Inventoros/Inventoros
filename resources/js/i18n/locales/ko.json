@@ -4349,7 +4349,8 @@
       "shipTransfer": "이동 출고",
       "receiveTransfer": "이동 입고",
       "reviewBanner": "이 이동은 스캔 스테이션에서 이루어진 즉시 기록되었고 나중에 검토됩니다.",
-      "openReversal": "이동 {transfer} 열기"
+      "openReversal": "이동 {transfer} 열기",
+      "reversesTransfer": "검토가 거부된 이동 {transfer}을(를) 되돌립니다"
     }
   },
   "tax": {

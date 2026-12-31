@@ -4349,7 +4349,8 @@
       "shipTransfer": "移動を出荷",
       "receiveTransfer": "移動を入荷",
       "reviewBanner": "この移動はスキャンステーションで実施時に計上され、後から確認されます。",
-      "openReversal": "移動 {transfer} を開く"
+      "openReversal": "移動 {transfer} を開く",
+      "reversesTransfer": "確認が却下された移動 {transfer} を元に戻します"
     }
   },
   "tax": {

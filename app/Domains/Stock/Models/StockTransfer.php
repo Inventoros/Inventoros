@@ -12,6 +12,7 @@ use App\Domains\Stock\Models\Warehouse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Represents a stock transfer between two locations.
@@ -202,6 +203,16 @@ class StockTransfer extends Model
     public function reversalTransfer(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reversal_transfer_id');
+    }
+
+    /**
+     * On a reversal: the rejected review it moved back.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<\App\Domains\Stock\Models\StockTransfer, $this>
+     */
+    public function reversedTransfer(): HasOne
+    {
+        return $this->hasOne(self::class, 'reversal_transfer_id');
     }
 
     /**

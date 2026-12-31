@@ -4349,7 +4349,8 @@
       "shipTransfer": "Wyślij transfer",
       "receiveTransfer": "Przyjmij transfer",
       "reviewBanner": "To przesunięcie zaksięgowano na stanowisku skanowania w chwili wykonania i jest sprawdzane później.",
-      "openReversal": "Otwórz przesunięcie {transfer}"
+      "openReversal": "Otwórz przesunięcie {transfer}",
+      "reversesTransfer": "Cofa przesunięcie {transfer}, którego sprawdzenie odrzucono"
     }
   },
   "tax": {

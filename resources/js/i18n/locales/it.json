@@ -4349,7 +4349,8 @@
       "shipTransfer": "Spedisci trasferimento",
       "receiveTransfer": "Ricevi trasferimento",
       "reviewBanner": "Questo spostamento è stato registrato alla stazione di scansione nel momento in cui è avvenuto e viene verificato dopo.",
-      "openReversal": "Apri il trasferimento {transfer}"
+      "openReversal": "Apri il trasferimento {transfer}",
+      "reversesTransfer": "Storna il trasferimento {transfer}, la cui verifica è stata rifiutata"
     }
   },
   "tax": {
