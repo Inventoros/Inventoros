@@ -49,7 +49,7 @@ class BulkProductController extends Controller
         DB::transaction(fn () => $products->each->delete());
 
         return redirect()->route('products.index')
-            ->with('success', "{$count} product(s) deleted successfully.");
+            ->with('success', __(':count product(s) deleted successfully.', ['count' => $count]));
     }
 
     /**
@@ -79,7 +79,7 @@ class BulkProductController extends Controller
         DB::transaction(fn () => $products->each->update(['category_id' => $validated['category_id']]));
 
         return redirect()->route('products.index')
-            ->with('success', "{$count} product(s) category updated successfully.");
+            ->with('success', __(':count product(s) category updated successfully.', ['count' => $count]));
     }
 
     /**
@@ -136,7 +136,7 @@ class BulkProductController extends Controller
         });
 
         return redirect()->route('products.index')
-            ->with('success', "{$products->count()} product(s) price updated successfully.");
+            ->with('success', __(':count product(s) price updated successfully.', ['count' => $products->count()]));
     }
 
     /**
