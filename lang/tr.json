@@ -70,6 +70,8 @@
     "Warehouse deleted successfully.": "Silindi: Depo.",
     "Warehouse user assignments updated successfully.": "Güncellendi: Depo kullanıcı atamaları.",
     "Default warehouse updated successfully.": "Güncellendi: Varsayılan depo.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "Varsayılan depo etkin kalmalıdır. Önce başka bir depoyu varsayılan yapın.",
+    "Activate this warehouse before making it the default.": "Varsayılan yapmadan önce bu depoyu etkinleştirin.",
     "Webhook created successfully": "Oluşturuldu: Webhook.",
     "Webhook updated successfully": "Güncellendi: Webhook.",
     "Webhook deleted successfully": "Silindi: Webhook.",

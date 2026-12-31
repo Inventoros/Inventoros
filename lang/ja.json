@@ -70,6 +70,8 @@
     "Warehouse deleted successfully.": "倉庫：削除しました。",
     "Warehouse user assignments updated successfully.": "倉庫のユーザー割り当て：更新しました。",
     "Default warehouse updated successfully.": "デフォルト倉庫：更新しました。",
+    "The default warehouse must stay active. Make another warehouse the default first.": "デフォルト倉庫は有効のままにする必要があります。先に別の倉庫をデフォルトに設定してください。",
+    "Activate this warehouse before making it the default.": "デフォルトに設定する前に、この倉庫を有効にしてください。",
     "Webhook created successfully": "Webhook：作成しました。",
     "Webhook updated successfully": "Webhook：更新しました。",
     "Webhook deleted successfully": "Webhook：削除しました。",

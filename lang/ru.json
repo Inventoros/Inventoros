@@ -70,6 +70,8 @@
     "Warehouse deleted successfully.": "Удаление завершено: Склад.",
     "Warehouse user assignments updated successfully.": "Обновление завершено: Назначения пользователей склада.",
     "Default warehouse updated successfully.": "Обновление завершено: Склад по умолчанию.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "Склад по умолчанию должен оставаться активным. Сначала назначьте складом по умолчанию другой склад.",
+    "Activate this warehouse before making it the default.": "Активируйте этот склад, прежде чем назначить его складом по умолчанию.",
     "Webhook created successfully": "Создание завершено: Webhook.",
     "Webhook updated successfully": "Обновление завершено: Webhook.",
     "Webhook deleted successfully": "Удаление завершено: Webhook.",

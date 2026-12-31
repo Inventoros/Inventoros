@@ -68,6 +68,8 @@
     "Warehouse deleted successfully.": "Warehouse deleted successfully.",
     "Warehouse user assignments updated successfully.": "Warehouse user assignments updated successfully.",
     "Default warehouse updated successfully.": "Default warehouse updated successfully.",
+    "The default warehouse must stay active. Make another warehouse the default first.": "The default warehouse must stay active. Make another warehouse the default first.",
+    "Activate this warehouse before making it the default.": "Activate this warehouse before making it the default.",
     "Webhook created successfully": "Webhook created successfully",
     "Webhook updated successfully": "Webhook updated successfully",
     "Webhook deleted successfully": "Webhook deleted successfully",
