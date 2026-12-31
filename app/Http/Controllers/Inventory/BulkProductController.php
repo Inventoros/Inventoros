@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Inventory;
 
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Currency\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Http\RedirectResponse;
@@ -91,7 +92,8 @@ class BulkProductController extends Controller
             'ids' => 'required|array|min:1',
             'ids.*' => 'integer|exists:products,id',
             'type' => 'required|in:percentage,fixed',
-            'value' => 'required|numeric',
+            // A plain decimal: the exact money math takes no exponent form.
+            'value' => 'required|numeric|decimal:0,4',
         ]);
 
         $organizationId = $request->user()->organization_id;
@@ -102,16 +104,16 @@ class BulkProductController extends Controller
 
         DB::transaction(function () use ($products, $validated) {
             foreach ($products as $product) {
-                $currentPrice = (float) $product->price;
+                // Exact decimal math, rounded half up to the cent: float math
+                // stores 0.115 just below the half and rounds it down.
+                $currentPrice = (string) $product->price;
 
-                if ($validated['type'] === 'percentage') {
-                    $newPrice = $currentPrice * (1 + ($validated['value'] / 100));
-                } else {
-                    $newPrice = $currentPrice + $validated['value'];
-                }
+                $newPrice = $validated['type'] === 'percentage'
+                    ? Money::add($currentPrice, Money::percentOf($currentPrice, (string) $validated['value']))
+                    : Money::add($currentPrice, (string) $validated['value']);
 
                 // Ensure price does not go below zero
-                $product->price = max(0, round($newPrice, 2));
+                $product->price = Money::isNegative($newPrice) ? '0.00' : $newPrice;
                 $product->save();
             }
         });
