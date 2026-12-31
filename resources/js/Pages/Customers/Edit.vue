@@ -159,18 +159,22 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         <div>
                             <label for="billing_city" :class="fieldLabel">{{ t('common.city') }}</label>
                             <input id="billing_city" v-model="form.billing_city" type="text" :class="fieldInput" />
+                            <p v-if="form.errors.billing_city" :class="fieldError">{{ form.errors.billing_city }}</p>
                         </div>
                         <div>
                             <label for="billing_state" :class="fieldLabel">{{ t('common.stateProvince') }}</label>
                             <input id="billing_state" v-model="form.billing_state" type="text" :class="fieldInput" />
+                            <p v-if="form.errors.billing_state" :class="fieldError">{{ form.errors.billing_state }}</p>
                         </div>
                         <div>
                             <label for="billing_zip_code" :class="fieldLabel">{{ t('common.zipPostalCode') }}</label>
                             <input id="billing_zip_code" v-model="form.billing_zip_code" type="text" :class="fieldInput" />
+                            <p v-if="form.errors.billing_zip_code" :class="fieldError">{{ form.errors.billing_zip_code }}</p>
                         </div>
                         <div>
                             <label for="billing_country" :class="fieldLabel">{{ t('common.country') }}</label>
                             <input id="billing_country" v-model="form.billing_country" type="text" :class="fieldInput" />
+                            <p v-if="form.errors.billing_country" :class="fieldError">{{ form.errors.billing_country }}</p>
                         </div>
                     </div>
                 </div>
@@ -190,22 +194,27 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         <div class="md:col-span-2">
                             <label for="shipping_address" :class="fieldLabel">{{ t('customers.create.streetAddress') }}</label>
                             <input id="shipping_address" v-model="form.shipping_address" type="text" :class="fieldInput" :disabled="sameAsShipping" />
+                            <p v-if="form.errors.shipping_address" :class="fieldError">{{ form.errors.shipping_address }}</p>
                         </div>
                         <div>
                             <label for="shipping_city" :class="fieldLabel">{{ t('common.city') }}</label>
                             <input id="shipping_city" v-model="form.shipping_city" type="text" :class="fieldInput" :disabled="sameAsShipping" />
+                            <p v-if="form.errors.shipping_city" :class="fieldError">{{ form.errors.shipping_city }}</p>
                         </div>
                         <div>
                             <label for="shipping_state" :class="fieldLabel">{{ t('common.stateProvince') }}</label>
                             <input id="shipping_state" v-model="form.shipping_state" type="text" :class="fieldInput" :disabled="sameAsShipping" />
+                            <p v-if="form.errors.shipping_state" :class="fieldError">{{ form.errors.shipping_state }}</p>
                         </div>
                         <div>
                             <label for="shipping_zip_code" :class="fieldLabel">{{ t('common.zipPostalCode') }}</label>
                             <input id="shipping_zip_code" v-model="form.shipping_zip_code" type="text" :class="fieldInput" :disabled="sameAsShipping" />
+                            <p v-if="form.errors.shipping_zip_code" :class="fieldError">{{ form.errors.shipping_zip_code }}</p>
                         </div>
                         <div>
                             <label for="shipping_country" :class="fieldLabel">{{ t('common.country') }}</label>
                             <input id="shipping_country" v-model="form.shipping_country" type="text" :class="fieldInput" :disabled="sameAsShipping" />
+                            <p v-if="form.errors.shipping_country" :class="fieldError">{{ form.errors.shipping_country }}</p>
                         </div>
                     </div>
                 </div>
@@ -219,22 +228,27 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         <div>
                             <label for="tax_id" :class="fieldLabel">{{ t('customers.create.taxIdVat') }}</label>
                             <input id="tax_id" v-model="form.tax_id" type="text" :class="fieldInput" />
+                            <p v-if="form.errors.tax_id" :class="fieldError">{{ form.errors.tax_id }}</p>
                         </div>
                         <div>
                             <label for="payment_terms" :class="fieldLabel">{{ t('customers.create.paymentTerms') }}</label>
                             <input id="payment_terms" v-model="form.payment_terms" type="text" :class="fieldInput" :placeholder="t('customers.create.paymentTermsPlaceholder')" />
+                            <p v-if="form.errors.payment_terms" :class="fieldError">{{ form.errors.payment_terms }}</p>
                         </div>
                         <div>
                             <label for="credit_limit" :class="fieldLabel">{{ t('customers.create.creditLimit') }}</label>
                             <input id="credit_limit" v-model="form.credit_limit" type="number" step="0.01" min="0" :class="fieldInput" />
+                            <p v-if="form.errors.credit_limit" :class="fieldError">{{ form.errors.credit_limit }}</p>
                         </div>
                         <div>
                             <label for="currency" :class="fieldLabel">{{ t('common.currency') }}</label>
                             <CurrencySelect id="currency" v-model="form.currency" :class="fieldInput" />
+                            <p v-if="form.errors.currency" :class="fieldError">{{ form.errors.currency }}</p>
                         </div>
                         <div class="md:col-span-2">
                             <label for="notes" :class="fieldLabel">{{ t('common.notes') }}</label>
                             <textarea id="notes" v-model="form.notes" rows="3" :class="fieldArea"></textarea>
+                            <p v-if="form.errors.notes" :class="fieldError">{{ form.errors.notes }}</p>
                         </div>
                         <div>
                             <label class="flex items-center">
