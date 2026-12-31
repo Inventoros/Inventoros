@@ -531,6 +531,26 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame('99999990.00', $dear->fresh()->price);
     }
 
+    public function test_bulk_results_are_reported_in_the_users_language(): void
+    {
+        $product = $this->createProduct(['name' => 'Widget', 'price' => 10.00]);
+
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->post(route('products.bulk.update-price'), ['ids' => [$product->id], 'type' => 'fixed', 'value' => 1])
+            ->assertSessionHas('success', '1 Produkt(e): Preis aktualisiert.');
+
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->post(route('products.bulk.update-category'), ['ids' => [$product->id], 'category_id' => $this->otherCategory->id])
+            ->assertSessionHas('success', '1 Produkt(e): Kategorie aktualisiert.');
+
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->post(route('products.bulk.delete'), ['ids' => [$product->id]])
+            ->assertSessionHas('success', '1 Produkt(e) gelöscht.');
+    }
+
     // ==================== BULK EXPORT TESTS ====================
 
     public function test_admin_can_bulk_export_products(): void
