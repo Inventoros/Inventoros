@@ -51,4 +51,34 @@ class StockAuditFormValidationTest extends TestCase
 
         $this->assertNull($this->item->fresh()->counted_quantity);
     }
+
+    public function test_another_organizations_location_or_products_are_field_errors_on_a_new_audit(): void
+    {
+        $other = $this->makeOrganization('Other');
+        $theirLocation = $this->makeLocation($other, 'Their bin');
+        $theirProduct = $this->makeProduct($other);
+        $before = StockAudit::count();
+
+        $this->actingAs($this->admin)->post(route('stock-audits.store'), [
+            'name' => 'Count', 'audit_type' => 'spot', 'warehouse_location_id' => $theirLocation->id,
+        ])->assertSessionHasErrors('warehouse_location_id');
+
+        $this->actingAs($this->admin)->post(route('stock-audits.store'), [
+            'name' => 'Count', 'audit_type' => 'spot', 'product_ids' => [$theirProduct->id],
+        ])->assertSessionHasErrors('product_ids.0');
+
+        $this->assertSame($before, StockAudit::count());
+    }
+
+    public function test_another_organizations_location_is_a_field_error_on_a_draft_edit(): void
+    {
+        $draft = app(StockAuditService::class)->create((int) $this->admin->organization_id, $this->admin, ['name' => 'Draft', 'audit_type' => 'full']);
+        $theirLocation = $this->makeLocation($this->makeOrganization('Other'), 'Their bin');
+
+        $this->actingAs($this->admin)->put(route('stock-audits.update', $draft), [
+            'name' => 'Draft', 'audit_type' => 'full', 'warehouse_location_id' => $theirLocation->id,
+        ])->assertSessionHasErrors('warehouse_location_id');
+
+        $this->assertNull($draft->fresh()->warehouse_location_id);
+    }
 }
