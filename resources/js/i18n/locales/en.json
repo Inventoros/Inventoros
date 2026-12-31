@@ -2813,6 +2813,7 @@
       "options": "options",
       "existingOptions": "Existing Options",
       "addValuePlaceholder": "Add value...",
+      "addValueTo": "Add a value to {option}",
       "addOption": "Add Option",
       "optionNamePlaceholder": "e.g., Size, Color, Material",
       "optionValuesPlaceholder": "e.g., Small, Medium, Large",

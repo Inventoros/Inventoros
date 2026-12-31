@@ -808,6 +808,7 @@ const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface
                                                 <template v-if="editingComponentId === comp.id">
                                                     <input
                                                         v-model.number="editingComponentQty"
+                                                        :aria-label="t('products.show.bom.qtyRequired')"
                                                         type="number"
                                                         min="1"
                                                         class="h-9 w-20 rounded-md border border-border-subtle bg-surface-canvas px-2 text-center text-sm text-text-primary ds-focus-ring"

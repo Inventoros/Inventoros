@@ -2942,6 +2942,7 @@
       "options": "خيارات",
       "existingOptions": "الخيارات الحالية",
       "addValuePlaceholder": "إضافة قيمة...",
+      "addValueTo": "إضافة قيمة إلى {option}",
       "addOption": "إضافة خيار",
       "optionNamePlaceholder": "مثال: الحجم، اللون، المادة",
       "optionValuesPlaceholder": "مثال: صغير، متوسط، كبير",

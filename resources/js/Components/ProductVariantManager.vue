@@ -272,6 +272,7 @@ const getEffectivePurchasePrice = (variant) => {
                         <!-- Add value input -->
                         <input
                             type="text"
+                            :aria-label="t('components.variantManager.addValueTo', { option: option.name })"
                             :placeholder="t('components.variantManager.addValuePlaceholder')"
                             class="px-3 py-1 text-sm bg-white dark:bg-surface-raised border border-gray-200 dark:border-border-subtle rounded-full text-gray-900 dark:text-gray-100 w-32"
                             :disabled="disabled"
@@ -367,13 +368,13 @@ const getEffectivePurchasePrice = (variant) => {
                             <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                                 {{ t('components.variantsTable.variant') }}
                             </th>
-                            <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                            <th :id="`${fieldIdPrefix}-sku`" class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                                 SKU
                             </th>
-                            <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                            <th :id="`${fieldIdPrefix}-price`" class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                                 {{ t('components.variantsTable.price') }}
                             </th>
-                            <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                            <th :id="`${fieldIdPrefix}-stock`" class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
                                 {{ t('components.variantsTable.stock') }}
                             </th>
                             <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
@@ -384,7 +385,7 @@ const getEffectivePurchasePrice = (variant) => {
                     <tbody class="bg-white dark:bg-surface-raised divide-y divide-gray-200 dark:divide-border-subtle">
                         <tr v-for="(variant, index) in variants" :key="index">
                             <td class="px-4 py-3 whitespace-nowrap">
-                                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                <span :id="`${fieldIdPrefix}-variant-${index}`" class="text-sm font-medium text-gray-900 dark:text-gray-100">
                                     {{ variant.title }}
                                 </span>
                             </td>
@@ -392,6 +393,7 @@ const getEffectivePurchasePrice = (variant) => {
                                 <input
                                     :value="variant.sku"
                                     @input="updateVariant(index, 'sku', $event.target.value)"
+                                    :aria-labelledby="`${fieldIdPrefix}-variant-${index} ${fieldIdPrefix}-sku`"
                                     type="text"
                                     :placeholder="t('components.variantManager.autoGenerate')"
                                     class="w-32 text-sm rounded-md bg-gray-50 dark:bg-surface-canvas border-gray-200 dark:border-border-subtle text-gray-900 dark:text-gray-100"
@@ -406,6 +408,7 @@ const getEffectivePurchasePrice = (variant) => {
                                     <input
                                         :value="variant.price"
                                         @input="updateVariant(index, 'price', $event.target.value ? parseFloat($event.target.value) : null)"
+                                        :aria-labelledby="`${fieldIdPrefix}-variant-${index} ${fieldIdPrefix}-price`"
                                         type="number"
                                         step="0.01"
                                         :placeholder="productPrice?.toString() || '0.00'"
@@ -418,6 +421,7 @@ const getEffectivePurchasePrice = (variant) => {
                                 <input
                                     :value="variant.stock"
                                     @input="updateVariant(index, 'stock', parseInt($event.target.value) || 0)"
+                                    :aria-labelledby="`${fieldIdPrefix}-variant-${index} ${fieldIdPrefix}-stock`"
                                     type="number"
                                     min="0"
                                     class="w-20 text-sm rounded-md bg-gray-50 dark:bg-surface-canvas border-gray-200 dark:border-border-subtle text-gray-900 dark:text-gray-100"
