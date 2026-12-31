@@ -50,17 +50,17 @@ class StockTransferItem extends Model
     }
 
     /**
-     * Get the product being transferred.
+     * Get the product being transferred, archived or not (like the ledger).
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Domains\Catalog\Models\Product, $this>
      */
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id')->withTrashed();
     }
 
 }
