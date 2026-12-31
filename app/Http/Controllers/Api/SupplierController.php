@@ -37,7 +37,7 @@ class SupplierController extends Controller
 
         $query = Supplier::withCount('products')
             ->forOrganization($organizationId)
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->search($search);
             })
             ->when($request->input('is_active') !== null, function ($query) use ($request) {
@@ -47,7 +47,7 @@ class SupplierController extends Controller
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ListSortColumns::SUPPLIERS;
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'created_at';
-        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+        $sortDir = strtolower((string) $this->filter($request, 'sort_dir')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

@@ -52,8 +52,8 @@ class StockTransferController extends Controller
                         ->orWhereHas('toLocation', fn ($l) => $l->where('warehouse_id', $warehouseId));
                 });
             })
-            ->when($request->input('search'), fn ($query, $search) => Search::apply($query, ['transfer_number'], $search))
-            ->when($request->input('status'), fn ($query, $status) => $query->byStatus($status))
+            ->when($this->filter($request, 'search'), fn ($query, $search) => Search::apply($query, ['transfer_number'], $search))
+            ->when($this->filter($request, 'status'), fn ($query, $status) => $query->byStatus($status))
             ->latest()
             ->latest('id')
             ->paginate($this->perPage($request));

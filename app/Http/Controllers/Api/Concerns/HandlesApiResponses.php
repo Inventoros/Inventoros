@@ -30,6 +30,25 @@ trait HandlesApiResponses
     }
 
     /**
+     * A text filter from the query string, or null when it is missing,
+     * empty or not a single value. An array (?search[]=a) is ignored like a
+     * missing filter rather than reaching a string-typed query and failing
+     * with a 500. Numbers count: JSON clients send numeric searches.
+     */
+    protected function filter(Request $request, string $key): ?string
+    {
+        $value = $request->input($key);
+
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            return null;
+        }
+
+        $value = (string) $value;
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
      * Abort with the standard 404 envelope when the model belongs to another
      * organization. Used for tenant models without the global organization
      * scope, where route-model binding alone would resolve a foreign row.

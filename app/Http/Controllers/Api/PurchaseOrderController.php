@@ -48,10 +48,10 @@ class PurchaseOrderController extends Controller
         $query = PurchaseOrder::with(['supplier', 'creator'])
             ->withCount('items')
             ->forOrganization($organizationId)
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->search($search);
             })
-            ->when($request->input('status'), function ($query, $status) {
+            ->when($this->filter($request, 'status'), function ($query, $status) {
                 $query->byStatus($status);
             })
             ->when($request->input('supplier_id'), function ($query, $supplierId) {
@@ -61,7 +61,7 @@ class PurchaseOrderController extends Controller
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ListSortColumns::PURCHASE_ORDERS;
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'order_date';
-        $sortDir = strtolower((string) $request->input('sort_dir')) === 'asc' ? 'asc' : 'desc';
+        $sortDir = strtolower((string) $this->filter($request, 'sort_dir')) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

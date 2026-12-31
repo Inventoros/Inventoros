@@ -43,7 +43,7 @@ class WorkOrderController extends Controller
             // A restricted user sees their warehouses' work orders (and
             // those bound to no warehouse).
             ->accessibleTo($request->user())
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     Search::apply($q, ['work_order_number'], $search)
                         ->orWhereHas('product', function ($q2) use ($search) {
@@ -51,14 +51,14 @@ class WorkOrderController extends Controller
                         });
                 });
             })
-            ->when($request->input('status'), function ($query, $status) {
+            ->when($this->filter($request, 'status'), function ($query, $status) {
                 $query->byStatus($status);
             });
 
         // Sorting (allowlist to prevent SQL injection)
         $allowedSortColumns = ['created_at', 'updated_at', 'work_order_number', 'status', 'quantity'];
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'created_at';
-        $sortDir = ($request->input('sort_dir') === 'asc') ? 'asc' : 'desc';
+        $sortDir = ($this->filter($request, 'sort_dir') === 'asc') ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
         $perPage = $this->perPage($request);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Domains\Sales\Models\Customer;
+use App\Domains\Sales\Support\CustomerForm;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
@@ -36,14 +37,14 @@ class CustomerController extends Controller
     {
         $query = Customer::withCount('orders')
             ->forOrganization($request->user()->organization_id)
-            ->when($request->input('search'), fn ($query, $search) => $query->search($search))
+            ->when($this->filter($request, 'search'), fn ($query, $search) => $query->search($search))
             ->when($request->input('is_active') !== null, function ($query) use ($request) {
                 $query->where('is_active', filter_var($request->input('is_active'), FILTER_VALIDATE_BOOLEAN));
             });
 
         $allowedSortColumns = ['created_at', 'updated_at', 'name', 'code', 'email'];
         $sortBy = in_array($request->input('sort_by'), $allowedSortColumns, true) ? $request->input('sort_by') : 'created_at';
-        $sortDir = $request->input('sort_dir') === 'asc' ? 'asc' : 'desc';
+        $sortDir = $this->filter($request, 'sort_dir') === 'asc' ? 'asc' : 'desc';
 
         return CustomerResource::collection($query->orderBy($sortBy, $sortDir)->paginate($this->perPage($request)));
     }
@@ -53,7 +54,7 @@ class CustomerController extends Controller
      */
     public function store(StoreCustomerRequest $request): JsonResponse
     {
-        $validated = \App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request);
+        $validated = CustomerForm::payload($request->validated(), $request);
         $validated['organization_id'] = $request->user()->organization_id;
         $validated['is_active'] = $validated['is_active'] ?? true;
 
@@ -84,7 +85,7 @@ class CustomerController extends Controller
     {
         $this->ensureOwned($request, $customer, 'Customer');
 
-        $customer->update(\App\Domains\Sales\Support\CustomerForm::payload($request->validated(), $request, $customer));
+        $customer->update(CustomerForm::payload($request->validated(), $request, $customer));
 
         return response()->json([
             'message' => 'Customer updated successfully',

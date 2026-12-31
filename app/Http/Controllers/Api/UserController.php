@@ -40,7 +40,7 @@ class UserController extends Controller
     {
         $users = User::with('roles')
             ->forOrganization($request->user()->organization_id)
-            ->when($request->input('search'), function ($query, $search) {
+            ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     Search::apply($q, ['name', 'email'], $search);
                 });
