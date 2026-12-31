@@ -383,6 +383,7 @@
     "If this was not you, someone else may be using your session. Use \"Forgot your password?\" on the sign-in page to choose a new password, which signs out your other browser sessions, and tell your administrator. If it was you, you can try again once the pause ends.": "إذا لم تكن أنت، فقد يكون شخص آخر يستخدم جلستك. استخدم \"نسيت كلمة المرور؟\" في صفحة تسجيل الدخول لاختيار كلمة مرور جديدة، ما يؤدي إلى تسجيل خروج جلساتك الأخرى في المتصفح، وأبلغ المسؤول. إذا كنت أنت، يمكنك المحاولة مرة أخرى بعد انتهاء الإيقاف المؤقت.",
     "Regards,": "مع التحية،",
     "':code' cannot be printed as :type. It must be :requirement.": "لا يمكن طباعة ':code' بصيغة :type. يجب أن يكون :requirement.",
+    "Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.": "الباركود :barcode المأخوذ من رمز SKU هذا مستخدم بالفعل لـ :name. أدخل باركودًا يدويًا بدلًا من ذلك.",
     "Unknown barcode type. Use one of: auto, :types.": "نوع باركود غير معروف. استخدم أحد الأنواع التالية: auto, :types.",
     "printable ASCII characters (up to 80)": "أحرف ASCII قابلة للطباعة (حتى 80)",
     "13 digits with a valid check digit": "13 رقمًا مع رقم تحقق صحيح",

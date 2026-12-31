@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Inventory;
 
 use App\Domains\Catalog\Enums\BarcodeType;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Catalog\Services\BarcodeService;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -163,6 +164,15 @@ class BarcodeController extends Controller
 
         $barcode = $this->barcodeService->generateFromSKU($product->sku);
 
+        // Only the SKU's digits are used, so different SKUs can give the same
+        // barcode. A scan finds one product per barcode: refuse a taken one.
+        $holder = $this->barcodeHolder((int) $product->organization_id, $barcode, $product);
+        if ($holder !== null) {
+            return response()->json([
+                'message' => __('Barcode :barcode from this SKU is already used by :name. Enter a barcode by hand instead.', ['barcode' => $barcode, 'name' => $holder]),
+            ], 422);
+        }
+
         // The generated value is a valid EAN-13, so print it as one.
         $product->update(['barcode' => $barcode, 'barcode_type' => BarcodeType::EAN_13->value]);
 
@@ -221,6 +231,29 @@ class BarcodeController extends Controller
             'selectedType' => $requested?->value ?? 'auto',
             'types' => BarcodeType::cases(),
         ]);
+    }
+
+    /**
+     * The name of the other product, or variant, in the organization that
+     * already has $barcode, or null when none does.
+     */
+    private function barcodeHolder(int $organizationId, string $barcode, Product $product): ?string
+    {
+        $other = Product::forOrganization($organizationId)
+            ->where('barcode', $barcode)
+            ->whereKeyNot($product->id)
+            ->value('name');
+        if ($other !== null) {
+            return (string) $other;
+        }
+
+        $variant = ProductVariant::where('organization_id', $organizationId)
+            ->where('barcode', $barcode)
+            ->whereHas('product')
+            ->with('product:id,name')
+            ->first();
+
+        return $variant === null ? null : trim($variant->product->name.' '.$variant->title);
     }
 
     /**
