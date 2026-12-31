@@ -1271,8 +1271,11 @@ class StationService
             throw StationRefusal::because('Enter a quantity between 1 and 99999.');
         }
 
+        // The audit before its line, the order core's recordCount() and
+        // complete() lock them in, so a count here cannot deadlock with them.
         $audit = StockAudit::withoutGlobalScopes()
             ->where('organization_id', $user->organization_id)
+            ->lockForUpdate()
             ->findOrFail($session->reference_id);
 
         $item = StockAuditItem::query()
@@ -1464,10 +1467,14 @@ class StationService
      */
     private function undoCount(User $user, ScanSession $session, array $plan, Scan $scan): void
     {
-        $item = StockAuditItem::query()->lockForUpdate()->findOrFail((int) $plan['item_id']);
+        // The audit before its line, as in count().
+        $auditId = StockAuditItem::query()->whereKey((int) $plan['item_id'])->value('stock_audit_id')
+            ?? throw StationRefusal::because('This scan cannot be undone here.');
         $audit = StockAudit::withoutGlobalScopes()
             ->where('organization_id', $user->organization_id)
-            ->findOrFail($item->stock_audit_id);
+            ->lockForUpdate()
+            ->findOrFail($auditId);
+        $item = StockAuditItem::query()->where('stock_audit_id', $audit->id)->lockForUpdate()->findOrFail((int) $plan['item_id']);
 
         if ($plan['previous'] === null) {
             // Core has no "uncount": recording 0 would book the whole line as

@@ -8,7 +8,9 @@ use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAuditItem;
 use App\Domains\Stock\Services\StockAuditService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
 
@@ -71,6 +73,37 @@ final class CountTest extends TestCase
 
         $this->undo($user, $first)->assertStatus(422);
         $this->assertSame(4, StockAuditItem::sole()->counted_quantity, 'never turns a count into "uncounted" or zero');
+    }
+
+    public function test_a_count_and_its_undo_lock_the_audit_before_its_line(): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $this->markTestSkipped('SQLite takes no row locks.');
+        }
+
+        // Core takes the audit's lock before its line's (recordCount(),
+        // complete()). A station count that locked the line first could
+        // deadlock against a count on the audit page or the completion.
+        $audit = $this->auditInProgress([$this->bolt->id]);
+        $user = $this->workerFor('count');
+        $session = $this->sessionId($user, 'count', 'stock_audit', $audit->id);
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 4])->assertOk();
+
+        $locks = [];
+        DB::listen(function (QueryExecuted $query) use (&$locks): void {
+            if (preg_match('/\\bfor (update|share)\\b|lock in share mode/i', $query->sql)
+                && preg_match('/\\bfrom\\s+[`"]?(stock_audits|stock_audit_items)[`"]?/i', $query->sql, $table)) {
+                $locks[] = $table[1];
+            }
+        });
+
+        $second = $this->scan($user, $session, ['product_id' => $this->bolt->id, 'quantity' => 3])->assertOk()->json('scan.id');
+        $this->assertSame('stock_audits', $locks[0] ?? null, 'the count locks the audit first');
+
+        $locks = [];
+        $this->undo($user, $second)->assertOk();
+        $this->assertSame('stock_audits', $locks[0] ?? null, 'the undo locks the audit first');
+        $this->assertSame(4, StockAuditItem::sole()->counted_quantity);
     }
 
     public function test_items_outside_the_audit_and_audits_not_in_progress_are_refused(): void
