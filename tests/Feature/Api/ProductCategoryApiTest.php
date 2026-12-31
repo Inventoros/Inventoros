@@ -414,4 +414,26 @@ class ProductCategoryApiTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_a_category_cannot_be_moved_under_itself_or_its_subcategory(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $root = $this->createCategory(['name' => 'Root', 'slug' => 'root']);
+        $child = $this->createCategory(['name' => 'Child', 'slug' => 'child', 'parent_id' => $root->id]);
+        $grandchild = $this->createCategory(['name' => 'Grandchild', 'slug' => 'grandchild', 'parent_id' => $child->id]);
+
+        // A loop leaves the branch with no root, so it drops out of the tree.
+        foreach ([$root->id, $child->id, $grandchild->id] as $parentId) {
+            $this->putJson("/api/v1/categories/{$root->id}", ['parent_id' => $parentId])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('parent_id');
+        }
+        $this->assertNull($root->fresh()->parent_id);
+
+        // Moving a subcategory elsewhere in the tree is fine.
+        $this->putJson("/api/v1/categories/{$grandchild->id}", ['parent_id' => $root->id])
+            ->assertOk()
+            ->assertJsonPath('data.parent_id', $root->id);
+    }
 }
