@@ -10,6 +10,7 @@ use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\TokenAbilities;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Support\Search;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -677,13 +678,32 @@ class ReportDataService
         }
 
         match ($operator) {
-            'contains' => $query->where($dbColumn, 'like', '%'.$value.'%'),
-            'starts_with' => $query->where($dbColumn, 'like', $value.'%'),
-            'ends_with' => $query->where($dbColumn, 'like', '%'.$value),
+            'contains' => $this->whereLike($query, $dbColumn, '%'.Search::escape((string) $value).'%'),
+            'starts_with' => $this->whereLike($query, $dbColumn, Search::escape((string) $value).'%'),
+            'ends_with' => $this->whereLike($query, $dbColumn, '%'.Search::escape((string) $value)),
             'is_null' => $query->whereNull($dbColumn),
             'is_not_null' => $query->whereNotNull($dbColumn),
             default => null,
         };
+    }
+
+    /**
+     * A LIKE match in which `%` and `_` typed by the user are plain
+     * characters (the pattern is escaped with Search::escape()), ignoring
+     * case on every database, as LIKE already does on MySQL and SQLite.
+     *
+     * @param  Builder  $query
+     * @param  string|Expression  $dbColumn
+     */
+    private function whereLike($query, $dbColumn, string $pattern): void
+    {
+        $pgsql = $query->getConnection()->getDriverName() === 'pgsql';
+        $column = $query->getGrammar()->wrap($dbColumn);
+
+        $query->whereRaw(
+            ($pgsql ? '('.$column.')::text ilike' : $column.' like').' ? escape \''.Search::ESCAPE.'\'',
+            [$pattern],
+        );
     }
 
     /**
