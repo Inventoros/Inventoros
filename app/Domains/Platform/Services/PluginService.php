@@ -69,6 +69,8 @@ final class PluginService
     {
         $plugins = [];
         $directories = File::directories($this->pluginsPath);
+        // Every plugin's activation status, in one query.
+        $records = Plugin::query()->get(['slug', 'is_active', 'activated_at'])->keyBy('slug');
 
         foreach ($directories as $directory) {
             $pluginSlug = basename($directory);
@@ -86,8 +88,7 @@ final class PluginService
                     continue;
                 }
 
-                // Get activation status from database
-                $dbPlugin = Plugin::where('slug', $pluginSlug)->first();
+                $dbPlugin = $records->get($pluginSlug);
 
                 $plugins[] = [
                     'slug' => $pluginSlug,
