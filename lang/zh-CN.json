@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "请选择本组织中可用的角色。",
     "Choose warehouses in this organization.": "请选择本组织的仓库。",
     "This user is not a member of the organization.": "此用户不是本组织的成员。",
+    "The selected :attribute is not a member of this organization.": "为 :attribute 选择的人员不是本组织的成员。",
     "The role must be admin, manager or member.": "角色必须是管理员、经理或成员。",
     "This is the user's home organization; change their role or account through the user screens.": "这是该用户的所属组织。请在用户页面更改其角色或账户。",
     "Cannot remove the last administrator of the organization.": "无法移除组织中的最后一位管理员。",

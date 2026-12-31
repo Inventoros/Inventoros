@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "Escolha funções disponíveis nesta organização.",
     "Choose warehouses in this organization.": "Escolha depósitos desta organização.",
     "This user is not a member of the organization.": "Este usuário não faz parte da organização.",
+    "The selected :attribute is not a member of this organization.": "A pessoa escolhida para :attribute não é membro desta organização.",
     "The role must be admin, manager or member.": "A função deve ser administrador, gerente ou membro.",
     "This is the user's home organization; change their role or account through the user screens.": "Esta é a organização de origem do usuário. Altere a função ou a conta na página Usuários.",
     "Cannot remove the last administrator of the organization.": "Não é possível remover o último administrador da organização.",

@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "Bu kuruluşta kullanılabilen rolleri seçin.",
     "Choose warehouses in this organization.": "Bu kuruluşa ait depoları seçin.",
     "This user is not a member of the organization.": "Bu kullanıcı kuruluşun üyesi değil.",
+    "The selected :attribute is not a member of this organization.": ":attribute için seçilen kişi bu kuruluşun üyesi değil.",
     "The role must be admin, manager or member.": "Rol, yönetici, müdür veya üye olmalıdır.",
     "This is the user's home organization; change their role or account through the user screens.": "Bu kuruluş kullanıcının ana kuruluşudur. Rolünü veya hesabını Kullanıcılar sayfasından değiştirin.",
     "Cannot remove the last administrator of the organization.": "Kuruluşun son yöneticisi kaldırılamaz.",

@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "이 조직에서 사용할 수 있는 역할을 선택하세요.",
     "Choose warehouses in this organization.": "이 조직의 창고를 선택하세요.",
     "This user is not a member of the organization.": "이 사용자는 조직의 구성원이 아닙니다.",
+    "The selected :attribute is not a member of this organization.": ":attribute에 선택한 사람은 이 조직의 구성원이 아닙니다.",
     "The role must be admin, manager or member.": "역할은 관리자, 매니저 또는 구성원이어야 합니다.",
     "This is the user's home organization; change their role or account through the user screens.": "이 조직은 해당 사용자의 소속 조직입니다. 사용자 화면에서 역할이나 계정을 변경하세요.",
     "Cannot remove the last administrator of the organization.": "조직의 마지막 관리자를 제거할 수 없습니다.",

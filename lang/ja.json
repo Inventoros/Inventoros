@@ -30,6 +30,7 @@
     "Choose roles available in this organization.": "この組織で利用できるロールを選んでください。",
     "Choose warehouses in this organization.": "この組織の倉庫を選んでください。",
     "This user is not a member of the organization.": "このユーザーは組織のメンバーではありません。",
+    "The selected :attribute is not a member of this organization.": ":attributeで選択した人はこの組織のメンバーではありません。",
     "The role must be admin, manager or member.": "ロールには管理者、マネージャー、メンバーのいずれかを指定してください。",
     "This is the user's home organization; change their role or account through the user screens.": "ここはユーザーの所属組織です。ロールやアカウントはユーザー画面から変更してください。",
     "Cannot remove the last administrator of the organization.": "組織の最後の管理者を外すことはできません。",
