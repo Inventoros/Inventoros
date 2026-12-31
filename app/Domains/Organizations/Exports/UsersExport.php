@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Organizations\Exports;
 
 use App\Domains\Organizations\Models\User;
+use App\Support\SpreadsheetSafety;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -35,8 +37,8 @@ final class UsersExport implements FromQuery, WithHeadings, WithMapping, WithSty
     /**
      * Create a new export instance.
      *
-     * @param int $organizationId The organization to export users from
-     * @param array $filters Optional filters (role_id, is_active)
+     * @param  int  $organizationId  The organization to export users from
+     * @param  array  $filters  Optional filters (role_id)
      */
     public function __construct($organizationId, array $filters = [])
     {
@@ -47,21 +49,17 @@ final class UsersExport implements FromQuery, WithHeadings, WithMapping, WithSty
     /**
      * Query for users to export
      */
-    public function query(): \Illuminate\Database\Eloquent\Builder
+    public function query(): Builder
     {
         $query = User::query()
             ->with(['roles'])
             ->forOrganization($this->organizationId);
 
         // Apply filters
-        if (!empty($this->filters['role_id'])) {
+        if (! empty($this->filters['role_id'])) {
             $query->whereHas('roles', function ($q) {
                 $q->where('roles.id', $this->filters['role_id']);
             });
-        }
-
-        if (!empty($this->filters['is_active']) && $this->filters['is_active'] !== 'all') {
-            $query->where('is_active', $this->filters['is_active'] === 'active');
         }
 
         // Read in chunks: the id keeps rows created at the same moment in one
@@ -79,10 +77,8 @@ final class UsersExport implements FromQuery, WithHeadings, WithMapping, WithSty
             'Name',
             'Email',
             'Roles',
-            'Status',
             'Email Verified',
             'Created At',
-            'Last Login',
             // Base role (member/manager/admin). With Name, Email and Roles this
             // makes the export re-importable. Passwords are never exported.
             'Role',
@@ -94,15 +90,13 @@ final class UsersExport implements FromQuery, WithHeadings, WithMapping, WithSty
      */
     public function map($user): array
     {
-        return \App\Support\SpreadsheetSafety::neutraliseRow([
+        return SpreadsheetSafety::neutraliseRow([
             $user->id,
             $user->name,
             $user->email,
             $user->roles->pluck('name')->implode(', '),
-            $user->is_active ? 'Active' : 'Inactive',
             $user->email_verified_at ? 'Yes' : 'No',
             $user->created_at->format('Y-m-d H:i:s'),
-            $user->last_login_at ? $user->last_login_at->format('Y-m-d H:i:s') : 'Never',
             $user->role,
         ]);
     }
