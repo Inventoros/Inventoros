@@ -92,6 +92,7 @@
     "Product updated successfully.": "업데이트 완료: 상품.",
     "Product duplicated successfully.": "복제 완료: 상품.",
     "Product deleted successfully.": "삭제 완료: 상품.",
+    "The new price of :name would be above :max. No prices were changed.": ":name의 새 가격이 :max을(를) 초과합니다. 가격이 변경되지 않았습니다.",
     "Location created successfully.": "생성 완료: 위치.",
     "Location updated successfully.": "업데이트 완료: 위치.",
     "Location deleted successfully.": "삭제 완료: 위치.",

@@ -92,6 +92,7 @@
     "Product updated successfully.": "Обновление завершено: Товар.",
     "Product duplicated successfully.": "Копирование завершено: Товар.",
     "Product deleted successfully.": "Удаление завершено: Товар.",
+    "The new price of :name would be above :max. No prices were changed.": "Новая цена :name превысила бы :max. Цены не изменены.",
     "Location created successfully.": "Создание завершено: Место хранения.",
     "Location updated successfully.": "Обновление завершено: Место хранения.",
     "Location deleted successfully.": "Удаление завершено: Место хранения.",

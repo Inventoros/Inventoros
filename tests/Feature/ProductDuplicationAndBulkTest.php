@@ -495,6 +495,26 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame('0.12', $first->fresh()->price);
     }
 
+    public function test_bulk_price_change_past_the_largest_price_changes_nothing(): void
+    {
+        // price is decimal(10, 2): MySQL and PostgreSQL refuse 109,999,989.00.
+        $cheap = $this->createProduct(['name' => 'Cheap', 'price' => 10.00]);
+        $dear = $this->createProduct(['name' => 'Dear', 'sku' => 'DEAR-1', 'price' => 99999990.00]);
+
+        $this->actingAs($this->admin)
+            ->from(route('products.index'))
+            ->post(route('products.bulk.update-price'), [
+                'ids' => [$cheap->id, $dear->id],
+                'type' => 'percentage',
+                'value' => 10,
+            ])
+            ->assertRedirect(route('products.index'))
+            ->assertSessionHasErrors('value');
+
+        $this->assertSame('10.00', $cheap->fresh()->price);
+        $this->assertSame('99999990.00', $dear->fresh()->price);
+    }
+
     // ==================== BULK EXPORT TESTS ====================
 
     public function test_admin_can_bulk_export_products(): void

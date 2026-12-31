@@ -92,6 +92,7 @@
     "Product updated successfully.": "Güncellendi: Ürün.",
     "Product duplicated successfully.": "Çoğaltıldı: Ürün.",
     "Product deleted successfully.": "Silindi: Ürün.",
+    "The new price of :name would be above :max. No prices were changed.": ":name için yeni fiyat :max değerini aşacaktı. Hiçbir fiyat değiştirilmedi.",
     "Location created successfully.": "Oluşturuldu: Konum.",
     "Location updated successfully.": "Güncellendi: Konum.",
     "Location deleted successfully.": "Silindi: Konum.",
