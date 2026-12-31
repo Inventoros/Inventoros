@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals.index');
 Route::post('/approvals/{type}/{id}/approve', [ApprovalController::class, 'approve'])
-    ->whereIn('type', \App\Domains\Approvals\Services\ApprovalService::TYPES)->whereNumber('id')
+    ->whereIn('type', \App\Domains\Approvals\Services\ApprovalService::TYPES)->where('id', '[0-9]{1,18}')
     ->name('approvals.approve');
 Route::post('/approvals/{type}/{id}/reject', [ApprovalController::class, 'reject'])
-    ->whereIn('type', \App\Domains\Approvals\Services\ApprovalService::TYPES)->whereNumber('id')
+    ->whereIn('type', \App\Domains\Approvals\Services\ApprovalService::TYPES)->where('id', '[0-9]{1,18}')
     ->name('approvals.reject');

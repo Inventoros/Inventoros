@@ -111,6 +111,21 @@ final class PermissionsAndIsolationTest extends TestCase
         }
     }
 
+    public function test_an_id_too_large_for_an_integer_is_not_found_rather_than_a_server_error(): void
+    {
+        $user = $this->workerFor('adjust');
+        $huge = '99999999999999999999';
+
+        $this->actingAs($user)->getJson("/scan/sessions/{$huge}")->assertNotFound();
+        $this->actingAs($user)->postJson("/scan/sessions/{$huge}/scans", ['client_id' => 'c-1'])->assertNotFound();
+        $this->actingAs($user)->postJson("/scan/sessions/{$huge}/complete")->assertNotFound();
+        $this->actingAs($user)->postJson("/scan/sessions/{$huge}/cancel")->assertNotFound();
+        $this->actingAs($user)->postJson("/scan/scans/{$huge}/undo", ['client_id' => 'c-2'])->assertNotFound();
+        $this->actingAs($user)->postJson("/scan/sessions/{$huge}/unreadable/{$huge}/serial", ['serial' => 'S-1'])->assertNotFound();
+        $this->actingAs($this->admin)->post("/approvals/purchase_order/{$huge}/approve")->assertNotFound();
+        $this->actingAs($this->admin)->post("/approvals/purchase_order/{$huge}/reject", ['notes' => 'No'])->assertNotFound();
+    }
+
     public function test_another_organization_cannot_use_or_undo_this_organizations_sessions(): void
     {
         $user = $this->workerFor('adjust');

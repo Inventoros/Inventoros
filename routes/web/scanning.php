@@ -16,20 +16,21 @@ use Illuminate\Support\Facades\Route;
 | permissions on the server (StationPermissions), so no permission
 | middleware is set here; resolve needs view_products, like the other
 | barcode lookups. A handheld scanner sends many requests a minute, hence
-| the generous throttle.
+| the generous throttle. Ids are at most 18 digits, so one too large for an
+| integer is not found rather than failing the controller's int parameter.
 |
 */
 
 Route::prefix('scan')->name('scan.')->middleware('throttle:600,1')->group(function () {
     Route::post('/resolve', [StationController::class, 'resolve'])->name('resolve');
     Route::post('/sessions', [StationController::class, 'open'])->name('sessions.store');
-    Route::get('/sessions/{session}', [StationController::class, 'show'])->whereNumber('session')->name('sessions.show');
-    Route::post('/sessions/{session}/scans', [StationController::class, 'commit'])->whereNumber('session')->name('sessions.scans');
-    Route::post('/sessions/{session}/complete', [StationController::class, 'complete'])->whereNumber('session')->name('sessions.complete');
-    Route::post('/sessions/{session}/cancel', [StationController::class, 'cancel'])->whereNumber('session')->name('sessions.cancel');
-    Route::post('/scans/{scan}/undo', [StationController::class, 'undo'])->whereNumber('scan')->name('scans.undo');
+    Route::get('/sessions/{session}', [StationController::class, 'show'])->where('session', '[0-9]{1,18}')->name('sessions.show');
+    Route::post('/sessions/{session}/scans', [StationController::class, 'commit'])->where('session', '[0-9]{1,18}')->name('sessions.scans');
+    Route::post('/sessions/{session}/complete', [StationController::class, 'complete'])->where('session', '[0-9]{1,18}')->name('sessions.complete');
+    Route::post('/sessions/{session}/cancel', [StationController::class, 'cancel'])->where('session', '[0-9]{1,18}')->name('sessions.cancel');
+    Route::post('/scans/{scan}/undo', [StationController::class, 'undo'])->where('scan', '[0-9]{1,18}')->name('scans.undo');
     Route::post('/sessions/{session}/unreadable/{scan}/serial', [StationController::class, 'resolveUnreadable'])
-        ->whereNumber(['session', 'scan'])
+        ->where(['session' => '[0-9]{1,18}', 'scan' => '[0-9]{1,18}'])
         ->name('sessions.unreadable.serial');
 });
 
