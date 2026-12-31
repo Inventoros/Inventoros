@@ -415,4 +415,20 @@ class StockAdjustmentApprovalTest extends TestCase
             ->assertSessionHas('success');
         $this->assertSame('rejected', $request->fresh()->status);
     }
+
+    public function test_approving_a_request_whose_location_was_archived_says_so_and_keeps_it_open(): void
+    {
+        $this->enableApprovals(['stock_adjustments_enabled' => true]);
+        $this->webAdjust(5, ['location_id' => $this->locationA->id]);
+        $request = StockAdjustmentRequest::sole();
+        $this->locationA->delete();
+
+        $this->actingAs($this->approver)
+            ->post(route('approvals.approve', ['type' => 'stock_adjustment', 'id' => $request->id]))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'A product or location on it no longer exists.');
+
+        $this->assertSame('pending', $request->fresh()->status);
+        $this->assertSame(100, $this->product->fresh()->stock);
+    }
 }
