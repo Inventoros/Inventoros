@@ -564,6 +564,9 @@ class ProductController extends Controller
         $newProduct = $product->replicate(['id', 'created_at', 'updated_at', 'deleted_at']);
         $newProduct->name = $product->name.' (Copy)';
         $newProduct->stock = 0;
+        // A scan finds one product per barcode, so the copy starts without one.
+        $newProduct->barcode = null;
+        $newProduct->barcode_type = null;
 
         // Generate a unique SKU. Deleted products keep theirs: the
         // (organization, sku) unique index still counts them.
