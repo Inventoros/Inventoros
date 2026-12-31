@@ -167,7 +167,7 @@ class ReportDataService
 
         $rows = match ($dataSource) {
             'products' => $this->queryProducts($organizationId, $columns, $filters, $sort),
-            'orders' => $this->queryOrders($organizationId, $columns, $filters, $sort),
+            'orders' => $this->queryOrders($user, $organizationId, $columns, $filters, $sort),
             'stock_adjustments' => $this->queryStockAdjustments($user, $organizationId, $columns, $filters, $sort),
             'customers' => $this->queryCustomers($organizationId, $columns, $filters, $sort),
             'suppliers' => $this->querySuppliers($organizationId, $columns, $filters, $sort),
@@ -364,11 +364,15 @@ class ReportDataService
     /**
      * Query orders data source.
      */
-    private function queryOrders(int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
+    private function queryOrders(User $user, int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
     {
         $query = DB::table('orders')
             ->where('orders.organization_id', $organizationId)
             ->whereNull('orders.deleted_at');
+
+        // The orders the user may see on the orders list: those with no
+        // warehouse and those in one of their warehouses.
+        app(WarehouseAccessService::class)->scopeOrders($query, $user);
 
         $columnMap = [
             'order_number' => 'orders.order_number',
