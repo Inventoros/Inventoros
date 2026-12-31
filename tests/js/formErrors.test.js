@@ -4,7 +4,8 @@
 // or a refused save looks like a save that did nothing: the button stops
 // spinning and the user never learns which field was wrong. For every
 // useForm({...}) in a component, each field's error has to be rendered
-// (form.errors.field, form.errors[`field.${i}`], fieldErrorAttrs('field')),
+// (form.errors.field, form.errors[`field.${i}`], fieldErrorAttrs('field'),
+// fieldErrors(form.errors, 'field')),
 // or the whole error bag has to be shown
 // (a v-for over form.errors, ActionError, FormErrorSummary).
 //
@@ -42,8 +43,6 @@ const PENDING = {
     'Pages/Orders/Show.vue': ['paymentForm.notes'],
     'Pages/Plugins/Index.vue': ['uploadForm.plugin'],
     'Pages/PurchaseOrders/Edit.vue': ['form.shipping'],
-    'Pages/Reports/Builder/Create.vue': ['form.description', 'form.filters', 'form.sort', 'form.chart_type', 'form.chart_field'],
-    'Pages/Reports/Builder/Edit.vue': ['form.description', 'form.filters', 'form.sort', 'form.chart_type', 'form.chart_field'],
     'Pages/Settings/Shipping.vue': ['form.default_parcel'],
 };
 

@@ -57,7 +57,7 @@ export function fieldsWithoutErrors(source) {
         for (const { key, value } of topLevelEntries(source.slice(open + 1, close))) {
             if (isBoolean(value) || isCheckbox(source, form, key)) continue;
             const shown = new RegExp(
-                `${form}\\.errors(\\.${key}\\b|\\[['"\`]${key}['"\`.])|ErrorAttrs\\(['"]${key}['"]|errorFor\\(['"]${key}['"]`,
+                `${form}\\.errors(\\.${key}\\b|\\[['"\`]${key}['"\`.])|ErrorAttrs\\(['"]${key}['"]|errorFor\\(['"]${key}['"]|fieldErrors\\(${form}\\.errors,\\s*['"]${key}['"]`,
             );
             if (!shown.test(rest)) missing.push({ form, field: key });
         }
