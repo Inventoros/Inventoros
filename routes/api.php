@@ -89,7 +89,7 @@ Route::prefix('v1')->as('api.')->middleware('throttle:api')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/tokens', [AuthController::class, 'createToken']);
-        Route::delete('/tokens/{tokenId}', [AuthController::class, 'revokeToken']);
+        Route::delete('/tokens/{tokenId}', [AuthController::class, 'revokeToken'])->whereNumber('tokenId');
 
         Route::prefix('organization')->name('organization.')->middleware('api.permission:manage_members')->group(function () {
             Route::get('members', [OrganizationMemberController::class, 'index'])->name('members.index');
