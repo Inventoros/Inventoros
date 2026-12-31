@@ -29,6 +29,7 @@ import { formatMoney, formatNumber } from '@/lib/money';
 import { formatTaxRate, grossFromNet } from '@/lib/lineTax';
 import { displayDate, displayDateTime } from '@/lib/dates';
 import { isAtOrBelowMinimum, onHandStock, stockStatus as stockStatusOf, stockValue } from '@/lib/productStock';
+import { runExclusive } from '@/lib/exclusive';
 import {
     Boxes,
     DollarSign,
@@ -313,9 +314,8 @@ watch(() => props.product.components, (val) => {
     components.value = val || [];
 });
 
-const duplicateProduct = () => {
-    router.post(route('products.duplicate', props.product.id));
-};
+const duplicating = ref(false);
+const duplicateProduct = () => runExclusive(duplicating, (done) => router.post(route('products.duplicate', props.product.id), {}, { onFinish: done }));
 
 const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-text-secondary';
 const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring';
@@ -338,7 +338,7 @@ const fieldInput = 'h-9 w-full rounded-md border border-border-subtle bg-surface
         <PageHeader :title="product.display_name ?? product.name" :description="`SKU: ${product.sku}`">
             <template #actions>
                 <PluginSlot slot="actions" :components="pluginComponents?.actions" />
-                <Button v-if="hasPermission('create_products')" variant="secondary" size="sm" @click="duplicateProduct">
+                <Button v-if="hasPermission('create_products')" variant="secondary" size="sm" @click="duplicateProduct" :disabled="duplicating">
                     <Copy :size="14" />
                     {{ t('products.duplicate') }}
                 </Button>
