@@ -66,7 +66,8 @@ final class StoreOrderRequest extends FormRequest
             'notes' => 'nullable|string',
             'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->where('organization_id', $organizationId)],
             'items' => 'required|array|min:1',
-            'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
+            // A deleted product cannot be sold on a new order.
+            'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.product_variant_id' => ['nullable', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)],
             'items.*.quantity' => 'required|integer|min:1|max:2147483647',
             'items.*.unit_price' => 'required|numeric|decimal:0,2|min:0|max:99999999.99',

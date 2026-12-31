@@ -204,7 +204,9 @@ final class OrderService
             foreach (array_values($data['items']) as $index => $item) {
                 $pid = $item['product_id'];
                 if (! $products->has($pid)) {
-                    throw new \Exception("Product not found: {$pid}");
+                    // Unknown, another organization's, or deleted since the
+                    // caller validated it: a refused line, as in replaceItems().
+                    throw new InvalidOrderItemException("Product not found: {$pid}");
                 }
                 $product = $products[$pid];
                 if ($adjustStock) {
