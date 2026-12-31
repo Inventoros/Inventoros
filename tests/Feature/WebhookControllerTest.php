@@ -360,4 +360,25 @@ class WebhookControllerTest extends TestCase
         Queue::assertNothingPushed();
         $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed']);
     }
+
+    public function test_a_webhook_url_must_be_http_or_https(): void
+    {
+        $webhook = $this->createWebhook();
+
+        // Deliveries refuse any other scheme, so the webhook would never work.
+        foreach (['ftp://example.com/hook', 'file:///etc/passwd', 'gopher://example.com/'] as $url) {
+            $this->actingAs($this->admin)
+                ->post(route('webhooks.store'), ['name' => 'Hook', 'url' => $url, 'events' => ['order.created']])
+                ->assertSessionHasErrors('url');
+            $this->actingAs($this->admin)
+                ->put(route('webhooks.update', $webhook), ['name' => 'Hook', 'url' => $url, 'events' => ['order.created']])
+                ->assertSessionHasErrors('url');
+        }
+
+        $this->assertDatabaseCount('webhooks', 1);
+        $this->assertSame('https://example.com/webhook', $webhook->fresh()->url);
+        $this->actingAs($this->admin)
+            ->post(route('webhooks.store'), ['name' => 'Hook', 'url' => 'http://example.com/hook', 'events' => ['order.created']])
+            ->assertSessionHasNoErrors();
+    }
 }
