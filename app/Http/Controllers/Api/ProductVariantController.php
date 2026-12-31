@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * @tags Product Variants
@@ -229,7 +230,7 @@ class ProductVariantController extends Controller
 
         $validated = $request->validate([
             'quantity' => ['required', 'integer'],
-            'location_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('product_locations', 'id')->where('organization_id', $product->organization_id)->whereNull('deleted_at')],
+            'location_id' => ['nullable', 'integer', Rule::exists('product_locations', 'id')->where('organization_id', $product->organization_id)->whereNull('deleted_at')],
             'type' => ['required', 'string', 'in:increase,decrease,recount,damage,return,received'],
             'reason' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
@@ -299,9 +300,9 @@ class ProductVariantController extends Controller
             'variants.*.sku' => ['nullable', 'string', 'max:255'],
             'variants.*.barcode' => ['nullable', 'string', 'max:255'],
             'variants.*.option_values' => ['required', 'array'],
-            'variants.*.price' => ['nullable', 'numeric', 'min:0'],
-            'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
-            'variants.*.stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'variants.*.stock' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'variants.*.is_active' => ['nullable', 'boolean'],
         ]);
 
