@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "已删除：供应商。",
     "Work order created successfully.": "已创建：工单。",
     "Work order started successfully.": "已开始：工单。",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "此工单所需的某个组件数量超过了单行可记录的上限（99,999,999.99）。请将其拆分为较小的工单。",
     "Order created successfully.": "已创建：订单。",
     "Order updated successfully.": "已更新：订单。",
     "Order deleted successfully.": "已删除：订单。",

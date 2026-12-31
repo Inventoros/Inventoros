@@ -233,4 +233,18 @@ final class WorkOrderIntegrityTest extends TestCase
 
         return $order;
     }
+
+    public function test_a_component_need_beyond_what_a_line_records_is_refused(): void
+    {
+        // 999,999 units x 1,000 per unit = 999,999,000, past the 99,999,999.99
+        // a component line holds: the database would refuse the insert.
+        ProductComponent::where('parent_product_id', $this->assembly->id)->update(['quantity' => 1000]);
+
+        $this->actingAs($this->admin)
+            ->post(route('work-orders.store'), ['product_id' => $this->assembly->id, 'quantity' => 999999])
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertSame(0, WorkOrder::count());
+        $this->assertSame(0, WorkOrderItem::count());
+    }
 }

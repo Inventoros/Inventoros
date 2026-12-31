@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "Eliminazione completata: Fornitore.",
     "Work order created successfully.": "Creazione completata: Ordine di lavoro.",
     "Work order started successfully.": "Avvio completato: Ordine di lavoro.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "Questo ordine di lavoro richiede di un componente più di quanto una riga possa registrare (99.999.999,99). Dividilo in ordini di lavoro più piccoli.",
     "Order created successfully.": "Creazione completata: Ordine.",
     "Order updated successfully.": "Aggiornamento completato: Ordine.",
     "Order deleted successfully.": "Eliminazione completata: Ordine.",

@@ -65,6 +65,11 @@ final class WorkOrderService
      */
     private const MAX_KIT_DEPTH = 5;
 
+    /**
+     * The most of one component a work order line can record.
+     */
+    private const MAX_LINE_QUANTITY = 99999999.99;
+
     public function __construct(
         private readonly TrackedStockAllocationService $tracked,
         private readonly ProductLocationStockService $bins,
@@ -141,6 +146,13 @@ final class WorkOrderService
         }
 
         $componentLines = $this->componentLines($product, $quantity);
+        foreach ($componentLines as $line) {
+            // quantity_required is decimal(10, 2): a larger need would make
+            // the insert fail with a database error.
+            if (round($line['quantity'], 2) > self::MAX_LINE_QUANTITY) {
+                throw new InvalidStateException(__('This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.'), 'quantity_too_large');
+            }
+        }
         $outputVariant = $this->resolveVariant($product, $this->intOrNull($data['product_variant_id'] ?? null));
 
         $chosenVariants = [];

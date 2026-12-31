@@ -117,6 +117,7 @@
     "Supplier deleted successfully.": "Suppression effectuée: Fournisseur.",
     "Work order created successfully.": "Création effectuée: Ordre de fabrication.",
     "Work order started successfully.": "Démarrage effectué: Ordre de fabrication.",
+    "This work order needs more of a component than one line can record (99,999,999.99). Split it into smaller work orders.": "Cet ordre de fabrication demande plus d’un composant qu’une ligne ne peut en enregistrer (99 999 999,99). Divisez-le en ordres plus petits.",
     "Order created successfully.": "Création effectuée: Commande.",
     "Order updated successfully.": "Mise à jour effectuée: Commande.",
     "Order deleted successfully.": "Suppression effectuée: Commande.",

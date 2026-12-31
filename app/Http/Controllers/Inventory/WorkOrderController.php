@@ -151,6 +151,10 @@ class WorkOrderController extends Controller
                 return redirect()->back()->withErrors(['product_id' => $e->getMessage()])->withInput();
             }
 
+            if ($e->errorCode === 'quantity_too_large') {
+                return redirect()->back()->withErrors(['quantity' => $e->getMessage()])->withInput();
+            }
+
             return redirect()->back()->with('error', $e->getMessage())->withInput();
         }
 
