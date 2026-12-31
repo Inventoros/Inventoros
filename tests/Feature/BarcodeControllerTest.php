@@ -104,6 +104,14 @@ class BarcodeControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_bulk_print_answers_ids_sent_as_a_list_with_400_not_500(): void
+    {
+        // ?ids[]=1 is a list, not the comma-separated text the page sends.
+        $this->actingAs($this->admin)
+            ->get(route('products.barcode.bulk-print').'?ids[]='.$this->product->id)
+            ->assertStatus(400);
+    }
+
     public function test_guest_cannot_access_barcode_routes(): void
     {
         $response = $this->get(route('products.barcode.generate', $this->product));
