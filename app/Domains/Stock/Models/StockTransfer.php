@@ -143,13 +143,14 @@ class StockTransfer extends Model
     }
 
     /**
-     * Get the source location.
+     * Get the source location, archived or not: the transfer's history keeps
+     * naming it.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Domains\Stock\Models\ProductLocation, $this>
      */
     public function fromLocation(): BelongsTo
     {
-        return $this->belongsTo(ProductLocation::class, 'from_location_id');
+        return $this->belongsTo(ProductLocation::class, 'from_location_id')->withTrashed();
     }
 
     /**
@@ -159,7 +160,7 @@ class StockTransfer extends Model
      */
     public function toLocation(): BelongsTo
     {
-        return $this->belongsTo(ProductLocation::class, 'to_location_id');
+        return $this->belongsTo(ProductLocation::class, 'to_location_id')->withTrashed();
     }
 
     /**
