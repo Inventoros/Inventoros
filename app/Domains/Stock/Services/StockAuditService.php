@@ -129,6 +129,26 @@ final class StockAuditService
     }
 
     /**
+     * Delete a draft audit. The status is read again under the audit row
+     * lock that start() takes, so a draft started meanwhile is not deleted.
+     *
+     * @throws InvalidStateException invalid_status when it is no longer a draft
+     */
+    public function deleteDraft(StockAudit $audit, User $actor): void
+    {
+        $this->warehouseAccess->authorizeStockAudit($actor, $audit);
+
+        DB::transaction(function () use ($audit, $actor): void {
+            $locked = StockAudit::whereKey($audit->id)->where('organization_id', $actor->organization_id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'draft') {
+                throw new InvalidStateException('Only draft audits can be deleted.', 'invalid_status');
+            }
+
+            $locked->delete();
+        });
+    }
+
+    /**
      * Point a draft audit at another location (null: the whole organization)
      * and rebuild its lines for it, so a line never carries the bin or the
      * quantity of the old location. An audit that covered everything in its
