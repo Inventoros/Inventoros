@@ -58,8 +58,8 @@ class CreateStockAdjustmentMutation extends Mutation
             ],
             'quantity' => [
                 'type' => Type::nonNull(Type::int()),
-                'description' => 'Adjustment quantity (positive or negative)',
-                'rules' => ['required', 'integer'],
+                'description' => 'Adjustment quantity (positive or negative, not zero)',
+                'rules' => ['required', 'integer', 'not_in:0'],
             ],
             'type' => [
                 'type' => Type::nonNull(Type::string()),
