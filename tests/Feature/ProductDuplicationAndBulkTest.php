@@ -230,6 +230,22 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame('ORIG-SKU-002-COPY-1', $copy->sku);
     }
 
+    public function test_duplicated_product_does_not_share_the_original_barcode(): void
+    {
+        // A scan finds one product per barcode (the oldest), so a copy that
+        // kept the barcode could never be scanned.
+        $product = $this->createProduct(['sku' => 'BC-1', 'barcode' => '4006381333931', 'barcode_type' => 'ean13']);
+
+        $this->actingAs($this->admin)
+            ->post(route('products.duplicate', $product))
+            ->assertSessionHas('success');
+
+        $copy = Product::where('sku', 'BC-1-COPY')->firstOrFail();
+        $this->assertNull($copy->barcode);
+        $this->assertNull($copy->barcode_type);
+        $this->assertSame('4006381333931', $product->fresh()->barcode);
+    }
+
     public function test_duplicated_product_has_zero_stock(): void
     {
         $product = $this->createProduct(['stock' => 500]);
