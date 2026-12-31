@@ -157,6 +157,7 @@
     "Secret regenerated": "تم إنشاء سر جديد.",
     "Test webhook dispatched": "تم إرسال Webhook الاختباري.",
     "Delivery retry queued": "أُضيفت إعادة محاولة التسليم إلى قائمة الانتظار.",
+    "Only a failed delivery can be retried.": "لا يمكن إعادة المحاولة إلا لتسليم فاشل.",
     "API token created. Copy it now, it will not be shown again.": "تم إنشاء رمز API. انسخه الآن، فلن يُعرض مرة أخرى.",
     "API token revoked.": "تم إلغاء رمز API.",
     "Approval settings saved.": "تم حفظ إعدادات الموافقة.",

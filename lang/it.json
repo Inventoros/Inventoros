@@ -157,6 +157,7 @@
     "Secret regenerated": "Segreto rigenerato.",
     "Test webhook dispatched": "Webhook di prova inviato.",
     "Delivery retry queued": "Nuovo tentativo di consegna in coda.",
+    "Only a failed delivery can be retried.": "Si può ritentare solo una consegna non riuscita.",
     "API token created. Copy it now, it will not be shown again.": "Token API creato. Copialo ora: non verrà mostrato di nuovo.",
     "API token revoked.": "Token API revocato.",
     "Approval settings saved.": "Impostazioni di approvazione salvate.",

@@ -157,6 +157,7 @@
     "Secret regenerated": "シークレットを再生成しました。",
     "Test webhook dispatched": "テスト用Webhookを送信しました。",
     "Delivery retry queued": "配信の再試行をキューに追加しました。",
+    "Only a failed delivery can be retried.": "再試行できるのは失敗した配信のみです。",
     "API token created. Copy it now, it will not be shown again.": "APIトークンを作成しました。再表示されないため、今すぐコピーしてください。",
     "API token revoked.": "APIトークンを失効させました。",
     "Approval settings saved.": "承認設定を保存しました。",

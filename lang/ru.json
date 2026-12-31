@@ -157,6 +157,7 @@
     "Secret regenerated": "Секретный ключ создан заново.",
     "Test webhook dispatched": "Тестовый вебхук отправлен.",
     "Delivery retry queued": "Повторная попытка доставки добавлена в очередь.",
+    "Only a failed delivery can be retried.": "Повторить можно только неудачную доставку.",
     "API token created. Copy it now, it will not be shown again.": "Токен API создан. Скопируйте его сейчас: повторно он показан не будет.",
     "API token revoked.": "Токен API отозван.",
     "Approval settings saved.": "Настройки согласования сохранены.",

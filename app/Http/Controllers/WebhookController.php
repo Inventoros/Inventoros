@@ -184,12 +184,17 @@ class WebhookController extends Controller
             abort(403);
         }
 
-        $delivery->update([
-            'status' => 'pending',
-            'attempts' => 0,
-        ]);
+        // Only from failed, and in one statement: a second click (or a
+        // delivery still being tried) must not queue the same payload twice.
+        $claimed = WebhookDelivery::whereKey($delivery->id)
+            ->where('status', WebhookDelivery::STATUS_FAILED)
+            ->update(['status' => WebhookDelivery::STATUS_PENDING, 'attempts' => 0]);
 
-        WebhookDeliveryJob::dispatch($delivery);
+        if ($claimed === 0) {
+            return redirect()->back()->with('error', __('Only a failed delivery can be retried.'));
+        }
+
+        WebhookDeliveryJob::dispatch($delivery->refresh());
 
         return redirect()->back()->with('success', __('Delivery retry queued'));
     }
