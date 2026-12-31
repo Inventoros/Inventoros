@@ -3,14 +3,18 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Card from '@/Components/ui/Card.vue';
 import Button from '@/Components/ui/Button.vue';
+import Badge from '@/Components/ui/Badge.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, Eye } from '@lucide/vue';
+import { ArrowLeft, Check, Eye } from '@lucide/vue';
 
 import { useI18n } from 'vue-i18n';
-import { permissionCategoryLabel, permissionDescription, permissionLabel, roleName } from '@/lib/permissionLabels';
+import { fieldErrors } from '@/lib/fieldErrors';
+import { permissionCategoryLabel, permissionDescription, permissionLabel, permissionSetDescription, permissionSetName, roleName } from '@/lib/permissionLabels';
 const props = defineProps({
     role: Object,
     permissions: Object,
+    permissionSets: { type: Array, default: () => [] },
+    selectedSetIds: { type: Array, default: () => [] },
 });
 
 
@@ -20,7 +24,19 @@ const form = useForm({
     name: props.role.name,
     description: props.role.description || '',
     permissions: props.role.permissions || [],
+    // The update replaces the role's permission sets with this list, so it
+    // starts from the sets the role already has.
+    permission_set_ids: [...props.selectedSetIds],
 });
+
+const togglePermissionSet = (setId) => {
+    const index = form.permission_set_ids.indexOf(setId);
+    if (index > -1) {
+        form.permission_set_ids.splice(index, 1);
+    } else {
+        form.permission_set_ids.push(setId);
+    }
+};
 
 const submit = () => {
     form.put(route('roles.update', props.role.id));
@@ -118,6 +134,48 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             {{ t('admin.roles.edit.systemDescHint') }}
                         </p>
                     </div>
+                </div>
+            </Card>
+
+            <!-- Permission Sets -->
+            <Card v-if="permissionSets.length > 0" :padded="false">
+                <div class="px-5 pt-5">
+                    <h3 class="text-sm font-semibold text-text-primary">{{ t('admin.roles.create.permissionSets') }}</h3>
+                    <p class="mt-1 text-sm text-text-tertiary">
+                        {{ t('admin.roles.create.permissionSetsHint') }}
+                    </p>
+                </div>
+                <div class="p-5">
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                        <button
+                            v-for="set in permissionSets"
+                            :key="set.id"
+                            type="button"
+                            :aria-pressed="form.permission_set_ids.includes(set.id)"
+                            @click="togglePermissionSet(set.id)"
+                            :class="[
+                                'rounded-lg border p-4 text-start transition-colors ds-focus-ring',
+                                form.permission_set_ids.includes(set.id)
+                                    ? 'border-brand bg-brand-soft'
+                                    : 'border-border-subtle bg-surface-canvas hover:border-border-strong'
+                            ]"
+                        >
+                            <div class="flex items-start gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <div class="font-medium text-text-primary">{{ permissionSetName(set, i18n) }}</div>
+                                    <div class="mt-1 text-xs text-text-tertiary">{{ permissionSetDescription(set, i18n) }}</div>
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <Badge variant="neutral" size="sm">{{ t('admin.roles.permissionsCount', { count: set.permission_count }, set.permission_count) }}</Badge>
+                                        <Badge v-if="set.is_template" variant="info" size="sm">{{ t('admin.roles.create.template') }}</Badge>
+                                    </div>
+                                </div>
+                                <div v-if="form.permission_set_ids.includes(set.id)" class="shrink-0">
+                                    <Check :size="18" class="text-brand" />
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                    <p v-for="message in fieldErrors(form.errors, 'permission_set_ids')" :key="message" :class="fieldError">{{ message }}</p>
                 </div>
             </Card>
 
