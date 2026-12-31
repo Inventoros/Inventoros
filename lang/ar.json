@@ -273,6 +273,7 @@
     "You cannot delete a role with permissions you do not hold.": "لا يمكنك حذف دور يتضمن صلاحيات لا تملكها.",
     "You cannot delete your own account.": "لا يمكنك حذف حسابك الخاص.",
     "Cannot delete the last administrator.": "لا يمكن حذف آخر مسؤول.",
+    "Cannot remove admin role from the last administrator.": "لا يمكن إزالة دور المسؤول من آخر مسؤول.",
     "Please start the setup process again.": "يرجى بدء عملية الإعداد من جديد.",
     "The provided code is invalid.": "الرمز المُدخل غير صالح.",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "المصادقة الثنائية مفعّلة بالفعل. عطّلها باستخدام كلمة المرور الحالية قبل إعدادها مجدداً.",

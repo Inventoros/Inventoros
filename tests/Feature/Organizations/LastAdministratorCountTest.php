@@ -74,4 +74,17 @@ final class LastAdministratorCountTest extends TestCase
 
         $this->assertSame('admin', $owner->fresh()->role);
     }
+
+    public function test_refusing_to_demote_the_last_administrator_is_explained_in_their_language(): void
+    {
+        $client = $this->organization('Client');
+        $owner = $this->homeUser($client, 'admin', 'Owner');
+        $owner->forceFill(['notification_preferences' => ['preferences' => ['language' => 'fr']]])->save();
+
+        $this->actingAs($owner)->put(route('users.update', $owner), [
+            'name' => $owner->name,
+            'email' => $owner->email,
+            'role' => 'member',
+        ])->assertSessionHasErrors(['role' => 'Impossible de retirer le rôle d’administrateur au dernier administrateur.']);
+    }
 }

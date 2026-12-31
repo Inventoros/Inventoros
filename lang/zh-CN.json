@@ -273,6 +273,7 @@
     "You cannot delete a role with permissions you do not hold.": "您无法删除包含您未拥有权限的角色。",
     "You cannot delete your own account.": "您无法删除自己的账户。",
     "Cannot delete the last administrator.": "无法删除最后一位管理员。",
+    "Cannot remove admin role from the last administrator.": "无法移除最后一位管理员的管理员角色。",
     "Please start the setup process again.": "请重新开始设置过程。",
     "The provided code is invalid.": "输入的验证码无效。",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "双重身份验证已启用。请先使用当前密码将其停用，然后再重新设置。",

@@ -273,6 +273,7 @@
     "You cannot delete a role with permissions you do not hold.": "본인에게 없는 권한이 포함된 역할은 삭제할 수 없습니다.",
     "You cannot delete your own account.": "자신의 계정은 삭제할 수 없습니다.",
     "Cannot delete the last administrator.": "마지막 관리자는 삭제할 수 없습니다.",
+    "Cannot remove admin role from the last administrator.": "마지막 관리자의 관리자 역할은 제거할 수 없습니다.",
     "Please start the setup process again.": "설정 과정을 다시 시작하세요.",
     "The provided code is invalid.": "입력한 코드가 유효하지 않습니다.",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "2단계 인증이 이미 활성화되어 있습니다. 다시 설정하기 전에 현재 비밀번호로 비활성화하세요.",

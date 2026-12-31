@@ -273,6 +273,7 @@
     "You cannot delete a role with permissions you do not hold.": "Nie możesz usunąć roli z uprawnieniami, których sam nie masz.",
     "You cannot delete your own account.": "Nie możesz usunąć własnego konta.",
     "Cannot delete the last administrator.": "Nie można usunąć ostatniego administratora.",
+    "Cannot remove admin role from the last administrator.": "Nie można odebrać roli administratora ostatniemu administratorowi.",
     "Please start the setup process again.": "Rozpocznij konfigurację ponownie.",
     "The provided code is invalid.": "Podany kod jest nieprawidłowy.",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "Uwierzytelnianie dwuskładnikowe jest już włączone. Wyłącz je przy użyciu obecnego hasła przed ponowną konfiguracją.",
