@@ -110,6 +110,25 @@ class DashboardTrendsTest extends TestCase
                 ->where('stats.revenueSamePeriodLastMonth', fn ($value) => (float) $value === 40.0));
     }
 
+    public function test_stock_movement_days_are_the_organizations_days(): void
+    {
+        // 19:00 on the 23rd in Los Angeles is already the 24th in UTC.
+        $this->organization->forceFill(['timezone' => 'America/Los_Angeles'])->save();
+        Carbon::setTestNow('2026-11-24 03:00:00');
+        $product = $this->product('ZONE');
+
+        $this->movement($product, 7, 'manual', '2026-11-24 02:00:00'); // 18:00 on the 23rd there
+        $this->movement($product, -2, 'order_fulfillment', '2026-11-23 07:00:00'); // 23:00 on the 22nd there
+        $this->movement($product, 50, 'manual', '2026-10-25 06:30:00'); // 23:30 on 24 October there (summer time): outside
+
+        $this->actingAs($this->admin)->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->has('stockMovements', 30)
+                ->where('stockMovements.0', ['date' => '2026-10-25', 'in' => 0, 'out' => 0, 'total' => 0])
+                ->where('stockMovements.29', ['date' => '2026-11-23', 'in' => 7, 'out' => 0, 'total' => 7])
+                ->where('stockMovements.28', ['date' => '2026-11-22', 'in' => 0, 'out' => 2, 'total' => -2]));
+    }
+
     public function test_stock_movement_has_every_day_split_into_in_and_out_without_internal_moves(): void
     {
         Carbon::setTestNow('2026-11-23 15:00:00');
