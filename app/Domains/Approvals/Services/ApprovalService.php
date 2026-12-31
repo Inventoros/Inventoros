@@ -662,10 +662,15 @@ final class ApprovalService
      */
     private function applyHeldAdjustment(StockAdjustmentRequest $request): StockAdjustment
     {
-        $product = Product::withoutGlobalScope(OrganizationScope::class)->findOrFail($request->product_id);
+        // Deleted while the request waited: say so instead of a bare 404, and
+        // leave the request open so it can be rejected.
+        $product = Product::withoutGlobalScope(OrganizationScope::class)->find($request->product_id);
         $variant = $request->product_variant_id
-            ? ProductVariant::withoutGlobalScope(OrganizationScope::class)->findOrFail($request->product_variant_id)
+            ? ProductVariant::withoutGlobalScope(OrganizationScope::class)->find($request->product_variant_id)
             : null;
+        if ($product === null || ($request->product_variant_id && $variant === null)) {
+            throw ApprovalException::invalidState(__('A product or location on it no longer exists.'));
+        }
 
         try {
             return $this->applyAdjustment(

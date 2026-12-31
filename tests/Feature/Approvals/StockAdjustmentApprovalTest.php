@@ -393,4 +393,26 @@ class StockAdjustmentApprovalTest extends TestCase
             ->assertJsonPath('data.decideApproval.status', 'approved');
         $this->assertSame(95, $this->product->fresh()->stock);
     }
+
+    public function test_approving_a_request_whose_product_was_deleted_says_so_and_keeps_it_open(): void
+    {
+        $this->enableApprovals(['stock_adjustments_enabled' => true]);
+        $this->webAdjust(-5);
+        $request = StockAdjustmentRequest::sole();
+        $this->product->delete();
+
+        $this->actingAs($this->approver)
+            ->post(route('approvals.approve', ['type' => 'stock_adjustment', 'id' => $request->id]))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'A product or location on it no longer exists.');
+
+        $this->assertSame('pending', $request->fresh()->status);
+        $this->assertSame(0, StockAdjustment::count());
+
+        // It can still be rejected, which clears it from the queue.
+        $this->actingAs($this->approver)
+            ->post(route('approvals.reject', ['type' => 'stock_adjustment', 'id' => $request->id]), ['notes' => 'Product retired'])
+            ->assertSessionHas('success');
+        $this->assertSame('rejected', $request->fresh()->status);
+    }
 }
