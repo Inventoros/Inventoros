@@ -39,17 +39,19 @@ final class UpdateProductRequest extends FormRequest
             'sku' => ['required', 'string', 'max:255', Rule::unique('products', 'sku')->where('organization_id', $organizationId)->ignore($product->id)],
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'purchase_price' => 'nullable|numeric|min:0',
+            // Money columns are decimal(10, 2) and counts 32-bit integers:
+            // larger values are a database error on MySQL and PostgreSQL.
+            'price' => 'required|numeric|min:0|max:99999999.99',
+            'purchase_price' => 'nullable|numeric|min:0|max:99999999.99',
             // Percent the product is sold at; the price stays net of it.
             'tax_rate' => 'nullable|numeric|decimal:0,3|min:0|max:100',
             // No `stock`: on-hand only moves through stock adjustments, so a
             // stale edit form cannot put sold units back. A submitted value is
             // dropped (ProductService::update ignores it too).
-            'min_stock' => 'required|integer|min:0',
-            'max_stock' => 'nullable|integer|min:0',
-            'reorder_point' => 'nullable|integer|min:0',
-            'reorder_quantity' => 'nullable|integer|min:0',
+            'min_stock' => 'required|integer|min:0|max:2147483647',
+            'max_stock' => 'nullable|integer|min:0|max:2147483647',
+            'reorder_point' => 'nullable|integer|min:0|max:2147483647',
+            'reorder_quantity' => 'nullable|integer|min:0|max:2147483647',
             'allow_backorder' => 'boolean',
             'release_date' => 'nullable|date',
             'barcode' => ['nullable', 'string', 'max:255', new BarcodeMatchesType($this->exists('barcode_type') ? $this->input('barcode_type') : $product->barcode_type)],
@@ -76,10 +78,10 @@ final class UpdateProductRequest extends FormRequest
             'variants.*.option_values' => 'required_with:variants|array',
             'variants.*.sku' => 'nullable|string|max:255',
             'variants.*.barcode' => 'nullable|string|max:255',
-            'variants.*.price' => 'nullable|numeric|min:0',
-            'variants.*.purchase_price' => 'nullable|numeric|min:0',
-            'variants.*.stock' => 'nullable|integer|min:0',
-            'variants.*.min_stock' => 'nullable|integer|min:0',
+            'variants.*.price' => 'nullable|numeric|min:0|max:99999999.99',
+            'variants.*.purchase_price' => 'nullable|numeric|min:0|max:99999999.99',
+            'variants.*.stock' => 'nullable|integer|min:0|max:2147483647',
+            'variants.*.min_stock' => 'nullable|integer|min:0|max:2147483647',
             'variants.*.is_active' => 'boolean',
         ] + $this->productSupplierRules($organizationId), $product, $this);
     }
