@@ -9,6 +9,7 @@ import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatMoney } from '@/lib/money';
+import { isZipFile } from '@/lib/pluginUpload';
 import { UploadCloud, Loader2, Puzzle, ExternalLink, ShieldCheck, Store } from '@lucide/vue';
 import { IconPlugins } from '@/icons';
 import { usePermissions } from '@/composables/usePermissions';
@@ -96,28 +97,33 @@ const uploadForm = useForm({
 const fileInput = ref(null);
 const isDragging = ref(false);
 
-const handleFileSelect = (event) => {
-    const file = event.target.files[0];
-    if (file && file.name.endsWith('.zip')) {
-        uploadForm.plugin = file;
-        submitUpload();
+// Anything but a ZIP is refused here with the same hint the drop zone shows;
+// the server's own refusal (too large, not a plugin) shows below it too.
+const chooseFile = (file) => {
+    if (!file || uploadForm.processing) return;
+    uploadForm.clearErrors();
+    if (!isZipFile(file)) {
+        uploadForm.setError('plugin', t('plugins.zipOnly'));
+        return;
     }
+    uploadForm.plugin = file;
+    submitUpload();
 };
+
+const handleFileSelect = (event) => chooseFile(event.target.files[0]);
 
 const handleDrop = (event) => {
     isDragging.value = false;
-    const file = event.dataTransfer.files[0];
-    if (file && file.name.endsWith('.zip')) {
-        uploadForm.plugin = file;
-        submitUpload();
-    }
+    chooseFile(event.dataTransfer.files[0]);
 };
 
 const submitUpload = () => {
     uploadForm.post(route('plugins.upload'), {
         preserveScroll: true,
-        onSuccess: () => {
-            uploadForm.reset();
+        onSuccess: () => uploadForm.reset(),
+        // Clear the picker either way, so choosing the same file again
+        // after a refusal fires change and uploads it.
+        onFinish: () => {
             if (fileInput.value) {
                 fileInput.value.value = '';
             }
@@ -345,6 +351,7 @@ const deletePlugin = (slug, name) => {
                 </div>
                 <p class="mt-2 text-xs text-text-tertiary">{{ t('plugins.zipOnly') }}</p>
             </div>
+            <p v-if="uploadForm.errors.plugin" role="alert" class="mt-3 text-sm text-status-danger">{{ uploadForm.errors.plugin }}</p>
             <div v-if="uploadForm.processing" class="mt-4 text-center">
                 <div class="inline-flex items-center gap-2 rounded-md bg-brand-soft px-4 py-2 text-sm text-brand">
                     <Loader2 :size="16" class="animate-spin" />
