@@ -23,7 +23,7 @@ class SearchController extends Controller
      */
     public function search(Request $request): JsonResponse
     {
-        $query = trim((string) $request->input('q', ''));
+        $query = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:255']])['q'] ?? ''));
         $user = $request->user();
         $organizationId = $user->organization_id;
         $limit = 5;
