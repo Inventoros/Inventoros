@@ -145,6 +145,19 @@ final class StationPagesTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('scans', 2));
     }
 
+    public function test_a_workflow_filter_sent_as_a_list_is_ignored_rather_than_failing(): void
+    {
+        $alice = $this->worker(['view_products']);
+        $this->historyScan($alice, 'move', 'Moved by Alice');
+
+        $this->actingAs($alice)
+            ->get(route('scan.history').'?workflow[]=move')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('workflow', '')
+                ->has('scans', 1));
+    }
+
     public function test_history_lists_open_sessions_with_a_cancel_link_only_for_an_admin(): void
     {
         $alice = $this->worker(['view_products']);
