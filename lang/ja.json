@@ -201,6 +201,7 @@
     "You cannot delete a role with permissions you do not hold.": "自分が持っていない権限を含むロールは削除できません。",
     "You cannot delete your own account.": "自分のアカウントは削除できません。",
     "Cannot delete the last administrator.": "最後の管理者は削除できません。",
+    "Cannot remove admin role from the last administrator.": "最後の管理者から管理者ロールを外すことはできません。",
     "Please start the setup process again.": "設定を最初からやり直してください。",
     "The provided code is invalid.": "入力されたコードは無効です。",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "二要素認証はすでに有効です。再設定する前に、現在のパスワードで無効にしてください。",

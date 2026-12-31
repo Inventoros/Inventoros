@@ -201,6 +201,7 @@
     "You cannot delete a role with permissions you do not hold.": "Sahip olmadığınız izinleri içeren bir rolü silemezsiniz.",
     "You cannot delete your own account.": "Kendi hesabınızı silemezsiniz.",
     "Cannot delete the last administrator.": "Son yönetici silinemez.",
+    "Cannot remove admin role from the last administrator.": "Son yöneticiden yönetici rolü kaldırılamaz.",
     "Please start the setup process again.": "Lütfen kurulum işlemini yeniden başlatın.",
     "The provided code is invalid.": "Girilen kod geçersiz.",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "İki faktörlü kimlik doğrulama zaten etkin. Yeniden kurmadan önce mevcut parolanızla devre dışı bırakın.",

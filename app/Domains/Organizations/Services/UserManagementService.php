@@ -82,7 +82,7 @@ final class UserManagementService
         if ($data['role'] !== 'admin' && $user->role === 'admin'
             && app(OrganizationMembershipService::class)->isLastAdministrator((int) $actor->organization_id, $user)) {
             throw ValidationException::withMessages([
-                'role' => 'Cannot remove admin role from the last administrator.',
+                'role' => __('Cannot remove admin role from the last administrator.'),
             ]);
         }
 

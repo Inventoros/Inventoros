@@ -201,6 +201,7 @@
     "You cannot delete a role with permissions you do not hold.": "Vous ne pouvez pas supprimer un rôle comportant des autorisations que vous ne détenez pas.",
     "You cannot delete your own account.": "Vous ne pouvez pas supprimer votre propre compte.",
     "Cannot delete the last administrator.": "Impossible de supprimer le dernier administrateur.",
+    "Cannot remove admin role from the last administrator.": "Impossible de retirer le rôle d’administrateur au dernier administrateur.",
     "Please start the setup process again.": "Veuillez recommencer la configuration.",
     "The provided code is invalid.": "Le code saisi n’est pas valide.",
     "Two-factor authentication is already enabled. Disable it with your current password before setting it up again.": "L’authentification à deux facteurs est déjà activée. Désactivez-la avec votre mot de passe actuel avant de la configurer à nouveau.",
