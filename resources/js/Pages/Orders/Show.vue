@@ -790,6 +790,7 @@ const formatOrderDate = (date, long = false) =>
                         <div>
                             <label for="payment_notes" :class="fieldLabel">{{ t('payments.notes') }}</label>
                             <textarea id="payment_notes" v-model="paymentForm.notes" rows="2" maxlength="2000" class="w-full rounded-md border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring"></textarea>
+                            <p v-if="paymentForm.errors.notes" :class="fieldError">{{ paymentForm.errors.notes }}</p>
                         </div>
 
                         <label v-if="paymentForm.type === 'payment'" class="flex items-start gap-2 text-sm text-text-secondary">

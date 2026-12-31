@@ -212,6 +212,7 @@ const fieldHelp = 'mt-1 text-xs text-text-tertiary';
                             <div v-for="(label, field) in { weight_oz: 'weightOz', length_in: 'lengthIn', width_in: 'widthIn', height_in: 'heightIn' }" :key="field">
                                 <label :class="fieldLabel" :for="`parcel_${field}`">{{ t(`shipping.${label}`) }}</label>
                                 <input :id="`parcel_${field}`" v-model="form.default_parcel[field]" type="number" min="0" step="0.1" :class="fieldInput" />
+                                <p v-if="form.errors[`default_parcel.${field}`]" :class="fieldError">{{ form.errors[`default_parcel.${field}`] }}</p>
                             </div>
                         </div>
                     </div>

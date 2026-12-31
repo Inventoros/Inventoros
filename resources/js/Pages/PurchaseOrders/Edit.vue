@@ -453,6 +453,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <div>
                                 <label for="shipping" class="mb-1 block text-sm text-text-secondary">{{ t('common.shipping') }}</label>
                                 <input id="shipping" v-model.number="form.shipping" type="number" step="0.01" min="0" :class="fieldInput" />
+                                <p v-if="form.errors.shipping" :class="fieldError">{{ form.errors.shipping }}</p>
                             </div>
                             <div class="flex items-center justify-between border-t border-border-subtle pt-3">
                                 <span class="text-sm font-semibold text-text-primary">{{ t('common.total') }}</span>

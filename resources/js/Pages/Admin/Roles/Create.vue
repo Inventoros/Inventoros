@@ -7,6 +7,7 @@ import Badge from '@/Components/ui/Badge.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { permissionCategoryLabel, permissionDescription, permissionLabel, permissionSetDescription, permissionSetName } from '@/lib/permissionLabels';
+import { fieldErrors } from '@/lib/fieldErrors';
 import { ArrowLeft, Check } from '@lucide/vue';
 
 const props = defineProps({
@@ -191,6 +192,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             </div>
                         </button>
                     </div>
+                    <p v-for="message in fieldErrors(form.errors, 'permission_set_ids')" :key="message" :class="fieldError">{{ message }}</p>
                 </div>
             </Card>
 
