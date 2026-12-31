@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domains\Organizations\Enums\Permission;
 use App\Domains\Organizations\Models\Role;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Domains\Organizations\Services\UserManagementService;
 use App\Domains\Organizations\Support\RoleAssignmentGuard;
 use App\Http\Controllers\Controller;
@@ -180,7 +181,7 @@ class UserController extends Controller
      * @param  Request  $request  The incoming HTTP request
      * @param  User  $user  The user to delete
      */
-    public function destroy(Request $request, User $user): RedirectResponse
+    public function destroy(Request $request, User $user, OrganizationMembershipService $memberships): RedirectResponse
     {
         $currentUser = $request->user();
 
@@ -201,16 +202,11 @@ class UserController extends Controller
                 ->withErrors(['user' => __('You cannot delete your own account.')]);
         }
 
-        // Don't allow deleting the last admin
-        if ($user->role === 'admin') {
-            $adminCount = User::where('organization_id', $currentUser->organization_id)
-                ->where('role', 'admin')
-                ->count();
-
-            if ($adminCount <= 1) {
-                return redirect()->back()
-                    ->withErrors(['user' => __('Cannot delete the last administrator.')]);
-            }
+        // Don't allow deleting the last admin. Administrators added from
+        // other organizations count, as on the member screens.
+        if ($user->role === 'admin' && $memberships->isLastAdministrator((int) $currentUser->organization_id, $user)) {
+            return redirect()->back()
+                ->withErrors(['user' => __('Cannot delete the last administrator.')]);
         }
 
         $user->delete();
