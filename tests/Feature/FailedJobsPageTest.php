@@ -486,6 +486,30 @@ class FailedJobsPageTest extends TestCase
         $this->assertDatabaseCount('jobs', 1);
     }
 
+    public function test_an_id_too_large_for_the_id_column_is_reported_gone_without_a_query(): void
+    {
+        $uuid = $this->failJob();
+        config(['queue.failed.driver' => 'database']);
+        app()->forgetInstance('queue.failer');
+        // PostgreSQL rejects a value past bigint (SQLSTATE 22003) instead of
+        // matching nothing, so it must never reach the query.
+        $tooLarge = str_repeat('9', 20);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            if (str_contains($query->sql, 'failed_jobs')) {
+                $queries[] = $query->bindings;
+            }
+        });
+
+        foreach (['post' => 'settings.failed-jobs.retry', 'delete' => 'settings.failed-jobs.destroy'] as $method => $name) {
+            $this->actingAs($this->admin)->{$method}(route($name, $tooLarge))
+                ->assertRedirect()->assertSessionHas('error', 'That failed job is no longer in the list.');
+        }
+
+        $this->assertNotContains([$tooLarge], $queries);
+        $this->assertUntouched($uuid);
+    }
+
     public function test_other_failed_drivers_only_get_a_note(): void
     {
         $uuid = $this->failJob();
