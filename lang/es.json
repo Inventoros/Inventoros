@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "Se ha activado la autenticación de dos factores.",
     "Two-factor authentication has been disabled.": "Se ha desactivado la autenticación de dos factores.",
     "Import failed: ": "Error en la importación: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "Productos importados. Nuevos: :created, actualizados: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "Tu importación se está procesando. Recibirás un aviso cuando termine.",
     "Cycle count schedule created.": "Programación de recuento cíclico creada.",
     "Cycle count schedule updated.": "Programación de recuento cíclico actualizada.",
     "Cycle count schedule deleted.": "Programación de recuento cíclico eliminada.",

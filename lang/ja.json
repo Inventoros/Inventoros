@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "二要素認証を有効にしました。",
     "Two-factor authentication has been disabled.": "二要素認証を無効にしました。",
     "Import failed: ": "インポートに失敗しました：",
+    "Products imported successfully! Created: :created, Updated: :updated": "商品をインポートしました。新規: :created、更新: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "インポートを処理しています。完了したらお知らせします。",
     "Cycle count schedule created.": "循環棚卸のスケジュールを作成しました。",
     "Cycle count schedule updated.": "循環棚卸のスケジュールを更新しました。",
     "Cycle count schedule deleted.": "循環棚卸のスケジュールを削除しました。",

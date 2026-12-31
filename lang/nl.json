@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "Tweefactorauthenticatie ingeschakeld.",
     "Two-factor authentication has been disabled.": "Tweefactorauthenticatie uitgeschakeld.",
     "Import failed: ": "Import mislukt: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "Producten geïmporteerd. Nieuw: :created, bijgewerkt: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "Je import wordt verwerkt. Je krijgt een melding zodra hij klaar is.",
     "Cycle count schedule created.": "Cyclisch telplan aangemaakt.",
     "Cycle count schedule updated.": "Cyclisch telplan bijgewerkt.",
     "Cycle count schedule deleted.": "Cyclisch telplan verwijderd.",

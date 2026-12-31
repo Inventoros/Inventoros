@@ -11,6 +11,7 @@ use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -445,6 +446,24 @@ class ImportExportControllerTest extends TestCase
             'sku' => 'IMP-002',
             'name' => 'Second Product',
         ]);
+    }
+
+    public function test_product_import_results_are_reported_in_the_users_language(): void
+    {
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->post(route('import-export.import-products'), ['file' => $this->createValidCsv()])
+            ->assertSessionHas('success', 'Produkte importiert. Neu: 2, aktualisiert: 0');
+
+        // A large file is queued; that notice is translated too.
+        Queue::fake();
+        Storage::fake('local');
+        config(['imports.sync_max_kb' => 0, 'imports.disk' => 'local']);
+
+        $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->post(route('import-export.import-products'), ['file' => $this->createValidCsv()])
+            ->assertSessionHas('success', 'Ihr Import wird verarbeitet. Sie werden benachrichtigt, sobald er abgeschlossen ist.');
     }
 
     public function test_import_only_user_cannot_import_products(): void
