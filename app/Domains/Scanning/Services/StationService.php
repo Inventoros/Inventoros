@@ -1370,8 +1370,12 @@ class StationService
             ? StockTransfer::withoutGlobalScopes()->where('organization_id', $user->organization_id)->lockForUpdate()->find($original->effect_id)
             : null;
         if ($moved?->reversal_transfer_id !== null) {
+            // A locking read, like the one above: under MySQL's repeatable
+            // read a plain read could use an older snapshot that predates a
+            // reversal committed while this undo waited for the lock, and
+            // name no transfer.
             throw StationRefusal::because('This move was reversed when its review was rejected (:transfer).', [
-                'transfer' => StockTransfer::withoutGlobalScopes()->whereKey($moved->reversal_transfer_id)->value('transfer_number'),
+                'transfer' => StockTransfer::withoutGlobalScopes()->whereKey($moved->reversal_transfer_id)->lockForUpdate()->value('transfer_number'),
             ]);
         }
 
