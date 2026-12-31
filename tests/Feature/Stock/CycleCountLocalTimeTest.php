@@ -78,4 +78,21 @@ class CycleCountLocalTimeTest extends TestCase
 
         $this->assertSame('2027-01-15 11:00:00', $schedule->fresh()->next_run_at->utc()->toDateTimeString());
     }
+
+    public function test_a_daily_run_keeps_its_local_time_of_day_across_a_daylight_saving_change(): void
+    {
+        // 06:00 EST the day before Toronto moves its clocks forward.
+        $schedule = CycleCountSchedule::create([
+            'organization_id' => $this->org->id, 'name' => 'Daily', 'frequency' => 'daily', 'scope_type' => 'all',
+            'products_per_run' => 5, 'is_active' => true, 'next_run_at' => '2027-03-13 11:00:00', 'created_by' => $this->manager->id,
+        ]);
+
+        // 06:00 EDT (UTC-4) the next morning, not 07:00.
+        $next = $schedule->nextRunAfter(Carbon::parse('2027-03-13 11:30:00'));
+        $this->assertSame('2027-03-14 10:00:00', $next->utc()->toDateTimeString());
+
+        $schedule->update(['frequency' => 'weekly', 'next_run_at' => '2027-11-01 10:00:00']);
+        // Back to EST after 7 November: still 06:00 local, now 11:00 UTC.
+        $this->assertSame('2027-11-08 11:00:00', $schedule->nextRunAfter(Carbon::parse('2027-11-01 10:30:00'))->utc()->toDateTimeString());
+    }
 }
