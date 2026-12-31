@@ -149,6 +149,19 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // inert until an operator opts in.
         Integration::handles($exceptions);
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $exception, Request $request) {
+            // REST errors carry the documented machine-readable code: the
+            // framework's own 401, 403 and 404 answers (no token, a warehouse
+            // refusal, an unknown route-bound id) came without one.
+            $apiCode = [401 => 'unauthenticated', 403 => 'forbidden', 404 => 'not_found'][$response->getStatusCode()] ?? null;
+            if ($apiCode !== null && $request->is('api/*') && $response instanceof \Illuminate\Http\JsonResponse) {
+                $data = $response->getData(true);
+                if (is_array($data) && ! isset($data['error'])) {
+                    $response->setData($data + ['error' => $apiCode]);
+                }
+
+                return $response;
+            }
+
             // Staff browser visits receive the same localized recovery page as
             // Inertia navigation. JSON/API and customer-portal contracts stay intact.
             if ($response->getStatusCode() !== 403 || ! $request->isMethod('GET') || $request->expectsJson()
