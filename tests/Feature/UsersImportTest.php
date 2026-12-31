@@ -6,16 +6,22 @@ namespace Tests\Feature;
 
 use App\Exports\UsersExport;
 use App\Imports\UsersImport;
+use App\Mail\UserActivityAlertEmail;
+use App\Models\ActivityLog;
 use App\Models\Auth\Organization;
+use App\Models\DataExport;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
+use App\Services\UserActivityAlertService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
@@ -115,7 +121,7 @@ final class UsersImportTest extends TestCase
         $this->import(['Pat Picker,pat@org.com,member,Picker']);
 
         $pat = User::where('email', 'pat@org.com')->sole();
-        $entry = \App\Models\ActivityLog::where('action', 'user.roles_synced')
+        $entry = ActivityLog::where('action', 'user.roles_synced')
             ->where('subject_type', User::class)
             ->where('subject_id', $pat->id)
             ->sole();
@@ -126,7 +132,7 @@ final class UsersImportTest extends TestCase
 
     public function test_a_bulk_import_sends_one_summary_alert_instead_of_one_per_user(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         $watcher = User::create([
             'name' => 'Watcher', 'email' => 'watcher@org.com', 'password' => bcrypt('x'),
             'organization_id' => $this->org->id, 'role' => 'admin',
@@ -140,31 +146,31 @@ final class UsersImportTest extends TestCase
             'Three,three@org.com,member,',
         ]);
 
-        $sent = \Illuminate\Support\Facades\Mail::queued(\App\Mail\UserActivityAlertEmail::class);
+        $sent = Mail::queued(UserActivityAlertEmail::class);
         $this->assertCount(1, $sent);
 
         $mail = $sent->first();
         $this->assertTrue($mail->hasTo($watcher->email));
-        $this->assertSame(\App\Services\UserActivityAlertService::TYPE_USERS_IMPORTED, $mail->data['type']);
+        $this->assertSame(UserActivityAlertService::TYPE_USERS_IMPORTED, $mail->data['type']);
         $this->assertSame(3, $mail->data['imported_count']);
         $this->assertSame(1, $mail->data['admin_count']);
         $this->assertSame('3 users imported', $mail->subjectLine());
         $this->assertStringContainsString('two@org.com', view('emails.user-activity-alert', $mail->data)->render());
 
         // The audit trail still records every account.
-        $this->assertSame(3, \App\Models\ActivityLog::where('action', 'user.created')->count());
+        $this->assertSame(3, ActivityLog::where('action', 'user.created')->count());
 
         // Single-user creation outside an import still alerts per user.
         User::create([
             'name' => 'Solo', 'email' => 'solo@org.com', 'password' => bcrypt('x'),
             'organization_id' => $this->org->id, 'role' => 'member',
         ]);
-        $this->assertCount(2, \Illuminate\Support\Facades\Mail::queued(\App\Mail\UserActivityAlertEmail::class));
+        $this->assertCount(2, Mail::queued(UserActivityAlertEmail::class));
     }
 
     public function test_an_import_that_creates_nobody_sends_no_alert(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         User::create([
             'name' => 'Watcher', 'email' => 'watcher@org.com', 'password' => bcrypt('x'),
             'organization_id' => $this->org->id, 'role' => 'admin',
@@ -174,7 +180,7 @@ final class UsersImportTest extends TestCase
         $this->actingAs($this->admin);
         $this->import(['Dup,admin@org.com,member,']);
 
-        \Illuminate\Support\Facades\Mail::assertNothingQueued();
+        Mail::assertNothingQueued();
     }
 
     public function test_invites_can_be_left_pending(): void
@@ -296,6 +302,27 @@ final class UsersImportTest extends TestCase
         $this->assertNotContains($this->admin->password, $row);
     }
 
+    public function test_the_export_does_not_report_an_active_status_or_last_sign_in_that_is_never_recorded(): void
+    {
+        // Users have no active flag or last sign-in column: every row used to
+        // read "Inactive" and "Never", whoever the user was.
+        $export = new UsersExport($this->org->id);
+        $headings = $export->headings();
+
+        $this->assertNotContains('Status', $headings);
+        $this->assertNotContains('Last Login', $headings);
+        $this->assertNotContains('Inactive', $export->map($export->query()->sole()));
+    }
+
+    public function test_an_active_filter_on_the_user_export_is_ignored_instead_of_failing(): void
+    {
+        // There is no users.is_active column: MySQL and PostgreSQL failed
+        // the export, SQLite silently exported nobody.
+        $export = new UsersExport($this->org->id, ['is_active' => 'active']);
+
+        $this->assertSame([$this->admin->id], $export->query()->pluck('id')->all());
+    }
+
     public function test_the_user_export_requires_view_users_as_well_as_export_data(): void
     {
         $exportOnly = $this->delegatedManager(['export_data']);
@@ -321,7 +348,7 @@ final class UsersImportTest extends TestCase
         // Their own export, so the refusal is the view_users check (a
         // colleague's export already 404s on ownership).
         $exportOnly = $this->delegatedManager(['export_data']);
-        $record = \App\Models\DataExport::create([
+        $record = DataExport::create([
             'organization_id' => $this->org->id,
             'user_id' => $exportOnly->id,
             'type' => 'users',
@@ -331,8 +358,8 @@ final class UsersImportTest extends TestCase
             'status' => 'completed',
             'completed_at' => now(),
         ]);
-        \Illuminate\Support\Facades\Storage::fake('local');
-        \Illuminate\Support\Facades\Storage::disk('local')->put('exports/users.xlsx', 'x');
+        Storage::fake('local');
+        Storage::disk('local')->put('exports/users.xlsx', 'x');
 
         $this->actingAs($exportOnly)->get(route('import-export.download', $record))->assertForbidden();
 
