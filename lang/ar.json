@@ -61,6 +61,8 @@
     "Customer created successfully.": "تم الإنشاء: العميل.",
     "Customer updated successfully.": "تم التحديث: العميل.",
     "Customer deleted successfully.": "تم الحذف: العميل.",
+    "Customer portal turned off.": "تم إيقاف بوابة العملاء.",
+    "Customer portal turned on.": "تم تفعيل بوابة العملاء.",
     "Email settings saved successfully": "تم الحفظ: إعدادات البريد الإلكتروني.",
     "Warehouse created successfully.": "تم الإنشاء: المستودع.",
     "Warehouse updated successfully.": "تم التحديث: المستودع.",

@@ -87,7 +87,7 @@ class OrganizationSettingsController extends Controller
 
         return redirect()->back()->with(
             'success',
-            $organization->portal_enabled ? 'Customer portal turned on.' : 'Customer portal turned off.'
+            $organization->portal_enabled ? __('Customer portal turned on.') : __('Customer portal turned off.')
         );
     }
 

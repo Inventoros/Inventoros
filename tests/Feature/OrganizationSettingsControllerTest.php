@@ -306,6 +306,19 @@ class OrganizationSettingsControllerTest extends TestCase
         $this->assertTrue((bool) $this->organization->portal_enabled);
     }
 
+    public function test_the_portal_switch_confirms_in_the_users_language(): void
+    {
+        $this->admin->forceFill(['notification_preferences' => ['preferences' => ['language' => 'fr']]])->save();
+
+        $this->actingAs($this->admin)
+            ->patch(route('settings.organization.update.portal'), ['portal_enabled' => true])
+            ->assertSessionHas('success', 'Portail client activé.');
+
+        $this->actingAs($this->admin)
+            ->patch(route('settings.organization.update.portal'), ['portal_enabled' => false])
+            ->assertSessionHas('success', 'Portail client désactivé.');
+    }
+
     public function test_guest_cannot_access_organization_settings(): void
     {
         $response = $this->get(route('settings.organization.index'));
