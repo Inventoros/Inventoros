@@ -411,8 +411,8 @@ class OrderApiTest extends TestCase
 
         $this->deleteJson("/api/v1/orders/{$order->id}")->assertStatus(200);
 
-        // The order is hard-deleted by the API destroy, so reference_id will
-        // not resolve via the relation, but the audit row stays.
+        // The order is soft-deleted, so reference_id will not resolve via
+        // the default relation, but the audit row stays.
         $this->assertDatabaseHas('stock_adjustments', [
             'product_id' => $this->product->id,
             'reference_type' => Order::class,
