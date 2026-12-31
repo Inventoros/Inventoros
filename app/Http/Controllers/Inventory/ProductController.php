@@ -559,11 +559,12 @@ class ProductController extends Controller
         $newProduct->name = $product->name.' (Copy)';
         $newProduct->stock = 0;
 
-        // Generate a unique SKU
+        // Generate a unique SKU. Deleted products keep theirs: the
+        // (organization, sku) unique index still counts them.
         $baseSku = $product->sku.'-COPY';
         $sku = $baseSku;
         $counter = 1;
-        while (Product::where('sku', $sku)->exists()) {
+        while (Product::withTrashed()->where('organization_id', $product->organization_id)->where('sku', $sku)->exists()) {
             $sku = $baseSku.'-'.$counter;
             $counter++;
         }
