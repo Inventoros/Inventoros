@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n';
 import { ArrowLeft, Eye, Plus, Trash2, ChevronUp, ChevronDown, RefreshCw } from '@lucide/vue';
 import axios from 'axios';
 import { reportFilterPayload } from '@/lib/reportFilters';
+import { fieldErrors } from '@/lib/fieldErrors';
 
 const { t } = useI18n();
 
@@ -136,7 +137,7 @@ const previewReport = async () => {
         const response = await axios.post(route('reports.builder.preview'), payload);
         previewData.value = response.data;
     } catch (err) {
-        previewError.value = err.response?.data?.error || t('reportBuilder.previewError');
+        previewError.value = err.response?.data?.error || err.response?.data?.message || t('reportBuilder.previewError');
     } finally {
         previewLoading.value = false;
     }
@@ -218,6 +219,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             :class="fieldArea"
                             :placeholder="t('reportBuilder.placeholders.description')"
                         ></textarea>
+                        <p v-if="form.errors.description" :class="fieldError">{{ form.errors.description }}</p>
                     </div>
                 </div>
             </Card>
@@ -325,6 +327,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <input :aria-label="t('reportBuilder.placeholders.filterValue')"
                                 v-if="!noValueOperators.includes(filter.operator)"
                                 v-model="filter.value"
+                                maxlength="500"
                                 :type="getColumnType(filter.field) === 'number' || getColumnType(filter.field) === 'currency' ? 'number' : getColumnType(filter.field) === 'date' ? 'date' : 'text'"
                                 :class="[fieldInput, 'min-w-[150px] flex-1']"
                                 :placeholder="t('reportBuilder.placeholders.filterValue')"
@@ -342,6 +345,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                         <Plus :size="14" />
                         {{ t('reportBuilder.addFilter') }}
                     </Button>
+                    <p v-for="message in fieldErrors(form.errors, 'filters')" :key="message" :class="fieldError">{{ message }}</p>
                 </div>
             </Card>
 
@@ -365,6 +369,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <option value="desc">{{ t('reportBuilder.sortDesc') }}</option>
                         </select>
                     </div>
+                    <p v-for="message in fieldErrors(form.errors, 'sort')" :key="message" :class="fieldError">{{ message }}</p>
                 </div>
             </Card>
 
@@ -381,6 +386,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             >
                                 <option v-for="ct in chartTypes" :key="ct.value" :value="ct.value">{{ ct.label }}</option>
                             </select>
+                            <p v-if="form.errors.chart_type" :class="fieldError">{{ form.errors.chart_type }}</p>
                         </div>
                         <div v-if="form.chart_type" class="min-w-[200px] flex-1">
                             <label :for="fieldIdPrefix + '-4'" :class="fieldLabel">{{ t('reportBuilder.fields.chartField') }}</label>
@@ -391,6 +397,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                 <option value="">{{ t('reportBuilder.placeholders.chartField') }}</option>
                                 <option v-for="col in availableColumns" :key="col.key" :value="col.key">{{ col.label }}</option>
                             </select>
+                            <p v-if="form.errors.chart_field" :class="fieldError">{{ form.errors.chart_field }}</p>
                         </div>
                     </div>
                 </div>
