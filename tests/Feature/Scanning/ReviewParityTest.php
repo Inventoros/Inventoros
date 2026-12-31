@@ -106,6 +106,16 @@ final class ReviewParityTest extends TestCase
                 ->where('transfer.approval_kind', 'review')
                 ->where('transfer.approval_status', 'rejected')
                 ->where('transfer.reversal_transfer.transfer_number', $this->reversal()->transfer_number));
+
+        // And the reversal's page links back to the move it reversed.
+        $this->actingAs($this->approver)->get(route('stock-transfers.show', $this->reversal()->id))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('transfer.reversal_transfer', null)
+                ->where('transfer.reversed_transfer.id', $this->transfer->id)
+                ->where('transfer.reversed_transfer.transfer_number', $this->transfer->transfer_number));
+        $this->actingAs($this->approver)->get(route('stock-transfers.show', $this->transfer->id))
+            ->assertInertia(fn (Assert $page) => $page->where('transfer.reversed_transfer', null));
     }
 
     public function test_the_web_flash_says_a_review_was_acknowledged(): void

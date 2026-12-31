@@ -4349,7 +4349,8 @@
       "shipTransfer": "Transferi gönder",
       "receiveTransfer": "Transferi teslim al",
       "reviewBanner": "Bu taşıma, tarama istasyonunda yapıldığı anda kaydedildi ve sonradan incelenir.",
-      "openReversal": "{transfer} transferini aç"
+      "openReversal": "{transfer} transferini aç",
+      "reversesTransfer": "İncelemesi reddedilen {transfer} transferini geri alır"
     }
   },
   "tax": {

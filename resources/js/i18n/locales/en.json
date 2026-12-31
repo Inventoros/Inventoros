@@ -4349,7 +4349,8 @@
       "shipTransfer": "Ship transfer",
       "receiveTransfer": "Receive transfer",
       "reviewBanner": "This move was booked at the scan station as it happened and is reviewed afterwards.",
-      "openReversal": "Open transfer {transfer}"
+      "openReversal": "Open transfer {transfer}",
+      "reversesTransfer": "Reverses transfer {transfer}, whose review was rejected"
     }
   },
   "tax": {

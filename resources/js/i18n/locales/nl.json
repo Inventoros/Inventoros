@@ -4349,7 +4349,8 @@
       "shipTransfer": "Transfer verzenden",
       "receiveTransfer": "Transfer ontvangen",
       "reviewBanner": "Deze verplaatsing is bij het scanstation meteen geboekt en wordt achteraf gecontroleerd.",
-      "openReversal": "Overboeking {transfer} openen"
+      "openReversal": "Overboeking {transfer} openen",
+      "reversesTransfer": "Draait overboeking {transfer} terug, waarvan de controle is afgewezen"
     }
   },
   "tax": {

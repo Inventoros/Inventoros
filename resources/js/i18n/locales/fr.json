@@ -4349,7 +4349,8 @@
       "shipTransfer": "Expédier le transfert",
       "receiveTransfer": "Réceptionner le transfert",
       "reviewBanner": "Ce déplacement a été enregistré au poste de scan au moment où il a eu lieu et est vérifié ensuite.",
-      "openReversal": "Ouvrir le transfert {transfer}"
+      "openReversal": "Ouvrir le transfert {transfer}",
+      "reversesTransfer": "Annule le transfert {transfer}, dont la vérification a été rejetée"
     }
   },
   "tax": {

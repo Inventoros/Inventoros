@@ -4349,7 +4349,8 @@
       "shipTransfer": "发出调拨",
       "receiveTransfer": "接收调拨",
       "reviewBanner": "此移库在扫描站发生时即已记账，之后再进行复核。",
-      "openReversal": "打开调拨单 {transfer}"
+      "openReversal": "打开调拨单 {transfer}",
+      "reversesTransfer": "冲回复核被驳回的调拨单 {transfer}"
     }
   },
   "tax": {
