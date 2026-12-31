@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Warehouses;
 
+use App\Domains\Catalog\Exports\ProductsExport;
 use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductLocationStock;
 use App\Models\Inventory\Supplier;
@@ -136,6 +137,17 @@ class WarehouseReorderPointsTest extends TestCase
 
         $this->assertTrue(Product::lowStock()->whereKey($this->productA->id)->exists());
         $this->assertFalse(Product::lowStock()->whereKey($this->productB->id)->exists());
+    }
+
+    public function test_the_low_stock_product_export_includes_products_low_in_one_warehouse(): void
+    {
+        // The product list's low-stock filter shows it, so its export must too.
+        $this->levels($this->productA, $this->warehouseB->id, ['min_stock' => 45]);
+
+        $exported = (new ProductsExport($this->organization->id, ['low_stock' => '1']))->query()->pluck('products.id')->all();
+
+        $this->assertContains($this->productA->id, $exported);
+        $this->assertNotContains($this->productB->id, $exported);
     }
 
     public function test_needs_reorder_uses_warehouse_stock_with_product_level_fallback(): void
