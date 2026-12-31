@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Domains\Catalog\Models\ProductCategory;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Rules\OrganizationMember;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Stock\Models\CycleCountSchedule;
 use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\Warehouse;
@@ -90,7 +91,7 @@ class CycleCountScheduleController extends Controller
             'products_per_run' => $validated['products_per_run'],
             'assigned_to' => $validated['assigned_to'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
-            'next_run_at' => isset($validated['next_run_at']) ? Carbon::parse($validated['next_run_at']) : now(),
+            'next_run_at' => isset($validated['next_run_at']) ? $this->localTime($request->user(), $validated['next_run_at']) : now(),
             'created_by' => $request->user()->id,
         ]);
 
@@ -111,7 +112,8 @@ class CycleCountScheduleController extends Controller
                 'products_per_run' => $cycleCount->products_per_run,
                 'assigned_to' => $cycleCount->assigned_to,
                 'is_active' => $cycleCount->is_active,
-                'next_run_at' => $cycleCount->next_run_at?->format('Y-m-d\TH:i'),
+                // A datetime-local field: the organization's wall-clock time.
+                'next_run_at' => $cycleCount->next_run_at?->copy()->setTimezone(OrganizationCalendar::timezone($request->user()->organization))->format('Y-m-d\TH:i'),
             ],
         ] + $this->options($request->user()));
     }
@@ -131,7 +133,7 @@ class CycleCountScheduleController extends Controller
             'assigned_to' => $validated['assigned_to'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
             'next_run_at' => isset($validated['next_run_at'])
-                ? Carbon::parse($validated['next_run_at'])
+                ? $this->localTime($request->user(), $validated['next_run_at'])
                 : ($cycleCount->next_run_at ?? now()),
         ]);
 
@@ -162,6 +164,15 @@ class CycleCountScheduleController extends Controller
 
         return redirect()->route('stock-audits.show', $audit)
             ->with('success', "Cycle count {$audit->audit_number} created with {$audit->items()->count()} product(s).");
+    }
+
+    /**
+     * A run time from the form's datetime-local field, which carries no zone:
+     * it is the organization's wall-clock time.
+     */
+    private function localTime(User $user, string $value): Carbon
+    {
+        return Carbon::parse($value, OrganizationCalendar::timezone($user->organization))->utc();
     }
 
     /**
