@@ -33,7 +33,9 @@ final class UserManagementService
         return DB::transaction(function () use ($actor, $data) {
             $newUser = User::create([
                 'name' => $data['name'],
-                'email' => $data['email'],
+                // Stored lowercase like every other way an account gets an
+                // address, so its owner can sign in whatever capitals they type.
+                'email' => mb_strtolower(trim($data['email'])),
                 'password' => Hash::make($data['password']),
                 'organization_id' => $actor->organization_id,
                 'role' => $data['role'],
@@ -90,9 +92,14 @@ final class UserManagementService
 
         $updateData = [
             'name' => $data['name'],
-            'email' => $data['email'],
             'role' => $data['role'],
         ];
+
+        // A new address is stored lowercase. An unchanged one (ignoring case)
+        // stays exactly as stored.
+        if (mb_strtolower(trim((string) $data['email'])) !== mb_strtolower((string) $user->email)) {
+            $updateData['email'] = mb_strtolower(trim((string) $data['email']));
+        }
 
         if (! empty($data['password'])) {
             $updateData['password'] = Hash::make($data['password']);
