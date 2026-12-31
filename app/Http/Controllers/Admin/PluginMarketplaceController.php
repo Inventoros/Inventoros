@@ -154,12 +154,17 @@ class PluginMarketplaceController extends Controller
         }
 
         if ($result['activation_error'] !== null) {
-            return back()->with('warning', "{$result['name']} was installed but could not be activated: {$result['activation_error']}");
+            return back()->with('warning', __(':name was installed but could not be activated: :error', [
+                'name' => $result['name'],
+                'error' => $result['activation_error'],
+            ]));
         }
 
+        $replace = ['name' => $result['name'], 'version' => $result['version']];
+
         return back()->with('success', $result['activated']
-            ? "{$result['name']} {$result['version']} was installed and activated."
-            : "{$result['name']} {$result['version']} was installed. Activate it on the Installed tab.");
+            ? __(':name :version was installed and activated.', $replace)
+            : __(':name :version was installed. Activate it on the Installed tab.', $replace));
     }
 
     public function update(Request $request, string $slug): RedirectResponse
@@ -175,10 +180,18 @@ class PluginMarketplaceController extends Controller
         ]);
 
         if ($result['warning'] !== null) {
-            return back()->with('warning', "{$result['name']} was updated to {$result['to']}. {$result['warning']}");
+            return back()->with('warning', __(':name was updated to :version. :warning', [
+                'name' => $result['name'],
+                'version' => $result['to'],
+                'warning' => $result['warning'],
+            ]));
         }
 
-        return back()->with('success', "{$result['name']} was updated from {$result['from']} to {$result['to']}.");
+        return back()->with('success', __(':name was updated from :from to :to.', [
+            'name' => $result['name'],
+            'from' => $result['from'],
+            'to' => $result['to'],
+        ]));
     }
 
     /**
