@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "双重身份验证已启用。",
     "Two-factor authentication has been disabled.": "双重身份验证已禁用。",
     "Import failed: ": "导入失败：",
+    "Products imported successfully! Created: :created, Updated: :updated": "商品已导入。新建：:created，更新：:updated",
+    "Your import is being processed. You'll be notified when it's complete.": "正在处理您的导入。完成后会通知您。",
     "Cycle count schedule created.": "循环盘点计划已创建。",
     "Cycle count schedule updated.": "循环盘点计划已更新。",
     "Cycle count schedule deleted.": "循环盘点计划已删除。",

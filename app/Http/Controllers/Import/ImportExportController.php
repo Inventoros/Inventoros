@@ -215,7 +215,7 @@ class ImportExportController extends Controller
                 ProcessProductImportJob::dispatch($organizationId, $request->user()->id, $disk, $path, $readerType);
 
                 return redirect()->route('import-export.index')
-                    ->with('success', "Your import is being processed. You'll be notified when it's complete.");
+                    ->with('success', __("Your import is being processed. You'll be notified when it's complete."));
             }
 
             $import = new ProductsImport($organizationId, $request->user());
@@ -227,7 +227,7 @@ class ImportExportController extends Controller
             return $this->redirectWithImportResult(
                 'products',
                 $stats,
-                'Products imported successfully! Created: '.$stats['imported'].', Updated: '.$stats['updated'],
+                __('Products imported successfully! Created: :created, Updated: :updated', ['created' => $stats['imported'], 'updated' => $stats['updated']]),
             );
         } catch (QueryException $e) {
             // Raw SQL is not for the banner; the error handler logs it.

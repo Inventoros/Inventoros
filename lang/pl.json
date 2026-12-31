@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "Uwierzytelnianie dwuskładnikowe włączone.",
     "Two-factor authentication has been disabled.": "Uwierzytelnianie dwuskładnikowe wyłączone.",
     "Import failed: ": "Import nie powiódł się: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "Zaimportowano produkty. Nowe: :created, zaktualizowane: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "Import jest przetwarzany. Otrzymasz powiadomienie po jego zakończeniu.",
     "Cycle count schedule created.": "Harmonogram liczenia cyklicznego utworzony.",
     "Cycle count schedule updated.": "Harmonogram liczenia cyklicznego zaktualizowany.",
     "Cycle count schedule deleted.": "Harmonogram liczenia cyklicznego usunięty.",

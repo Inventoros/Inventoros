@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "تم تفعيل المصادقة الثنائية.",
     "Two-factor authentication has been disabled.": "تم إلغاء تفعيل المصادقة الثنائية.",
     "Import failed: ": "فشل الاستيراد: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "تم استيراد المنتجات. جديدة: :created، محدّثة: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "تتم معالجة الاستيراد. سنُعلمك عند اكتماله.",
     "Cycle count schedule created.": "تم إنشاء جدول الجرد الدوري.",
     "Cycle count schedule updated.": "تم تحديث جدول الجرد الدوري.",
     "Cycle count schedule deleted.": "تم حذف جدول الجرد الدوري.",

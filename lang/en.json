@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "Two-factor authentication has been enabled.",
     "Two-factor authentication has been disabled.": "Two-factor authentication has been disabled.",
     "Import failed: ": "Import failed: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "Products imported successfully! Created: :created, Updated: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "Your import is being processed. You'll be notified when it's complete.",
     "Cycle count schedule created.": "Cycle count schedule created.",
     "Cycle count schedule updated.": "Cycle count schedule updated.",
     "Cycle count schedule deleted.": "Cycle count schedule deleted.",

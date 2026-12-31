@@ -143,6 +143,8 @@
     "Two-factor authentication has been enabled.": "Двухфакторная аутентификация включена.",
     "Two-factor authentication has been disabled.": "Двухфакторная аутентификация отключена.",
     "Import failed: ": "Ошибка импорта: ",
+    "Products imported successfully! Created: :created, Updated: :updated": "Товары импортированы. Новых: :created, обновлено: :updated",
+    "Your import is being processed. You'll be notified when it's complete.": "Импорт обрабатывается. Мы сообщим, когда он завершится.",
     "Cycle count schedule created.": "Расписание циклического пересчёта создано.",
     "Cycle count schedule updated.": "Расписание циклического пересчёта обновлено.",
     "Cycle count schedule deleted.": "Расписание циклического пересчёта удалено.",
