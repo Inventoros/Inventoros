@@ -819,10 +819,7 @@ const formatOrderDate = (date, long = false) =>
                         </button>
                     </div>
                     <p class="mb-4 text-sm text-text-secondary">
-                        {{ t('payments.voidConfirm', {
-                            type: voidingPayment.type === 'refund' ? t('payments.typeRefund').toLowerCase() : t('payments.typePayment').toLowerCase(),
-                            amount: money(voidingPayment.amount),
-                        }) }}
+                        {{ t(voidingPayment.type === 'refund' ? 'payments.voidConfirmRefund' : 'payments.voidConfirmPayment', { amount: money(voidingPayment.amount) }) }}
                     </p>
                     <label for="void_reason" :class="fieldLabel">{{ t('payments.voidReason') }}</label>
                     <input id="void_reason" v-model="voidForm.reason" type="text" maxlength="255" :class="fieldInput" />
