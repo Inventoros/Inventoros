@@ -137,6 +137,30 @@ class SKUControllerTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_a_sku_held_by_a_deleted_product_is_not_reported_free(): void
+    {
+        // The (organization, sku) unique index counts deleted products, so
+        // the product form would refuse this SKU.
+        Product::create([
+            'organization_id' => $this->organization->id,
+            'sku' => 'GONE-1',
+            'name' => 'Deleted product',
+            'price' => 1,
+            'stock' => 0,
+            'min_stock' => 0,
+        ])->delete();
+
+        $this->actingAs($this->admin)
+            ->postJson(route('sku.check-unique'), ['sku' => 'GONE-1'])
+            ->assertOk()
+            ->assertJson(['unique' => false]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('sku.generate'), ['pattern' => 'GONE-1'])
+            ->assertOk()
+            ->assertJson(['sku' => 'GONE-1-1']);
+    }
+
     public function test_guest_cannot_access_sku_routes(): void
     {
         $response = $this->get(route('sku.patterns'));

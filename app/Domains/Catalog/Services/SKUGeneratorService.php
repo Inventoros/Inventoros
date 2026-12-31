@@ -117,7 +117,8 @@ final class SKUGeneratorService
     }
 
     /**
-     * Check if SKU is unique within organization.
+     * Check if SKU is unique within organization. A deleted product keeps
+     * its SKU: the (organization, sku) unique index still counts it.
      *
      * @param string $sku The SKU to check
      * @param int $organizationId The organization ID to check within
@@ -126,7 +127,8 @@ final class SKUGeneratorService
      */
     public function isUnique(string $sku, int $organizationId, ?int $excludeProductId = null): bool
     {
-        $query = Product::where('organization_id', $organizationId)
+        $query = Product::withTrashed()
+            ->where('organization_id', $organizationId)
             ->where('sku', $sku);
 
         if ($excludeProductId) {
