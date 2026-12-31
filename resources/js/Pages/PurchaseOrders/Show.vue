@@ -640,7 +640,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                             {{ t('purchaseOrders.show.editPo') }}
                         </Button>
                         <Button
-                            v-if="purchaseOrder.status === 'draft' || purchaseOrder.status === 'sent'"
+                            v-if="(purchaseOrder.status === 'draft' || purchaseOrder.status === 'sent') && hasPermission('edit_purchase_orders')"
                             variant="secondary"
                             class="w-full"
                             @click="cancelPO"
@@ -652,7 +652,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium tracking-tight text-
                 </Card>
 
                 <!-- Danger Zone -->
-                <Card v-if="purchaseOrder.status === 'draft'" :padded="false">
+                <Card v-if="purchaseOrder.status === 'draft' && hasPermission('delete_purchase_orders')" :padded="false">
                     <div class="px-5 pt-5"><h3 class="text-sm font-semibold text-text-primary">{{ t('orders.show.dangerZone') }}</h3></div>
                     <div class="p-5">
                         <Button variant="danger" class="w-full" @click="deletePO">
