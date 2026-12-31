@@ -421,6 +421,25 @@ class ProductControllerTest extends TestCase
         $response->assertSessionHasErrors(['price', 'stock', 'min_stock']);
     }
 
+    public function test_product_creation_refuses_an_upload_that_is_not_an_image_as_a_field_error(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->from(route('products.create'))
+            ->post(route('products.store'), [
+                'sku' => 'IMG-BAD',
+                'name' => 'Bad image',
+                'price' => 10,
+                'currency' => 'USD',
+                'stock' => 0,
+                'min_stock' => 0,
+                'images' => [['preview' => 'data:image/png;base64,'.base64_encode('not an image'), 'name' => 'x.png']],
+            ]);
+
+        $response->assertRedirect(route('products.create'));
+        $response->assertSessionHasErrors(['images']);
+        $this->assertDatabaseMissing('products', ['sku' => 'IMG-BAD']);
+    }
+
     public function test_product_creation_validates_category_exists(): void
     {
         $response = $this->actingAs($this->admin)
