@@ -13,6 +13,7 @@ use App\Models\Auth\Organization;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
+use App\Support\FailedJobs;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Events\CallQueuedListener;
@@ -326,6 +327,30 @@ class FailedJobsPageTest extends TestCase
             ->assertSessionHas('success', 'Jobs put back on the queue: 3.');
 
         $this->assertSame([$gone], DB::table('failed_jobs')->pluck('uuid')->all());
+    }
+
+    public function test_the_count_of_jobs_left_stops_at_a_limit(): void
+    {
+        $uuid = $this->failJob();
+        $payload = (string) DB::table('failed_jobs')->where('uuid', $uuid)->value('payload');
+        $total = FailedJobsController::RETRY_BATCH + FailedJobs::COUNT_LIMIT + 5;
+        // A backlog this size must not be read row by row after the batch.
+        foreach (array_chunk(range(2, $total), 200) as $chunk) {
+            DB::table('failed_jobs')->insert(array_map(fn (int $i): array => [
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => $payload,
+                'exception' => 'RuntimeException: x',
+                'failed_at' => now(),
+            ], $chunk));
+        }
+
+        $this->assertSame(2, app(FailedJobs::class)->retryableCount(2));
+
+        $limit = FailedJobs::COUNT_LIMIT;
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: '.FailedJobsController::RETRY_BATCH.". Retryable jobs left: {$limit}+. Click Retry all again.");
     }
 
     public function test_retry_all_stops_when_its_time_is_up(): void

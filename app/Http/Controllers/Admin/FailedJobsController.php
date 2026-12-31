@@ -112,20 +112,23 @@ class FailedJobsController extends Controller
                 }
             }
 
-            $remaining = $this->failedJobs->retryableCount();
+            // Past the limit the exact number does not matter, and counting
+            // every row of a large backlog would outlast the request.
+            $remaining = $this->failedJobs->retryableCount(FailedJobs::COUNT_LIMIT + 1);
+            $shown = $remaining > FailedJobs::COUNT_LIMIT ? FailedJobs::COUNT_LIMIT.'+' : $remaining;
 
             if ($failed > 0) {
                 return back()->with('error', __('Jobs put back on the queue: :count. Jobs that could not be retried: :failed. Retryable jobs left: :remaining. See the application log.', [
                     'count' => $retried,
                     'failed' => $failed,
-                    'remaining' => $remaining,
+                    'remaining' => $shown,
                 ]));
             }
 
             if ($remaining > 0) {
                 return back()->with('success', __('Jobs put back on the queue: :count. Retryable jobs left: :remaining. Click Retry all again.', [
                     'count' => $retried,
-                    'remaining' => $remaining,
+                    'remaining' => $shown,
                 ]));
             }
 
