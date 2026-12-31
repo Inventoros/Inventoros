@@ -69,8 +69,9 @@ final class FailedJobs
      */
     public function find(string $id): ?array
     {
-        // PostgreSQL fails the query when a bigint is compared with text.
-        if ($this->key() === 'id' && ! ctype_digit($id)) {
+        // PostgreSQL fails the query when a bigint is compared with text, or
+        // with a number past the bigint range (18 digits always fit).
+        if ($this->key() === 'id' && (! ctype_digit($id) || strlen($id) > 18)) {
             return null;
         }
 
