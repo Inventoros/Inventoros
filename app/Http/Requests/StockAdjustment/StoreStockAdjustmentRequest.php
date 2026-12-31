@@ -39,7 +39,7 @@ final class StoreStockAdjustmentRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'type' => 'required|in:manual,recount,damage,loss,return,correction',
-            'adjustment_quantity' => 'required|integer|not_in:0',
+            'adjustment_quantity' => 'required|integer|not_in:0|between:-2147483648,2147483647',
             'location_id' => [
                 'nullable',
                 'integer',
@@ -48,7 +48,7 @@ final class StoreStockAdjustmentRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'reason' => 'required|string|max:255',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:2000',
         ];
     }
 
