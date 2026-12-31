@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Notifications\Models\WebhookDelivery;
+use App\Jobs\WebhookDeliveryJob;
 use App\Models\Auth\Organization;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
@@ -9,6 +11,8 @@ use App\Models\User;
 use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -135,8 +139,8 @@ class WebhookControllerTest extends TestCase
         // Creation and editing happen in modals on the index and show pages,
         // so the resource must not register create/edit routes that point at
         // controller methods which do not exist.
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('webhooks.create'));
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('webhooks.edit'));
+        $this->assertFalse(Route::has('webhooks.create'));
+        $this->assertFalse(Route::has('webhooks.edit'));
 
         $this->actingAs($this->admin)
             ->get('/webhooks/create')
@@ -303,5 +307,57 @@ class WebhookControllerTest extends TestCase
             ]);
 
         $response->assertSessionHasErrors(['name', 'url']);
+    }
+
+    private function failedDelivery(Webhook $webhook, string $status = WebhookDelivery::STATUS_FAILED): WebhookDelivery
+    {
+        return WebhookDelivery::create([
+            'webhook_id' => $webhook->id,
+            'organization_id' => $webhook->organization_id,
+            'event' => 'order.created',
+            'payload' => ['id' => 1],
+            'attempts' => 5,
+            'status' => $status,
+        ]);
+    }
+
+    public function test_a_failed_delivery_is_retried_once_however_often_retry_is_clicked(): void
+    {
+        Queue::fake();
+        $delivery = $this->failedDelivery($this->createWebhook());
+
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('success', 'Delivery retry queued');
+        // A double click: the first retry is already queued.
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('error', 'Only a failed delivery can be retried.');
+
+        Queue::assertPushed(WebhookDeliveryJob::class, 1);
+        $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'pending', 'attempts' => 0]);
+    }
+
+    public function test_a_delivery_that_succeeded_is_not_sent_again(): void
+    {
+        Queue::fake();
+        $delivery = $this->failedDelivery($this->createWebhook(), WebhookDelivery::STATUS_SUCCESS);
+
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('error', 'Only a failed delivery can be retried.');
+
+        Queue::assertNothingPushed();
+        $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'success', 'attempts' => 5]);
+    }
+
+    public function test_a_delivery_of_another_organization_cannot_be_retried(): void
+    {
+        Queue::fake();
+        $other = Organization::create(['name' => 'Other', 'email' => 'other@organization.com', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $delivery = $this->failedDelivery($this->createWebhook(['organization_id' => $other->id]));
+
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))->assertForbidden();
+        $this->actingAs($this->member)->post(route('webhook-deliveries.retry', $this->failedDelivery($this->createWebhook())))->assertForbidden();
+
+        Queue::assertNothingPushed();
+        $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed']);
     }
 }

@@ -157,6 +157,7 @@
     "Secret regenerated": "Geheime sleutel opnieuw gegenereerd.",
     "Test webhook dispatched": "Testwebhook verzonden.",
     "Delivery retry queued": "Nieuwe afleverpoging in de wachtrij geplaatst.",
+    "Only a failed delivery can be retried.": "Alleen een mislukte aflevering kan opnieuw worden geprobeerd.",
     "API token created. Copy it now, it will not be shown again.": "API-token aangemaakt. Kopieer het nu; het wordt niet opnieuw getoond.",
     "API token revoked.": "API-token ingetrokken.",
     "Approval settings saved.": "Goedkeuringsinstellingen opgeslagen.",

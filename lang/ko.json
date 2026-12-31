@@ -157,6 +157,7 @@
     "Secret regenerated": "시크릿을 다시 생성했습니다.",
     "Test webhook dispatched": "테스트 웹훅을 전송했습니다.",
     "Delivery retry queued": "전달 재시도를 대기열에 추가했습니다.",
+    "Only a failed delivery can be retried.": "실패한 전달만 재시도할 수 있습니다.",
     "API token created. Copy it now, it will not be shown again.": "API 토큰을 생성했습니다. 다시 표시되지 않으므로 지금 복사하세요.",
     "API token revoked.": "API 토큰을 폐기했습니다.",
     "Approval settings saved.": "승인 설정을 저장했습니다.",

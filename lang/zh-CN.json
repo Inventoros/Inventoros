@@ -157,6 +157,7 @@
     "Secret regenerated": "密钥已重新生成。",
     "Test webhook dispatched": "测试Webhook已发送。",
     "Delivery retry queued": "重试投递已加入队列。",
+    "Only a failed delivery can be retried.": "只能重试失败的投递。",
     "API token created. Copy it now, it will not be shown again.": "API令牌已创建。请立即复制，之后将不再显示。",
     "API token revoked.": "API令牌已撤销。",
     "Approval settings saved.": "审批设置已保存。",
