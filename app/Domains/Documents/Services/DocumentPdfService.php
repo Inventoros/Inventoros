@@ -6,6 +6,7 @@ namespace App\Domains\Documents\Services;
 
 use App\Domains\Currency\Services\ExchangeRateProviderRegistry;
 use App\Domains\Currency\Support\Money;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderInvoiceNumberService;
@@ -47,7 +48,8 @@ class DocumentPdfService
             'organization' => $purchaseOrder->organization,
             'supplier' => $purchaseOrder->supplier,
             'showSupplierContact' => $showSupplierContact,
-            'generatedDate' => now()->format('F j, Y'),
+            // The organization's day, not the server's.
+            'generatedDate' => OrganizationCalendar::today($purchaseOrder->organization)->format('F j, Y'),
             'exchangeRateSource' => self::exchangeRateSource($purchaseOrder),
             // Lines carry their own tax (by rate or as an amount): the lines
             // show net, tax and gross, and the totals list the tax per rate.
@@ -122,7 +124,8 @@ class DocumentPdfService
             'order' => $order,
             'organization' => $order->organization,
             'invoiceNumber' => $order->invoice_number,
-            'generatedDate' => now()->format('F j, Y'),
+            // The invoice date: the organization's day, not the server's.
+            'generatedDate' => OrganizationCalendar::today($order->organization)->format('F j, Y'),
             'lineDiscountTotal' => $order->lineDiscountTotal(),
             'orderDiscountAmount' => $order->orderDiscountAmount(),
             // Lines carry their own tax (by rate or as an amount): the lines
