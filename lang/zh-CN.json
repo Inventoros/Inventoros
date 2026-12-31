@@ -61,6 +61,8 @@
     "Customer created successfully.": "已创建：客户。",
     "Customer updated successfully.": "已更新：客户。",
     "Customer deleted successfully.": "已删除：客户。",
+    "Customer portal turned off.": "已停用客户门户。",
+    "Customer portal turned on.": "已启用客户门户。",
     "Email settings saved successfully": "已保存：邮件设置。",
     "Warehouse created successfully.": "已创建：仓库。",
     "Warehouse updated successfully.": "已更新：仓库。",
