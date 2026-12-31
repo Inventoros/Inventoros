@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Queue\Events\JobRetryRequested;
+use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -362,10 +363,32 @@ class FailedJobsPageTest extends TestCase
         $second = $this->failJob();
         Event::listen(JobRetryRequested::class, fn () => DB::table('failed_jobs')->where('uuid', $second)->delete());
 
-        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))->assertSessionHas('error');
+        // Not a failure either: nothing was logged that the admin could look up.
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: 1.');
 
         $this->assertLogged(SecurityEvent::FAILED_JOB_RETRIED, FailedJobsFixtureJob::class, $first);
         $this->assertSame(1, ActivityLog::where('action', SecurityEvent::FAILED_JOB_RETRIED->value)->count());
+    }
+
+    public function test_a_job_removed_while_it_is_retried_is_reported_gone(): void
+    {
+        $uuid = $this->failJob();
+        // The nightly prune, say, between the page's lookup and the retry:
+        // queue:retry no longer finds it.
+        $this->app->instance('queue.failer', new class(app('db'), config('database.default'), 'failed_jobs') extends DatabaseUuidFailedJobProvider
+        {
+            public function find($id)
+            {
+                return null;
+            }
+        });
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry', $uuid))
+            ->assertRedirect()->assertSessionHas('error', 'That failed job is no longer in the list.');
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertSame(0, ActivityLog::where('action', SecurityEvent::FAILED_JOB_RETRIED->value)->count());
     }
 
     public function test_names_and_links_are_cleaned(): void
