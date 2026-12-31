@@ -1472,7 +1472,22 @@
       "loss": "분실",
       "recount": "재고 실사",
       "correction": "정정",
-      "opening_stock": "기초 재고"
+      "opening_stock": "기초 재고",
+      "count": "재고 집계",
+      "transfer": "재고 이동",
+      "increase": "증가",
+      "decrease": "감소",
+      "received": "입고",
+      "purchase": "발주 입고",
+      "order_fulfillment": "주문 처리",
+      "order_cancellation": "주문 취소",
+      "assembly_consumption": "작업 지시 자재",
+      "assembly_production": "작업 지시 생산",
+      "assembly_reversal": "작업 지시 취소",
+      "transfer_shipped": "이동 출고",
+      "transfer_received": "이동 입고",
+      "inter_company_out": "다른 조직으로 이동",
+      "inter_company_in": "다른 조직에서 이동"
     },
     "index": {
       "allProducts": "모든 제품",

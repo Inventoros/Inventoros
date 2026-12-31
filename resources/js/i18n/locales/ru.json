@@ -1472,7 +1472,22 @@
       "loss": "Потеря",
       "recount": "Пересчёт запасов",
       "correction": "Исправление",
-      "opening_stock": "Начальный остаток"
+      "opening_stock": "Начальный остаток",
+      "count": "Подсчёт",
+      "transfer": "Перемещение",
+      "increase": "Увеличение",
+      "decrease": "Уменьшение",
+      "received": "Поступление",
+      "purchase": "Приёмка закупки",
+      "order_fulfillment": "Выполнение заказа",
+      "order_cancellation": "Отмена заказа",
+      "assembly_consumption": "Материалы производственного заказа",
+      "assembly_production": "Выпуск производственного заказа",
+      "assembly_reversal": "Отмена производственного заказа",
+      "transfer_shipped": "Перемещение (отгрузка)",
+      "transfer_received": "Перемещение (приёмка)",
+      "inter_company_out": "Перемещение в другую организацию",
+      "inter_company_in": "Перемещение из другой организации"
     },
     "index": {
       "allProducts": "Все товары",

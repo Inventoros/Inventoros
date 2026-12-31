@@ -1472,7 +1472,22 @@
       "loss": "Kayıp",
       "recount": "Stok Sayımı",
       "correction": "Düzeltme",
-      "opening_stock": "Açılış Stoku"
+      "opening_stock": "Açılış Stoku",
+      "count": "Sayım",
+      "transfer": "Transfer",
+      "increase": "Artış",
+      "decrease": "Azalış",
+      "received": "Teslim Alındı",
+      "purchase": "Satın Alma Siparişi Teslimi",
+      "order_fulfillment": "Sipariş Karşılama",
+      "order_cancellation": "Sipariş İptali",
+      "assembly_consumption": "İş Emri Malzemeleri",
+      "assembly_production": "İş Emri Üretimi",
+      "assembly_reversal": "İş Emri İptali",
+      "transfer_shipped": "Giden Transfer",
+      "transfer_received": "Gelen Transfer",
+      "inter_company_out": "Başka Organizasyona Transfer",
+      "inter_company_in": "Başka Organizasyondan Transfer"
     },
     "index": {
       "allProducts": "Tüm Ürünler",

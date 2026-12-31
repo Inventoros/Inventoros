@@ -1472,7 +1472,22 @@
       "loss": "Verlies",
       "recount": "Voorraadtelling",
       "correction": "Correctie",
-      "opening_stock": "Beginvoorraad"
+      "opening_stock": "Beginvoorraad",
+      "count": "Telling",
+      "transfer": "Overboeking",
+      "increase": "Verhoging",
+      "decrease": "Verlaging",
+      "received": "Ontvangst",
+      "purchase": "Ontvangst inkooporder",
+      "order_fulfillment": "Orderafhandeling",
+      "order_cancellation": "Annulering bestelling",
+      "assembly_consumption": "Werkordermaterialen",
+      "assembly_production": "Werkorderproductie",
+      "assembly_reversal": "Terugdraaiing werkorder",
+      "transfer_shipped": "Uitgaande overboeking",
+      "transfer_received": "Inkomende overboeking",
+      "inter_company_out": "Overboeking naar een andere organisatie",
+      "inter_company_in": "Overboeking van een andere organisatie"
     },
     "index": {
       "allProducts": "Alle producten",

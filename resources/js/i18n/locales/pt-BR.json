@@ -1472,7 +1472,22 @@
       "loss": "Perda",
       "recount": "Recontagem de Estoque",
       "correction": "Correção",
-      "opening_stock": "Estoque Inicial"
+      "opening_stock": "Estoque Inicial",
+      "count": "Contagem",
+      "transfer": "Transferência",
+      "increase": "Aumento",
+      "decrease": "Redução",
+      "received": "Recebimento",
+      "purchase": "Recebimento de Ordem de Compra",
+      "order_fulfillment": "Atendimento de Pedido",
+      "order_cancellation": "Cancelamento de Pedido",
+      "assembly_consumption": "Materiais da Ordem de Produção",
+      "assembly_production": "Produção da Ordem de Produção",
+      "assembly_reversal": "Estorno da Ordem de Produção",
+      "transfer_shipped": "Transferência de Saída",
+      "transfer_received": "Transferência de Entrada",
+      "inter_company_out": "Transferência para Outra Organização",
+      "inter_company_in": "Transferência de Outra Organização"
     },
     "index": {
       "allProducts": "Todos os Produtos",
