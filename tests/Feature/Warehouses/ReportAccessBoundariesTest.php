@@ -11,6 +11,7 @@ use App\Models\SavedReport;
 use App\Models\User;
 use App\Services\Reports\ScheduledReportRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -137,5 +138,58 @@ final class ReportAccessBoundariesTest extends TestCase
 
             return true;
         });
+    }
+
+    private function makeOrder(string $number, ?int $warehouseId): void
+    {
+        DB::table('orders')->insert([
+            'organization_id' => $this->organization->id, 'order_number' => $number, 'status' => 'pending',
+            'warehouse_id' => $warehouseId, 'subtotal' => 10, 'tax' => 0, 'total' => 10, 'currency' => 'USD',
+            'order_date' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function ordersReport(User $owner): SavedReport
+    {
+        return SavedReport::create([
+            'organization_id' => $this->organization->id, 'created_by' => $owner->id,
+            'name' => 'Orders', 'data_source' => 'orders',
+            'columns' => ['order_number'], 'is_shared' => true,
+        ]);
+    }
+
+    public function test_builder_orders_follow_the_viewers_warehouses(): void
+    {
+        $this->grantReports($this->restricted, ['view_orders']);
+        $this->restricted->unsetRelation('roles');
+        $this->makeOrder('ORD-ALPHA', $this->warehouseA->id);
+        $this->makeOrder('ORD-BRAVO', $this->warehouseB->id);
+        $this->makeOrder('ORD-NONE', null);
+
+        $rows = $this->actingAs($this->restricted)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => ['order_number'], 'sort' => ['field' => 'order_number', 'direction' => 'asc'],
+        ])->assertOk()->json('data');
+        $this->assertSame(['ORD-ALPHA', 'ORD-NONE'], array_column($rows, 'order_number'));
+
+        $csv = $this->get(route('reports.builder.export', $this->ordersReport($this->admin)))->assertOk()->streamedContent();
+        $this->assertStringContainsString('ORD-ALPHA', $csv);
+        $this->assertStringNotContainsString('ORD-BRAVO', $csv);
+
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => ['order_number'],
+        ])->assertOk()->assertJsonCount(3, 'data');
+    }
+
+    public function test_org_wide_scheduled_orders_are_not_mailed_to_warehouse_restricted_recipients(): void
+    {
+        Mail::fake();
+        $this->grantReports($this->restricted, ['view_orders']);
+        $this->makeOrder('ORD-BRAVO', $this->warehouseB->id);
+        $emails = [$this->restricted->email, $this->admin->email];
+        $schedule = $this->schedule($this->ordersReport($this->admin), $emails);
+
+        $this->assertSame('sent', app(ScheduledReportRunner::class)->deliver($schedule->id, $emails));
+        Mail::assertSent(ScheduledReportEmail::class, 1);
+        Mail::assertSent(ScheduledReportEmail::class, fn ($mail) => $mail->hasTo($this->admin->email));
     }
 }

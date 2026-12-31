@@ -252,8 +252,9 @@ class ScheduledReportRunner
      * The schedule's recipients that are still users of its organization and
      * may themselves see the report (view_reports plus the data source's view
      * permission), matched case-insensitively and returned as the stored
-     * user email. Movement-report recipients must also cover the owner's
-     * warehouse access: the attachment is generated with the owner's scope.
+     * user email. Movement and order report recipients must also cover the
+     * owner's warehouse access: the attachment is generated with the owner's
+     * scope.
      *
      * @return array<int, string>
      */
@@ -275,10 +276,10 @@ class ScheduledReportRunner
         $members = app(ActiveOrganization::class)
             ->membersIn((int) $schedule->organization_id, $required, fn ($query) => $query->whereIn(DB::raw('LOWER(email)'), $wanted));
 
-        if ($dataSource === 'stock_adjustments') {
+        if (in_array($dataSource, ['stock_adjustments', 'orders'], true)) {
             // The attachment is rendered once with the owner's access. A
             // recipient must cover that whole scope; otherwise an org-wide
-            // owner could email another warehouse's movement history to them.
+            // owner could email another warehouse's movements or orders to them.
             $access = app(WarehouseAccessService::class);
             $ownerIds = $access->accessibleWarehouseIds($owner);
             $members = $members->filter(function (User $recipient) use ($access, $ownerIds): bool {
