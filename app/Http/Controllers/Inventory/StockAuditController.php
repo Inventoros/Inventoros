@@ -384,7 +384,7 @@ class StockAuditController extends Controller
         }
 
         $validated = $request->validate([
-            'counted_quantity' => 'required|integer|min:0',
+            'counted_quantity' => 'required|integer|min:0|max:2147483647',
             'notes' => 'nullable|string|max:500',
             'expected_revision' => ['sometimes', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
         ]);
