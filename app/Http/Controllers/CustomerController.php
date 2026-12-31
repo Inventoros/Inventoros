@@ -37,7 +37,9 @@ class CustomerController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $query = Customer::withCount('orders')
+        // Counts the orders the user may see, as the customer page lists
+        // them: those of their warehouses and those with none.
+        $query = Customer::withCount(['orders' => fn ($orders) => app(WarehouseAccessService::class)->scopeOrders($orders, $request->user())])
             ->forOrganization($organizationId)
             ->when($request->input('search'), function ($query, $search) {
                 $query->search($search);

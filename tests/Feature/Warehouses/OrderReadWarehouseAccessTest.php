@@ -116,6 +116,18 @@ class OrderReadWarehouseAccessTest extends TestCase
             ->assertDontSee('ORD-BRAVO');
     }
 
+    public function test_the_customer_list_counts_only_orders_the_user_may_see(): void
+    {
+        $this->actingAs($this->restricted)
+            ->get(route('customers.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('customers.data.0.orders_count', 2));
+
+        $this->actingAs($this->admin)
+            ->get(route('customers.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('customers.data.0.orders_count', 3));
+    }
+
     public function test_order_exports_leave_out_orders_of_other_warehouses(): void
     {
         Queue::fake();
