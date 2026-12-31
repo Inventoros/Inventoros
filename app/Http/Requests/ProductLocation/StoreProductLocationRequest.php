@@ -6,6 +6,7 @@ namespace App\Http\Requests\ProductLocation;
 
 use App\Domains\Stock\Models\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validates a new product location (web surface). Rules unchanged from the
@@ -23,7 +24,8 @@ final class StoreProductLocationRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'code' => 'required|string|max:50',
+            // Scans and imports find a location by its code.
+            'code' => ['required', 'string', 'max:50', Rule::unique('product_locations', 'code')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'description' => 'nullable|string',
             'is_active' => 'boolean',
             'capacity' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
