@@ -99,20 +99,39 @@ class WorkOrderController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'sku', 'stock', 'has_variants', 'tracking_type']);
 
-        $assemblyProducts = $assemblies->map(function (Product $assembly) use ($workOrders) {
+        // Every BOM, kit name and variant list is read up front: a query per
+        // assembly made the form slower with each assembly added.
+        $workOrders->loadComponentTrees($assemblies);
+        $linesByAssembly = $assemblies->mapWithKeys(function (Product $assembly) use ($workOrders) {
             try {
-                $lines = $workOrders->componentLines($assembly);
+                return [$assembly->id => $workOrders->componentLines($assembly)];
             } catch (InvalidStateException) {
-                $lines = [];
+                return [$assembly->id => []];
             }
+        });
+        $lines = $linesByAssembly->flatten(1);
+        $kits = Product::whereKey($lines->pluck('kit_id')->filter()->unique()->values())->get(['id', 'name'])->keyBy('id');
+        $variants = ProductVariant::whereIn('product_id', $assemblies->concat($lines->pluck('product'))
+            ->filter(fn (Product $product) => (bool) $product->has_variants)
+            ->pluck('id')
+            ->unique()
+            ->values())
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'product_id', 'title', 'sku', 'stock'])
+            ->groupBy('product_id');
+        $variantOptions = fn (Product $product): array => $product->has_variants
+            ? ($variants->get($product->id) ?? collect())->map(fn (ProductVariant $variant) => $variant->only(['id', 'title', 'sku', 'stock']))->values()->all()
+            : [];
 
+        $assemblyProducts = $assemblies->map(function (Product $assembly) use ($linesByAssembly, $kits, $variantOptions) {
             return [
                 'id' => $assembly->id,
                 'name' => $assembly->name,
                 'sku' => $assembly->sku,
                 'tracking_type' => $this->trackingValue($assembly),
-                'variants' => $this->variantOptions($assembly),
-                'components' => collect($lines)->values()->map(fn (array $line, int $index) => [
+                'variants' => $variantOptions($assembly),
+                'components' => collect($linesByAssembly->get($assembly->id, []))->values()->map(fn (array $line, int $index) => [
                     'key' => $index,
                     'product_id' => $line['product']->id,
                     'name' => $line['product']->name,
@@ -120,8 +139,8 @@ class WorkOrderController extends Controller
                     'stock' => (int) $line['product']->stock,
                     'tracking_type' => $this->trackingValue($line['product']),
                     'quantity' => round($line['quantity'], 2),
-                    'kit' => $line['kit_id'] === null ? null : Product::whereKey($line['kit_id'])->first(['id', 'name'])?->only(['id', 'name']),
-                    'variants' => $this->variantOptions($line['product']),
+                    'kit' => $line['kit_id'] === null ? null : $kits->get($line['kit_id'])?->only(['id', 'name']),
+                    'variants' => $variantOptions($line['product']),
                 ])->all(),
             ];
         });
@@ -349,26 +368,6 @@ class WorkOrderController extends Controller
         $type = $product->tracking_type;
 
         return $type instanceof TrackingType ? $type->value : ($type ?: TrackingType::NONE->value);
-    }
-
-    /**
-     * The variants a product is stocked by, or none when it is not stocked
-     * by variant.
-     *
-     * @return list<array{id:int, title:string|null, sku:string|null, stock:int}>
-     */
-    private function variantOptions(Product $product): array
-    {
-        if (! $product->has_variants) {
-            return [];
-        }
-
-        return ProductVariant::where('product_id', $product->id)
-            ->orderBy('position')
-            ->orderBy('id')
-            ->get(['id', 'title', 'sku', 'stock'])
-            ->map(fn (ProductVariant $variant) => $variant->only(['id', 'title', 'sku', 'stock']))
-            ->all();
     }
 
     /**

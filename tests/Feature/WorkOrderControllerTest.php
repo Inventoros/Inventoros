@@ -8,12 +8,14 @@ use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\ProductComponent;
 use App\Models\Inventory\ProductLocation;
 use App\Models\Inventory\ProductLocationStock;
+use App\Models\Inventory\ProductVariant;
 use App\Models\Inventory\WorkOrder;
 use App\Models\Inventory\WorkOrderItem;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class WorkOrderControllerTest extends TestCase
@@ -187,6 +189,50 @@ class WorkOrderControllerTest extends TestCase
             ->component('WorkOrders/Create')
             ->has('assemblyProducts')
         );
+    }
+
+    public function test_the_create_form_does_not_query_per_assembly(): void
+    {
+        $this->assertSame($this->createFormQueries(1), $this->createFormQueries(6));
+    }
+
+    /**
+     * Queries the create form runs with $count assemblies, each using a
+     * variant component and a kit.
+     */
+    private function createFormQueries(int $count): int
+    {
+        Product::query()->forceDelete();
+        $variantPart = $this->createProduct(['name' => 'Shell', 'has_variants' => true]);
+        foreach (['Red', 'Blue'] as $title) {
+            ProductVariant::create([
+                'organization_id' => $this->organization->id, 'product_id' => $variantPart->id, 'sku' => $variantPart->sku.'-'.$title,
+                'title' => $title, 'option_values' => ['Colour' => $title], 'stock' => 5, 'min_stock' => 0, 'is_active' => true,
+            ]);
+        }
+        $kit = $this->createProduct(['name' => 'Screw kit', 'type' => 'kit']);
+        ProductComponent::create(['parent_product_id' => $kit->id, 'component_product_id' => $this->createProduct(['name' => 'Screw'])->id, 'quantity' => 4]);
+
+        for ($i = 0; $i < $count; $i++) {
+            $assembly = $this->createProduct(['name' => "Assembly {$i}", 'type' => 'assembly']);
+            ProductComponent::create(['parent_product_id' => $assembly->id, 'component_product_id' => $variantPart->id, 'quantity' => 1, 'sort_order' => 0]);
+            ProductComponent::create(['parent_product_id' => $assembly->id, 'component_product_id' => $kit->id, 'quantity' => 2, 'sort_order' => 1]);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->admin)->get(route('work-orders.create'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('assemblyProducts', $count)
+                ->where('assemblyProducts.0.components.0.variants.1.title', 'Blue')
+                ->where('assemblyProducts.0.components.1.kit.name', 'Screw kit')
+                ->where('assemblyProducts.0.components.1.quantity', 8)
+            );
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $queries;
     }
 
     // ==================== STORE TESTS ====================

@@ -25,6 +25,7 @@ use App\Domains\Stock\Services\TrackedStockAllocationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Models\Scopes\OrganizationScope;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -417,13 +418,48 @@ final class WorkOrderService
      */
     public function componentLines(Product $assembly, float $multiplier = 1.0): array
     {
-        $components = $assembly->components()->with('componentProduct')->orderBy('sort_order')->orderBy('id')->get();
+        $components = $this->componentsOf($assembly);
 
         if ($components->isEmpty()) {
             throw new InvalidStateException('This assembly has no components defined. Add components before creating a work order.', 'no_components');
         }
 
         return $this->explode($components, $multiplier, null, [$assembly->id], 0);
+    }
+
+    /**
+     * Load the BOM of each product, and of every kit inside it, a level at a
+     * time, so componentLines() reads them without a query per product.
+     *
+     * @param  EloquentCollection<int, Product>  $products
+     */
+    public function loadComponentTrees(EloquentCollection $products): void
+    {
+        $level = $products;
+
+        for ($depth = 0; $depth <= self::MAX_KIT_DEPTH && $level->isNotEmpty(); $depth++) {
+            $level->loadMissing('components.componentProduct');
+            $level = new EloquentCollection($level
+                ->flatMap(fn (Product $product) => $product->components->pluck('componentProduct'))
+                ->filter(fn (?Product $product) => $product !== null && $product->isKit() && ! $product->relationLoaded('components'))
+                ->unique(fn (Product $product) => spl_object_id($product))
+                ->values()
+                ->all());
+        }
+    }
+
+    /**
+     * A product's BOM rows in order, from the loaded relation when present.
+     *
+     * @return Collection<int, ProductComponent>
+     */
+    private function componentsOf(Product $product): Collection
+    {
+        if ($product->relationLoaded('components')) {
+            return $product->components->loadMissing('componentProduct');
+        }
+
+        return $product->components()->with('componentProduct')->orderBy('sort_order')->orderBy('id')->get();
     }
 
     /**
@@ -456,7 +492,7 @@ final class WorkOrderService
                 throw new InvalidStateException("Kit '{$product->name}' contains itself or is nested too deeply.", 'invalid_product');
             }
 
-            $kitComponents = $product->components()->with('componentProduct')->orderBy('sort_order')->orderBy('id')->get();
+            $kitComponents = $this->componentsOf($product);
 
             if ($kitComponents->isEmpty()) {
                 throw new InvalidStateException("Kit '{$product->name}' has no components to consume.", 'unsupported_kit');
