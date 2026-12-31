@@ -144,6 +144,12 @@ final class PurchaseOrderService
             $purchaseOrder->load('items');
 
             if (isset($data['items'])) {
+                // Each existing line once: a line named twice would be stored
+                // once but counted twice in the subtotal.
+                Validator::make(['items' => $data['items']], [
+                    'items.*.id' => ['nullable', 'distinct'],
+                ])->validate();
+
                 $existingItems = $purchaseOrder->items->keyBy('id');
                 // The PO-level tax as sent, else the one the PO already has
                 // (its tax less the line taxes, which are recomputed below).
