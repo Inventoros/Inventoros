@@ -190,4 +190,35 @@ final class OrderApprovalWarehouseAccessTest extends TestCase
 
         $this->assertSame(OrderApprovalStatus::APPROVED, $order->fresh()->approval_status);
     }
+
+    public function test_the_approvals_inbox_lets_a_restricted_approver_decide_an_order_with_no_warehouse(): void
+    {
+        // The same rule as the order page above: an order with no warehouse
+        // is not tied to one, so the inbox lists it and decides it too.
+        $this->actingAs($this->admin);
+        $order = app(OrderService::class)->create([
+            'customer_name' => 'Buyer', 'status' => 'pending', 'order_date' => now()->toDateString(),
+            'items' => [['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 10]],
+        ], $this->admin);
+        $inB = $this->pendingOrderInB();
+        $this->assertNull($order->fresh()->warehouse_id);
+
+        $this->actingAs($this->approverA)
+            ->get(route('approvals.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('pending', 1)
+                ->where('pending.0.type', 'sales_order')
+                ->where('pending.0.id', $order->id));
+
+        $this->actingAs($this->approverA)
+            ->post(route('approvals.approve', ['type' => 'sales_order', 'id' => $order->id]), ['notes' => 'ok'])
+            ->assertSessionHas('success');
+        $this->assertSame(OrderApprovalStatus::APPROVED, $order->fresh()->approval_status);
+
+        $this->actingAs($this->approverA)
+            ->post(route('approvals.approve', ['type' => 'sales_order', 'id' => $inB->id]), ['notes' => 'ok'])
+            ->assertForbidden();
+        $this->assertStillPending($inB);
+    }
 }

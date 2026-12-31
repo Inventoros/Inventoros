@@ -794,7 +794,9 @@ final class ApprovalService
             self::STOCK_ADJUSTMENT => $this->warehouseAccess->canAccessLocation($user, $subject->location_id),
             self::STOCK_TRANSFER => $this->warehouseAccess->canAccessLocation($user, $subject->from_location_id)
                 || $this->warehouseAccess->canAccessLocation($user, $subject->to_location_id),
-            self::SALES_ORDER => $this->warehouseAccess->canAccessWarehouse($user, $subject->warehouse_id),
+            // As on the order page (OrderService::approve()): an order with no
+            // warehouse is open to every approver.
+            self::SALES_ORDER => $this->warehouseAccess->canAccessOrder($user, $subject->warehouse_id),
             default => true,
         };
     }
