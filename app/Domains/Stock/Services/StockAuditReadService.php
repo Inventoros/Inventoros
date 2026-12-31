@@ -13,8 +13,21 @@ use Illuminate\Support\Facades\DB;
 
 final class StockAuditReadService
 {
-    public const RELATIONS = ['product:id,organization_id,name,sku,barcode,has_variants',
-        'variant:id,organization_id,product_id,title,sku,barcode', 'location:id,name,code', 'countedByUser:id,name'];
+    /**
+     * What a line shows. Archived products, variants and locations are still
+     * named: an audit is a record of what was counted.
+     *
+     * @return array<string, \Closure>
+     */
+    public static function relations(): array
+    {
+        return [
+            'product' => fn ($query) => $query->withTrashed()->select(['id', 'organization_id', 'name', 'sku', 'barcode', 'has_variants']),
+            'variant' => fn ($query) => $query->withTrashed()->select(['id', 'organization_id', 'product_id', 'title', 'sku', 'barcode']),
+            'location' => fn ($query) => $query->withTrashed()->select(['id', 'name', 'code']),
+            'countedByUser' => fn ($query) => $query->select(['id', 'name']),
+        ];
+    }
 
     public static function pendingReviewSql(): string
     {
@@ -44,7 +57,7 @@ final class StockAuditReadService
     public function paginate(StockAudit $audit, array $data): LengthAwarePaginator
     {
         $filters = $this->filters($data);
-        $query = StockAuditItem::where('stock_audit_id', $audit->id)->with(self::RELATIONS);
+        $query = StockAuditItem::where('stock_audit_id', $audit->id)->with(self::relations());
         if ($filters['search'] !== '') {
             $needle = $filters['search'];
             $query->where(fn ($q) => $q->whereHas('product', fn ($p) => Search::apply($p->where('organization_id', $audit->organization_id), ['name', 'sku', 'barcode'], $needle))
@@ -64,7 +77,7 @@ final class StockAuditReadService
 
     public function present(StockAuditItem $item): array
     {
-        $item->loadMissing(self::RELATIONS);
+        $item->loadMissing(self::relations());
 
         // Do not serialize ProductResource/appended catalogue attributes: a
         // count line only needs labels, not stock calculations per product.
