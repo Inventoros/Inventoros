@@ -89,6 +89,24 @@ class OrderReadWarehouseAccessTest extends TestCase
         $as->get(route('orders.edit', $this->orderNone))->assertOk();
     }
 
+    public function test_the_pre_tracking_count_covers_only_orders_the_user_may_mark_paid(): void
+    {
+        $role = $this->restricted->roles()->firstOrFail();
+        $role->update(['permissions' => array_merge($role->permissions, ['view_payments', 'record_payments'])]);
+        $this->restricted->unsetRelation('roles');
+        Order::withoutGlobalScopes()->update(['payment_status' => 'untracked']);
+
+        // Marking them paid skips orders of other warehouses, so counting
+        // those kept offering an action that could never clear them.
+        $this->actingAs($this->restricted)
+            ->get(route('orders.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('untrackedOrderCount', 2));
+
+        $this->actingAs($this->admin)
+            ->get(route('orders.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('untrackedOrderCount', 3));
+    }
+
     public function test_the_customer_page_lists_only_orders_the_user_may_see(): void
     {
         $this->actingAs($this->restricted)

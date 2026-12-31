@@ -107,13 +107,14 @@ class OrderController extends Controller
         $orders->through(fn (Order $order) => (new OrderResource($order))->resolve($request));
 
         // Orders from before payment tracking, offered a bulk "mark paid":
-        // how many (cancelled ones are skipped by the action, so not
-        // counted) and the day after the latest, the default "placed
-        // before" date that includes every one of them.
+        // how many (cancelled ones and those of other warehouses are skipped
+        // by the action, so not counted) and the day after the latest, the
+        // default "placed before" date that includes every one of them.
         $untracked = $canViewPayments
             ? Order::where('organization_id', $request->user()->organization_id)
                 ->where('payment_status', PaymentStatus::UNTRACKED->value)
                 ->where('status', '!=', OrderStatus::CANCELLED->value)
+                ->tap(fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $request->user()))
                 ->toBase()
                 ->selectRaw('COUNT(*) as count, MAX(order_date) as latest')
                 ->first()
