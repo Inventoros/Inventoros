@@ -368,6 +368,7 @@ class SearchControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonCount(1, 'products');
     }
+
     /**
      * One "Alpha" record of every kind global search returns.
      */
@@ -524,5 +525,15 @@ class SearchControllerTest extends TestCase
         $response = $this->actingAs($this->admin)->getJson('/search?q=alpha');
 
         $response->assertStatus(200)->assertJsonCount(0, 'customers');
+    }
+
+    public function test_a_malformed_or_oversized_term_is_refused_not_a_server_error(): void
+    {
+        $this->actingAs($this->admin);
+
+        // ?q[]=x arrives as an array.
+        $this->getJson('/search?q[]=widget')->assertUnprocessable()->assertJsonValidationErrors('q');
+        $this->getJson('/search?q='.str_repeat('a', 256))->assertUnprocessable()->assertJsonValidationErrors('q');
+        $this->getJson('/search?q='.str_repeat('a', 255))->assertOk();
     }
 }
