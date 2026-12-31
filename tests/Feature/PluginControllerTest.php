@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Tests\Feature\Concerns\InteractsWithFixturePlugins;
 use Tests\TestCase;
 use ZipArchive;
@@ -90,6 +91,23 @@ class PluginControllerTest extends TestCase
             ->get(route('plugins.index'));
 
         $response->assertStatus(200);
+    }
+
+    public function test_the_plugin_list_does_not_reveal_server_paths(): void
+    {
+        $this->makeFixturePlugin(['version' => '1.0.0']);
+        Http::fake(['*' => Http::response(['data' => []])]);
+
+        foreach (['plugins.index', 'plugins.marketplace'] as $page) {
+            $plugins = $this->actingAs($this->admin)->get(route($page))->assertOk()
+                ->viewData('page')['props']['plugins'];
+
+            $this->assertNotEmpty($plugins);
+            foreach ($plugins as $plugin) {
+                $this->assertArrayNotHasKey('path', $plugin);
+                $this->assertStringNotContainsString(base_path(), json_encode($plugin, JSON_UNESCAPED_SLASHES));
+            }
+        }
     }
 
     public function test_member_cannot_view_plugins(): void
