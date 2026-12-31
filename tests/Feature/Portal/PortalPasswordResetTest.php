@@ -51,6 +51,16 @@ class PortalPasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('brand-new-password-9', $contact->fresh()->password));
     }
 
+    public function test_the_reset_request_answer_is_in_the_visitors_language(): void
+    {
+        $org = $this->makeOrganization('Acme Wholesale');
+        $this->makeContact($this->makeCustomer($org, 'Buyer A'), 'a@buyer.test');
+
+        $this->withUnencryptedCookie('locale', 'fr')
+            ->post($this->portalUrl($org, 'forgot-password'), ['email' => 'a@buyer.test'])
+            ->assertSessionHas('status', 'Si cette adresse e-mail correspond à un compte du portail, nous avons envoyé un lien de réinitialisation du mot de passe.');
+    }
+
     public function test_a_password_reset_ends_the_contacts_other_portal_sessions(): void
     {
         $org = $this->makeOrganization('Acme Wholesale');

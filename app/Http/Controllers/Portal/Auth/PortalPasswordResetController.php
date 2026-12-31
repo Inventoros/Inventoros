@@ -50,7 +50,7 @@ class PortalPasswordResetController extends Controller
         // the answer to the browser is the same either way.
         $this->broker()->sendResetLink($this->credentials($organization, $validated['email']));
 
-        return back()->with('status', self::GENERIC_STATUS);
+        return back()->with('status', __(self::GENERIC_STATUS));
     }
 
     public function edit(Request $request, string $token): Response

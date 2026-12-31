@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "Корректировки запасов, созданные для расхождений: :count.",
     "No discrepancies found.": "Расхождений не найдено.",
     "If that email belongs to an account, we have emailed a password reset link.": "Если этот адрес электронной почты связан с учётной записью, мы отправили ссылку для сброса пароля.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "Если этот адрес электронной почты связан с учётной записью портала, мы отправили ссылку для сброса пароля.",
     "This code was already used; wait for the next one.": "Этот код уже использован; дождитесь следующего.",
     "You do not have permission to set a purchase order exchange rate.": "У вас нет прав на установку курса заказа на закупку.",
     "There is no exchange rate to confirm. Enter one instead.": "Нет курса для подтверждения. Введите курс.",

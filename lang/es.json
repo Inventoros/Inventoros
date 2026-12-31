@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "Ajustes de inventario creados por discrepancias: :count.",
     "No discrepancies found.": "No se encontraron discrepancias.",
     "If that email belongs to an account, we have emailed a password reset link.": "Si ese correo electrónico pertenece a una cuenta, hemos enviado un enlace para restablecer la contraseña.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "Si ese correo electrónico pertenece a una cuenta del portal, hemos enviado un enlace para restablecer la contraseña.",
     "This code was already used; wait for the next one.": "Este código ya se ha usado; espera al siguiente.",
     "You do not have permission to set a purchase order exchange rate.": "No tiene permiso para fijar el tipo de cambio de una orden de compra.",
     "There is no exchange rate to confirm. Enter one instead.": "No hay ningún tipo de cambio que confirmar. Introduzca uno.",

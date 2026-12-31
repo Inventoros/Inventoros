@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "Korekty zapasów utworzone dla rozbieżności: :count.",
     "No discrepancies found.": "Nie znaleziono rozbieżności.",
     "If that email belongs to an account, we have emailed a password reset link.": "Jeśli ten adres e-mail należy do konta, wysłaliśmy link do zresetowania hasła.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "Jeśli ten adres e-mail należy do konta w portalu, wysłaliśmy link do zresetowania hasła.",
     "This code was already used; wait for the next one.": "Ten kod został już użyty; poczekaj na następny.",
     "You do not have permission to set a purchase order exchange rate.": "Nie masz uprawnień do ustawienia kursu zamówienia zakupu.",
     "There is no exchange rate to confirm. Enter one instead.": "Nie ma kursu do potwierdzenia. Wprowadź kurs.",
