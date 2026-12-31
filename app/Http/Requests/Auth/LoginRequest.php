@@ -113,10 +113,12 @@ final class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the rate limiting throttle key for the request.
+     * Get the rate limiting throttle key for the request. The address is
+     * hashed so the key fits the database cache's varchar(255) key column
+     * however long the submitted address is.
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return 'login|'.sha1(Str::transliterate(Str::lower($this->string('email')))).'|'.$this->ip();
     }
 }
