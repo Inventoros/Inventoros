@@ -387,4 +387,23 @@ class PurchaseOrderApprovalTest extends TestCase
             ->assertJsonPath('data.decideApproval.status', 'approved');
         $this->assertSame('approved', $po->fresh()->approval_status);
     }
+
+    public function test_a_po_cancelled_while_waiting_cannot_be_approved_or_rejected(): void
+    {
+        $this->enableApprovals(['purchase_orders_enabled' => true]);
+        $po = $this->draftPo();
+        $this->actingAs($this->requester)->post(route('purchase-orders.submit-approval', $po));
+        $po->fresh()->cancel();
+
+        foreach (['approve', 'reject'] as $decision) {
+            $this->actingAs($this->approver)
+                ->post(route('approvals.'.$decision, ['type' => 'purchase_order', 'id' => $po->id]), ['notes' => 'Checked'])
+                ->assertSessionHas('error', "Purchase order {$po->po_number} was cancelled.");
+        }
+
+        $fresh = $po->fresh();
+        $this->assertSame(PurchaseOrder::STATUS_CANCELLED, $fresh->status);
+        $this->assertSame(PurchaseOrder::APPROVAL_PENDING, $fresh->approval_status);
+        $this->assertNull($fresh->approved_by);
+    }
 }

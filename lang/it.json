@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Spostato: :qty x :item da :from a :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "Lo spostamento di :qty x :item da :from a :to è in attesa di approvazione (:transfer). Viene registrato quando viene approvato.",
     "Transfer :transfer could not be completed: :reason": "Impossibile completare il trasferimento :transfer: :reason",
+    "Purchase order :po was cancelled.": "L'ordine di acquisto :po è stato annullato.",
     "Request approved.": "Richiesta approvata.",
     "Request approved and completed.": "Richiesta approvata e completata.",
     "Request rejected.": "Richiesta rifiutata.",

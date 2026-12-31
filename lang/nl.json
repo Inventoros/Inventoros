@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Verplaatst: :qty x :item van :from naar :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "Verplaatsing van :qty x :item van :from naar :to wacht op goedkeuring (:transfer). De verplaatsing wordt geboekt zodra deze is goedgekeurd.",
     "Transfer :transfer could not be completed: :reason": "Overboeking :transfer kon niet worden voltooid: :reason",
+    "Purchase order :po was cancelled.": "Inkooporder :po is geannuleerd.",
     "Request approved.": "Aanvraag goedgekeurd.",
     "Request approved and completed.": "Aanvraag goedgekeurd en voltooid.",
     "Request rejected.": "Aanvraag afgewezen.",

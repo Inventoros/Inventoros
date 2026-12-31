@@ -455,6 +455,9 @@ final class ApprovalService
             if ($type === self::STOCK_TRANSFER && $locked->status === 'cancelled') {
                 throw ApprovalException::invalidState("Transfer {$locked->transfer_number} was cancelled.");
             }
+            if ($type === self::PURCHASE_ORDER && $locked->status === PurchaseOrder::STATUS_CANCELLED) {
+                throw ApprovalException::invalidState(__('Purchase order :po was cancelled.', ['po' => $locked->po_number]));
+            }
 
             $decision = [
                 'approved_by' => $user->id,

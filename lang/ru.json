@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Перемещено: :qty x :item из :from в :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "Перемещение :qty x :item из :from в :to ожидает согласования (:transfer). Оно будет проведено после согласования.",
     "Transfer :transfer could not be completed: :reason": "Не удалось завершить перемещение :transfer: :reason",
+    "Purchase order :po was cancelled.": "Заказ поставщику :po отменён.",
     "Request approved.": "Запрос утверждён.",
     "Request approved and completed.": "Запрос утверждён и выполнен.",
     "Request rejected.": "Запрос отклонён.",

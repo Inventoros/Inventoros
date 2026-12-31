@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "تم النقل: :qty x :item من :from إلى :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "نقل :qty x :item من :from إلى :to في انتظار الموافقة (:transfer). يُسجَّل في المخزون عند الموافقة عليه.",
     "Transfer :transfer could not be completed: :reason": "تعذّر إكمال التحويل :transfer: :reason",
+    "Purchase order :po was cancelled.": "تم إلغاء أمر الشراء :po.",
     "Request approved.": "تمت الموافقة على الطلب.",
     "Request approved and completed.": "تمت الموافقة على الطلب وإكماله.",
     "Request rejected.": "تم رفض الطلب.",

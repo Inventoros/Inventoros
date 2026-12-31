@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Taşındı: :qty x :item, :from konumundan :to konumuna (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": ":qty x :item ürününün :from konumundan :to konumuna taşınması onay bekliyor (:transfer). Onaylandığında stoğa işlenir.",
     "Transfer :transfer could not be completed: :reason": ":transfer transferi tamamlanamadı: :reason",
+    "Purchase order :po was cancelled.": ":po satın alma siparişi iptal edildi.",
     "Request approved.": "Talep onaylandı.",
     "Request approved and completed.": "Talep onaylandı ve tamamlandı.",
     "Request rejected.": "Talep reddedildi.",

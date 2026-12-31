@@ -343,6 +343,7 @@
     "Moved :qty x :item from :from to :to (:transfer).": "Przeniesiono: :qty x :item z :from do :to (:transfer).",
     "Move of :qty x :item from :from to :to is waiting for approval (:transfer). It is booked when approved.": "Przeniesienie :qty x :item z :from do :to czeka na zatwierdzenie (:transfer). Zostanie zaksięgowane po zatwierdzeniu.",
     "Transfer :transfer could not be completed: :reason": "Nie można zakończyć przesunięcia :transfer: :reason",
+    "Purchase order :po was cancelled.": "Zamówienie zakupu :po zostało anulowane.",
     "Request approved.": "Wniosek zatwierdzony.",
     "Request approved and completed.": "Wniosek zatwierdzony i zakończony.",
     "Request rejected.": "Wniosek odrzucony.",
