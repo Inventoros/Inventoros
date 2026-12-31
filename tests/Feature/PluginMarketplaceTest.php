@@ -254,7 +254,7 @@ final class PluginMarketplaceTest extends TestCase
         $this->assertStringContainsString('INVENTOROS_MARKETPLACE_PUBLIC_KEY', $messages['plugins']['marketplace']['notConfigured']);
 
         $page = (string) file_get_contents(resource_path('js/Pages/Plugins/Index.vue'));
-        $this->assertStringContainsString("v-if=\"!marketplace.configured\"", $page);
+        $this->assertStringContainsString('v-if="!marketplace.configured"', $page);
         $this->assertStringContainsString("t('plugins.marketplace.notConfigured')", $page);
         $this->assertStringContainsString('marketplace.configured && item.has_access', $page);
     }
@@ -526,6 +526,26 @@ final class PluginMarketplaceTest extends TestCase
 
         // The deactivate/activate around the file swap is part of the update.
         $this->assertSame(0, ActivityLog::query()->withoutGlobalScopes()->whereIn('action', ['plugin.activated', 'plugin.deactivated'])->count());
+    }
+
+    public function test_install_and_update_messages_are_in_the_admins_language(): void
+    {
+        $this->withUnencryptedCookie('locale', 'de');
+
+        $slug = $this->slug();
+        $bytes = $this->zipBytes($slug, ['version' => '1.2.0']);
+        $this->fakeMarketplace($this->entry($slug, $bytes, ['version' => '1.2.0']), $bytes);
+        $installed = $this->install($slug)->assertSessionHas('success')->getSession()->get('success');
+        $this->assertStringContainsString('1.2.0 wurde installiert', $installed);
+
+        $other = $this->slug();
+        $this->makeFixturePlugin(['version' => '1.0.0'], [], $other);
+        $this->markMarketplaceInstalled($other);
+        $bytes = $this->zipBytes($other, ['version' => '2.0.0']);
+        $this->fakeMarketplace($this->entry($other, $bytes, ['version' => '2.0.0']), $bytes);
+        $updated = $this->actingAs($this->admin)->post(route('plugins.marketplace.update', $other))
+            ->assertSessionHas('success')->getSession()->get('success');
+        $this->assertStringContainsString('von 1.0.0 auf 2.0.0 aktualisiert', $updated);
     }
 
     private function securityEvent(string $action): ActivityLog
