@@ -816,6 +816,26 @@ class OrderControllerTest extends TestCase
         ]);
     }
 
+    public function test_an_order_edit_only_accepts_line_ids_of_that_order(): void
+    {
+        $order = $this->createOrder();
+        $otherLine = $this->createOrder()->items->first();
+
+        $this->actingAs($this->admin)
+            ->put(route('orders.update', $order), [
+                'customer_name' => 'Original Customer',
+                'status' => 'pending',
+                'order_date' => now()->format('Y-m-d'),
+                'items' => [[
+                    'id' => $otherLine->id,
+                    'product_id' => $this->product->id,
+                    'quantity' => 1,
+                    'unit_price' => 99.99,
+                ]],
+            ])
+            ->assertSessionHasErrors('items.0.id');
+    }
+
     public function test_cannot_reactivate_a_cancelled_order(): void
     {
         $order = $this->createOrder(['status' => 'cancelled']);

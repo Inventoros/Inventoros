@@ -43,7 +43,9 @@ final class UpdateOrderRequest extends FormRequest
             'discount_value' => 'nullable|numeric|decimal:0,2|min:0|max:99999999',
             'notes' => 'nullable|string|max:16000',
             'items' => 'required|array|min:1',
-            'items.*.id' => 'nullable|exists:order_items,id',
+            // A line of this order: an id from any other order, including
+            // another organization's, is refused rather than confirmed to exist.
+            'items.*.id' => ['nullable', 'integer', Rule::exists('order_items', 'id')->where('order_id', $this->route('order')?->getKey())],
             'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)],
             'items.*.quantity' => 'required|integer|min:1|max:2147483647',
