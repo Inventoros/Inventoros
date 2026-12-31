@@ -15,7 +15,7 @@ import { formatMoney } from '@/lib/money';
 import { Pencil, ArrowLeft, Trash2, PackageOpen } from '@lucide/vue';
 import { usePermissions } from '@/composables/usePermissions';
 
-const { canVisit } = usePermissions();
+const { canVisit, hasPermission } = usePermissions();
 
 const { organizationCurrency } = useCurrency();
 const { t } = useI18n();
@@ -214,7 +214,7 @@ const thClass = 'px-4 py-2.5 text-start text-xs font-medium text-text-secondary'
                 </Card>
 
                 <!-- Danger Zone -->
-                <Card :padded="false">
+                <Card v-if="hasPermission('delete_suppliers')" :padded="false">
                     <div class="px-5 pt-5"><h3 class="text-sm font-semibold text-text-primary">{{ t('orders.show.dangerZone') }}</h3></div>
                     <div class="p-5">
                         <Button variant="danger" class="w-full" @click="deleteSupplier">
