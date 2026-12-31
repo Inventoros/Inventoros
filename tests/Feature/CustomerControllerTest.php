@@ -15,7 +15,9 @@ class CustomerControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected User $viewOnlyUser;
+
     protected Organization $organization;
 
     protected function setUp(): void
@@ -197,6 +199,35 @@ class CustomerControllerTest extends TestCase
         $response = $this->get(route('customers.index'));
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_customer_fields_are_bounded_by_what_their_columns_hold(): void
+    {
+        // credit_limit is decimal(12,2) and the address and notes columns are
+        // TEXT (64 KB on MySQL): larger values failed in the database instead
+        // of coming back as field errors.
+        $tooLarge = [
+            'credit_limit' => '10000000000',
+            'billing_address' => str_repeat('a', 70000),
+            'shipping_address' => str_repeat('s', 70000),
+            'notes' => str_repeat('n', 70000),
+        ];
+
+        $this->actingAs($this->admin)
+            ->post(route('customers.store'), ['name' => 'Oversized'] + $tooLarge)
+            ->assertSessionHasErrors(array_keys($tooLarge));
+        $this->assertDatabaseMissing('customers', ['name' => 'Oversized']);
+
+        $customer = $this->createCustomer(['credit_limit' => 500]);
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $customer), ['name' => $customer->name] + $tooLarge)
+            ->assertSessionHasErrors(array_keys($tooLarge));
+        $this->assertSame('500.00', $customer->fresh()->credit_limit);
+
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $customer), ['name' => $customer->name, 'credit_limit' => '9999999999.99'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('9999999999.99', $customer->fresh()->credit_limit);
     }
 
     public function test_customer_creation_validates_required_fields(): void
