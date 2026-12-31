@@ -317,6 +317,19 @@ class ReportBuilderFilterTest extends TestCase
         $this->assertSame([], $this->report('products', ['sku'], [$this->filter('stock', 'gt', '1e999')]));
     }
 
+    public function test_text_filters_match_percent_and_underscore_literally(): void
+    {
+        $this->makeProduct($this->org, ['sku' => 'A_B-1', 'name' => '50% off']);
+        $this->makeProduct($this->org, ['sku' => 'AXB-1', 'name' => '500 off']);
+
+        $sorted = ['field' => 'sku', 'direction' => 'asc'];
+        $this->assertSame(['A_B-1'], $this->report('products', ['sku'], [$this->filter('sku', 'contains', '_B')], $sorted));
+        $this->assertSame(['A_B-1'], $this->report('products', ['sku'], [$this->filter('sku', 'starts_with', 'A_')], $sorted));
+        $this->assertSame(['A_B-1'], $this->report('products', ['sku'], [$this->filter('name', 'contains', '0%')], $sorted));
+        $this->assertSame(['A_B-1'], $this->report('products', ['sku'], [$this->filter('name', 'ends_with', '% off')], $sorted));
+        $this->assertEqualsCanonicalizing(['A_B-1', 'AXB-1'], $this->report('products', ['sku'], [$this->filter('sku', 'ends_with', 'b-1')]));
+    }
+
     public function test_a_sort_without_a_direction_is_ascending(): void
     {
         $this->order('B', '2026-11-10 10:00:00');
