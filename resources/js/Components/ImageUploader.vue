@@ -106,12 +106,16 @@ const formatFileSize = (bytes) => {
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
             :class="[
-                'border-2 border-dashed rounded-lg p-6 text-center transition cursor-pointer',
+                'border-2 border-dashed rounded-lg p-6 text-center transition cursor-pointer ds-focus-ring',
                 isDragging
                     ? 'border-brand bg-brand/10'
                     : 'border-gray-300 dark:border-border-subtle bg-gray-50 dark:bg-surface-canvas hover:border-brand'
             ]"
-            @click="$refs.fileInput.click()"
+            role="button"
+            tabindex="0"
+            @click="fileInput?.click()"
+            @keydown.enter.prevent="fileInput?.click()"
+            @keydown.space.prevent="fileInput?.click()"
         >
             <input
                 ref="fileInput"
@@ -160,7 +164,7 @@ const formatFileSize = (bytes) => {
                     </div>
 
                     <!-- Overlay on hover -->
-                    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/50 transition flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+                    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/50 focus-within:bg-black/50 transition flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
                         <!-- Move Left -->
                         <button
                             v-if="index > 0"
