@@ -33,9 +33,9 @@ final class UpdateProductRequest extends FormRequest
             'sku' => ['sometimes', 'string', 'max:255', Rule::unique('products', 'sku')->where('organization_id', $organizationId)->ignore($this->route('product') instanceof Product ? $this->route('product')->id : null)],
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'price' => ['nullable', 'numeric', 'min:0'],
-            'selling_price' => ['nullable', 'numeric', 'min:0'],
-            'purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'selling_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'purchase_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             // Tax rate in percent the product is sold at (e.g. 27 for 27% VAT).
             // price and selling_price stay net (tax exclusive); null clears it.
             'tax_rate' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:100'],
@@ -43,8 +43,8 @@ final class UpdateProductRequest extends FormRequest
             // On-hand stock only moves through the audited ledger; a product
             // edit that wrote it straight to the row could put sold units back.
             'stock' => ['prohibited'],
-            'min_stock' => ['nullable', 'integer', 'min:0'],
-            'max_stock' => ['nullable', 'integer', 'min:0'],
+            'min_stock' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            'max_stock' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'barcode' => ['nullable', 'string', 'max:255', new BarcodeMatchesType($this->exists('barcode_type') ? $this->input('barcode_type') : $this->route('product')?->barcode_type)],
             'barcode_type' => ['nullable', Rule::enum(BarcodeType::class)],
             'notes' => ['nullable', 'string'],
@@ -75,17 +75,17 @@ final class UpdateProductRequest extends FormRequest
             'variants.*.option_values' => ['required_with:variants', 'array'],
             'variants.*.sku' => ['nullable', 'string', 'max:255'],
             'variants.*.barcode' => ['nullable', 'string', 'max:255'],
-            'variants.*.price' => ['nullable', 'numeric', 'min:0'],
-            'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0'],
+            'variants.*.price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'variants.*.purchase_price' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             // Opening stock for a NEW variant (no id) is booked as a ledger
             // row; an existing variant's stock cannot be set here.
-            'variants.*.stock' => ['nullable', 'integer', 'min:0', function (string $attribute, mixed $value, \Closure $fail): void {
+            'variants.*.stock' => ['nullable', 'integer', 'min:0', 'max:2147483647', function (string $attribute, mixed $value, \Closure $fail): void {
                 $index = explode('.', $attribute)[1] ?? null;
                 if ($index !== null && ! empty($this->input("variants.{$index}.id"))) {
                     $fail(ProductService::STOCK_EDIT_MESSAGE);
                 }
             }],
-            'variants.*.min_stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.min_stock' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
             'variants.*.is_active' => ['boolean'],
         ] + $this->productSupplierRules($organizationId);
     }

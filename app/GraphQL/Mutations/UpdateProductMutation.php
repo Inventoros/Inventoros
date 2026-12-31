@@ -71,17 +71,17 @@ class UpdateProductMutation extends Mutation
             'price' => [
                 'type' => Type::float(),
                 'description' => 'Product base price',
-                'rules' => ['nullable', 'numeric', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             ],
             'selling_price' => [
                 'type' => Type::float(),
                 'description' => 'Selling price',
-                'rules' => ['nullable', 'numeric', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             ],
             'purchase_price' => [
                 'type' => Type::float(),
                 'description' => 'Purchase/cost price',
-                'rules' => ['nullable', 'numeric', 'min:0'],
+                'rules' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
             ],
             'tax_rate' => [
                 'type' => Type::float(),
