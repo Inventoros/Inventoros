@@ -140,6 +140,20 @@ class ReturnWarehouseAccessTest extends TestCase
         $this->assertSame('pending', $theirs->fresh()->status);
     }
 
+    public function test_web_create_form_does_not_open_an_order_of_another_warehouse(): void
+    {
+        // The order picker leaves the order out; opening it by id must not
+        // show its lines, prices and customer either.
+        $this->actingAs($this->restricted)
+            ->get(route('returns.create', ['order_id' => $this->orderB->id]))
+            ->assertForbidden();
+
+        $this->actingAs($this->restricted)
+            ->get(route('returns.create', ['order_id' => $this->orderA->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('order.id', $this->orderA->id));
+    }
+
     public function test_graphql_is_scoped(): void
     {
         $mine = $this->returnAsAdmin($this->orderA);
