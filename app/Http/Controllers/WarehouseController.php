@@ -13,6 +13,7 @@ use App\Domains\Organizations\Services\ActiveOrganization;
 use App\Domains\Organizations\Services\SecurityEventLogger;
 use App\Domains\Organizations\Support\UserVisibility;
 use App\Domains\Stock\Models\ProductLocationStock;
+use App\Domains\Stock\Models\VariantLocationStock;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Domains\Stock\Services\WarehouseDeletionService;
@@ -182,9 +183,19 @@ class WarehouseController extends Controller
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
 
-        // On-hand per location = the sum of the product bins held there.
-        $onHandByLocation = ProductLocationStock::query()
-            ->whereIn('location_id', $warehouse->locations()->pluck('id'))
+        // On-hand per location = the sum of the product and variant bins held
+        // there (a product sold by variant keeps its units in variant bins).
+        $locationIds = $warehouse->locations()->pluck('id');
+        $bins = DB::query()->fromSub(
+            ProductLocationStock::query()->whereIn('location_id', $locationIds)
+                ->select(['location_id', 'product_id', 'quantity'])->toBase()
+                ->unionAll(VariantLocationStock::query()
+                    ->join('product_variants', 'product_variants.id', '=', 'variant_location_stocks.product_variant_id')
+                    ->whereIn('variant_location_stocks.location_id', $locationIds)
+                    ->select(['variant_location_stocks.location_id', 'product_variants.product_id', 'variant_location_stocks.quantity'])->toBase()),
+            'bins',
+        );
+        $onHandByLocation = (clone $bins)
             ->groupBy('location_id')
             ->selectRaw('location_id, SUM(quantity) as on_hand')
             ->pluck('on_hand', 'location_id');
@@ -221,8 +232,7 @@ class WarehouseController extends Controller
             'assignedUsers' => $assignedUsers,
             'stats' => [
                 'locations_count' => $locations->count(),
-                'products_count' => ProductLocationStock::query()
-                    ->whereIn('location_id', $locations->pluck('id'))
+                'products_count' => (clone $bins)
                     ->where('quantity', '>', 0)
                     ->distinct()
                     ->count('product_id'),
