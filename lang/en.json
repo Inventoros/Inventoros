@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "Stock adjustments created for discrepancies: :count.",
     "No discrepancies found.": "No discrepancies found.",
     "If that email belongs to an account, we have emailed a password reset link.": "If that email belongs to an account, we have emailed a password reset link.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "If that email belongs to a portal account, we have emailed a password reset link.",
     "This code was already used; wait for the next one.": "This code was already used; wait for the next one.",
     "You do not have permission to set a purchase order exchange rate.": "You do not have permission to set a purchase order exchange rate.",
     "There is no exchange rate to confirm. Enter one instead.": "There is no exchange rate to confirm. Enter one instead.",

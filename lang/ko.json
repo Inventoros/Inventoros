@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "차이에 대해 생성된 재고 조정 수: :count.",
     "No discrepancies found.": "차이가 발견되지 않았습니다.",
     "If that email belongs to an account, we have emailed a password reset link.": "해당 이메일이 계정에 등록되어 있다면 비밀번호 재설정 링크를 보냈습니다.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "해당 이메일이 포털 계정에 등록되어 있다면 비밀번호 재설정 링크를 보냈습니다.",
     "This code was already used; wait for the next one.": "이 코드는 이미 사용되었습니다. 다음 코드를 기다려 주세요.",
     "You do not have permission to set a purchase order exchange rate.": "구매 주문의 환율을 설정할 권한이 없습니다.",
     "There is no exchange rate to confirm. Enter one instead.": "확인할 환율이 없습니다. 대신 환율을 입력하세요.",

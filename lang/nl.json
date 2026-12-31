@@ -236,6 +236,7 @@
     "Stock adjustments created for discrepancies: :count.": "Voor verschillen aangemaakte voorraadcorrecties: :count.",
     "No discrepancies found.": "Geen verschillen gevonden.",
     "If that email belongs to an account, we have emailed a password reset link.": "Als dit e-mailadres bij een account hoort, hebben we een link gestuurd om het wachtwoord opnieuw in te stellen.",
+    "If that email belongs to a portal account, we have emailed a password reset link.": "Als dit e-mailadres bij een portaalaccount hoort, hebben we een link gestuurd om het wachtwoord opnieuw in te stellen.",
     "This code was already used; wait for the next one.": "Deze code is al gebruikt; wacht op de volgende.",
     "You do not have permission to set a purchase order exchange rate.": "U hebt geen toestemming om de wisselkoers van een inkooporder in te stellen.",
     "There is no exchange rate to confirm. Enter one instead.": "Er is geen wisselkoers om te bevestigen. Voer er een in.",
