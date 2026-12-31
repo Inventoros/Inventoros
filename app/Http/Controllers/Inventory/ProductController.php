@@ -555,6 +555,12 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // The copy keeps the original's location: as on create, a
+        // warehouse-restricted user may only place it in their warehouses.
+        if ($product->location_id !== null) {
+            app(WarehouseAccessService::class)->authorizeLocation($request->user(), (int) $product->location_id);
+        }
+
         $newProduct = $product->replicate(['id', 'created_at', 'updated_at', 'deleted_at']);
         $newProduct->name = $product->name.' (Copy)';
         $newProduct->stock = 0;
