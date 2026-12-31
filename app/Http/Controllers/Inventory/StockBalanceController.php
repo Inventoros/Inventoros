@@ -19,7 +19,7 @@ class StockBalanceController extends Controller
 
     public function index(Request $request, StockBalanceService $stock): Response
     {
-        $filters = $request->only(self::FILTERS);
+        $filters = $this->filters($request);
         if (! array_key_exists('warehouse_id', $filters)) {
             $filters['warehouse_id'] = $request->session()->get('active_warehouse_id');
         }
@@ -29,12 +29,12 @@ class StockBalanceController extends Controller
 
     public function api(Request $request, StockBalanceService $stock): JsonResponse
     {
-        return response()->json($stock->paginate($request->user(), $request->only(self::FILTERS)));
+        return response()->json($stock->paginate($request->user(), $this->filters($request)));
     }
 
     public function export(Request $request, StockBalanceService $stock): StreamedResponse
     {
-        $query = $stock->query($request->user(), $request->only(self::FILTERS));
+        $query = $stock->query($request->user(), $this->filters($request));
 
         return response()->streamDownload(function () use ($query): void {
             $output = fopen('php://output', 'w');
@@ -45,5 +45,28 @@ class StockBalanceController extends Controller
             }
             fclose($output);
         }, 'warehouse-stock-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * The query-string filters, each a scalar of the expected kind: a list or
+     * a non-numeric id is a field error rather than a server error.
+     *
+     * @return array<string, mixed>
+     */
+    private function filters(Request $request): array
+    {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:1000'],
+            'warehouse_id' => ['nullable', 'integer'],
+            'location_id' => ['nullable', 'integer'],
+            'out_of_stock' => ['nullable', 'string', 'max:10'],
+            'include_zero' => ['nullable', 'string', 'max:10'],
+            'sort_by' => ['nullable', 'string', 'max:50'],
+            'sort_dir' => ['nullable', 'string', 'max:10'],
+            'per_page' => ['nullable', 'integer'],
+            'page' => ['nullable', 'integer'],
+        ]);
+
+        return $request->only(self::FILTERS);
     }
 }
