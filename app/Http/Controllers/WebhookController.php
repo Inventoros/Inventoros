@@ -159,6 +159,11 @@ class WebhookController extends Controller
             abort(403);
         }
 
+        // A turned-off webhook's delivery fails without a request being sent.
+        if (! $webhook->is_active) {
+            return redirect()->route('webhooks.show', $webhook)->with('error', __('Turn the webhook on to send a test delivery.'));
+        }
+
         $testEvent = $webhook->events[0] ?? 'test';
 
         // Only the webhook being tested: the organization's other endpoints

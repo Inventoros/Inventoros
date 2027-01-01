@@ -104,4 +104,18 @@ class WebhookTestDeliveryTest extends TestCase
         $this->assertSame(0, WebhookDelivery::count());
         Queue::assertNothingPushed();
     }
+
+    public function test_a_turned_off_webhook_is_not_reported_as_tested(): void
+    {
+        // Its delivery would be marked failed without any request being sent.
+        $paused = $this->webhook($this->org, 'Paused', ['order.created'], active: false);
+
+        $this->actingAs($this->admin)
+            ->post(route('webhooks.test', $paused))
+            ->assertRedirect(route('webhooks.show', $paused))
+            ->assertSessionHas('error', 'Turn the webhook on to send a test delivery.');
+
+        $this->assertSame(0, WebhookDelivery::count());
+        Queue::assertNothingPushed();
+    }
 }

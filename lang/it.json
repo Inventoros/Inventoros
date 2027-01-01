@@ -156,6 +156,7 @@
     "Warehouse access policy updated.": "Criteri di accesso ai magazzini aggiornati.",
     "Secret regenerated": "Segreto rigenerato.",
     "Test webhook dispatched": "Webhook di prova inviato.",
+    "Turn the webhook on to send a test delivery.": "Attiva il webhook per inviare una consegna di prova.",
     "Delivery retry queued": "Nuovo tentativo di consegna in coda.",
     "Only a failed delivery can be retried.": "Si può ritentare solo una consegna non riuscita.",
     "API token created. Copy it now, it will not be shown again.": "Token API creato. Copialo ora: non verrà mostrato di nuovo.",
