@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domains\Organizations\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,8 +28,6 @@ class PasswordResetLinkController extends Controller
 
     /**
      * Display the password reset link request view.
-     *
-     * @return Response
      */
     public function create(): Response
     {
@@ -40,8 +39,7 @@ class PasswordResetLinkController extends Controller
     /**
      * Handle an incoming password reset link request.
      *
-     * @param Request $request The incoming HTTP request containing email
-     * @return RedirectResponse
+     * @param  Request  $request  The incoming HTTP request containing email
      */
     public function store(Request $request): RedirectResponse
     {
@@ -52,9 +50,11 @@ class PasswordResetLinkController extends Controller
         // Unknown emails and the broker's own per-account throttle (which only
         // refuses real accounts) get the same answer as a sent link, so the
         // response cannot be used to find out which emails have accounts.
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        // The address as stored, so the link is sent whatever capitals were typed.
+        $email = (string) $request->input('email');
+        Password::sendResetLink([
+            'email' => User::findForSignIn($email)?->email ?? $email,
+        ]);
 
         return back()->with('status', __(self::GENERIC_STATUS));
     }

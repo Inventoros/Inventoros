@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Domains\Organizations\Models\PersonalAccessToken;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\AccountLoginLimiter;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
@@ -57,8 +58,10 @@ class NewPasswordController extends Controller
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.
+        // The address as stored, so the reset works whatever capitals were typed.
+        $email = (string) $request->input('email');
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            ['email' => User::findForSignIn($email)?->email ?? $email] + $request->only('password', 'password_confirmation', 'token'),
             function ($user) use ($request) {
                 $user->forceFill([
                     'password' => Hash::make($request->password),
