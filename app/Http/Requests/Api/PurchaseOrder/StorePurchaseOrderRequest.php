@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\PurchaseOrder;
 
-use App\Domains\Currency\Support\Currencies;
-use App\Domains\Organizations\Models\Organization;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
+use App\Domains\Purchasing\Support\PurchaseOrderCurrencies;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,7 +21,7 @@ final class StorePurchaseOrderRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('currency'))) {
-            $this->merge(['currency' => strtoupper(trim($this->input('currency')))]);
+            $this->merge(['currency' => PurchaseOrderCurrencies::normalise($this->input('currency'))]);
         }
     }
 
@@ -37,8 +36,8 @@ final class StorePurchaseOrderRequest extends FormRequest
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('organization_id', $organizationId)],
             'order_date' => ['required', 'date'],
             'expected_date' => ['nullable', 'date', 'after_or_equal:order_date'],
-            // A supported currency or the organization's, in capitals.
-            'currency' => ['required', 'string', Rule::in(Currencies::currencyCodes(Organization::currencyFor((int) $organizationId)))],
+            // A configured currency, the organization's or the supplier's, in capitals.
+            'currency' => ['required', 'string', PurchaseOrderCurrencies::rule((int) $organizationId, $this->input('supplier_id'))],
             'shipping' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'notes' => ['nullable', 'string'],

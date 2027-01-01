@@ -95,4 +95,40 @@ class PurchaseOrderCurrencyApiTest extends TestCase
             ->assertHasNoErrors();
         $this->assertSame('USD', PurchaseOrder::query()->value('currency'));
     }
+
+    public function test_the_suppliers_own_currency_is_accepted_on_every_surface(): void
+    {
+        // CZK is a real code outside config/currencies.php, set on the supplier.
+        $this->supplier->forceFill(['currency' => 'CZK'])->save();
+
+        $id = $this->postJson('/api/v1/purchase-orders', $this->payload('czk'))->assertStatus(201)->json('data.id');
+        $this->assertSame('CZK', PurchaseOrder::findOrFail($id)->currency);
+        $this->putJson("/api/v1/purchase-orders/{$id}", ['currency' => 'CZK', 'notes' => 'kept'])->assertOk();
+
+        InventorosServer::actingAs($this->admin)
+            ->tool(CreatePurchaseOrderTool::class, $this->payload('CZK'))
+            ->assertHasNoErrors();
+
+        $query = sprintf(
+            'mutation { createPurchaseOrder(supplier_id: %d, order_date: "%s", currency: " Czk", items: [{ product_id: %d, quantity: 1, unit_cost: 1 }]) { id currency } }',
+            $this->supplier->id, now()->toDateString(), $this->product->id,
+        );
+        $this->postJson('/graphql', ['query' => $query])->assertJsonPath('data.createPurchaseOrder.currency', 'CZK');
+
+        // Another real code that neither the configuration, the organization
+        // nor the supplier uses is still refused.
+        $this->postJson('/api/v1/purchase-orders', $this->payload('TRY'))
+            ->assertStatus(422)->assertJsonValidationErrors('currency');
+        $this->assertSame(3, PurchaseOrder::count());
+    }
+
+    public function test_graphql_accepts_any_capitals_as_rest_and_mcp_do(): void
+    {
+        $query = sprintf(
+            'mutation { createPurchaseOrder(supplier_id: %d, order_date: "%s", currency: "Usd", items: [{ product_id: %d, quantity: 1, unit_cost: 1 }]) { id currency } }',
+            $this->supplier->id, now()->toDateString(), $this->product->id,
+        );
+
+        $this->postJson('/graphql', ['query' => $query])->assertJsonPath('data.createPurchaseOrder.currency', 'USD');
+    }
 }
