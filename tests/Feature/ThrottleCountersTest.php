@@ -62,4 +62,19 @@ final class ThrottleCountersTest extends TestCase
         $this->postJson(route('settings.email.test'), ['email' => 'admin@example.com'])->assertTooManyRequests();
         $this->assertNotLimited($this->postJson(route('settings.exchange-rates.sync')));
     }
+
+    public function test_scanning_does_not_use_up_the_organization_switch_limit(): void
+    {
+        // A minute of steady scanning, well within the station's 600.
+        $this->hit('POST', 'scan.resolve', 31);
+
+        $this->assertNotLimited($this->postJson(route('organizations.switch'), ['organization_id' => 0]));
+    }
+
+    public function test_the_station_keeps_its_own_limit(): void
+    {
+        $this->hit('POST', 'scan.resolve', 600);
+
+        $this->postJson(route('scan.resolve'))->assertTooManyRequests();
+    }
 }
