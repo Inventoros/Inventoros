@@ -233,6 +233,31 @@ class AccountLoginThrottleTest extends TestCase
         $this->assertAuthenticatedAs($this->user);
     }
 
+    public function test_the_email_signs_in_whatever_capitals_are_typed(): void
+    {
+        // Phones capitalise the first letter. SQLite and PostgreSQL compare
+        // text case-sensitively, so the sign-in used to fail there.
+        $this->webLogin('Owner@Example.com', 'password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->user);
+
+        $legacy = User::create([
+            'name' => 'Legacy', 'email' => 'Legacy@Example.com', 'password' => Hash::make('password'),
+            'organization_id' => $this->user->organization_id, 'role' => 'member',
+        ]);
+        $this->webLogin('legacy@example.com', 'password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($legacy);
+    }
+
+    public function test_a_known_browser_is_recognised_whatever_capitals_are_typed(): void
+    {
+        $device = $this->deviceCookieAfterSigningIn('owner@example.com');
+        $this->lockOut();
+
+        $this->webLoginWithDeviceCookie('OWNER@example.com', 'password', $device)->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($this->user);
+    }
+
     public function test_without_the_cookie_the_locked_account_is_still_refused(): void
     {
         $this->deviceCookieAfterSigningIn('owner@example.com');

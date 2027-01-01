@@ -57,7 +57,10 @@ final class LoginRequest extends FormRequest
     {
         $this->countAttemptWithinLimits();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // The address as stored, so the sign-in ignores the capitals typed.
+        $email = User::findForSignIn($this->string('email')->value())?->email ?? $this->string('email')->value();
+
+        if (! Auth::attempt(['email' => $email, 'password' => $this->input('password')], $this->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);

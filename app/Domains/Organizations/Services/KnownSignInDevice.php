@@ -90,7 +90,7 @@ final class KnownSignInDevice
             return false;
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::findForSignIn($email);
 
         return $user !== null && hash_equals($this->token($user), $token);
     }
