@@ -125,6 +125,21 @@ class SecurityEventLoggingTest extends TestCase
         $this->assertCount(1, $this->securityLogs(SecurityEvent::LOCKOUT));
     }
 
+    public function test_a_lockout_typed_with_other_capitals_is_logged_against_the_account(): void
+    {
+        for ($i = 0; $i < 8; $i++) {
+            $this->post('/login', [
+                'email' => 'PERSON@example.com',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $logs = $this->securityLogs(SecurityEvent::LOCKOUT);
+        $this->assertCount(1, $logs);
+        $this->assertSame($this->organization->id, $logs[0]->organization_id);
+        $this->assertSame($this->user->id, (int) $logs[0]->subject_id);
+    }
+
     public function test_password_reset_request_and_completion_are_logged(): void
     {
         Notification::fake();

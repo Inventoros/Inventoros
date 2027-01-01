@@ -92,7 +92,7 @@ final class SecurityEventSubscriber
     public function onLockout(Lockout $event): void
     {
         $email = (string) $event->request->input('email', '');
-        $user = $email !== '' ? User::where('email', $email)->first() : null;
+        $user = $email !== '' ? User::findForSignIn($email) : null;
 
         $this->logger->recordLockout($user, $email !== '' ? $email : null);
     }
