@@ -47,7 +47,7 @@ final class LastAdministratorLockTest extends TestCase
         $this->record(fn () => $this->delete(route('users.destroy', $other))->assertSessionHasNoErrors());
 
         $this->assertNull(User::find($other->id));
-        $this->assertCheckedAndWrittenUnderLock('/^delete from "users"/');
+        $this->assertCheckedAndWrittenUnderLock('/^delete from users /');
     }
 
     public function test_demoting_an_administrator_checks_and_updates_inside_the_organization_lock(): void
@@ -64,7 +64,7 @@ final class LastAdministratorLockTest extends TestCase
         ])->assertSessionHasNoErrors());
 
         $this->assertSame('member', $other->fresh()->role);
-        $this->assertCheckedAndWrittenUnderLock('/^update "users" set/');
+        $this->assertCheckedAndWrittenUnderLock('/^update users set /');
     }
 
     public function test_an_administrator_deleting_their_own_account_is_checked_inside_the_organization_lock(): void
@@ -77,7 +77,7 @@ final class LastAdministratorLockTest extends TestCase
         $this->record(fn () => $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasNoErrors());
 
         $this->assertNull(User::find($owner->id));
-        $this->assertCheckedAndWrittenUnderLock('/^delete from "users"/');
+        $this->assertCheckedAndWrittenUnderLock('/^delete from users /');
     }
 
     public function test_demoting_an_added_administrator_locks_the_organization_before_its_membership(): void
@@ -90,11 +90,11 @@ final class LastAdministratorLockTest extends TestCase
 
         $this->record(fn () => app(OrganizationMembershipService::class)->changeRole($client, $consultant, 'member'));
 
-        $this->assertCheckedAndWrittenUnderLock('/^update "organization_user" set/');
+        $this->assertCheckedAndWrittenUnderLock('/^update organization_user set /');
         // The organization is locked before the membership row, the same
         // order member management uses, so the two never deadlock.
         $lock = $this->indexOf(fn ($e) => $e[0] === 'query' && $this->isOrganizationLock($e[2]));
-        $membership = $this->indexOf(fn ($e) => $e[0] === 'query' && preg_match('/^select \* from "organization_user"/', $e[2]) === 1);
+        $membership = $this->indexOf(fn ($e) => $e[0] === 'query' && preg_match('/^select \* from organization_user /', $e[2]) === 1);
         $this->assertLessThan($membership, $lock);
     }
 
@@ -105,7 +105,8 @@ final class LastAdministratorLockTest extends TestCase
         $active = true;
         DB::listen(function (QueryExecuted $query) use (&$active): void {
             if ($active) {
-                $this->log[] = ['query', DB::transactionLevel(), $query->sql];
+                // Quotes differ by driver ("name" or `name`): compare without them.
+                $this->log[] = ['query', DB::transactionLevel(), strtolower(str_replace(['"', '`'], '', $query->sql))];
             }
         });
         Event::listen(TransactionBeginning::class, function () use (&$active): void {
@@ -163,12 +164,17 @@ final class LastAdministratorLockTest extends TestCase
 
     private function isAdministratorCheck(string $sql): bool
     {
-        return str_starts_with($sql, 'select exists(select * from "users"') && str_contains($sql, 'from "organization_user" where "organization_id" = ? and "role" = ?');
+        return str_starts_with($sql, 'select exists(select * from users ')
+            && str_contains($sql, 'from organization_user where organization_id = ? and role = ?');
     }
 
     private function isOrganizationLock(string $sql): bool
     {
-        return preg_match('/^select \* from "organizations" where "organizations"\."id" in \(.*\) order by "id" asc$/', $sql) === 1;
+        // SQLite has no row locks and compiles lockForUpdate() to nothing;
+        // every other driver must show the lock clause.
+        $lock = DB::connection()->getDriverName() === 'sqlite' ? '' : ' for update';
+
+        return preg_match('/^select \* from organizations where organizations\.id in \([^)]*\) order by id asc'.preg_quote($lock, '/').'$/', $sql) === 1;
     }
 
     private function indexOf(callable $match): ?int

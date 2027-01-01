@@ -35,6 +35,8 @@ final class EmailCaseUniquenessTest extends TestCase
 
     public function test_an_administrator_cannot_create_a_user_whose_email_differs_only_in_case(): void
     {
+        $users = User::count();
+
         $this->actingAs($this->admin)->post(route('users.store'), [
             'name' => 'Second Pat',
             'email' => 'pat@example.com',
@@ -43,7 +45,8 @@ final class EmailCaseUniquenessTest extends TestCase
             'role' => 'member',
         ])->assertSessionHasErrors('email');
 
-        $this->assertSame(0, User::where('email', 'pat@example.com')->count());
+        // Counted, not looked up by address: MySQL would match Pat's own row.
+        $this->assertSame($users, User::count());
     }
 
     public function test_an_administrator_cannot_give_a_user_an_email_that_differs_only_in_case(): void
@@ -88,6 +91,7 @@ final class EmailCaseUniquenessTest extends TestCase
     public function test_registration_refuses_an_email_that_differs_only_in_case(): void
     {
         config(['auth.registration_enabled' => true]);
+        $users = User::count();
 
         $this->post('/register', [
             'name' => 'Second Pat',
@@ -97,7 +101,7 @@ final class EmailCaseUniquenessTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
-        $this->assertSame(0, User::where('email', 'pat@example.com')->count());
+        $this->assertSame($users, User::count());
     }
 
     public function test_an_unchanged_address_with_capitals_still_saves(): void
