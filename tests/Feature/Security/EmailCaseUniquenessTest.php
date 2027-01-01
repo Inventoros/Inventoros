@@ -113,6 +113,45 @@ final class EmailCaseUniquenessTest extends TestCase
         $this->assertSame('Pat Renamed', $pat->fresh()->name);
     }
 
+    public function test_an_existing_account_sharing_an_address_in_other_capitals_can_still_be_edited(): void
+    {
+        $twin = $this->legacyCaseTwin();
+
+        $this->actingAs($this->admin)->put(route('users.update', $twin), [
+            'name' => 'Twin Renamed',
+            'email' => 'pat@example.com',
+            'role' => 'member',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Twin Renamed', $twin->fresh()->name);
+    }
+
+    public function test_an_existing_account_sharing_an_address_in_other_capitals_can_rename_itself(): void
+    {
+        $twin = $this->legacyCaseTwin();
+
+        $this->actingAs($twin)->patch(route('settings.account.update.profile'), [
+            'name' => 'Twin Renamed',
+            'email' => 'pat@example.com',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Twin Renamed', $twin->fresh()->name);
+    }
+
+    /**
+     * A second account whose address differs from Pat's only in case, as the
+     * old case-sensitive rule allowed on SQLite and PostgreSQL. MySQL and
+     * MariaDB collations never let such a pair exist.
+     */
+    private function legacyCaseTwin(): User
+    {
+        if (in_array(User::query()->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('The case-insensitive collation never allowed two such accounts.');
+        }
+
+        return User::factory()->forOrganization($this->organization->id)->create(['email' => 'pat@example.com']);
+    }
+
     public function test_an_administrator_created_address_is_stored_lowercase_so_its_owner_can_sign_in(): void
     {
         $this->actingAs($this->admin)->post(route('users.store'), [
