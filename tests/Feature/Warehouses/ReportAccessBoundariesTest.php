@@ -221,4 +221,23 @@ final class ReportAccessBoundariesTest extends TestCase
         Mail::assertSent(ScheduledReportEmail::class, 1);
         Mail::assertSent(ScheduledReportEmail::class, fn ($mail) => $mail->hasTo($this->admin->email));
     }
+
+    public function test_receivables_follow_the_viewers_warehouses(): void
+    {
+        $this->grantReports($this->restricted, ['view_reports', 'view_payments']);
+        $this->restricted->unsetRelation('roles');
+        $this->makeOrder('ORD-ALPHA', $this->warehouseA->id);
+        $this->makeOrder('ORD-BRAVO', $this->warehouseB->id);
+        $this->makeOrder('ORD-NONE', null);
+        DB::table('orders')->update(['payment_status' => 'unpaid', 'amount_paid' => 0]);
+
+        $this->actingAs($this->restricted)->get(route('reports.receivables'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('summary.total_outstanding', '20.00')
+                ->where('orders', fn ($orders) => collect($orders)->pluck('order_number')->sort()->values()->all() === ['ORD-ALPHA', 'ORD-NONE']));
+        $csv = $this->get(route('reports.receivables', ['export' => 'csv', 'group' => 'orders']))->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('ORD-BRAVO', $csv);
+
+        $this->actingAs($this->admin)->get(route('reports.receivables'))
+            ->assertInertia(fn (Assert $page) => $page->where('summary.total_outstanding', '30.00'));
+    }
 }
