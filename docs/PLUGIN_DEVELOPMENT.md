@@ -565,7 +565,7 @@ register_page('plg.my-plugin.settings', 'Plugin::my-plugin/Settings', [
     'props' => fn ($request, $user) => [  // or a plain array
         'settings' => my_plugin_settings($user->organization_id),
     ],
-    'middleware' => ['throttle:60,1'],    // extra middleware; `auth` and the web group always apply
+    'middleware' => ['throttle:60,1,my-plugin-settings'], // extra middleware; `auth` and the web group always apply
 ]);
 ```
 
@@ -573,6 +573,8 @@ register_page('plg.my-plugin.settings', 'Plugin::my-plugin/Settings', [
 // ui/src/main.js
 plugin.registerPage('Settings', SettingsPage);   // becomes 'Plugin::my-plugin/Settings'
 ```
+
+Give a throttle a name as its third argument, as above. A plain `throttle:60,1` shares one counter with every other plain throttle the user hits, in core and in other plugins, so heavy use elsewhere would lock them out of your page.
 
 The route is added after all core routes and always requires sign-in: your `middleware` is added after `auth`, never instead of it. Link to it by name as usual (`route('plg.my-plugin.settings')`), for example from a menu item.
 
