@@ -15,7 +15,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 use Throwable;
 
@@ -68,7 +67,7 @@ final class ProcessProductImportJob implements ShouldQueue
             ?? throw (new ModelNotFoundException)->setModel(User::class, [$this->userId]);
         $import = new ProductsImport($this->organizationId, $importer);
         try {
-            Excel::import($import, $this->path, $this->disk, $this->readerType);
+            $import->importFile($this->path, $this->disk, $this->readerType);
         } catch (SpreadsheetException $e) {
             // An unreadable workbook fails the same way on every attempt.
             $this->fail($e);

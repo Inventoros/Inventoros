@@ -23,7 +23,7 @@ final class ProductSpreadsheetRoundTripTest extends TestCase
 {
     use BuildsPortalFixtures, RefreshDatabase;
 
-    private function readBack($org, string $format): ProductsImport
+    private function readBack($org, string $format, bool $streamed = false): ProductsImport
     {
         $file = tempnam(sys_get_temp_dir(), 'inventoros-roundtrip-');
         try {
@@ -40,7 +40,7 @@ final class ProductSpreadsheetRoundTripTest extends TestCase
                 $book->disconnectWorksheets();
             }
             $import = new ProductsImport($org->id);
-            Excel::import($import, $file, null, $format);
+            $streamed ? $import->importFile($file, null, $format) : Excel::import($import, $file, null, $format);
 
             return $import;
         } finally {
@@ -50,11 +50,15 @@ final class ProductSpreadsheetRoundTripTest extends TestCase
 
     public static function formats(): array
     {
-        return [[Format::CSV], [Format::XLSX]];
+        return [
+            'csv' => [Format::CSV, false], 'xlsx' => [Format::XLSX, false],
+            // What queued and on-page imports use: the file streamed.
+            'csv streamed' => [Format::CSV, true], 'xlsx streamed' => [Format::XLSX, true],
+        ];
     }
 
     #[DataProvider('formats')]
-    public function test_export_reimport_preserves_distinct_skus_and_text_without_creating_duplicates(string $format): void
+    public function test_export_reimport_preserves_distinct_skus_and_text_without_creating_duplicates(string $format, bool $streamed): void
     {
         $org = $this->makeOrganization('Round trip');
         $skus = ['@PART-1', "'@PART-1", "''PART-1", '=1+1', '+SKU', '-SKU', "\tTABPART", "\rCRPART", '00123', '1E3', '1.00', "'1E3", 'PLAIN-SKU', 'X","=1+1', "\nLFPART", "\u{FF1D}2+2", "\u{FF0B}WIDE", "\u{FF0D}WIDE", "\u{FF20}WIDE", '@'.str_repeat('X', 254)];
@@ -66,7 +70,7 @@ final class ProductSpreadsheetRoundTripTest extends TestCase
                 'notes' => "'Literal note", 'stock' => 0])->save();
             $products[$product->id] = $product->fresh()->only(['sku', 'name', 'barcode', 'description', 'notes']);
         }
-        $import = $this->readBack($org, $format);
+        $import = $this->readBack($org, $format, $streamed);
         $this->assertSame([], $import->getStats()['errors']);
         $this->assertSame(0, $import->getStats()['imported'], json_encode(Product::orderBy('id')->pluck('sku')->all()));
         $this->assertSame(count($skus), $import->getStats()['updated']);
