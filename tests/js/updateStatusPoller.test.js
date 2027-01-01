@@ -1,7 +1,9 @@
 // Runs with Node's built-in test runner: `npm run test:js`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canWithdrawRequest, followHandOff, followRun, requestWasCutOff, runFinished, GIVE_UP_MS, PICKUP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { canWithdrawRequest, followHandOff, followRun, requestWasCutOff, runFinished, runInterrupted, GIVE_UP_MS, PICKUP_MS, POLL_INTERVAL_MS } from '../../resources/js/lib/updateStatusPoller.js';
 
 const SERVER_TIME = '2026-12-30T10:00:00+00:00';
 const aborted = () => Object.assign(new Error('timeout of 600000ms exceeded'), { code: 'ECONNABORTED' });
@@ -235,4 +237,59 @@ test('progress lines of an earlier run are not shown', async () => {
 
     assert.deepEqual(calls.progress[0], []);
     assert.deepEqual(calls.progress[1], ['Starting update process...']);
+});
+
+// The record of a run started at `startedAt` whose process is gone: the
+// server found the run lock free (status.interrupted).
+const dead = (startedAt = '2026-12-30T10:00:02+00:00') => ({ running: false, interrupted: true, record: { phase: 'install', started_at: startedAt }, progress: [], last_result: null });
+
+test('a run whose process died is reported after two polls, not after thirty minutes', async () => {
+    const { run, calls } = harness({ send: never, statuses: [running(), dead(), dead()] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'interrupted');
+    assert.equal(outcome.result.record.phase, 'install');
+    assert.equal(calls.status, 3);
+});
+
+test('one poll that finds the run lock free is not enough', async () => {
+    // Between taking the lock and writing the record, or finishing and
+    // recording the result, a single poll can see a free lock.
+    const { run } = harness({ send: never, statuses: [dead(), running(), dead(), finished(result('2026-12-30T10:00:09+00:00'))] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'status');
+});
+
+test('the dead record of an earlier run does not end this one', async () => {
+    const { run } = harness({ send: never, statuses: [dead('2026-12-30T09:00:00+00:00'), dead('2026-12-30T09:00:00+00:00'), running(), finished(result('2026-12-30T10:00:09+00:00'))] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'status');
+});
+
+test('a run handed to the scheduler that died is reported too', async () => {
+    const { run, calls } = handOff({ statuses: [requested(), running(), dead('2026-12-30T10:01:00+00:00'), dead('2026-12-30T10:01:00+00:00')] });
+
+    const outcome = await run;
+
+    assert.equal(outcome.outcome, 'interrupted');
+    assert.equal(calls.withdraw, 0);
+});
+
+test('only a server that says the run lock is free can mark a run interrupted', () => {
+    // A server without the field, or where locking does not work, never does.
+    assert.equal(runInterrupted({ running: false, record: { started_at: '2026-12-30T10:00:02+00:00' } }, SERVER_TIME), false);
+    assert.equal(runInterrupted({ running: false, interrupted: false, record: { started_at: '2026-12-30T10:00:02+00:00' } }, SERVER_TIME), false);
+    assert.equal(runInterrupted(dead(), SERVER_TIME), true);
+    assert.equal(runInterrupted({ ...dead(), running: true }, SERVER_TIME), false);
+    assert.equal(runInterrupted({ ...dead(), record: {} }, SERVER_TIME), false);
+});
+
+test('the Updates page reports a stopped run and reloads its record so Recover shows', () => {
+    const page = readFileSync(join(import.meta.dirname, '..', '..', 'resources', 'js', 'Pages', 'Admin', 'Update', 'Index.vue'), 'utf8');
+    assert.match(page, /if \(outcome === 'interrupted'\) \{\s*router\.reload\(\{ only: \['interruptedUpdate'\] \}\);\s*return \{ success: false, message: t\('admin\.update\.runStopped'\) \};/);
 });

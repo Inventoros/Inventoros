@@ -15,6 +15,11 @@ export const GIVE_UP_MS = 30 * 60 * 1000;
 // 503s in a row after which the bypass link is opened again.
 const BYPASS_RETRY_AFTER = 3;
 
+// Polls in a row that must find this run's process gone before the page
+// says it stopped. One is not enough: right after the run takes the lock,
+// or as it ends, a single poll can see a free lock.
+export const INTERRUPTED_POLLS = 2;
+
 // How long an update handed to the scheduler may wait to be picked up
 // before the page withdraws it and runs it in its own request.
 export const PICKUP_MS = 3 * 60 * 1000;
@@ -55,6 +60,23 @@ export function runFinished(status, serverTime) {
 }
 
 /**
+ * Whether the status shows that the run this page started has lost its
+ * process: the server found its record but nobody holding the run lock
+ * (status.interrupted, never set where locking does not work), and the
+ * record is not one an earlier run left behind.
+ */
+export function runInterrupted(status, serverTime) {
+    if (!status?.interrupted || status.running) {
+        return false;
+    }
+
+    const startedAt = Date.parse(status.record?.started_at ?? '');
+    const since = Date.parse(serverTime ?? '');
+
+    return Number.isFinite(startedAt) && Number.isFinite(since) && startedAt >= since;
+}
+
+/**
  * Send the POST and follow the run until it ends.
  *
  * @param {object} options
@@ -66,9 +88,10 @@ export function runFinished(status, serverTime) {
  * @param {string} options.serverTime                           prepare()'s server_time.
  * @param {(lines: Array<{at: string|null, message: string}>) => void} [options.onProgress]
  * @param {((status: object, elapsedMs: number) => boolean)|null} [options.stopWhen]  Stop following when true.
- * @returns {Promise<{outcome: 'response'|'status'|'timeout'|'stopped', result: object|null}>}
+ * @returns {Promise<{outcome: 'response'|'status'|'interrupted'|'timeout'|'stopped', result: object|null}>}
  *          'response': the POST answered (result is its body);
  *          'status': the POST was cut off and the status had the result;
+ *          'interrupted': the run's process is gone without a result (result is the status);
  *          'timeout': no outcome within GIVE_UP_MS;
  *          'stopped': stopWhen said so (result is the status).
  * @throws The POST's error when it failed with a real answer (a 422, a 500).
@@ -91,6 +114,8 @@ export async function followRun({
     // after every BYPASS_RETRY_AFTER more: a proxy's 503 before maintenance
     // mode began would otherwise use up the only attempt.
     let unavailable = 0;
+    // Polls in a row that found this run's process gone.
+    let gone = 0;
     const since = Date.parse(serverTime);
 
     const posted = send().then(
@@ -146,6 +171,11 @@ export async function followRun({
             return { outcome: 'status', result: status.last_result };
         }
 
+        gone = runInterrupted(status, serverTime) ? gone + 1 : 0;
+        if (gone >= INTERRUPTED_POLLS) {
+            return { outcome: 'interrupted', result: status };
+        }
+
         if (stopWhen && stopWhen(status, now() - startedAt)) {
             return { outcome: 'stopped', result: status };
         }
@@ -161,7 +191,7 @@ export async function followRun({
  *
  * @param {object} options  As followRun(), without send, plus:
  * @param {() => Promise<{withdrawn: boolean}>} options.withdraw  POST admin/update/withdraw (its body).
- * @returns {Promise<{outcome: 'status'|'timeout'|'withdrawn', result: object|null}>}
+ * @returns {Promise<{outcome: 'status'|'interrupted'|'timeout'|'withdrawn', result: object|null}>}
  */
 export async function followHandOff({ withdraw, pickupMs = PICKUP_MS, ...options }) {
     const follow = (extra = {}) => followRun({ ...options, ...extra, send: () => new Promise(() => {}) });

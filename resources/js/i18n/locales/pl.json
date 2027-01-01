@@ -2328,6 +2328,7 @@
       "bypassTitle": "Link dostępu w trybie konserwacji",
       "bypassHint": "Podczas tej operacji witryna jest w trybie konserwacji. Jeśli ta strona przestanie odpowiadać lub witryna pokaże stronę konserwacji, otwórz ten link w tej przeglądarce, aby wrócić, a potem przejdź z powrotem na stronę Aktualizacje.",
       "connectionLost": "Połączenie z serwerem zostało przerwane, ale operacja może nadal trwać. Odczekaj kilka minut, a następnie odśwież tę stronę. Jeśli witryna pokazuje stronę konserwacji, najpierw otwórz link dostępu w trybie konserwacji.",
+      "runStopped": "Aktualizacja lub przywracanie zatrzymało się przed końcem: proces nie działa już na serwerze. Użyj przycisku Odzyskaj poniżej, aby przywrócić witrynę.",
       "interruptedTitle": "Aktualizacja lub przywracanie nie zostały ukończone",
       "interruptedUpdateBody": "Aktualizacja z wersji {from} do {to}, rozpoczęta {started}, zatrzymała się przed ukończeniem. Witryna może nadal być w trybie konserwacji lub tylko częściowo zaktualizowana.",
       "interruptedRestoreBody": "Przywracanie z {file}, rozpoczęte {started}, zatrzymało się przed ukończeniem. Witryna może nadal być w trybie konserwacji lub tylko częściowo przywrócona.",

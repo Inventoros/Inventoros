@@ -2328,6 +2328,7 @@
       "bypassTitle": "Link für den Zugriff im Wartungsmodus",
       "bypassHint": "Während dieser Vorgang läuft, ist die Website im Wartungsmodus. Wenn diese Seite nicht mehr reagiert oder die Website eine Wartungsseite zeigt, öffnen Sie diesen Link in diesem Browser, um wieder hineinzukommen, und kehren Sie dann zur Seite Updates zurück.",
       "connectionLost": "Die Verbindung zum Server wurde unterbrochen, der Vorgang läuft aber möglicherweise noch. Warten Sie einige Minuten und laden Sie diese Seite dann neu. Wenn die Website eine Wartungsseite zeigt, öffnen Sie zuerst den Link für den Zugriff im Wartungsmodus.",
+      "runStopped": "Das Update oder die Wiederherstellung wurde vor dem Ende abgebrochen: Der Prozess läuft auf dem Server nicht mehr. Stellen Sie die Website unten mit „Reparieren“ wieder her.",
       "interruptedTitle": "Ein Update oder eine Wiederherstellung wurde nicht abgeschlossen",
       "interruptedUpdateBody": "Das Update von Version {from} auf {to}, gestartet am {started}, wurde vor dem Abschluss abgebrochen. Die Website ist möglicherweise noch im Wartungsmodus oder nur teilweise aktualisiert.",
       "interruptedRestoreBody": "Die Wiederherstellung von {file}, gestartet am {started}, wurde vor dem Abschluss abgebrochen. Die Website ist möglicherweise noch im Wartungsmodus oder nur teilweise wiederhergestellt.",

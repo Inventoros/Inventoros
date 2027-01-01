@@ -2328,6 +2328,7 @@
       "bypassTitle": "Enlace de acceso en mantenimiento",
       "bypassHint": "El sitio está en modo de mantenimiento mientras esto se ejecuta. Si esta página deja de responder o el sitio muestra una página de mantenimiento, abre este enlace en este navegador para volver a entrar y luego regresa a la página de actualizaciones.",
       "connectionLost": "Se perdió la conexión con el servidor, pero el proceso puede seguir en marcha. Espera unos minutos y luego recarga esta página. Si el sitio muestra una página de mantenimiento, abre primero el enlace de acceso en mantenimiento.",
+      "runStopped": "La actualización o restauración se detuvo antes de terminar: su proceso ya no se ejecuta en el servidor. Use Recuperar abajo para restablecer el sitio.",
       "interruptedTitle": "Una actualización o restauración no terminó",
       "interruptedUpdateBody": "La actualización de la versión {from} a la {to}, iniciada el {started}, se detuvo antes de terminar. Puede que el sitio siga en modo de mantenimiento o solo parcialmente actualizado.",
       "interruptedRestoreBody": "La restauración de {file}, iniciada el {started}, se detuvo antes de terminar. Puede que el sitio siga en modo de mantenimiento o solo parcialmente restaurado.",

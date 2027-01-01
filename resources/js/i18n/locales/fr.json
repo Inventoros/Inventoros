@@ -2328,6 +2328,7 @@
       "bypassTitle": "Lien d'accès pendant la maintenance",
       "bypassHint": "Le site est en mode maintenance pendant l'opération. Si cette page ne répond plus ou si le site affiche une page de maintenance, ouvrez ce lien dans ce navigateur pour y accéder de nouveau, puis revenez à la page Mises à jour.",
       "connectionLost": "La connexion au serveur a été perdue, mais l'opération est peut-être toujours en cours. Patientez quelques minutes, puis rechargez cette page. Si le site affiche une page de maintenance, ouvrez d'abord le lien d'accès pendant la maintenance.",
+      "runStopped": "La mise à jour ou la restauration s'est arrêtée avant la fin : son processus ne tourne plus sur le serveur. Utilisez Récupérer ci-dessous pour rétablir le site.",
       "interruptedTitle": "Une mise à jour ou une restauration ne s'est pas terminée",
       "interruptedUpdateBody": "La mise à jour de la version {from} vers {to}, lancée le {started}, s'est arrêtée avant la fin. Le site est peut-être encore en mode maintenance ou seulement en partie mis à jour.",
       "interruptedRestoreBody": "La restauration de {file}, lancée le {started}, s'est arrêtée avant la fin. Le site est peut-être encore en mode maintenance ou seulement en partie restauré.",
