@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Currency\Support\Currencies;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Sales\Exceptions\InvalidOrderItemException;
 use App\Domains\Sales\Services\OrderService;
@@ -76,7 +77,7 @@ class CreateOrderMutation extends Mutation
             ],
             'currency' => [
                 'type' => Type::string(),
-                'description' => 'Currency code, any capitals: a configured currency or the organization\'s own; defaults to the organization currency',
+                'description' => 'Currency code, any capitals: one of the configured currencies ('.Currencies::configuredList().') or the organization\'s own; defaults to the organization currency',
                 'rules' => ['nullable', 'string'],
             ],
             'order_date' => [

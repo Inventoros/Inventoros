@@ -7,6 +7,15 @@ namespace App\Domains\Currency\Support;
 final class Currencies
 {
     /**
+     * The configured codes as a comma-separated list, for API and tool
+     * descriptions that tell a client which currencies are accepted.
+     */
+    public static function configuredList(): string
+    {
+        return implode(', ', array_keys((array) config('currencies.supported', [])));
+    }
+
+    /**
      * Include the organization's existing code for installations using a legacy currency.
      *
      * @return array<int, string>

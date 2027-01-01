@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\GraphQL\Mutations;
 
+use App\Domains\Currency\Support\Currencies;
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\Domains\Purchasing\Support\PurchaseOrderCurrencies;
@@ -39,7 +40,7 @@ class UpdatePurchaseOrderMutation extends Mutation
             'supplier_id' => ['type' => Type::int(), 'description' => 'The supplier'],
             'order_date' => ['type' => Type::string(), 'description' => 'Order date (YYYY-MM-DD)'],
             'expected_date' => ['type' => Type::string(), 'description' => 'Expected delivery date (YYYY-MM-DD)'],
-            'currency' => ['type' => Type::string(), 'description' => 'Three-letter currency code: a configured currency, the organization\'s or the supplier\'s own'],
+            'currency' => ['type' => Type::string(), 'description' => 'Three-letter currency code, any capitals: one of the configured currencies ('.Currencies::configuredList().'), the organization\'s or the supplier\'s own'],
             'shipping' => ['type' => Type::float(), 'description' => 'Shipping cost'],
             'tax' => ['type' => Type::float(), 'description' => 'Tax'],
             'notes' => ['type' => Type::string(), 'description' => 'Notes'],
