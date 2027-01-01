@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "Turn the webhook on to send a test delivery.",
     "Delivery retry queued": "Delivery retry queued",
     "Only a failed delivery can be retried.": "Only a failed delivery can be retried.",
+    "The retry could not be queued. Try again in a moment.": "The retry could not be queued. Try again in a moment.",
     "Turn the webhook on to retry its deliveries.": "Turn the webhook on to retry its deliveries.",
     "API token created. Copy it now, it will not be shown again.": "API token created. Copy it now, it will not be shown again.",
     "API token revoked.": "API token revoked.",

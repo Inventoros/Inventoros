@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "Zet de webhook aan om een testaflevering te versturen.",
     "Delivery retry queued": "Nieuwe afleverpoging in de wachtrij geplaatst.",
     "Only a failed delivery can be retried.": "Alleen een mislukte aflevering kan opnieuw worden geprobeerd.",
+    "The retry could not be queued. Try again in a moment.": "De nieuwe poging kon niet in de wachtrij worden gezet. Probeer het zo meteen opnieuw.",
     "Turn the webhook on to retry its deliveries.": "Zet de webhook aan om de afleveringen opnieuw te proberen.",
     "API token created. Copy it now, it will not be shown again.": "API-token aangemaakt. Kopieer het nu; het wordt niet opnieuw getoond.",
     "API token revoked.": "API-token ingetrokken.",

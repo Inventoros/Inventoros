@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "Aktivieren Sie den Webhook, um eine Testzustellung zu senden.",
     "Delivery retry queued": "Erneute Zustellung eingereiht.",
     "Only a failed delivery can be retried.": "Nur eine fehlgeschlagene Zustellung kann erneut versucht werden.",
+    "The retry could not be queued. Try again in a moment.": "Der erneute Versuch konnte nicht in die Warteschlange gestellt werden. Versuchen Sie es gleich noch einmal.",
     "Turn the webhook on to retry its deliveries.": "Aktivieren Sie den Webhook, um seine Zustellungen erneut zu versuchen.",
     "API token created. Copy it now, it will not be shown again.": "API-Token erstellt. Kopieren Sie es jetzt; es wird nicht erneut angezeigt.",
     "API token revoked.": "API-Token widerrufen.",

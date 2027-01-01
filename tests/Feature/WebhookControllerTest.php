@@ -394,4 +394,17 @@ class WebhookControllerTest extends TestCase
         Queue::assertNothingPushed();
         $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed', 'attempts' => 5]);
     }
+
+    public function test_a_retry_the_queue_refuses_leaves_the_delivery_retryable(): void
+    {
+        $delivery = $this->failedDelivery($this->createWebhook());
+        // The queue connection is down (for example Redis is unreachable).
+        Queue::shouldReceive('connection')->andThrow(new \RuntimeException('Connection refused'));
+
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('error', 'The retry could not be queued. Try again in a moment.');
+
+        // Still failed, so the retry button is shown and works once the queue is back.
+        $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed', 'attempts' => 5]);
+    }
 }
