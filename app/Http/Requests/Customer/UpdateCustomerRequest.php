@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Customer;
 
+use App\Http\Requests\Order\StoreOrderRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +14,13 @@ use Illuminate\Validation\Rule;
  */
 final class UpdateCustomerRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('currency'))) {
+            $this->merge(['currency' => strtoupper(trim($this->input('currency')))]);
+        }
+    }
+
     /**
      * @return array<string, array<int, string>>
      */
@@ -43,7 +51,12 @@ final class UpdateCustomerRequest extends FormRequest
             'payment_terms' => ['nullable', 'string', 'max:255'],
             // The column is decimal(12,2).
             'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
-            'currency' => ['nullable', 'string', 'max:3'],
+            // A currency the order form offers (it preselects the
+            // customer's), or the one already saved, left unchanged.
+            'currency' => ['nullable', 'string', Rule::in([
+                ...StoreOrderRequest::currencyCodes((int) $organizationId),
+                ...array_filter([strtoupper(trim((string) $this->route('customer')?->currency))]),
+            ])],
             'notes' => ['nullable', 'string', 'max:16000'],
             'is_active' => ['nullable', 'boolean'],
         ], $this->route('customer'), $this);
