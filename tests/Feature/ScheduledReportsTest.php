@@ -180,6 +180,33 @@ class ScheduledReportsTest extends TestCase
         ];
     }
 
+    public function test_the_email_and_file_are_dated_on_the_organizations_clock(): void
+    {
+        // 08:00 on New Year's Day in Auckland is 19:00 on New Year's Eve in UTC.
+        CarbonImmutable::setTestNow('2026-12-31 19:00:00');
+        Carbon::setTestNow('2026-12-31 19:00:00');
+        $this->org->update(['timezone' => 'Pacific/Auckland']);
+        $this->schedule(['format' => 'pdf', 'next_run_at' => CarbonImmutable::parse('2026-12-31 19:00:00')]);
+        Mail::fake();
+
+        $this->assertSame(1, $this->runner()->runDue(now())['sent']);
+
+        Mail::assertSent(ScheduledReportEmail::class, function (ScheduledReportEmail $mail) {
+            $mail->build();
+
+            return $mail->filename === 'stock-acme_2027-01-01.pdf'
+                && $mail->viewData['generatedAt'] === 'Jan 1, 2027 08:00';
+        });
+
+        // Downloads are dated the same way.
+        $this->actingAs($this->owner)->get(route('reports.builder.export', [$this->report, 'format' => 'csv']))
+            ->assertOk()
+            ->assertDownload('stock_acme_2027-01-01.csv');
+        $this->actingAs($this->owner)->get(route('reports.low-stock', ['export' => 'csv']))
+            ->assertOk()
+            ->assertDownload('low-stock_2027-01-01.csv');
+    }
+
     #[DataProvider('formats')]
     public function test_a_due_schedule_sends_the_report_with_its_attachment(string $format, string $mime, string $magic): void
     {

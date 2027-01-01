@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Reporting\Services;
 
+use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Reporting\Exports\ReportSheetExport;
 use App\Support\SpreadsheetSafety;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\DefaultValueBinder;
@@ -32,6 +36,21 @@ class ReportExporter
         'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'pdf' => 'application/pdf',
     ];
+
+    /** The clock files are dated by; see now(). */
+    private ?DateTimeZone $timezone = null;
+
+    /**
+     * A copy that dates files in $timezone (the organization's), for a
+     * report rendered outside a request, such as a scheduled one.
+     */
+    public function inTimezone(DateTimeZone $timezone): static
+    {
+        $copy = clone $this;
+        $copy->timezone = $timezone;
+
+        return $copy;
+    }
 
     public static function isValidFormat(?string $format): bool
     {
@@ -94,7 +113,7 @@ class ReportExporter
     {
         $slug = Str::slug($title) ?: 'report';
 
-        return $slug.'_'.now()->format('Y-m-d').'.'.$format;
+        return $slug.'_'.$this->now()->format('Y-m-d').'.'.$format;
     }
 
     /**
@@ -173,7 +192,19 @@ class ReportExporter
             'notes' => $notes,
             'truncatedAt' => $truncated ? $cap : null,
             'totalRows' => count($rows),
-            'generatedDate' => now()->format('F j, Y H:i'),
+            'generatedDate' => $this->now()->format('F j, Y H:i'),
         ])->setPaper('a4', count($headers) > 5 ? 'landscape' : 'portrait')->output();
+    }
+
+    /**
+     * Now on the organization's clock: the one given to inTimezone(), else
+     * that of the signed-in user's organization (UTC without either), so a
+     * file made just after midnight there carries that day's date.
+     */
+    private function now(): CarbonImmutable
+    {
+        $user = auth()->user();
+
+        return CarbonImmutable::now($this->timezone ?? OrganizationCalendar::timezone($user instanceof User ? $user->organization : null));
     }
 }
