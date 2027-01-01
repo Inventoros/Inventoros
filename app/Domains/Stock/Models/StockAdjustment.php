@@ -251,6 +251,8 @@ class StockAdjustment extends Model
                 );
             }
 
+            self::assertWithinColumnRange($quantity, (int) $quantityBefore);
+
             // Stock reservations: a removal that refuses negative stock also
             // refuses to take promised units, unless it records a physical
             // correction (a recount, a damage or loss write-off), which
@@ -329,6 +331,23 @@ class StockAdjustment extends Model
     }
 
     /**
+     * Stock columns are 32-bit integers: an increase past the range is a
+     * stock rule every surface reports, not a database error on MySQL and
+     * PostgreSQL. Checked on the locked row, so concurrent increases cannot
+     * pass it together.
+     *
+     * @throws InsufficientStockException
+     */
+    private static function assertWithinColumnRange(int $quantity, int $before): void
+    {
+        if ($quantity > 0 && $before + $quantity > 2147483647) {
+            throw new InsufficientStockException(
+                "Cannot add {$quantity} units: stock would exceed the largest quantity that can be stored (2147483647)."
+            );
+        }
+    }
+
+    /**
      * Refuse a removal that would take units promised by stock reservations.
      *
      * @throws InsufficientStockException
@@ -379,6 +398,8 @@ class StockAdjustment extends Model
                     'Cannot remove '.abs($quantity)." units; only {$quantityBefore} on hand."
                 );
             }
+
+            self::assertWithinColumnRange($quantity, (int) $quantityBefore);
 
             // Same reservation rule as adjust().
             $reservations = app(StockReservationService::class);
