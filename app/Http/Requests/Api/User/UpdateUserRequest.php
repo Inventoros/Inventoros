@@ -26,10 +26,15 @@ final class UpdateUserRequest extends FormRequest
         /** @var User $user */
         $user = $this->route('user');
         $organizationId = $this->user()->organization_id;
+        // The user's own address, whatever its capitals, is not checked
+        // again: one saved before addresses were compared case-insensitively
+        // may share its letters with another account's.
+        $keepsEmail = is_string($this->input('email'))
+            && mb_strtolower(trim($this->input('email'))) === mb_strtolower((string) $user->email);
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', new UniqueUserEmail($user->id)],
+            'email' => ['required', 'email', 'max:255', ...($keepsEmail ? [] : [new UniqueUserEmail($user->id)])],
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'role' => ['required', 'in:admin,manager,member'],
             'role_ids' => ['nullable', 'array', 'max:100'],
