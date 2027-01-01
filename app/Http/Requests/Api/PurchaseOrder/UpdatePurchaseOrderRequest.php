@@ -6,6 +6,7 @@ namespace App\Http\Requests\Api\PurchaseOrder;
 
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,8 +34,8 @@ final class UpdatePurchaseOrderRequest extends FormRequest
             'tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'notes' => ['nullable', 'string'],
             'items' => ['sometimes', 'array', 'min:1', 'max:500'],
-            // parent purchase_order is already org-scoped via route-model binding
-            'items.*.id' => ['nullable', 'exists:purchase_order_items,id'],
+            // A line of this purchase order; a new line has no id.
+            'items.*.id' => ['nullable', Rule::exists('purchase_order_items', 'id')->where('purchase_order_id', $this->purchaseOrderId())],
             'items.*.product_id' => ['required_with:items', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
@@ -58,5 +59,13 @@ final class UpdatePurchaseOrderRequest extends FormRequest
     protected function requiresVariantForVariantProducts(): bool
     {
         return false;
+    }
+
+    /** The id of the purchase order in the URL. */
+    private function purchaseOrderId(): int
+    {
+        $purchaseOrder = $this->route('purchase_order') ?? $this->route('purchaseOrder');
+
+        return $purchaseOrder instanceof Model ? (int) $purchaseOrder->getKey() : (int) $purchaseOrder;
     }
 }
