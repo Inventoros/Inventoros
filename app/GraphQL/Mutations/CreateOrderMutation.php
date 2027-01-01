@@ -9,6 +9,7 @@ use App\Domains\Sales\Exceptions\InvalidOrderItemException;
 use App\Domains\Sales\Services\OrderService;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
 use App\GraphQL\Concerns\RequiresPermissions;
+use App\Http\Requests\Order\StoreOrderRequest;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -75,8 +76,8 @@ class CreateOrderMutation extends Mutation
             ],
             'currency' => [
                 'type' => Type::string(),
-                'description' => 'Currency code (ISO 4217); defaults to the organization currency',
-                'rules' => ['nullable', 'string', 'max:3'],
+                'description' => 'Currency code, any capitals: a configured currency or the organization\'s own; defaults to the organization currency',
+                'rules' => ['nullable', 'string'],
             ],
             'order_date' => [
                 'type' => Type::string(),
@@ -110,8 +111,16 @@ class CreateOrderMutation extends Mutation
      */
     protected function rules(array $args = []): array
     {
+        $currencies = StoreOrderRequest::currencyCodes((int) auth()->user()?->organization_id);
+
         return [
             'items' => ['required', 'array', 'min:1', 'max:500'],
+            // A currency the web order form offers, in any capitals.
+            'currency' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail) use ($currencies): void {
+                if (! is_string($value) || ! in_array(strtoupper(trim($value)), $currencies, true)) {
+                    $fail('validation.in')->translate();
+                }
+            }],
         ];
     }
 
@@ -124,6 +133,9 @@ class CreateOrderMutation extends Mutation
         }
 
         $args['status'] ??= 'pending';
+        if (isset($args['currency'])) {
+            $args['currency'] = strtoupper(trim((string) $args['currency']));
+        }
         // No currency: OrderService uses the organization's currency.
 
         try {
