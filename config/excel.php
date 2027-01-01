@@ -16,9 +16,10 @@ return [
     'cache' => [
 
         /*
-         * For imports, report exports and the activity log export. Product,
-         * order and user exports are written a row at a time instead
-         * (StreamingXlsxWriter) and do not need it.
+         * For XLS and user imports, report exports and the activity log
+         * export. Product, order and user exports are written a row at a time
+         * (StreamingXlsxWriter), and CSV and XLSX product and order imports
+         * are read a row at a time (SpreadsheetRowReader); they do not need it.
          *
          * "memory" (the package default) keeps every cell in memory. A host
          * may opt in to "batch", which moves cells to the illuminate store
