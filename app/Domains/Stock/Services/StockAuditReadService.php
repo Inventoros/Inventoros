@@ -14,6 +14,13 @@ use Illuminate\Support\Facades\DB;
 final class StockAuditReadService
 {
     /**
+     * @deprecated Use relations(), which also names archived products,
+     *             variants and locations. Kept for plugins that eager-load it.
+     */
+    public const RELATIONS = ['product:id,organization_id,name,sku,barcode,has_variants',
+        'variant:id,organization_id,product_id,title,sku,barcode', 'location:id,name,code', 'countedByUser:id,name'];
+
+    /**
      * What a line shows. Archived products, variants and locations are still
      * named: an audit is a record of what was counted.
      *
