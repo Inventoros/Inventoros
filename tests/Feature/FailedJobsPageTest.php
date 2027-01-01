@@ -346,11 +346,38 @@ class FailedJobsPageTest extends TestCase
             ], $chunk));
         }
 
-        $this->assertSame(2, app(FailedJobs::class)->retryableCount(2));
+        $this->assertSame(['count' => 2, 'complete' => true], app(FailedJobs::class)->retryableCount(2));
 
         $limit = FailedJobs::COUNT_LIMIT;
         $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
             ->assertSessionHas('success', 'Jobs put back on the queue: '.FailedJobsController::RETRY_BATCH.". Retryable jobs left: {$limit}+. Click Retry all again.");
+    }
+
+    public function test_the_count_of_jobs_left_stops_reading_a_backlog_that_cannot_be_retried(): void
+    {
+        for ($i = 0; $i <= FailedJobsController::RETRY_BATCH; $i++) {
+            $this->failJob();
+        }
+        $payload = json_decode((string) DB::table('failed_jobs')->value('payload'), true);
+        $payload['data']['commandName'] = 'App\\Jobs\\RemovedLongAgoJob';
+        // Thousands of jobs whose class is gone, then two that could be retried.
+        foreach (array_chunk(range(1, FailedJobs::SCAN_LIMIT), 250) as $chunk) {
+            DB::table('failed_jobs')->insert(array_map(fn (): array => [
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => json_encode($payload),
+                'exception' => 'RuntimeException: x',
+                'failed_at' => now(),
+            ], $chunk));
+        }
+        $this->failJob();
+        $this->failJob();
+
+        // The batch is full, one retryable job is read, then reading stops.
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: '.FailedJobsController::RETRY_BATCH.'. Retryable jobs left: 1+. Click Retry all again.');
+        $this->assertSame(['count' => 1, 'complete' => false], app(FailedJobs::class)->retryableCount(10, 3));
     }
 
     public function test_retry_all_stops_when_its_time_is_up(): void
