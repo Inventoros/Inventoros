@@ -91,6 +91,9 @@ class ReturnOrderController extends Controller
         PaymentVisibility::hideOnOrders($request->user(), $order);
         ProductVisibility::narrowModels($request->user(), $order->items->pluck('product'));
         ProductVisibility::narrowModels($request->user(), $order->items->pluck('variant'));
+        // The form works from the order's lines: its customer details and
+        // notes are view_orders data.
+        $order->setVisible(['id', 'order_number', 'currency', 'items']);
 
         $returns = app(ReturnOrderService::class);
         $returnedQuantities = $returns->returnedQuantities($order);
