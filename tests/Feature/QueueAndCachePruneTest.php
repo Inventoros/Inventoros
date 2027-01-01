@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -103,5 +104,17 @@ final class QueueAndCachePruneTest extends TestCase
         $this->artisan('cache:prune-expired-rows')->assertSuccessful();
 
         $this->assertSame(0, DB::table('cache')->count());
+    }
+
+    public function test_the_prune_finds_expired_rows_through_an_index(): void
+    {
+        // Rate limiter keys alone add a row per user and route; without an
+        // index each nightly batch reads the whole table.
+        foreach (['cache', 'cache_locks'] as $table) {
+            $indexed = collect(Schema::getIndexes($table))
+                ->contains(fn (array $index): bool => array_values($index['columns']) === ['expiration']);
+
+            $this->assertTrue($indexed, "{$table}.expiration has no index.");
+        }
     }
 }
