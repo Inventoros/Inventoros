@@ -1820,6 +1820,7 @@
       "sendgridConfig": "Konfiguracja SendGrid",
       "apiKey": "Klucz API",
       "testEmail": "Testowanie poczty e-mail",
+      "testEmailAddress": "Adres, na który wysłać testowy e-mail",
       "sendTest": "Wyślij testowy e-mail",
       "sending": "Wysyłanie...",
       "saveSettings": "Zapisz ustawienia poczty",

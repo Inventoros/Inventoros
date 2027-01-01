@@ -1820,6 +1820,7 @@
       "sendgridConfig": "SendGrid 구성",
       "apiKey": "API Key",
       "testEmail": "이메일 구성 테스트",
+      "testEmailAddress": "테스트 이메일을 받을 주소",
       "sendTest": "테스트 이메일 발송",
       "sending": "발송 중...",
       "saveSettings": "이메일 설정 저장",

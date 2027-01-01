@@ -1820,6 +1820,7 @@
       "sendgridConfig": "تكوين SendGrid",
       "apiKey": "مفتاح API",
       "testEmail": "اختبار تكوين البريد الإلكتروني",
+      "testEmailAddress": "العنوان الذي يُرسل إليه البريد التجريبي",
       "sendTest": "إرسال بريد اختباري",
       "sending": "جارٍ الإرسال...",
       "saveSettings": "حفظ إعدادات البريد الإلكتروني",

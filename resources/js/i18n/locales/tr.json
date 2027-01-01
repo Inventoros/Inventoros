@@ -1820,6 +1820,7 @@
       "sendgridConfig": "SendGrid Yapılandırması",
       "apiKey": "API Anahtarı",
       "testEmail": "E-posta Yapılandırmasını Test Et",
+      "testEmailAddress": "Test e-postasının gönderileceği adres",
       "sendTest": "Test E-postası Gönder",
       "sending": "Gönderiliyor...",
       "saveSettings": "E-posta Ayarlarını Kaydet",

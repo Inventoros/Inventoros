@@ -1691,6 +1691,7 @@
       "sendgridConfig": "SendGrid Configuration",
       "apiKey": "API Key",
       "testEmail": "Test Email Configuration",
+      "testEmailAddress": "Address to send the test email to",
       "sendTest": "Send Test Email",
       "sending": "Sending...",
       "saveSettings": "Save Email Settings",
