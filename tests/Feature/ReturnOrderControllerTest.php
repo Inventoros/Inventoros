@@ -570,6 +570,35 @@ class ReturnOrderControllerTest extends TestCase
         $this->assertSame(0, ReturnOrder::withoutGlobalScopes()->count());
     }
 
+    public function test_a_return_names_an_order_that_is_not_deleted_and_lines_of_that_order(): void
+    {
+        $deleted = $this->createOrder();
+        $deleted->delete();
+        $payload = fn (Order $order, int $lineId) => [
+            'order_id' => $order->id,
+            'type' => 'return',
+            'reason' => 'Defective product',
+            'items' => [[
+                'order_item_id' => $lineId,
+                'product_id' => $this->product->id,
+                'quantity' => 1,
+                'condition' => 'damaged',
+                'restock' => false,
+            ]],
+        ];
+
+        $this->actingAs($this->admin)
+            ->post(route('returns.store'), $payload($deleted, $deleted->items->first()->id))
+            ->assertSessionHasErrors('order_id');
+
+        $order = $this->createOrder();
+        $this->actingAs($this->admin)
+            ->post(route('returns.store'), $payload($order, $this->createOrder()->items->first()->id))
+            ->assertSessionHasErrors('items.0.order_item_id');
+
+        $this->assertSame(0, ReturnOrder::withoutGlobalScopes()->count());
+    }
+
     public function test_return_binds_the_product_to_the_order_line_not_a_forged_payload(): void
     {
         // Order line is for $this->product; the client forges a different
