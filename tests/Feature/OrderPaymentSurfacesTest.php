@@ -133,6 +133,19 @@ class OrderPaymentSurfacesTest extends TestCase
         $this->assertSame(0, OrderPayment::count());
     }
 
+    public function test_web_payment_date_outside_its_timestamp_column_is_a_field_error(): void
+    {
+        // paid_at is a TIMESTAMP column: MySQL and MariaDB hold 1970 to
+        // January 2038 and fail the insert for a typed year such as 2205.
+        $order = $this->order();
+
+        $this->actingAs($this->admin)->post(route('orders.payments.store', $order), ['amount' => 5, 'method' => 'card', 'paid_at' => '2205-03-01'])
+            ->assertSessionHasErrors('paid_at');
+        $this->actingAs($this->admin)->post(route('orders.payments.store', $order), ['amount' => 5, 'method' => 'card', 'paid_at' => '1925-03-01'])
+            ->assertSessionHasErrors('paid_at');
+        $this->assertSame(0, OrderPayment::count());
+    }
+
     public function test_web_voids_a_payment(): void
     {
         $order = $this->order();

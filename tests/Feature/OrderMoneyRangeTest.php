@@ -116,6 +116,21 @@ final class OrderMoneyRangeTest extends TestCase
         $this->assertSame('Kept', $order->fresh()->notes);
     }
 
+    public function test_web_order_date_outside_its_timestamp_column_is_a_field_error(): void
+    {
+        // order_date is a TIMESTAMP column: MySQL and MariaDB hold 1970 to
+        // January 2038 and fail the insert for a typed year such as 2205.
+        $this->actingAs($this->admin);
+
+        $this->post(route('orders.store'), $this->webOrder(['order_date' => '2205-03-01']))->assertSessionHasErrors('order_date');
+        $this->post(route('orders.store'), $this->webOrder(['order_date' => '1925-03-01']))->assertSessionHasErrors('order_date');
+        $this->assertSame(0, Order::count());
+
+        $order = app(OrderService::class)->create($this->webOrder(), $this->admin);
+        $this->put(route('orders.update', $order), $this->webOrder(['order_date' => '2205-03-01']))->assertSessionHasErrors('order_date');
+        $this->put(route('orders.update', $order), $this->webOrder(['order_date' => '2038-01-18']))->assertSessionHasNoErrors();
+    }
+
     public function test_rest_refuses_amounts_larger_than_an_order_holds(): void
     {
         Sanctum::actingAs($this->admin, ['*']);
