@@ -440,6 +440,37 @@ class ProductControllerTest extends TestCase
         $this->assertDatabaseMissing('products', ['sku' => 'IMG-BAD']);
     }
 
+    public function test_image_refusals_are_in_the_users_language(): void
+    {
+        $post = fn (string $preview) => $this->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->from(route('products.create'))
+            ->post(route('products.store'), [
+                'sku' => 'IMG-DE',
+                'name' => 'Bad image',
+                'price' => 10,
+                'currency' => 'USD',
+                'stock' => 0,
+                'min_stock' => 0,
+                'images' => [['preview' => $preview, 'name' => 'x.png']],
+            ]);
+
+        $post('data:image/png;base64,'.base64_encode('not an image'))
+            ->assertSessionHasErrors(['images' => __('Invalid image data. File does not appear to be a valid image.', [], 'de')]);
+        $this->assertNotSame(
+            'Invalid image data. File does not appear to be a valid image.',
+            __('Invalid image data. File does not appear to be a valid image.', [], 'de'),
+        );
+
+        // A PNG header 4097 pixels wide is enough for the size check.
+        $ihdr = 'IHDR'.pack('NNCCCCC', 4097, 1, 8, 2, 0, 0, 0);
+        $png = "\x89PNG\r\n\x1a\n".pack('N', 13).$ihdr.pack('N', crc32($ihdr));
+        $post('data:image/png;base64,'.base64_encode($png))
+            ->assertSessionHasErrors(['images' => __('Image dimensions must not exceed :size x :size pixels.', ['size' => 4096], 'de')]);
+
+        $this->assertDatabaseMissing('products', ['sku' => 'IMG-DE']);
+    }
+
     public function test_product_creation_refuses_amounts_the_columns_cannot_hold(): void
     {
         // price/purchase_price are decimal(10, 2) and stock fields are 32-bit
