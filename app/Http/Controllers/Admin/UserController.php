@@ -16,6 +16,7 @@ use App\Http\Requests\Admin\User\UpdateUserRequest;
 use App\Support\Search;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -190,26 +191,38 @@ class UserController extends Controller
             abort(403, 'You can only delete users in your organization.');
         }
 
-        // A delegated user administrator may not delete someone more
-        // privileged than themselves (for example an administrator), and
-        // nobody deletes an account that works in organizations they do not
-        // administer, or another organization's last administrator.
-        RoleAssignmentGuard::authorizeDeletion($user, $currentUser);
+        $refused = DB::transaction(function () use ($user, $currentUser, $memberships): ?string {
+            // Checked and deleted under the organizations' lock, so two
+            // administrators deleting each other cannot both pass the
+            // last-administrator checks below.
+            $memberships->lockAdministrators((int) $currentUser->organization_id, ...$memberships->administeredOrganizationIds($user));
+            $user->refresh();
 
-        // Don't allow deleting yourself
-        if ($user->id === $currentUser->id) {
-            return redirect()->back()
-                ->withErrors(['user' => __('You cannot delete your own account.')]);
+            // A delegated user administrator may not delete someone more
+            // privileged than themselves (for example an administrator), and
+            // nobody deletes an account that works in organizations they do not
+            // administer, or another organization's last administrator.
+            RoleAssignmentGuard::authorizeDeletion($user, $currentUser);
+
+            // Don't allow deleting yourself
+            if ($user->id === $currentUser->id) {
+                return __('You cannot delete your own account.');
+            }
+
+            // Don't allow deleting the last admin. Administrators added from
+            // other organizations count, as on the member screens.
+            if ($user->role === 'admin' && $memberships->isLastAdministrator((int) $currentUser->organization_id, $user)) {
+                return __('Cannot delete the last administrator.');
+            }
+
+            $user->delete();
+
+            return null;
+        });
+
+        if ($refused !== null) {
+            return redirect()->back()->withErrors(['user' => $refused]);
         }
-
-        // Don't allow deleting the last admin. Administrators added from
-        // other organizations count, as on the member screens.
-        if ($user->role === 'admin' && $memberships->isLastAdministrator((int) $currentUser->organization_id, $user)) {
-            return redirect()->back()
-                ->withErrors(['user' => __('Cannot delete the last administrator.')]);
-        }
-
-        $user->delete();
 
         return redirect()->route('users.index')
             ->with('success', __('User deleted successfully.'));
