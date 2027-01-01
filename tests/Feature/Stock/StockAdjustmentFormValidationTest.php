@@ -49,4 +49,15 @@ class StockAdjustmentFormValidationTest extends TestCase
 
         $this->assertSame(51, $this->productB->fresh()->stock);
     }
+
+    public function test_an_adjustment_that_would_take_stock_past_the_column_range_is_a_field_error(): void
+    {
+        $this->productB->update(['stock' => 2000000000]);
+
+        $this->adjust(['adjustment_quantity' => 2000000000])->assertSessionHasErrors('adjustment_quantity');
+        $this->assertSame(2000000000, $this->productB->fresh()->stock);
+
+        $this->adjust(['adjustment_quantity' => 147483647])->assertSessionHasNoErrors();
+        $this->assertSame(2147483647, $this->productB->fresh()->stock);
+    }
 }
