@@ -1719,15 +1719,18 @@ class StationService
         } catch (StationRefusal|InsufficientStockException|ApprovalException|InvalidStateException|ShippingException $e) {
             // Nothing was applied (the transaction rolled back). Remember the
             // refusal under the same client id so a retry gets the same answer.
+            // In its own transaction (a savepoint inside a caller's): on
+            // PostgreSQL a failed insert aborts the enclosing transaction, and
+            // the lookup in the catch must still be able to run.
             try {
-                $scan = Scan::create($base + [
+                $scan = DB::transaction(fn () => Scan::create($base + [
                     'action' => $input['action'] ?? (isset($input['undo']) ? 'undo' : $workflow),
                     'outcome' => Scan::REFUSED,
                     'product_id' => isset($input['product_id']) ? (int) $input['product_id'] : null,
                     'quantity' => (int) ($input['quantity'] ?? 0),
                     'message' => mb_substr($e->getMessage(), 0, 500),
                     'refusal_code' => $e instanceof StationRefusal ? $e->refusalCode : null,
-                ]);
+                ]));
             } catch (UniqueConstraintViolationException) {
                 $scan = $this->existingFor($user, $clientId);
             }
