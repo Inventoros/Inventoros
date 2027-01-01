@@ -216,6 +216,7 @@
     "Create a new audit to change its warehouse count scope.": "倉庫の棚卸範囲を変更するには、新しい棚卸を作成してください。",
     "Invalid data source.": "データソースが無効です。",
     "Invalid columns: :columns": "無効な列：:columns",
+    "No valid columns selected.": "有効な列が選択されていません。",
     "Recipients must be members of your organization: :recipients": "受信者は組織のメンバーである必要があります：:recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "受信者にはこのレポートの閲覧権限（:permissions）が必要です：:recipients",
     "Give a reason for rejecting this request.": "この申請を却下する理由を入力してください。",

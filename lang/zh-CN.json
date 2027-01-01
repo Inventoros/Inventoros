@@ -216,6 +216,7 @@
     "Create a new audit to change its warehouse count scope.": "请创建新的盘点以更改仓库盘点范围。",
     "Invalid data source.": "数据源无效。",
     "Invalid columns: :columns": "无效的列：:columns",
+    "No valid columns selected.": "未选择有效的列。",
     "Recipients must be members of your organization: :recipients": "收件人必须是您的组织成员：:recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "收件人必须有权查看此报告（:permissions）：:recipients",
     "Give a reason for rejecting this request.": "请说明拒绝此请求的原因。",

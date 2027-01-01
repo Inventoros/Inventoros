@@ -216,6 +216,7 @@
     "Create a new audit to change its warehouse count scope.": "창고 실사 범위를 변경하려면 새 재고 실사를 만드세요.",
     "Invalid data source.": "유효하지 않은 데이터 소스입니다.",
     "Invalid columns: :columns": "유효하지 않은 열: :columns",
+    "No valid columns selected.": "유효한 열이 선택되지 않았습니다.",
     "Recipients must be members of your organization: :recipients": "수신자는 조직의 구성원이어야 합니다: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "수신자는 이 보고서를 볼 수 있어야 합니다(:permissions): :recipients",
     "Give a reason for rejecting this request.": "이 요청을 거절하는 이유를 입력하세요.",

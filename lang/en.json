@@ -216,6 +216,7 @@
     "Create a new audit to change its warehouse count scope.": "Create a new audit to change its warehouse count scope.",
     "Invalid data source.": "Invalid data source.",
     "Invalid columns: :columns": "Invalid columns: :columns",
+    "No valid columns selected.": "No valid columns selected.",
     "Recipients must be members of your organization: :recipients": "Recipients must be members of your organization: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "Recipients must be able to view this report (:permissions): :recipients",
     "Give a reason for rejecting this request.": "Give a reason for rejecting this request.",

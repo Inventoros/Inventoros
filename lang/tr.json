@@ -216,6 +216,7 @@
     "Create a new audit to change its warehouse count scope.": "Depo sayım kapsamını değiştirmek için yeni bir sayım oluşturun.",
     "Invalid data source.": "Geçersiz veri kaynağı.",
     "Invalid columns: :columns": "Geçersiz sütunlar: :columns",
+    "No valid columns selected.": "Geçerli bir sütun seçilmedi.",
     "Recipients must be members of your organization: :recipients": "Alıcılar kuruluşunuzun üyesi olmalıdır: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "Alıcıların bu raporu görüntüleme izni olmalıdır (:permissions): :recipients",
     "Give a reason for rejecting this request.": "Bu isteği reddetmek için bir gerekçe girin.",
