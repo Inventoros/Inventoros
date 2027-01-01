@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Auth\Organization;
+use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -95,5 +96,20 @@ final class ThrottleCountersTest extends TestCase
 
         $this->postJson(route('organizations.switch'), ['organization_id' => 0])->assertTooManyRequests();
         $this->assertNotLimited($this->postJson(route('organizations.store')));
+    }
+
+    public function test_rate_quotes_do_not_use_up_the_customer_contact_limit(): void
+    {
+        $customer = Customer::factory()->create(['organization_id' => $this->admin->organization_id]);
+        $this->hit('GET', 'purchase-orders.exchange-rate', 31);
+
+        $this->assertNotLimited($this->postJson(route('customers.contacts.store', $customer)));
+    }
+
+    public function test_rate_quotes_keep_their_own_limit(): void
+    {
+        $this->hit('GET', 'purchase-orders.exchange-rate', 60);
+
+        $this->getJson(route('purchase-orders.exchange-rate'))->assertTooManyRequests();
     }
 }

@@ -42,10 +42,12 @@ Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name
 Route::patch('/customers/{customer}', [CustomerController::class, 'update'])->middleware('permission:edit_customers');
 Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy')->middleware('permission:delete_customers');
 
-// Customer portal contacts (invite, resend invitation, clear the sign-in limit, revoke access)
-Route::post('/customers/{customer}/contacts', [CustomerContactController::class, 'store'])->name('customers.contacts.store')->middleware(['permission:edit_customers', 'throttle:30,1']);
-Route::post('/customers/{customer}/contacts/{contact}/resend', [CustomerContactController::class, 'resend'])->name('customers.contacts.resend')->middleware(['permission:edit_customers', 'throttle:30,1']);
-Route::post('/customers/{customer}/contacts/{contact}/unlock', [CustomerContactController::class, 'unlock'])->name('customers.contacts.unlock')->middleware(['permission:edit_customers', 'throttle:30,1']);
+// Customer portal contacts (invite, resend invitation, clear the sign-in limit, revoke access).
+// The three share a counter of their own (the third argument): a plain
+// throttle:N,M counts every such route of the user together.
+Route::post('/customers/{customer}/contacts', [CustomerContactController::class, 'store'])->name('customers.contacts.store')->middleware(['permission:edit_customers', 'throttle:30,1,customer-contacts']);
+Route::post('/customers/{customer}/contacts/{contact}/resend', [CustomerContactController::class, 'resend'])->name('customers.contacts.resend')->middleware(['permission:edit_customers', 'throttle:30,1,customer-contacts']);
+Route::post('/customers/{customer}/contacts/{contact}/unlock', [CustomerContactController::class, 'unlock'])->name('customers.contacts.unlock')->middleware(['permission:edit_customers', 'throttle:30,1,customer-contacts']);
 Route::delete('/customers/{customer}/contacts/{contact}', [CustomerContactController::class, 'destroy'])->name('customers.contacts.destroy')->middleware('permission:edit_customers');
 
 // Purchase Order Management - Permission based
@@ -53,7 +55,7 @@ Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->name(
 Route::get('/purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase-orders.create')->middleware('permission:create_purchase_orders');
 Route::post('/purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase-orders.store')->middleware('permission:create_purchase_orders');
 Route::post('/purchase-orders/quick-reorder', [QuickReorderController::class, 'store'])->name('purchase-orders.quick-reorder')->middleware('permission:create_purchase_orders');
-Route::get('/purchase-orders/exchange-rate', [PurchaseOrderController::class, 'exchangeRateQuote'])->name('purchase-orders.exchange-rate')->middleware(['permission:create_purchase_orders|edit_purchase_orders', 'throttle:60,1']);
+Route::get('/purchase-orders/exchange-rate', [PurchaseOrderController::class, 'exchangeRateQuote'])->name('purchase-orders.exchange-rate')->middleware(['permission:create_purchase_orders|edit_purchase_orders', 'throttle:60,1,exchange-rate-quote']);
 Route::get('/purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show'])->name('purchase-orders.show')->middleware('permission:view_purchase_orders');
 Route::get('/purchase-orders/{purchaseOrder}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase-orders.edit')->middleware('permission:edit_purchase_orders');
 Route::put('/purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update'])->name('purchase-orders.update')->middleware('permission:edit_purchase_orders');
