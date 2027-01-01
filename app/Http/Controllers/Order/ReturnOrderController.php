@@ -36,7 +36,9 @@ class ReturnOrderController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $returns = ReturnOrder::with(['order', 'items', 'processor:id,name'])
+        // The list shows which order a return is for: its number and
+        // currency, not the order's customer details (view_orders data).
+        $returns = ReturnOrder::with(['order:id,order_number,currency', 'items', 'processor:id,name'])
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(ReturnOrderService::class)->scopeForUser($q, $request->user()))
             ->when($request->input('search'), function ($query, $search) {
