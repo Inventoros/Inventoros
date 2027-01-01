@@ -53,7 +53,7 @@ class ReturnOrderController extends Controller
                         });
                 });
             })
-            ->when($this->filter($request, 'status'), fn ($query, $status) => $query->byStatus($status))
+            ->when($this->filterValues($request, 'status'), fn ($query, $statuses) => $query->whereIn('return_orders.status', $statuses))
             ->when($request->input('type'), fn ($query, $type) => $query->byType($type))
             ->when($request->input('order_id'), fn ($query, $orderId) => $query->where('order_id', $orderId))
             ->latest()

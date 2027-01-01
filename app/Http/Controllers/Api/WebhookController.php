@@ -127,7 +127,7 @@ class WebhookController extends Controller
         $this->ensureOwned($request, $webhook, 'Webhook');
 
         $deliveries = $webhook->deliveries()
-            ->when($this->filter($request, 'status'), fn ($query, $status) => $query->where('status', $status))
+            ->when($this->filterValues($request, 'status'), fn ($query, $statuses) => $query->whereIn('status', $statuses))
             ->latest()
             ->latest('id')
             ->paginate($this->perPage($request));

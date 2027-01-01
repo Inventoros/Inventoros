@@ -49,6 +49,27 @@ trait HandlesApiResponses
     }
 
     /**
+     * A filter that may name several values: ?status=pending, or
+     * ?status[]=pending&status[]=shipped as array-encoding clients send it.
+     * Empty and non-scalar entries are dropped; null when none is left, so
+     * the filter is skipped only when nothing usable was sent.
+     *
+     * @return list<string>|null
+     */
+    protected function filterValues(Request $request, string $key): ?array
+    {
+        $value = $request->input($key);
+        $values = is_array($value) ? array_values($value) : [$value];
+
+        $values = array_values(array_unique(array_filter(
+            array_map(fn ($item) => is_string($item) || is_int($item) || is_float($item) ? (string) $item : '', $values),
+            fn (string $item) => $item !== '',
+        )));
+
+        return $values === [] ? null : $values;
+    }
+
+    /**
      * Abort with the standard 404 envelope when the model belongs to another
      * organization. Used for tenant models without the global organization
      * scope, where route-model binding alone would resolve a foreign row.
