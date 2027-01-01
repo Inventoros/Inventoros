@@ -667,6 +667,18 @@ class WorkOrderControllerTest extends TestCase
         $this->assertDatabaseMissing('work_order_items', ['work_order_id' => $workOrder->id]);
     }
 
+    public function test_completion_and_deletion_messages_are_in_the_users_language(): void
+    {
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+        $inProgress = $this->makeWorkOrder('in_progress');
+        $draft = $this->makeWorkOrder('draft');
+
+        $this->actingAs($this->admin)->post(route('work-orders.complete', $inProgress))
+            ->assertSessionHas('success', 'Arbeitsauftrag abgeschlossen. 2 Einheiten produziert.');
+        $this->actingAs($this->admin)->delete(route('work-orders.destroy', $draft))
+            ->assertSessionHas('success', "Arbeitsauftrag {$draft->work_order_number} gelöscht.");
+    }
+
     public function test_can_delete_a_cancelled_work_order(): void
     {
         $workOrder = $this->makeWorkOrder('cancelled');
