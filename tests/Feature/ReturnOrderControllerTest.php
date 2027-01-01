@@ -320,6 +320,31 @@ class ReturnOrderControllerTest extends TestCase
                 ->missing('returnOrder.order.items'));
     }
 
+    public function test_the_return_form_sends_the_orders_lines_but_not_its_customer_details(): void
+    {
+        // A returns clerk without view_orders needs the order's lines to
+        // raise a return, not its customer details or notes.
+        $order = $this->createOrder(['notes' => 'Staff only']);
+        $clerkRole = Role::create(['name' => 'Returns clerk', 'slug' => 'returns-clerk', 'permissions' => ['manage_returns']]);
+        $clerk = User::create([
+            'name' => 'Clerk', 'email' => 'clerk@test.com', 'password' => bcrypt('password'),
+            'organization_id' => $this->organization->id, 'role' => 'member',
+        ]);
+        $clerk->roles()->attach($clerkRole->id);
+
+        $this->actingAs($clerk)
+            ->get(route('returns.create', ['order_id' => $order->id]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('order.id', $order->id)
+                ->where('order.currency', 'USD')
+                ->has('order.order_number')
+                ->has('order.items.0.unit_price')
+                ->missing('order.customer_email')
+                ->missing('order.customer_address')
+                ->missing('order.notes'));
+    }
+
     public function test_view_only_user_cannot_view_returns_list(): void
     {
         $response = $this->actingAs($this->viewOnlyUser)
