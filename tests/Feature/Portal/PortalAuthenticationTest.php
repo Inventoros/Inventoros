@@ -7,7 +7,10 @@ namespace Tests\Feature\Portal;
 use App\Enums\SecurityEvent;
 use App\Models\ActivityLog;
 use App\Models\CustomerContact;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\TestCase;
 
 class PortalAuthenticationTest extends TestCase
@@ -84,6 +87,26 @@ class PortalAuthenticationTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest('customer');
+    }
+
+    public function test_a_long_email_never_makes_a_rate_limiter_key_too_long_for_the_cache_table(): void
+    {
+        // The database cache stores keys in a varchar(255) column. A key
+        // built from a long address and an IPv6 address was longer, so
+        // MySQL and PostgreSQL refused it and sign-in answered with a 500.
+        config(['cache.default' => 'database']);
+        $this->app->forgetInstance(RateLimiter::class);
+        RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
+        $org = $this->makeOrganization('Acme Wholesale');
+        $email = str_repeat('a', 60).'@'.str_repeat('b', 60).'.'.str_repeat('c', 60).'.'.str_repeat('d', 60).'.test';
+
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:0db8:85a3:0000:0000:8a2e:0370:7334'])
+            ->post($this->portalUrl($org, 'login'), ['email' => $email, 'password' => 'wrong'])
+            ->assertSessionHasErrors('email');
+
+        $keys = DB::table('cache')->pluck('key');
+        $this->assertNotEmpty($keys);
+        $this->assertLessThanOrEqual(255, $keys->map(fn (string $key) => strlen($key))->max());
     }
 
     public function test_contact_cannot_sign_in_to_another_organizations_portal(): void

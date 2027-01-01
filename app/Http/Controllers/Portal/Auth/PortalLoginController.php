@@ -247,8 +247,12 @@ class PortalLoginController extends Controller
         return $dashboard;
     }
 
+    /**
+     * The address is hashed so the key fits the database cache's
+     * varchar(255) key column however long the submitted address is.
+     */
     private function throttleKey(Organization $organization, string $email, string $ip): string
     {
-        return 'portal-login|'.$organization->id.'|'.Str::transliterate($email).'|'.$ip;
+        return 'portal-login|'.$organization->id.'|'.sha1(Str::transliterate($email)).'|'.$ip;
     }
 }
