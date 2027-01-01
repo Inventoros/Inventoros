@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -98,9 +99,10 @@ class SettingsController extends Controller
             'smtp.encryption' => 'required_if:provider,smtp|nullable|in:tls,ssl,none',
 
             'mailgun.domain' => 'required_if:provider,mailgun|nullable|string',
-            'mailgun.secret' => 'required_if:provider,mailgun|nullable|string',
+            // A blank secret keeps the stored one, so it is only required before one is saved.
+            'mailgun.secret' => [Rule::requiredIf(fn () => $request->input('provider') === 'mailgun' && blank(SettingsService::get('email.mailgun.secret'))), 'nullable', 'string'],
 
-            'sendgrid.api_key' => 'required_if:provider,sendgrid|nullable|string',
+            'sendgrid.api_key' => [Rule::requiredIf(fn () => $request->input('provider') === 'sendgrid' && blank(SettingsService::get('email.sendgrid.api_key'))), 'nullable', 'string'],
         ]);
 
         // Save general settings

@@ -146,6 +146,56 @@ class SettingsWiringTest extends TestCase
         $this->assertSame('smtp.example.com', SettingsService::get('email.smtp.host'));
     }
 
+    public function test_saving_mailgun_settings_with_a_blank_secret_keeps_the_stored_one(): void
+    {
+        $this->actingAs($this->admin);
+        SettingsService::set('email.mailgun.secret', 'mg-keep-me', true);
+
+        $this->post(route('settings.email.update'), [
+            'provider' => 'mailgun',
+            'from_address' => 'ops@example.com',
+            'from_name' => 'Ops',
+            'mailgun' => ['domain' => 'mg.example.com', 'secret' => ''],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('mg-keep-me', SettingsService::get('email.mailgun.secret'));
+        $this->assertSame('mg.example.com', SettingsService::get('email.mailgun.domain'));
+    }
+
+    public function test_saving_sendgrid_settings_with_a_blank_key_keeps_the_stored_one(): void
+    {
+        $this->actingAs($this->admin);
+        SettingsService::set('email.sendgrid.api_key', 'sg-keep-me', true);
+
+        $this->post(route('settings.email.update'), [
+            'provider' => 'sendgrid',
+            'from_address' => 'ops@example.com',
+            'from_name' => 'Ops',
+            'sendgrid' => ['api_key' => ''],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('sg-keep-me', SettingsService::get('email.sendgrid.api_key'));
+    }
+
+    public function test_a_provider_secret_is_still_required_when_none_is_stored(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->post(route('settings.email.update'), [
+            'provider' => 'mailgun',
+            'from_address' => 'ops@example.com',
+            'from_name' => 'Ops',
+            'mailgun' => ['domain' => 'mg.example.com', 'secret' => ''],
+        ])->assertSessionHasErrors('mailgun.secret');
+
+        $this->post(route('settings.email.update'), [
+            'provider' => 'sendgrid',
+            'from_address' => 'ops@example.com',
+            'from_name' => 'Ops',
+            'sendgrid' => ['api_key' => ''],
+        ])->assertSessionHasErrors('sendgrid.api_key');
+    }
+
     public function test_saving_email_settings_with_a_new_secret_replaces_it(): void
     {
         $this->actingAs($this->admin);
