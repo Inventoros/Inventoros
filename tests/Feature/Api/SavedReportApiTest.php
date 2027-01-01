@@ -9,6 +9,7 @@ use App\Models\SavedReport;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -251,6 +252,21 @@ class SavedReportApiTest extends TestCase
         $this->assertStringContainsString(
             'filename=q1q2_stocklevels_2026-11-15.csv',
             (string) $response->headers->get('Content-Disposition'),
+        );
+    }
+
+    public function test_the_export_is_named_on_the_organizations_day(): void
+    {
+        // 08:00 on New Year's Day in Auckland is still New Year's Eve in UTC.
+        $this->organization->update(['timezone' => 'Pacific/Auckland']);
+        Sanctum::actingAs($this->admin);
+        $this->travelTo(Carbon::parse('2026-12-31 19:00:00', 'UTC'));
+
+        $report = $this->createSavedReport(['name' => 'Stock']);
+
+        $this->assertStringContainsString(
+            'filename=stock_2027-01-01.csv',
+            (string) $this->get("/api/v1/reports/{$report->id}/export")->assertOk()->headers->get('Content-Disposition'),
         );
     }
 

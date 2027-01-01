@@ -9,6 +9,7 @@ use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Reporting\Models\SavedReport;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Str;
 
 /**
  * Runs a saved (builder) report as a given user and renders it in one export
@@ -64,6 +65,18 @@ class SavedReportRenderer
         return $exporter->render($format, $report->name, $headers, $rows, [
             'Data source: '.($source['label'] ?? $report->data_source).'. '.count($rows).' rows.',
         ]);
+    }
+
+    /**
+     * The download name of a saved report: its name reduced to a slug ("/"
+     * or "\" in a filename makes the download fail) and the organization's
+     * day, the same for the web and API downloads.
+     */
+    public function downloadFilename(SavedReport $report, string $format): string
+    {
+        $day = OrganizationCalendar::today(Organization::query()->withoutGlobalScopes()->find($report->organization_id));
+
+        return (Str::slug($report->name, '_') ?: 'report').'_'.$day->format('Y-m-d').'.'.$format;
     }
 
     /**
