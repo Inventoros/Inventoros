@@ -36,7 +36,7 @@ final class DocumentRecipients
         }
 
         if (filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) {
-            throw DocumentEmailException::missingRecipient("{$recipient} is not a valid email address.");
+            throw DocumentEmailException::missingRecipient(__(':address is not a valid email address.', ['address' => $recipient]));
         }
 
         return $recipient;
@@ -62,7 +62,7 @@ final class DocumentRecipients
             }
 
             if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
-                throw DocumentEmailException::missingRecipient("{$address} is not a valid email address.");
+                throw DocumentEmailException::missingRecipient(__(':address is not a valid email address.', ['address' => $address]));
             }
 
             $clean[strtolower($address)] = $address;

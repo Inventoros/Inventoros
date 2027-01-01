@@ -150,7 +150,7 @@ class PurchaseOrderItem extends Model
             ->active()->find($locationId);
         if ($location === null || ($location->warehouse_id !== null && ! Warehouse::withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $org)->where('is_active', true)->whereKey($location->warehouse_id)->exists())) {
-            throw new InvalidStateException('The designated receiving location is no longer available. Review the purchase order before receiving it.', 'invalid_receiving_location');
+            throw new InvalidStateException(__('The designated receiving location is no longer available. Review the purchase order before receiving it.'), 'invalid_receiving_location');
         }
 
         // A receipt may use another bin in a planned warehouse, without
@@ -162,7 +162,7 @@ class PurchaseOrderItem extends Model
                 ->where('organization_id', $org)->find($this->receiving_location_id);
             if ($planned === null || ($planned->warehouse_id !== null
                 && (int) $planned->warehouse_id !== (int) $location->warehouse_id)) {
-                throw new InvalidStateException('Choose a receiving location in the purchase order line\'s planned warehouse.', 'invalid_receiving_location');
+                throw new InvalidStateException(__("Choose a receiving location in the purchase order line's planned warehouse."), 'invalid_receiving_location');
             }
         }
 

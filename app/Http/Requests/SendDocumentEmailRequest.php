@@ -32,13 +32,13 @@ class SendDocumentEmailRequest extends FormRequest
             'to' => ['nullable', 'string', 'email', 'max:255'],
             'cc' => ['nullable', function (string $attribute, mixed $value, Closure $fail) {
                 if (! is_string($value) && ! is_array($value)) {
-                    $fail('The CC field must be a list of email addresses.');
+                    $fail(__('The CC field must be a list of email addresses.'));
 
                     return;
                 }
 
                 if (is_string($value) && strlen($value) > 1000) {
-                    $fail('The CC field is too long.');
+                    $fail(__('The CC field is too long.'));
 
                     return;
                 }
@@ -46,14 +46,14 @@ class SendDocumentEmailRequest extends FormRequest
                 $addresses = DocumentRecipients::split($value);
 
                 if (count($addresses) > DocumentRecipients::MAX_CC) {
-                    $fail('You can CC at most '.DocumentRecipients::MAX_CC.' addresses.');
+                    $fail(__('You can CC at most :count addresses.', ['count' => DocumentRecipients::MAX_CC]));
 
                     return;
                 }
 
                 foreach ($addresses as $address) {
                     if (strlen($address) > 255 || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
-                        $fail("{$address} is not a valid email address.");
+                        $fail(__(':address is not a valid email address.', ['address' => $address]));
 
                         return;
                     }
