@@ -53,6 +53,25 @@ class ShipmentWebTest extends TestCase
             );
     }
 
+    public function test_the_ship_panel_offers_no_shipment_for_an_order_held_on_backorder(): void
+    {
+        // ShipmentService::create() refuses it until the stock arrives, so
+        // the panel must not offer Ship (the page shows the held banner).
+        $order = $this->makeOrder();
+        $order->forceFill(['backordered_at' => now()])->save();
+
+        $this->actingAs($this->admin)
+            ->get(route('orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('shipping.canCreate', false));
+
+        $order->forceFill(['backordered_at' => null])->save();
+
+        $this->actingAs($this->admin)
+            ->get(route('orders.show', $order))
+            ->assertInertia(fn (Assert $page) => $page->where('shipping.canCreate', true));
+    }
+
     public function test_members_without_view_shipments_get_no_shipping_data(): void
     {
         $order = $this->makeOrder();
