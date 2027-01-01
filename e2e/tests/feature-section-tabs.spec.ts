@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const routes = [['/settings/organization', 7], ['/import-export', 3], ['/approvals', 2]] as const;
+const routes = [['/settings/organization', 7], ['/import-export', 3], ['/approvals', 2], ['/settings/email', 2]] as const;
 
 for (const width of [320, 375, 768, 1440]) {
     for (const [path, count] of routes) {

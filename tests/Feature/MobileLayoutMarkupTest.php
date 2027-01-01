@@ -129,17 +129,16 @@ class MobileLayoutMarkupTest extends TestCase
     }
 
     /**
-     * The legacy Email tab bar still scrolls rather than widening the page.
-     * Shared SectionTabs consumers are covered by feature-section-tabs.spec.ts,
-     * which checks rendered geometry, panel relationships and keyboard access.
+     * The Email page uses the shared SectionTabs, whose fit, panel
+     * relationships and keyboard access feature-section-tabs.spec.ts checks
+     * at phone widths; the old hand-built tab bar must not come back.
      */
-    public function test_legacy_email_tab_bar_scrolls_rather_than_overflows(): void
+    public function test_email_settings_use_the_shared_section_tabs(): void
     {
-        $this->assertStringContainsString('.ds-tabs', (string) file_get_contents(base_path('resources/css/app.css')));
-
         $source = $this->source('Pages/Settings/Email.vue');
         $this->assertStringNotContainsString('<nav class="-mb-px flex gap-8"', $source);
-        $this->assertStringContainsString('<nav class="ds-tabs', $source);
+        $this->assertStringContainsString('<SectionTabs', $source);
+        $this->assertStringContainsString("'/settings/email'", (string) file_get_contents(base_path('e2e/tests/feature-section-tabs.spec.ts')));
     }
 
     /**
