@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -78,16 +79,29 @@ class ProfileController extends Controller
         $user = $request->user();
 
         // Like deleting a user from the Users screen, never leave an
-        // organization (home or joined) without an administrator.
-        if ($this->isLastAdministratorAnywhere($user)) {
+        // organization (home or joined) without an administrator. Checked
+        // and deleted under those organizations' lock, so two administrators
+        // deleting their accounts at once cannot both pass.
+        $deleted = DB::transaction(function () use ($user): bool {
+            $memberships = app(OrganizationMembershipService::class);
+            $memberships->lockAdministrators(...$memberships->administeredOrganizationIds($user));
+
+            if ($this->isLastAdministratorAnywhere($user)) {
+                return false;
+            }
+
+            Auth::logout();
+
+            $user->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return Redirect::back()->withErrors([
                 'password' => __('Cannot delete the last administrator.'),
             ]);
         }
-
-        Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -103,16 +117,7 @@ class ProfileController extends Controller
     {
         $memberships = app(OrganizationMembershipService::class);
 
-        $adminOf = array_keys(array_filter(
-            $memberships->allMemberships($user),
-            fn ($role): bool => $role === 'admin',
-        ));
-
-        if ($user->homeRole() === 'admin' && $user->homeOrganizationId() !== null) {
-            $adminOf[] = $user->homeOrganizationId();
-        }
-
-        foreach (array_unique($adminOf) as $organizationId) {
+        foreach ($memberships->administeredOrganizationIds($user) as $organizationId) {
             if ($memberships->isLastAdministrator($organizationId, $user)) {
                 return true;
             }

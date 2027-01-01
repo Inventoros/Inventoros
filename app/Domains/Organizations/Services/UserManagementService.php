@@ -77,15 +77,6 @@ final class UserManagementService
 
         $this->assertCanAssignRoles($data['role_ids'] ?? [], $actor, $data['role']);
 
-        // Don't allow removing admin from the last admin. Administrators
-        // added from other organizations count, as on the member screens.
-        if ($data['role'] !== 'admin' && $user->role === 'admin'
-            && app(OrganizationMembershipService::class)->isLastAdministrator((int) $actor->organization_id, $user)) {
-            throw ValidationException::withMessages([
-                'role' => __('Cannot remove admin role from the last administrator.'),
-            ]);
-        }
-
         $updateData = [
             'name' => $data['name'],
             'role' => $data['role'],
@@ -102,6 +93,22 @@ final class UserManagementService
         }
 
         DB::transaction(function () use ($user, $actor, $updateData, $data) {
+            // Don't allow removing admin from the last admin. Administrators
+            // added from other organizations count, as on the member screens.
+            // Checked and written under the organization's lock, so two
+            // administrators demoting each other cannot both pass.
+            if ($data['role'] !== 'admin') {
+                $memberships = app(OrganizationMembershipService::class);
+                $memberships->lockAdministrators((int) $actor->organization_id);
+                $user->refresh();
+
+                if ($user->role === 'admin' && $memberships->isLastAdministrator((int) $actor->organization_id, $user)) {
+                    throw ValidationException::withMessages([
+                        'role' => __('Cannot remove admin role from the last administrator.'),
+                    ]);
+                }
+            }
+
             $user->update($updateData);
 
             // An administrator setting someone else's password is a reset on
