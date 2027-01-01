@@ -77,4 +77,23 @@ final class ThrottleCountersTest extends TestCase
 
         $this->postJson(route('scan.resolve'))->assertTooManyRequests();
     }
+
+    public function test_rate_quotes_do_not_use_up_the_account_route_limits(): void
+    {
+        // The purchase order form asks for a rate as the supplier changes.
+        $this->hit('GET', 'purchase-orders.exchange-rate', 31);
+
+        $this->assertNotLimited($this->postJson(route('organizations.switch'), ['organization_id' => 0]));
+        $this->assertNotLimited($this->postJson(route('organizations.store')));
+        $this->assertNotLimited($this->postJson(route('account.invitations.accept', ['invitation' => 0])));
+        $this->assertNotLimited($this->postJson(route('two-factor.challenge.verify')));
+    }
+
+    public function test_the_organization_switch_keeps_its_own_limit(): void
+    {
+        $this->hit('POST', 'organizations.switch', 30, ['organization_id' => 0]);
+
+        $this->postJson(route('organizations.switch'), ['organization_id' => 0])->assertTooManyRequests();
+        $this->assertNotLimited($this->postJson(route('organizations.store')));
+    }
 }
