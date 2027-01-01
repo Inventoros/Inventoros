@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Stock;
 
+use App\Domains\Stock\Services\StockAuditReadService;
 use App\Models\Inventory\ProductLocationStock;
 use App\Services\StockAuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,5 +54,18 @@ class ArchivedAuditHistoryTest extends TestCase
         $this->actingAs($this->admin)->getJson(route('stock-audits.items.show', ['stockAudit' => $audit, 'item' => $line]))
             ->assertOk()
             ->assertJsonPath('data.product.name', 'Bravo Widget');
+    }
+
+    public function test_the_relation_list_plugins_eager_load_still_resolves(): void
+    {
+        $audit = app(StockAuditService::class)->create($this->organization->id, $this->admin, [
+            'name' => 'Shelf count', 'audit_type' => 'spot', 'product_ids' => [$this->productA->id],
+        ]);
+
+        $line = $audit->items()->with(StockAuditReadService::RELATIONS)->sole();
+
+        $this->assertSame('Alpha Widget', $line->product->name);
+        $this->assertTrue($line->relationLoaded('location'));
+        $this->assertTrue($line->relationLoaded('countedByUser'));
     }
 }
