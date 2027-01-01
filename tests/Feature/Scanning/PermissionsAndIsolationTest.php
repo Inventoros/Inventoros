@@ -8,7 +8,9 @@ use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\StationPermissions;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
@@ -191,5 +193,31 @@ final class PermissionsAndIsolationTest extends TestCase
 
         $this->assertSame($this->sessionId($user, 'adjust'), $this->sessionId($user, 'adjust'));
         $this->assertSame(1, ScanSession::count());
+    }
+
+    public function test_two_opens_at_once_share_one_session(): void
+    {
+        // A second device (or a double-submitted open) creates the session
+        // between this request's "is one open?" lookup and its create.
+        $user = $this->workerFor('adjust');
+        $rival = null;
+        DB::listen(function (QueryExecuted $query) use ($user, &$rival): void {
+            if ($rival === null && str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, 'scan_sessions')) {
+                $rival = ScanSession::create([
+                    'organization_id' => $user->organization_id, 'user_id' => $user->id,
+                    'workflow' => 'adjust', 'status' => ScanSession::OPEN,
+                ]);
+            }
+        });
+
+        $opened = $this->sessionId($user, 'adjust');
+
+        $this->assertNotNull($rival);
+        $this->assertSame($rival->id, $opened, 'the request that lost the race resumes the winner');
+        $this->assertSame(1, ScanSession::where('status', ScanSession::OPEN)->count());
+
+        // A closed session frees the key: the next open starts a new one.
+        $this->cancel($user, $opened)->assertOk();
+        $this->assertNotSame($opened, $this->sessionId($user, 'adjust'));
     }
 }

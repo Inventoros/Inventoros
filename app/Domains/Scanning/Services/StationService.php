@@ -100,7 +100,7 @@ class StationService
         // access does not get an open session back.
         $reference = $this->reference($user, $workflow, $documentType, $documentId);
 
-        $existing = ScanSession::forOrganization((int) $user->organization_id)
+        $findOpen = fn (): ?ScanSession => ScanSession::forOrganization((int) $user->organization_id)
             ->where('user_id', $user->id)
             ->where('workflow', $workflow)
             ->where('status', ScanSession::OPEN)
@@ -108,6 +108,7 @@ class StationService
             ->where('reference_id', $reference['id'])
             ->latest('id')
             ->first();
+        $existing = $findOpen();
 
         if ($existing !== null) {
             // An order held since the pick started (backorder, street date,
@@ -120,6 +121,20 @@ class StationService
             $this->assertPickable($reference['model']);
         }
 
+        try {
+            return $this->createSession($user, $workflow, $reference);
+        } catch (UniqueConstraintViolationException $e) {
+            // Another request opened the same document between the lookup
+            // above and this create (ScanSession::$open_key): resume it.
+            return $findOpen() ?? throw $e;
+        }
+    }
+
+    /**
+     * @param  array{type: string|null, id: int|null, label: string|null, model: mixed}  $reference
+     */
+    private function createSession(User $user, string $workflow, array $reference): ScanSession
+    {
         return DB::transaction(function () use ($user, $workflow, $reference) {
             // A pick holds the order's line rows until it is handed off, so
             // order line edits and deletes refuse while it is open
