@@ -195,6 +195,30 @@ final class PurchaseOrderLineIntegrityTest extends TestCase
         $this->assertSame('USD', $po->fresh()->currency);
     }
 
+    public function test_a_purchase_order_can_be_raised_in_the_suppliers_own_currency(): void
+    {
+        // TRY is not in the supported list, but this supplier bills in it.
+        $lira = Supplier::create(['organization_id' => $this->org->id, 'name' => 'Istanbul', 'is_active' => true, 'currency' => 'try']);
+        $line = ['product_id' => $this->product->id, 'quantity' => 1, 'unit_cost' => '30.00'];
+        $header = ['order_date' => now()->toDateString(), 'items' => [$line], 'exchange_rate_mode' => 'manual', 'exchange_rate' => '0.03'];
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.store'), $header + ['supplier_id' => $lira->id, 'currency' => 'TRY'])
+            ->assertSessionHasNoErrors();
+        $po = PurchaseOrder::sole();
+        $this->assertSame('TRY', $po->currency);
+
+        // Another supplier's PO may not take it, and it stays allowed on edit.
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.store'), $header + ['supplier_id' => $this->supplier->id, 'currency' => 'TRY'])
+            ->assertSessionHasErrors('currency');
+        $this->actingAs($this->admin)
+            ->put(route('purchase-orders.update', $po), ['supplier_id' => $lira->id, 'currency' => 'TRY', 'items' => [['quantity' => 3] + $line]] + $header)
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('error');
+        $this->assertSame(3, (int) $po->items()->value('quantity_ordered'));
+    }
+
     public function test_an_edit_keeps_a_currency_the_purchase_order_already_has(): void
     {
         $po = $this->draft();

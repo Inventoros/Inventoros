@@ -6,6 +6,7 @@ namespace App\Http\Requests\PurchaseOrder;
 
 use App\Domains\Currency\Support\Currencies;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Purchasing\Models\Supplier;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,6 +19,30 @@ use Illuminate\Validation\Rule;
 final class StorePurchaseOrderRequest extends FormRequest
 {
     use ValidatesVariantLines;
+
+    /**
+     * The currencies a purchase order may be raised in: the supported ones,
+     * the organization's and the chosen supplier's own (which may be any
+     * code, such as one entered over the API or before the organization
+     * changed its currency).
+     *
+     * @param  list<string>  $extra
+     * @return list<string>
+     */
+    public static function currencyCodes(int $organizationId, mixed $supplierId, array $extra = []): array
+    {
+        $supplierCurrency = is_numeric($supplierId)
+            ? Supplier::withoutGlobalScopes()->whereKey((int) $supplierId)->where('organization_id', $organizationId)->value('currency')
+            : null;
+
+        return array_values(array_unique(array_filter(
+            [
+                ...Currencies::currencyCodes(Organization::currencyFor($organizationId)),
+                ...array_map(fn ($code) => strtoupper(trim((string) $code)), [$supplierCurrency, ...$extra]),
+            ],
+            fn (string $code) => $code !== '',
+        )));
+    }
 
     protected function prepareForValidation(): void
     {
@@ -37,8 +62,8 @@ final class StorePurchaseOrderRequest extends FormRequest
             'supplier_id' => ['required', Rule::exists('suppliers', 'id')->where('organization_id', $organizationId)],
             'order_date' => 'required|date',
             'expected_date' => 'nullable|date|after_or_equal:order_date',
-            // A supported currency or the organization's, in capitals.
-            'currency' => ['required', 'string', Rule::in(Currencies::currencyCodes(Organization::currencyFor((int) $organizationId)))],
+            // A supported currency, the organization's or the supplier's, in capitals.
+            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}\z/', Rule::in(self::currencyCodes((int) $organizationId, $this->input('supplier_id')))],
             'shipping' => 'nullable|numeric|decimal:0,2|min:0',
             'tax' => 'nullable|numeric|decimal:0,2|min:0',
             'notes' => 'nullable|string',
