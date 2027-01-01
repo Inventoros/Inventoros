@@ -1,10 +1,12 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import SectionTabs from '@/Components/ui/SectionTabs.vue';
+import SectionPanel from '@/Components/ui/SectionPanel.vue';
 import EmailConfiguration from './Partials/EmailConfiguration.vue';
 import NotificationPreferences from './Partials/NotificationPreferences.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -15,6 +17,10 @@ const props = defineProps({
 });
 
 const activeTab = ref('configuration');
+const tabs = computed(() => [
+    { key: 'configuration', label: t('settings.email.configuration') },
+    { key: 'preferences', label: t('settings.notificationPreferences.title') },
+]);
 </script>
 
 <template>
@@ -33,45 +39,13 @@ const activeTab = ref('configuration');
 
         <PageHeader :title="t('settings.email.title')" :description="t('settings.email.description')" />
 
-        <!-- Tabs -->
-        <div class="mt-6 border-b border-border-subtle">
-            <nav class="ds-tabs -mb-px gap-6 sm:gap-8">
-                <button
-                    type="button"
-                    :aria-pressed="activeTab === 'configuration'"
-                    @click="activeTab = 'configuration'"
-                    :class="[
-                        'border-b-2 px-1 py-3 text-sm font-medium transition-colors',
-                        activeTab === 'configuration'
-                            ? 'border-brand text-brand'
-                            : 'border-transparent text-text-tertiary hover:border-border-strong hover:text-text-secondary'
-                    ]"
-                >
-                    {{ t('settings.email.configuration') }}
-                </button>
-                <button
-                    type="button"
-                    :aria-pressed="activeTab === 'preferences'"
-                    @click="activeTab = 'preferences'"
-                    :class="[
-                        'border-b-2 px-1 py-3 text-sm font-medium transition-colors',
-                        activeTab === 'preferences'
-                            ? 'border-brand text-brand'
-                            : 'border-transparent text-text-tertiary hover:border-border-strong hover:text-text-secondary'
-                    ]"
-                >
-                    {{ t('settings.notificationPreferences.title') }}
-                </button>
-            </nav>
-        </div>
-
-        <!-- Tab Content -->
-        <div v-show="activeTab === 'configuration'" class="mt-6">
-            <EmailConfiguration :email-config="emailConfig" />
-        </div>
-
-        <div v-show="activeTab === 'preferences'" class="mt-6">
-            <NotificationPreferences :preferences="userPreferences" />
-        </div>
+        <SectionTabs v-model="activeTab" class="mt-6" :tabs="tabs" :label="t('settings.email.title')">
+            <SectionPanel tab="configuration" class="mt-6">
+                <EmailConfiguration :email-config="emailConfig" />
+            </SectionPanel>
+            <SectionPanel tab="preferences" class="mt-6">
+                <NotificationPreferences :preferences="userPreferences" />
+            </SectionPanel>
+        </SectionTabs>
     </AppLayout>
 </template>
