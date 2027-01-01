@@ -41,10 +41,11 @@ class StockReservationController extends Controller
         $status = $validated['status'] ?? 'active';
 
         $reservations = StockReservation::query()
+            // Archived or not: a finished hold keeps naming what it held.
             ->with([
-                'product:id,name,sku',
-                'variant:id,title,sku',
-                'location:id,name,code',
+                'product' => fn ($query) => $query->withTrashed()->select(['id', 'name', 'sku']),
+                'variant' => fn ($query) => $query->withTrashed()->select(['id', 'title', 'sku']),
+                'location' => fn ($query) => $query->withTrashed()->select(['id', 'name', 'code']),
                 'serial:id,serial_number',
                 'batch:id,batch_number',
             ])
