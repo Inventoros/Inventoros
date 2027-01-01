@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\SavedReport;
 
+use App\Domains\Reporting\Models\SavedReport;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Validates a saved report update via the REST API. Rules unchanged from
@@ -13,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
 final class UpdateSavedReportRequest extends FormRequest
 {
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -22,8 +24,9 @@ final class UpdateSavedReportRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'data_source' => ['sometimes', 'string', 'max:50'],
             // A new data source needs its own columns: the old ones would
-            // be kept and the report would fail to run.
-            'columns' => ['required_with:data_source', 'array', 'min:1', 'max:100'],
+            // be kept and the report would fail to run. Resending the
+            // current source needs none.
+            'columns' => [Rule::requiredIf(fn () => $this->filled('data_source') && $this->input('data_source') !== $this->currentDataSource()), 'array', 'min:1', 'max:100'],
             'columns.*' => ['string', 'max:100'],
             'filters' => ['nullable', 'array', 'max:50'],
             'filters.*.field' => ['required_with:filters', 'string', 'max:100'],
@@ -36,5 +39,12 @@ final class UpdateSavedReportRequest extends FormRequest
             'chart_field' => ['nullable', 'string', 'max:100'],
             'is_shared' => ['nullable', 'boolean'],
         ];
+    }
+
+    private function currentDataSource(): ?string
+    {
+        $report = $this->route('report');
+
+        return $report instanceof SavedReport ? $report->data_source : null;
     }
 }
