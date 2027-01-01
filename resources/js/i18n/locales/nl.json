@@ -2945,6 +2945,8 @@
       "existingOptions": "Bestaande opties",
       "addValuePlaceholder": "Waarde toevoegen...",
       "addValueTo": "Waarde toevoegen aan {option}",
+      "removeOption": "Optie {option} verwijderen",
+      "removeValue": "{value} uit {option} verwijderen",
       "addOption": "Optie toevoegen",
       "optionNamePlaceholder": "bijv. Maat, Kleur, Materiaal",
       "optionValuesPlaceholder": "bijv. Klein, Middel, Groot",

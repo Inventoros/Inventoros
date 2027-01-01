@@ -2945,6 +2945,8 @@
       "existingOptions": "既存のオプション",
       "addValuePlaceholder": "値を追加...",
       "addValueTo": "{option} に値を追加",
+      "removeOption": "オプション「{option}」を削除",
+      "removeValue": "{option} から {value} を削除",
       "addOption": "オプションを追加",
       "optionNamePlaceholder": "例: サイズ、カラー、素材",
       "optionValuesPlaceholder": "例: S、M、L",
