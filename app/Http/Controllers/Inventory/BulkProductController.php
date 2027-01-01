@@ -108,11 +108,12 @@ class BulkProductController extends Controller
         $newPrices = [];
         foreach ($products as $product) {
             // Exact decimal math, rounded half up to the cent: float math
-            // stores 0.115 just below the half and rounds it down.
+            // stores 0.115 just below the half and rounds it down. The new
+            // price is rounded once, so decreases round the same way.
             $currentPrice = (string) $product->price;
 
             $newPrice = $validated['type'] === 'percentage'
-                ? Money::add($currentPrice, Money::percentOf($currentPrice, (string) $validated['value']))
+                ? Money::multiply($currentPrice, bcadd('1', bcdiv((string) $validated['value'], '100', 8), 8))
                 : Money::add($currentPrice, (string) $validated['value']);
 
             // The price column is decimal(10, 2): refuse the whole change
