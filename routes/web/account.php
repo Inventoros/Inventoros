@@ -22,16 +22,18 @@ use Illuminate\Support\Facades\Route;
 Route::get('/organizations', [OrganizationController::class, 'index'])->name('organizations.index');
 Route::get('/organizations/none', [OrganizationController::class, 'none'])->name('organizations.none');
 Route::get('/organizations/create', [OrganizationController::class, 'create'])->name('organizations.create');
+// Each throttle has its own counter (the third argument): a plain
+// throttle:N,M counts every such route of the user together.
 Route::post('/organizations', [OrganizationController::class, 'store'])
-    ->middleware('throttle:10,1')->name('organizations.store');
+    ->middleware('throttle:10,1,organization-create')->name('organizations.store');
 
 // Organization switcher (users who belong to more than one organization)
 Route::post('/organizations/switch', OrganizationSwitchController::class)
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,organization-switch')
     ->name('organizations.switch');
 
 Route::prefix('account/invitations/{invitation}')->whereNumber('invitation')->name('account.invitations.')
-    ->middleware('throttle:10,1')->group(function () {
+    ->middleware('throttle:10,1,invitation-replies')->group(function () {
         Route::post('/accept', [OrganizationInvitationController::class, 'acceptInApp'])->name('accept');
         Route::post('/decline', [OrganizationInvitationController::class, 'decline'])->name('decline');
     });
@@ -44,7 +46,7 @@ Route::get('/search', [SearchController::class, 'search'])->name('search');
 
 // Two-Factor Authentication
 Route::get('/two-factor-challenge', [TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
-Route::post('/two-factor-challenge', [TwoFactorController::class, 'verifyChallenge'])->name('two-factor.challenge.verify')->middleware('throttle:5,1');
+Route::post('/two-factor-challenge', [TwoFactorController::class, 'verifyChallenge'])->name('two-factor.challenge.verify')->middleware('throttle:5,1,two-factor-challenge');
 
 Route::prefix('settings/two-factor')->name('two-factor.')->group(function () {
     Route::get('/setup', [TwoFactorController::class, 'setup'])->name('setup');
