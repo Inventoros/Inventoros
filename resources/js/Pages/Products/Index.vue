@@ -174,29 +174,26 @@ const isLowStock = (product) => isAtOrBelowMinimum(onHand(product), product.min_
 
 const bulkDelete = () => {
     if (!confirm(t('products.index.confirmBulkDelete', { count: selectedProducts.value.length }, selectedProducts.value.length))) return;
-    bulkProcessing.value = true;
-    router.post(route('products.bulk.delete'), { ids: selectedProducts.value }, {
-        onSuccess: () => { selectedProducts.value = []; bulkProcessing.value = false; },
-        onError: () => { bulkProcessing.value = false; },
-    });
+    runExclusive(bulkProcessing, (done) => router.post(route('products.bulk.delete'), { ids: selectedProducts.value }, {
+        onSuccess: () => { selectedProducts.value = []; },
+        onFinish: done,
+    }));
 };
 
 const bulkUpdateCategory = () => {
     if (!bulkCategoryId.value) return;
-    bulkProcessing.value = true;
-    router.post(route('products.bulk.update-category'), { ids: selectedProducts.value, category_id: bulkCategoryId.value }, {
-        onSuccess: () => { selectedProducts.value = []; showBulkCategoryModal.value = false; bulkCategoryId.value = ''; bulkProcessing.value = false; },
-        onError: () => { bulkProcessing.value = false; },
-    });
+    runExclusive(bulkProcessing, (done) => router.post(route('products.bulk.update-category'), { ids: selectedProducts.value, category_id: bulkCategoryId.value }, {
+        onSuccess: () => { selectedProducts.value = []; showBulkCategoryModal.value = false; bulkCategoryId.value = ''; },
+        onFinish: done,
+    }));
 };
 
 const bulkUpdatePrice = () => {
     if (!bulkPriceValue.value) return;
-    bulkProcessing.value = true;
-    router.post(route('products.bulk.update-price'), { ids: selectedProducts.value, type: bulkPriceType.value, value: parseFloat(bulkPriceValue.value) }, {
-        onSuccess: () => { selectedProducts.value = []; showBulkPriceModal.value = false; bulkPriceValue.value = 0; bulkProcessing.value = false; },
-        onError: () => { bulkProcessing.value = false; },
-    });
+    runExclusive(bulkProcessing, (done) => router.post(route('products.bulk.update-price'), { ids: selectedProducts.value, type: bulkPriceType.value, value: parseFloat(bulkPriceValue.value) }, {
+        onSuccess: () => { selectedProducts.value = []; showBulkPriceModal.value = false; bulkPriceValue.value = 0; },
+        onFinish: done,
+    }));
 };
 
 const bulkExport = () => {
