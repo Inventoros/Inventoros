@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "Varsayılan depo etkin kalmalıdır. Önce başka bir depoyu varsayılan yapın.",
     "The first warehouse becomes the default and must be active.": "İlk depo varsayılan depo olur ve etkin olmalıdır.",
     "Activate this warehouse before making it the default.": "Varsayılan yapmadan önce bu depoyu etkinleştirin.",
+    "This warehouse no longer exists.": "Bu depo artık mevcut değil.",
     "Webhook created successfully": "Oluşturuldu: Webhook.",
     "Webhook updated successfully": "Güncellendi: Webhook.",
     "Webhook deleted successfully": "Silindi: Webhook.",

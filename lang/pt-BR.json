@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "O depósito padrão deve permanecer ativo. Defina outro depósito como padrão primeiro.",
     "The first warehouse becomes the default and must be active.": "O primeiro depósito se torna o padrão e deve estar ativo.",
     "Activate this warehouse before making it the default.": "Ative este depósito antes de torná-lo o padrão.",
+    "This warehouse no longer exists.": "Este depósito não existe mais.",
     "Webhook created successfully": "Criação concluída: Webhook.",
     "Webhook updated successfully": "Atualização concluída: Webhook.",
     "Webhook deleted successfully": "Exclusão concluída: Webhook.",

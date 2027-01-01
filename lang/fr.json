@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "L'entrepôt par défaut doit rester actif. Définissez d'abord un autre entrepôt par défaut.",
     "The first warehouse becomes the default and must be active.": "Le premier entrepôt devient l'entrepôt par défaut et doit être actif.",
     "Activate this warehouse before making it the default.": "Activez cet entrepôt avant d'en faire l'entrepôt par défaut.",
+    "This warehouse no longer exists.": "Cet entrepôt n'existe plus.",
     "Webhook created successfully": "Création effectuée: Webhook.",
     "Webhook updated successfully": "Mise à jour effectuée: Webhook.",
     "Webhook deleted successfully": "Suppression effectuée: Webhook.",

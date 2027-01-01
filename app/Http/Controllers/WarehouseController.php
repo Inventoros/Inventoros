@@ -21,6 +21,7 @@ use App\Domains\Stock\Services\WarehouseService;
 use App\Http\Requests\Warehouse\StoreWarehouseRequest;
 use App\Http\Requests\Warehouse\UpdateWarehouseRequest;
 use App\Support\Search;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -379,6 +380,9 @@ class WarehouseController extends Controller
         } catch (ValidationException $e) {
             // An inactive warehouse cannot be the default.
             return redirect()->back()->with('error', collect($e->errors())->flatten()->first());
+        } catch (ModelNotFoundException) {
+            // Deleted by someone else since this page was loaded.
+            return redirect()->back()->with('error', __('This warehouse no longer exists.'));
         }
 
         return redirect()->back()

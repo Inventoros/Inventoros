@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "يجب أن يبقى المستودع الافتراضي نشطًا. اجعل مستودعًا آخر هو الافتراضي أولًا.",
     "The first warehouse becomes the default and must be active.": "يصبح المستودع الأول هو المستودع الافتراضي ويجب أن يكون نشطًا.",
     "Activate this warehouse before making it the default.": "فعّل هذا المستودع قبل جعله المستودع الافتراضي.",
+    "This warehouse no longer exists.": "لم يعد هذا المستودع موجودًا.",
     "Webhook created successfully": "تم الإنشاء: Webhook.",
     "Webhook updated successfully": "تم التحديث: Webhook.",
     "Webhook deleted successfully": "تم الحذف: Webhook.",

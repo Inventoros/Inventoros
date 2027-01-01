@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "기본 창고는 활성 상태를 유지해야 합니다. 먼저 다른 창고를 기본으로 설정하세요.",
     "The first warehouse becomes the default and must be active.": "첫 번째 창고는 기본 창고가 되므로 활성 상태여야 합니다.",
     "Activate this warehouse before making it the default.": "기본으로 설정하기 전에 이 창고를 활성화하세요.",
+    "This warehouse no longer exists.": "이 창고는 더 이상 존재하지 않습니다.",
     "Webhook created successfully": "생성 완료: 웹훅.",
     "Webhook updated successfully": "업데이트 완료: 웹훅.",
     "Webhook deleted successfully": "삭제 완료: 웹훅.",

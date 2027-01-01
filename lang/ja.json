@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "デフォルト倉庫は有効のままにする必要があります。先に別の倉庫をデフォルトに設定してください。",
     "The first warehouse becomes the default and must be active.": "最初の倉庫はデフォルト倉庫になるため、有効にする必要があります。",
     "Activate this warehouse before making it the default.": "デフォルトに設定する前に、この倉庫を有効にしてください。",
+    "This warehouse no longer exists.": "この倉庫はもう存在しません。",
     "Webhook created successfully": "Webhook：作成しました。",
     "Webhook updated successfully": "Webhook：更新しました。",
     "Webhook deleted successfully": "Webhook：削除しました。",

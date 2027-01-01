@@ -73,6 +73,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "Склад по умолчанию должен оставаться активным. Сначала назначьте складом по умолчанию другой склад.",
     "The first warehouse becomes the default and must be active.": "Первый склад становится складом по умолчанию и должен быть активным.",
     "Activate this warehouse before making it the default.": "Активируйте этот склад, прежде чем назначить его складом по умолчанию.",
+    "This warehouse no longer exists.": "Этот склад больше не существует.",
     "Webhook created successfully": "Создание завершено: Webhook.",
     "Webhook updated successfully": "Обновление завершено: Webhook.",
     "Webhook deleted successfully": "Удаление завершено: Webhook.",
