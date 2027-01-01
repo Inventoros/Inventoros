@@ -42,6 +42,9 @@ class WarehouseController extends Controller
      */
     public function index(Request $request): Response
     {
+        // Each filter is a single value: a list is a field error.
+        $request->validate(['search' => ['nullable', 'string', 'max:255']]);
+
         $organizationId = $request->user()->organization_id;
 
         $warehouses = Warehouse::forOrganization($organizationId)

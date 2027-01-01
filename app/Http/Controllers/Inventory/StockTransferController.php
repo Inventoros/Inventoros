@@ -40,6 +40,12 @@ class StockTransferController extends Controller
      */
     public function index(Request $request): Response
     {
+        // Each filter is a single value: a list is a field error.
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'max:50'],
+        ]);
+
         $organizationId = $request->user()->organization_id;
         $activeWarehouseId = session('active_warehouse_id');
 
