@@ -37,7 +37,7 @@ final class UpdateOrderRequest extends FormRequest
             'customer_address' => 'nullable|string|max:16000',
             'status' => 'required|in:pending,processing,shipped,delivered,cancelled',
             // A TIMESTAMP column: MySQL and MariaDB hold 1970 to January 2038.
-            'order_date' => 'required|date|after_or_equal:1970-01-02|before_or_equal:2038-01-18',
+            'order_date' => 'required|date|after_or_equal:1970-01-02|before:2038-01-19',
             'shipping' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
             'tax' => 'nullable|numeric|decimal:0,2|min:0|max:99999999.99',
             'discount_type' => ['nullable', Rule::in(DiscountType::values())],

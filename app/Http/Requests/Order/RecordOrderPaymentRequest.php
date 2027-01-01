@@ -28,7 +28,7 @@ final class RecordOrderPaymentRequest extends FormRequest
             'method' => ['required', Rule::in(PaymentMethod::values())],
             'reference' => ['nullable', 'string', 'max:255'],
             // A TIMESTAMP column: MySQL and MariaDB hold 1970 to January 2038.
-            'paid_at' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before_or_equal:2038-01-18'],
+            'paid_at' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before:2038-01-19'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'allow_overpayment' => ['sometimes', 'boolean'],
         ];
