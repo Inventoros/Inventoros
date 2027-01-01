@@ -14,6 +14,7 @@ use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderService;
 use App\Domains\Stock\Models\Warehouse;
 use App\Models\Scopes\OrganizationScope;
+use App\Support\SpreadsheetRowReader;
 use App\Support\SpreadsheetSafety;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -25,8 +26,11 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Exceptions\NoTypeDetectedException;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -44,6 +48,8 @@ use Throwable;
  * imported elsewhere once external_reference is filled in.
  *
  * Import a file with importFile(), not Excel::import(): see importFile().
+ * It streams a CSV or XLSX, so memory does not grow with the file: rows wait
+ * in a temporary file, not in memory, until every order has been seen.
  *
  * Processing:
  *  1. Every row is validated and every SKU resolved BEFORE any order is
@@ -91,6 +97,8 @@ use Throwable;
  */
 final class OrdersImport implements ToCollection, WithHeadingRow
 {
+    private const SKU_CACHE_SIZE = 1000;
+
     private const ORDER_FIELDS = [
         'order_date', 'status', 'customer_name', 'customer_email', 'order_tax',
         'order_shipping', 'currency', 'shipped_at', 'delivered_at', 'notes',
@@ -104,13 +112,18 @@ final class OrdersImport implements ToCollection, WithHeadingRow
 
     private int $failed = 0;
 
-    /** @var array<int, array{row: int, errors: array<int, string>}> */
+    /** @var array<int, array{row: int, errors: array<int, string>}> By row number. */
     private array $errors = [];
 
-    /** @var array<int, array{row: int, warnings: array<int, string>}> */
+    /** @var array<int, array{row: int, warnings: array<int, string>}> By row number. */
     private array $warnings = [];
 
-    /** @var array<string, Product|null> */
+    /**
+     * Products and variants looked up by SKU, up to SKU_CACHE_SIZE of each
+     * (then the cache starts over, so a file with many SKUs stays small).
+     *
+     * @var array<string, Product|null>
+     */
     private array $productsBySku = [];
 
     /** @var array<string, ProductVariant|null> */
@@ -118,6 +131,17 @@ final class OrdersImport implements ToCollection, WithHeadingRow
 
     /** @var array<string, int> Customers created or matched in this run, by lowercased email or name. */
     private array $customerIds = [];
+
+    /** @var resource|null The file's rows, spooled while the file is read. */
+    private $spool = null;
+
+    private int $spoolLength = 0;
+
+    /** @var resource|null The validated orders waiting to be created. */
+    private $validSpool = null;
+
+    /** @var array<int|string, string> Each order's rows: their spool offsets, packed, by reference. */
+    private array $lineOffsets = [];
 
     public function __construct(
         private readonly User $importer,
@@ -128,59 +152,20 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     }
 
     /**
+     * Import rows Laravel Excel has read (Excel::import()). importFile()
+     * streams the file instead; both end up in the same place.
+     *
      * @param  Collection<int, Collection<string, mixed>>  $rows
      */
     public function collection(Collection $rows): void
     {
-        /** @var array<string, array<int, array{row: int, data: array<string, mixed>}>> $groups */
-        $groups = [];
+        $this->begin();
 
         foreach ($rows as $index => $row) {
-            $rowNumber = $index + 2; // header row + 0-based index
-            $data = $this->normalise($row->toArray());
-
-            if ($this->isBlank($data)) {
-                continue;
-            }
-
-            $reference = $data['external_reference'] ?? null;
-            if ($reference === null) {
-                $this->error($rowNumber, 'The external reference field is required.');
-
-                continue;
-            }
-
-            $groups[$reference][] = ['row' => $rowNumber, 'data' => $data];
+            $this->addRow($index + 2, $row->toArray()); // header row + 0-based index
         }
 
-        $existing = $this->existingReferences(array_map('strval', array_keys($groups)));
-
-        // Phase 1: validate every order before creating any.
-        $valid = [];
-        foreach ($groups as $reference => $lines) {
-            $reference = (string) $reference;
-
-            if (isset($existing[$reference])) {
-                $this->skipped++;
-                $this->warn($lines[0]['row'], "Order '{$reference}' already exists; skipped.");
-
-                continue;
-            }
-
-            $order = $this->validateOrder($reference, $lines);
-            if ($order === null) {
-                $this->failed++;
-
-                continue;
-            }
-
-            $valid[] = $order;
-        }
-
-        // Phase 2: create each valid order in its own transaction.
-        foreach ($valid as $order) {
-            $this->createOrder($order);
-        }
+        $this->finish();
     }
 
     /**
@@ -191,12 +176,176 @@ final class OrdersImport implements ToCollection, WithHeadingRow
      * order's transaction. Each order must commit on its own, and its number
      * retry must be able to restart the order's outermost transaction (see
      * createOrder), so the rows are read without that wrapper.
+     *
+     * A CSV or XLSX is streamed a row at a time (SpreadsheetRowReader), so a
+     * large file is never held in memory: the rows wait in a temporary file
+     * until every order has been seen. Other formats (XLS) are read whole.
      */
     public function importFile(string|UploadedFile $file, ?string $disk = null, ?string $readerType = null): self
     {
-        $this->collection(Excel::toCollection($this, $file, $disk, $readerType)->first() ?? collect());
+        $streamed = SpreadsheetRowReader::withLocalFile($file, $disk, function (string $path) use ($readerType): bool {
+            try {
+                $type = $readerType ?? SpreadsheetRowReader::identify($path);
+            } catch (SpreadsheetException $e) {
+                throw new NoTypeDetectedException('', 0, $e);
+            }
+
+            if (! SpreadsheetRowReader::streams($type)) {
+                return false;
+            }
+
+            $this->begin();
+            foreach ((new SpreadsheetRowReader)->rows($path, $type) as [, $rowNumber, $cells]) {
+                $this->addRow($rowNumber, $cells);
+            }
+            $this->finish();
+
+            return true;
+        });
+
+        if (! $streamed) {
+            $this->collection(Excel::toCollection($this, $file, $disk, $readerType)->first() ?? collect());
+        }
 
         return $this;
+    }
+
+    /**
+     * Start a run: an empty spool for the rows and an empty index of where
+     * each order's rows are in it.
+     */
+    private function begin(): void
+    {
+        $this->closeSpools();
+        $this->spool = self::openSpool();
+        $this->spoolLength = 0;
+        $this->lineOffsets = [];
+    }
+
+    /**
+     * Take one row: blank rows are skipped, a row without a reference is an
+     * error, and any other row is spooled under its order's reference. Rows
+     * of one order need not be adjacent.
+     *
+     * @param  array<int|string, mixed>  $row
+     */
+    private function addRow(int $rowNumber, array $row): void
+    {
+        $data = $this->normalise($row);
+
+        if ($this->isBlank($data)) {
+            return;
+        }
+
+        $reference = $data['external_reference'] ?? null;
+        if ($reference === null) {
+            $this->error($rowNumber, 'The external reference field is required.');
+
+            return;
+        }
+
+        $offset = $this->write($this->spool, $this->spoolLength, ['row' => $rowNumber, 'data' => $data]);
+        $this->lineOffsets[$reference] = ($this->lineOffsets[$reference] ?? '').pack('J', $offset);
+    }
+
+    /**
+     * Validate every order, then create the valid ones, each in its own
+     * transaction. Orders are taken in the order their first row appears.
+     */
+    private function finish(): void
+    {
+        try {
+            $existing = $this->existingReferences(array_map('strval', array_keys($this->lineOffsets)));
+
+            // Phase 1: validate every order before creating any. The valid
+            // ones wait in a second spool.
+            $this->validSpool = self::openSpool();
+            $validLength = 0;
+
+            foreach ($this->lineOffsets as $reference => $offsets) {
+                $reference = (string) $reference;
+                $lines = array_map(fn (int $offset): array => $this->read($this->spool, $offset), array_values(unpack('J*', $offsets)));
+
+                if (isset($existing[$reference])) {
+                    $this->skipped++;
+                    $this->warn($lines[0]['row'], "Order '{$reference}' already exists; skipped.");
+
+                    continue;
+                }
+
+                $order = $this->validateOrder($reference, $lines);
+                if ($order === null) {
+                    $this->failed++;
+
+                    continue;
+                }
+
+                $this->write($this->validSpool, $validLength, $order);
+            }
+
+            $this->lineOffsets = [];
+            unset($existing, $lines, $order);
+
+            // Phase 2: create each valid order in its own transaction.
+            $offset = 0;
+            while ($offset < $validLength) {
+                $order = $this->read($this->validSpool, $offset);
+                $offset = (int) ftell($this->validSpool);
+                $this->createOrder($order);
+            }
+        } finally {
+            $this->closeSpools();
+        }
+    }
+
+    /**
+     * @return resource
+     */
+    private static function openSpool()
+    {
+        return fopen('php://temp/maxmemory:1048576', 'w+b') ?: throw new RuntimeException('Cannot open a temporary file for the import.');
+    }
+
+    /**
+     * Append a record to a spool and return where it starts.
+     *
+     * @param  resource  $spool
+     * @param  array<string, mixed>  $record
+     */
+    private function write($spool, int &$length, array $record): int
+    {
+        $bytes = serialize($record);
+        $offset = $length;
+
+        fseek($spool, $offset);
+        fwrite($spool, pack('N', strlen($bytes)).$bytes);
+        $length += 4 + strlen($bytes);
+
+        return $offset;
+    }
+
+    /**
+     * Read the record that starts at $offset, leaving the spool just after it.
+     *
+     * @param  resource  $spool
+     * @return array<string, mixed>
+     */
+    private function read($spool, int $offset): array
+    {
+        fseek($spool, $offset);
+        $size = unpack('N', (string) fread($spool, 4))[1];
+
+        return unserialize((string) fread($spool, $size), ['allowed_classes' => false]);
+    }
+
+    private function closeSpools(): void
+    {
+        foreach ([$this->spool, $this->validSpool] as $spool) {
+            if (is_resource($spool)) {
+                fclose($spool);
+            }
+        }
+        $this->spool = $this->validSpool = null;
     }
 
     /**
@@ -204,15 +353,15 @@ final class OrdersImport implements ToCollection, WithHeadingRow
      */
     public function getStats(): array
     {
-        usort($this->errors, fn ($a, $b) => $a['row'] <=> $b['row']);
-        usort($this->warnings, fn ($a, $b) => $a['row'] <=> $b['row']);
+        ksort($this->errors);
+        ksort($this->warnings);
 
         return [
             'imported' => $this->imported,
             'skipped' => $this->skipped,
             'failed' => $this->failed,
-            'errors' => $this->errors,
-            'warnings' => $this->warnings,
+            'errors' => array_values($this->errors),
+            'warnings' => array_values($this->warnings),
         ];
     }
 
@@ -539,6 +688,9 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     private function product(string $sku): ?Product
     {
         if (! array_key_exists($sku, $this->productsBySku)) {
+            if (count($this->productsBySku) >= self::SKU_CACHE_SIZE) {
+                $this->productsBySku = [];
+            }
             $this->productsBySku[$sku] = Product::withoutGlobalScope(OrganizationScope::class)
                 ->where('organization_id', $this->organizationId)
                 ->where('sku', $sku)
@@ -551,6 +703,9 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     private function variant(string $sku): ?ProductVariant
     {
         if (! array_key_exists($sku, $this->variantsBySku)) {
+            if (count($this->variantsBySku) >= self::SKU_CACHE_SIZE) {
+                $this->variantsBySku = [];
+            }
             $this->variantsBySku[$sku] = ProductVariant::query()
                 ->where('organization_id', $this->organizationId)
                 ->where('sku', $sku)
@@ -694,27 +849,13 @@ final class OrdersImport implements ToCollection, WithHeadingRow
 
     private function error(int $row, string $message): void
     {
-        foreach ($this->errors as $i => $entry) {
-            if ($entry['row'] === $row) {
-                $this->errors[$i]['errors'][] = $message;
-
-                return;
-            }
-        }
-
-        $this->errors[] = ['row' => $row, 'errors' => [$message]];
+        $this->errors[$row] ??= ['row' => $row, 'errors' => []];
+        $this->errors[$row]['errors'][] = $message;
     }
 
     private function warn(int $row, string $message): void
     {
-        foreach ($this->warnings as $i => $entry) {
-            if ($entry['row'] === $row) {
-                $this->warnings[$i]['warnings'][] = $message;
-
-                return;
-            }
-        }
-
-        $this->warnings[] = ['row' => $row, 'warnings' => [$message]];
+        $this->warnings[$row] ??= ['row' => $row, 'warnings' => []];
+        $this->warnings[$row]['warnings'][] = $message;
     }
 }
