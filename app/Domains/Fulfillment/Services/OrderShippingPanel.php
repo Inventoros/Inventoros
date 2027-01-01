@@ -71,9 +71,11 @@ final class OrderShippingPanel
         return [
             'shipments' => $shipments,
             'shipping' => [
-                // An order waiting for approval cannot ship (ShipmentService
-                // refuses it too); the panel says why instead of offering Ship.
-                'canCreate' => $user->hasPermission('create_shipments') && ! $order->isPendingApproval() && $releaseDate === null,
+                // An order waiting for approval, or held on backorder, cannot
+                // ship (ShipmentService refuses it too); the panel or the
+                // page's held banner says why instead of offering Ship.
+                'canCreate' => $user->hasPermission('create_shipments') && ! $order->isPendingApproval() && $releaseDate === null
+                    && $order->backordered_at === null,
                 'awaitingApproval' => $order->isPendingApproval(),
                 // Y-m-d of the latest preorder release date, or null. The
                 // order cannot ship before it (ShipmentService refuses too).
