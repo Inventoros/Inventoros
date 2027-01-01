@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\ProductLocation;
 
+use App\Domains\Stock\Models\ProductLocation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,10 +19,15 @@ final class UpdateProductLocationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $location = $this->route('location');
+        // A code kept unchanged is not checked again: a location saved before
+        // codes were unique can still be renamed or moved.
+        $keepsCode = $location instanceof ProductLocation && $this->input('code') === $location->code;
+
         return [
             'name' => ['sometimes', 'string', 'max:255'],
             // Scans and imports find a location by its code, as on the web form.
-            'code' => ['nullable', 'string', 'max:255', Rule::unique('product_locations', 'code')->where('organization_id', $this->user()->organization_id)->whereNull('deleted_at')->ignore($this->route('location'))],
+            'code' => ['nullable', 'string', 'max:255', ...($keepsCode ? [] : [Rule::unique('product_locations', 'code')->where('organization_id', $this->user()->organization_id)->whereNull('deleted_at')->ignore($location)])],
             'description' => ['nullable', 'string'],
             'aisle' => ['nullable', 'string', 'max:255'],
             'shelf' => ['nullable', 'string', 'max:255'],
