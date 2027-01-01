@@ -207,6 +207,36 @@ class SavedReportApiTest extends TestCase
         $this->getJson("/api/v1/reports/{$report->id}")->assertOk();
     }
 
+    public function test_sending_null_clears_the_optional_report_fields(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $report = $this->createSavedReport([
+            'description' => 'Weekly stock list',
+            'filters' => [['field' => 'stock', 'operator' => 'lt', 'value' => '5']],
+            'sort' => ['field' => 'name', 'direction' => 'asc'],
+            'chart_type' => 'bar',
+            'chart_field' => 'stock',
+        ]);
+
+        $this->putJson("/api/v1/reports/{$report->id}", [
+            'description' => null,
+            'filters' => null,
+            'sort' => null,
+            'chart_type' => null,
+            'chart_field' => null,
+        ])->assertOk();
+
+        $report->refresh();
+        $this->assertNull($report->description);
+        $this->assertEmpty($report->filters);
+        $this->assertEmpty($report->sort);
+        $this->assertNull($report->chart_type);
+        $this->assertNull($report->chart_field);
+        $this->assertSame('Test Report', $report->name);
+        $this->assertSame(['name', 'sku', 'stock'], $report->columns);
+    }
+
     public function test_cannot_update_another_users_report(): void
     {
         Sanctum::actingAs($this->otherUser);
