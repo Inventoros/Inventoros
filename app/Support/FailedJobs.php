@@ -30,6 +30,9 @@ final class FailedJobs
     /** Retryable jobs counted at most; more are shown as "1000+". */
     public const COUNT_LIMIT = 1000;
 
+    /** Rows read at most while counting, retryable or not. */
+    public const SCAN_LIMIT = self::COUNT_LIMIT * 5;
+
     private const NAME_LENGTH = 200;
 
     private const ERROR_LENGTH = 300;
@@ -104,19 +107,27 @@ final class FailedJobs
 
     /**
      * How many jobs in the store can be retried, counting no further than
-     * $limit: each one means decoding its payload.
+     * $limit and reading no more than $scan rows: each one means decoding
+     * its payload. "complete" is false when the rows ran out first.
+     *
+     * @return array{count: int, complete: bool}
      */
-    public function retryableCount(int $limit = PHP_INT_MAX): int
+    public function retryableCount(int $limit = PHP_INT_MAX, int $scan = PHP_INT_MAX): array
     {
         $count = 0;
+        $read = 0;
 
         foreach ($this->query()->select(['id', 'payload'])->lazyById(500) as $row) {
+            if ($read++ >= $scan) {
+                return ['count' => $count, 'complete' => false];
+            }
+
             if ($this->refusal($this->payload($row)) === null && ++$count >= $limit) {
                 break;
             }
         }
 
-        return $count;
+        return ['count' => $count, 'complete' => true];
     }
 
     private function query(): Builder
