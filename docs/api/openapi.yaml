@@ -512,10 +512,10 @@ paths:
               type: object
               required: [quantity, type]
               properties:
-                quantity: { type: integer, description: "Signed delta (positive or negative)." }
+                quantity: { type: integer, minimum: -2147483648, maximum: 2147483647, description: "Signed delta (positive or negative), not zero." }
                 type: { type: string, enum: [increase, decrease, recount, damage, return, received] }
                 reason: { type: string, maxLength: 255 }
-                notes: { type: string }
+                notes: { type: string, maxLength: 5000 }
       responses:
         '200': { description: Adjusted }
 
@@ -775,7 +775,7 @@ paths:
               required: [name]
               properties:
                 name: { type: string, maxLength: 255 }
-                code: { type: string, maxLength: 255 }
+                code: { type: string, maxLength: 255, description: "Unique within the organization among live locations (422 on `code`)." }
                 description: { type: string }
                 aisle: { type: string, maxLength: 255 }
                 shelf: { type: string, maxLength: 255 }
@@ -787,7 +787,13 @@ paths:
     parameters:
       - { name: location, in: path, required: true, schema: { type: integer } }
     get: { tags: [Locations], summary: Show a location, responses: { '200': { description: Location }, '404': { $ref: '#/components/responses/NotFound' } } }
-    put: { tags: [Locations], summary: Update a location, responses: { '200': { description: Updated } } }
+    put:
+      tags: [Locations]
+      summary: Update a location
+      description: "Same fields as create, all optional. A new `code` must be unique within the organization among live locations; a location may keep its current code even if an older location shares it."
+      responses:
+        '200': { description: Updated }
+        '422': { $ref: '#/components/responses/ValidationError' }
     delete: { tags: [Locations], summary: Delete a location (fails if it has products), responses: { '200': { description: Deleted }, '422': { $ref: '#/components/responses/ValidationError' } } }
 
   /warehouses:
@@ -889,7 +895,7 @@ paths:
       description: "A user limited to some warehouses gets only orders bound to those warehouses and orders with no warehouse."
       parameters:
         - { name: search, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { type: string, enum: [pending, processing, shipped, delivered, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=pending&status[]=shipped` (any of them).", schema: { type: string, enum: [pending, processing, shipped, delivered, cancelled] } }
         - { name: payment_status, in: query, description: "Applied only with `view_payments`; ignored otherwise.", schema: { type: string, enum: [unpaid, partial, paid, overpaid, refunded] } }
         - { name: source, in: query, schema: { type: string } }
         - { name: warehouse_id, in: query, schema: { type: integer } }
@@ -953,9 +959,9 @@ paths:
               properties:
                 customer_name: { type: string, maxLength: 255 }
                 customer_email: { type: string, format: email, maxLength: 255 }
-                customer_address: { type: string }
+                customer_address: { type: string, maxLength: 16000 }
                 status: { type: string, enum: [pending, processing, shipped, delivered, cancelled] }
-                notes: { type: string }
+                notes: { type: string, maxLength: 16000 }
                 metadata: { type: object, additionalProperties: true }
                 discount_type: { type: string, enum: [percent, fixed], nullable: true }
                 discount_value: { type: number, minimum: 0, nullable: true }
@@ -965,8 +971,10 @@ paths:
     delete:
       tags: [Orders]
       summary: Delete an order (restores product stock)
+      description: "The order is soft-deleted; its lines, and their shipment lines, are kept. An order bound to a warehouse the user cannot access returns 403 and is not deleted."
       responses:
         '200': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /stock-adjustments:
@@ -994,11 +1002,11 @@ paths:
               type: object
               required: [product_id, quantity, type]
               properties:
-                product_id: { type: integer }
-                quantity: { type: integer, description: "Signed delta." }
+                product_id: { type: integer, description: "A product of the organization that is not deleted (422 otherwise)." }
+                quantity: { type: integer, minimum: -2147483648, maximum: 2147483647, description: "Signed delta, not zero." }
                 type: { type: string, enum: [manual, count, damage, return, transfer] }
                 reason: { type: string, maxLength: 255 }
-                notes: { type: string }
+                notes: { type: string, maxLength: 5000 }
       responses:
         '201': { description: Created }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -2400,9 +2408,11 @@ paths:
                 columns:
                   type: array
                   minItems: 1
+                  maxItems: 100
                   items: { type: string, maxLength: 100 }
                 filters:
                   type: array
+                  maxItems: 50
                   items:
                     type: object
                     properties:
@@ -2434,9 +2444,26 @@ paths:
     put:
       tags: [Saved Reports]
       summary: Update a saved report (owner only)
+      description: "Fields left out are kept. `null` clears description, filters, sort, chart_type and chart_field. A new `data_source` needs its `columns` in the same request."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 1000, nullable: true }
+                data_source: { type: string, maxLength: 50 }
+                columns: { type: array, minItems: 1, maxItems: 100, items: { type: string, maxLength: 100 }, description: "Required with data_source." }
+                filters: { type: array, maxItems: 50, nullable: true, items: { type: object, properties: { field: { type: string }, operator: { type: string }, value: { type: string } } } }
+                sort: { type: object, nullable: true, properties: { field: { type: string }, direction: { type: string, enum: [asc, desc] } } }
+                chart_type: { type: string, enum: [bar, line, pie], nullable: true }
+                chart_field: { type: string, maxLength: 100, nullable: true }
+                is_shared: { type: boolean }
       responses:
         '200': { description: Updated }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
     delete:
       tags: [Saved Reports]
       summary: Delete a saved report (owner only)
@@ -2699,17 +2726,17 @@ components:
       type: object
       required: [sku, name]
       properties:
-        sku: { type: string, maxLength: 255 }
+        sku: { type: string, maxLength: 255, description: "Unique within the organization (deleted products included)." }
         name: { type: string, maxLength: 255 }
         description: { type: string, nullable: true }
-        price: { type: number, minimum: 0 }
-        selling_price: { type: number, minimum: 0 }
-        purchase_price: { type: number, minimum: 0 }
+        price: { type: number, minimum: 0, maximum: 99999999.99 }
+        selling_price: { type: number, minimum: 0, maximum: 99999999.99 }
+        purchase_price: { type: number, minimum: 0, maximum: 99999999.99 }
         tax_rate: { type: number, minimum: 0, maximum: 100, nullable: true, description: "Tax rate in percent, up to 3 decimals. Prices stay net (tax exclusive); null clears it." }
         currency: { type: string, maxLength: 3 }
-        stock: { type: integer, minimum: 0 }
-        min_stock: { type: integer, minimum: 0 }
-        max_stock: { type: integer, minimum: 0 }
+        stock: { type: integer, minimum: 0, maximum: 2147483647 }
+        min_stock: { type: integer, minimum: 0, maximum: 2147483647 }
+        max_stock: { type: integer, minimum: 0, maximum: 2147483647 }
         barcode: { type: string, maxLength: 255 }
         notes: { type: string }
         category_id: { type: integer }
@@ -2760,13 +2787,13 @@ components:
         barcode: { type: string, maxLength: 255 }
         title: { type: string, maxLength: 255 }
         option_values: { type: object, additionalProperties: { type: string } }
-        price: { type: number, minimum: 0 }
-        purchase_price: { type: number, minimum: 0 }
-        compare_at_price: { type: number, minimum: 0 }
-        stock: { type: integer, minimum: 0 }
-        min_stock: { type: integer, minimum: 0 }
+        price: { type: number, minimum: 0, maximum: 99999999.99 }
+        purchase_price: { type: number, minimum: 0, maximum: 99999999.99 }
+        compare_at_price: { type: number, minimum: 0, maximum: 99999999.99 }
+        stock: { type: integer, minimum: 0, maximum: 2147483647 }
+        min_stock: { type: integer, minimum: 0, maximum: 2147483647 }
         image: { type: string, maxLength: 255 }
-        weight: { type: number, minimum: 0 }
+        weight: { type: number, minimum: 0, maximum: 9999999.999 }
         weight_unit: { type: string, enum: [kg, lb, oz, g] }
         is_active: { type: boolean }
         requires_shipping: { type: boolean }
@@ -2864,7 +2891,7 @@ components:
         amount: { type: number, exclusiveMinimum: 0 }
         method: { type: string, enum: [cash, card, bank_transfer, cheque, other] }
         reference: { type: string, maxLength: 255 }
-        paid_at: { type: string, description: "Date (YYYY-MM-DD, stored at midday UTC) or date-time. Defaults to now." }
+        paid_at: { type: string, description: "Date (YYYY-MM-DD, stored at midday UTC) or date-time, from 1970-01-02 up to 2038-01-18. Defaults to now." }
         notes: { type: string, maxLength: 2000 }
         allow_overpayment: { type: boolean, default: false, description: "Payments only." }
 
@@ -2965,11 +2992,11 @@ components:
         external_id: { type: string, maxLength: 255 }
         customer_name: { type: string, maxLength: 255 }
         customer_email: { type: string, format: email, maxLength: 255 }
-        customer_address: { type: string }
+        customer_address: { type: string, maxLength: 16000 }
         status: { type: string, enum: [pending, processing, shipped, delivered, cancelled] }
         currency: { type: string, maxLength: 3, description: "Defaults to USD." }
-        order_date: { type: string, format: date-time }
-        notes: { type: string }
+        order_date: { type: string, format: date-time, description: "From 1970-01-02 up to 2038-01-18 (the column is a timestamp)." }
+        notes: { type: string, maxLength: 16000 }
         metadata: { type: object, additionalProperties: true }
         discount_type: { type: string, enum: [percent, fixed], description: "Order-level discount, applied to the merchandise net of line discounts and before tax and shipping." }
         discount_value: { type: number, minimum: 0, description: "A percentage (0-100) or an amount up to the discounted merchandise." }
@@ -2980,8 +3007,8 @@ components:
             type: object
             required: [product_id, quantity]
             properties:
-              product_id: { type: integer }
-              quantity: { type: integer, minimum: 1 }
+              product_id: { type: integer, description: "A product of the organization that is not deleted (422 otherwise)." }
+              quantity: { type: integer, minimum: 1, maximum: 2147483647 }
               unit_price: { type: number, minimum: 0, description: "Defaults to product.selling_price (or price)." }
               tax: { type: number, minimum: 0, description: "Tax amount for a line without tax_rate, kept as sent." }
               tax_rate: { type: number, minimum: 0, maximum: 100, description: "Tax rate in percent (up to 3 decimals). The server computes the line tax from it after discounts and ignores tax. Lines are not taxed from the product's rate unless you send it." }
@@ -3038,7 +3065,7 @@ components:
         supplier_id: { type: integer }
         order_date: { type: string, format: date }
         expected_date: { type: string, format: date }
-        currency: { type: string, maxLength: 3 }
+        currency: { type: string, pattern: '^[A-Za-z]{3}$', description: "Three-letter code, stored in capitals: one of the configured currencies (config/currencies.php), the organization's or the supplier's own. On update the purchase order's current currency is also accepted. Any other code is a 422." }
         shipping: { type: number, minimum: 0, description: "Never taxed." }
         tax: { type: number, minimum: 0, description: "PO-level tax amount, for a PO whose lines have no tax_rate. Refused (422 on `tax`) when any line has a tax_rate. The PO's stored tax is this plus the line taxes." }
         notes: { type: string }
@@ -3057,8 +3084,9 @@ components:
             type: object
             required: [product_id, quantity, unit_cost]
             properties:
-              product_id: { type: integer }
-              quantity: { type: integer, minimum: 1 }
+              id: { type: integer, description: "Update only: a line of this purchase order (422 for any other line). Leave it out for a new line." }
+              product_id: { type: integer, description: "A product of the organization that is not deleted (422 otherwise)." }
+              quantity: { type: integer, minimum: 1, maximum: 2147483647 }
               unit_cost: { type: number, minimum: 0, description: "Net (before tax). Receiving records this net cost." }
               supplier_sku: { type: string, maxLength: 255 }
               tax_rate: { type: number, minimum: 0, maximum: 100, nullable: true, description: "Tax rate in percent (up to 3 decimals). The server computes the line tax from it (lines grouped by rate, each rate's tax rounded once) and ignores tax. Lines are not taxed from the product's rate unless you send it. On update, a line with an `id` that sends neither tax_rate nor tax keeps its rate or amount." }
@@ -3130,21 +3158,21 @@ components:
         contact_name: { type: string, maxLength: 255 }
         email: { type: string, format: email, maxLength: 255 }
         phone: { type: string, maxLength: 255 }
-        billing_address: { type: string }
+        billing_address: { type: string, maxLength: 16000 }
         billing_city: { type: string, maxLength: 255 }
         billing_state: { type: string, maxLength: 255 }
         billing_zip_code: { type: string, maxLength: 255 }
         billing_country: { type: string, maxLength: 255 }
-        shipping_address: { type: string }
+        shipping_address: { type: string, maxLength: 16000 }
         shipping_city: { type: string, maxLength: 255 }
         shipping_state: { type: string, maxLength: 255 }
         shipping_zip_code: { type: string, maxLength: 255 }
         shipping_country: { type: string, maxLength: 255 }
         tax_id: { type: string, maxLength: 255 }
         payment_terms: { type: string, maxLength: 255 }
-        credit_limit: { type: number, minimum: 0 }
-        currency: { type: string, maxLength: 3 }
-        notes: { type: string }
+        credit_limit: { type: number, minimum: 0, maximum: 9999999999.99 }
+        currency: { type: string, description: "A currency orders can be placed in: a configured one or the organization's, stored in capitals. On update the customer's current currency is also accepted." }
+        notes: { type: string, maxLength: 16000 }
         is_active: { type: boolean }
 
     ReturnOrder:
