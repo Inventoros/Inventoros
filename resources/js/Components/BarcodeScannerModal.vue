@@ -100,14 +100,12 @@ const submitManualCode = () => {
     }
 };
 
-const toggleMode = () => {
-    if (scannerMode.value === 'camera') {
-        scannerMode.value = 'manual';
-        scannerEnabled.value = false;
-    } else {
-        scannerMode.value = 'camera';
-        scannerEnabled.value = true;
-    }
+// Each mode button selects its own mode; pressing the one already selected
+// changes nothing and keeps what was found.
+const setMode = (mode) => {
+    if (scannerMode.value === mode) return;
+    scannerMode.value = mode;
+    scannerEnabled.value = mode === 'camera';
     errorMessage.value = '';
     foundProduct.value = null;
     foundVariant.value = null;
@@ -153,7 +151,9 @@ const selectProduct = () => {
                         <!-- Mode Toggle -->
                         <div class="flex items-center justify-center gap-2">
                             <button
-                                @click="toggleMode"
+                                type="button"
+                                :aria-pressed="scannerMode === 'camera'"
+                                @click="setMode('camera')"
                                 :class="[
                                     'px-4 py-2 text-sm rounded-md transition-colors',
                                     scannerMode === 'camera'
@@ -168,7 +168,9 @@ const selectProduct = () => {
                                 {{ t('components.barcodeScanner.camera') }}
                             </button>
                             <button
-                                @click="toggleMode"
+                                type="button"
+                                :aria-pressed="scannerMode === 'manual'"
+                                @click="setMode('manual')"
                                 :class="[
                                     'px-4 py-2 text-sm rounded-md transition-colors',
                                     scannerMode === 'manual'
