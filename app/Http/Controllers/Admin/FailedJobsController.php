@@ -95,6 +95,7 @@ class FailedJobsController extends Controller
         return $this->exclusively(function () use ($request) {
             $retried = 0;
             $failed = 0;
+            $stopped = false;
             $deadline = now()->addSeconds(self::RETRY_SECONDS);
 
             // Only jobs put back count towards the batch, so ones that keep
@@ -108,24 +109,28 @@ class FailedJobsController extends Controller
                 };
 
                 if ($retried >= self::RETRY_BATCH || now()->greaterThanOrEqualTo($deadline)) {
+                    $stopped = true;
                     break;
                 }
             }
 
-            // Past the limit the exact number does not matter, and counting
+            // A batch that read every job leaves only the ones that failed
+            // again. One that stopped early counts what is left, up to a
+            // limit: past it the exact number does not matter, and reading
             // every row of a large backlog would outlast the request.
-            // A backlog of jobs that cannot be retried is not read to the end
-            // either: the count then says "at least".
-            $left = $this->failedJobs->retryableCount(FailedJobs::COUNT_LIMIT + 1, FailedJobs::SCAN_LIMIT);
-            $remaining = $left['count'];
-            $shown = match (true) {
-                $remaining > FailedJobs::COUNT_LIMIT => FailedJobs::COUNT_LIMIT.'+',
-                ! $left['complete'] => $remaining.'+',
-                default => $remaining,
-            };
+            $remaining = $failed;
+            $shown = $failed;
 
-            if (! $left['complete']) {
-                $remaining = max($remaining, 1);
+            if ($stopped) {
+                $left = $this->failedJobs->retryableCount(FailedJobs::COUNT_LIMIT + 1, FailedJobs::SCAN_LIMIT);
+                $remaining = $left['count'];
+                // A count cut short by the row limit means "at least". With
+                // none found, the admin is not asked to click again.
+                $shown = match (true) {
+                    $remaining > FailedJobs::COUNT_LIMIT => FailedJobs::COUNT_LIMIT.'+',
+                    ! $left['complete'] && $remaining > 0 => $remaining.'+',
+                    default => $remaining,
+                };
             }
 
             if ($failed > 0) {
