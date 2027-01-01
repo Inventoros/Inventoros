@@ -25,7 +25,7 @@ final class StoreStockAdjustmentRequest extends FormRequest
         $organizationId = $this->user()->organization_id;
 
         return [
-            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
+            'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             // Optional: adjust one variant's stock (the variant ledger) rather
             // than the product total. Must belong to product_id.
             'product_variant_id' => [

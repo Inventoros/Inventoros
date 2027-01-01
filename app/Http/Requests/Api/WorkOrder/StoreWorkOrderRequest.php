@@ -26,7 +26,7 @@ final class StoreWorkOrderRequest extends FormRequest
             'product_id' => [
                 'required',
                 'integer',
-                Rule::exists('products', 'id')->where('organization_id', $organizationId),
+                Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at'),
             ],
             'quantity' => ['required', 'integer', 'min:1', 'max:999999'],
             'warehouse_id' => [

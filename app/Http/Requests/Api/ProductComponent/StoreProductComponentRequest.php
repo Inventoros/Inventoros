@@ -30,7 +30,7 @@ final class StoreProductComponentRequest extends FormRequest
             'component_product_id' => [
                 'required',
                 'integer',
-                Rule::exists('products', 'id')->where('organization_id', $organizationId),
+                Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at'),
                 function ($attribute, $value, $fail) use ($product) {
                     if ((int) $value === $product->id) {
                         $fail('A product cannot be a component of itself.');
