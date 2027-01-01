@@ -26,8 +26,21 @@ final class UniqueUserEmail implements ValidationRule
             return;
         }
 
+        $address = mb_strtolower(trim($value));
+
+        // Keeping your own address, in any capitals, is not a change (it is
+        // not written), so an account that already shares its address with
+        // another in other capitals can still be saved.
+        if ($this->ignoreUserId !== null) {
+            $current = User::query()->whereKey($this->ignoreUserId)->value('email');
+
+            if (is_string($current) && mb_strtolower($current) === $address) {
+                return;
+            }
+        }
+
         $taken = User::query()
-            ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($value))])
+            ->whereRaw('LOWER(email) = ?', [$address])
             ->when($this->ignoreUserId !== null, fn ($query) => $query->whereKeyNot($this->ignoreUserId))
             ->exists();
 
