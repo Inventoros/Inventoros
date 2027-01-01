@@ -71,6 +71,7 @@
     "Warehouse user assignments updated successfully.": "تم التحديث: تعيينات مستخدمي المستودع.",
     "Default warehouse updated successfully.": "تم التحديث: المستودع الافتراضي.",
     "The default warehouse must stay active. Make another warehouse the default first.": "يجب أن يبقى المستودع الافتراضي نشطًا. اجعل مستودعًا آخر هو الافتراضي أولًا.",
+    "The first warehouse becomes the default and must be active.": "يصبح المستودع الأول هو المستودع الافتراضي ويجب أن يكون نشطًا.",
     "Activate this warehouse before making it the default.": "فعّل هذا المستودع قبل جعله المستودع الافتراضي.",
     "Webhook created successfully": "تم الإنشاء: Webhook.",
     "Webhook updated successfully": "تم التحديث: Webhook.",

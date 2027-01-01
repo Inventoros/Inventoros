@@ -303,16 +303,8 @@ class WarehouseController extends Controller
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
 
-        $validated = $request->validated();
-
-        // Orders and imports without a warehouse go to the default one.
-        if ($warehouse->is_default && array_key_exists('is_active', $validated) && ! $validated['is_active']) {
-            $message = __('The default warehouse must stay active. Make another warehouse the default first.');
-
-            return redirect()->back()->withErrors(['is_active' => $message])->with('error', $message);
-        }
-
-        $warehouse->update($validated);
+        // The default warehouse stays active (a field error otherwise).
+        app(WarehouseService::class)->update($warehouse, $request->validated());
 
         return redirect()->route('warehouses.show', $warehouse)
             ->with('success', __('Warehouse updated successfully.'));
@@ -382,12 +374,12 @@ class WarehouseController extends Controller
 
         $this->warehouseAccess->authorizeWarehouse($request->user(), $warehouse->id);
 
-        if (! $warehouse->is_active) {
-            return redirect()->back()
-                ->with('error', __('Activate this warehouse before making it the default.'));
+        try {
+            app(WarehouseService::class)->makeDefault($warehouse);
+        } catch (ValidationException $e) {
+            // An inactive warehouse cannot be the default.
+            return redirect()->back()->with('error', collect($e->errors())->flatten()->first());
         }
-
-        app(WarehouseService::class)->makeDefault($warehouse);
 
         return redirect()->back()
             ->with('success', __('Default warehouse updated successfully.'));

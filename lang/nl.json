@@ -71,6 +71,7 @@
     "Warehouse user assignments updated successfully.": "Bijgewerkt: Magazijngebruikertoewijzingen.",
     "Default warehouse updated successfully.": "Bijgewerkt: Standaardmagazijn.",
     "The default warehouse must stay active. Make another warehouse the default first.": "Het standaardmagazijn moet actief blijven. Maak eerst een ander magazijn de standaard.",
+    "The first warehouse becomes the default and must be active.": "Het eerste magazijn wordt het standaardmagazijn en moet actief zijn.",
     "Activate this warehouse before making it the default.": "Activeer dit magazijn voordat u het de standaard maakt.",
     "Webhook created successfully": "Aangemaakt: Webhook.",
     "Webhook updated successfully": "Bijgewerkt: Webhook.",
