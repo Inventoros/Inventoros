@@ -54,3 +54,8 @@ test('the role edit form starts from the sets the role already has', () => {
     assert.match(page, /permission_set_ids: \[\.\.\.props\.selectedSetIds\]/);
     assert.match(read('app/Http/Controllers/Admin/RoleController.php'), /'selectedSetIds' => \$role->permissionSets->pluck\('id'\)/);
 });
+
+test('a switched-off set the role still has is listed as inactive, so it can be removed', () => {
+    const page = read('resources/js/Pages/Admin/Roles/Edit.vue');
+    assert.match(page, /<Badge v-if="set\.is_active === false" variant="warning" size="sm">\{\{ t\('common\.inactive'\) \}\}<\/Badge>/);
+});

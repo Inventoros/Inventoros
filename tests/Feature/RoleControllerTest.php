@@ -447,6 +447,23 @@ class RoleControllerTest extends TestCase
         );
     }
 
+    public function test_the_edit_form_lists_an_inactive_set_the_role_still_has(): void
+    {
+        $role = $this->createCustomRole();
+        $active = PermissionSet::create(['organization_id' => $this->organization->id, 'name' => 'Sales', 'permissions' => ['view_orders'], 'is_active' => true]);
+        $inactive = PermissionSet::create(['organization_id' => $this->organization->id, 'name' => 'Old staffing', 'permissions' => ['view_products'], 'is_active' => false]);
+        PermissionSet::create(['organization_id' => $this->organization->id, 'name' => 'Unused and off', 'permissions' => ['view_products'], 'is_active' => false]);
+        $role->permissionSets()->attach($inactive->id);
+
+        $this->actingAs($this->admin)->get(route('roles.edit', $role))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Roles/Edit')
+                ->where('selectedSetIds', [$inactive->id])
+                ->where('permissionSets', fn ($sets) => collect($sets)->map(fn ($set) => [$set['id'], $set['is_active'] ?? null])->sortBy(0)->values()->all()
+                    === collect([[$active->id, true], [$inactive->id, false]])->sortBy(0)->values()->all())
+            );
+    }
+
     public function test_member_can_view_edit_role_form(): void
     {
         $role = $this->createCustomRole();
