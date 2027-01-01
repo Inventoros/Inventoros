@@ -116,6 +116,23 @@ final class OrderMoneyRangeTest extends TestCase
         $this->assertSame('Kept', $order->fresh()->notes);
     }
 
+    public function test_a_long_order_address_or_note_saved_elsewhere_can_be_resaved_unchanged(): void
+    {
+        // PostgreSQL and SQLite hold TEXT past 16,000 characters, so a longer
+        // value written by an import or another surface must not make the
+        // edit form unsavable while it is left as it is.
+        $long = str_repeat('x', 20000);
+        $this->actingAs($this->admin);
+        $order = app(OrderService::class)->create($this->webOrder(), $this->admin);
+        $order->forceFill(['customer_address' => $long, 'notes' => $long])->save();
+
+        $this->put(route('orders.update', $order), $this->webOrder(['customer_name' => 'Renamed', 'customer_address' => $long, 'notes' => $long]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $order->fresh()->customer_name);
+
+        $this->put(route('orders.update', $order), $this->webOrder(['notes' => $long.'y']))->assertSessionHasErrors('notes');
+    }
+
     public function test_web_order_date_outside_its_timestamp_column_is_a_field_error(): void
     {
         // order_date is a TIMESTAMP column: MySQL and MariaDB hold 1970 to
