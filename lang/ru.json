@@ -156,6 +156,7 @@
     "Warehouse access policy updated.": "Политика доступа к складам обновлена.",
     "Secret regenerated": "Секретный ключ создан заново.",
     "Test webhook dispatched": "Тестовый вебхук отправлен.",
+    "Turn the webhook on to send a test delivery.": "Включите вебхук, чтобы отправить тестовую доставку.",
     "Delivery retry queued": "Повторная попытка доставки добавлена в очередь.",
     "Only a failed delivery can be retried.": "Повторить можно только неудачную доставку.",
     "API token created. Copy it now, it will not be shown again.": "Токен API создан. Скопируйте его сейчас: повторно он показан не будет.",

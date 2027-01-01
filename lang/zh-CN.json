@@ -156,6 +156,7 @@
     "Warehouse access policy updated.": "仓库访问策略已更新。",
     "Secret regenerated": "密钥已重新生成。",
     "Test webhook dispatched": "测试Webhook已发送。",
+    "Turn the webhook on to send a test delivery.": "请先启用 Webhook，再发送测试投递。",
     "Delivery retry queued": "重试投递已加入队列。",
     "Only a failed delivery can be retried.": "只能重试失败的投递。",
     "API token created. Copy it now, it will not be shown again.": "API令牌已创建。请立即复制，之后将不再显示。",

@@ -156,6 +156,7 @@
     "Warehouse access policy updated.": "Depo erişim politikası güncellendi.",
     "Secret regenerated": "Gizli anahtar yeniden oluşturuldu.",
     "Test webhook dispatched": "Test webhook’u gönderildi.",
+    "Turn the webhook on to send a test delivery.": "Test teslimatı göndermek için webhook'u açın.",
     "Delivery retry queued": "Teslimatı yeniden deneme kuyruğa alındı.",
     "Only a failed delivery can be retried.": "Yalnızca başarısız bir teslimat yeniden denenebilir.",
     "API token created. Copy it now, it will not be shown again.": "API belirteci oluşturuldu. Şimdi kopyalayın; tekrar gösterilmeyecek.",

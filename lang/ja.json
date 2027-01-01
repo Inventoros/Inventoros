@@ -156,6 +156,7 @@
     "Warehouse access policy updated.": "倉庫へのアクセス方針を更新しました。",
     "Secret regenerated": "シークレットを再生成しました。",
     "Test webhook dispatched": "テスト用Webhookを送信しました。",
+    "Turn the webhook on to send a test delivery.": "テスト配信を送信するには、Webhook を有効にしてください。",
     "Delivery retry queued": "配信の再試行をキューに追加しました。",
     "Only a failed delivery can be retried.": "再試行できるのは失敗した配信のみです。",
     "API token created. Copy it now, it will not be shown again.": "APIトークンを作成しました。再表示されないため、今すぐコピーしてください。",
