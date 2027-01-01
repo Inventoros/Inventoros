@@ -47,6 +47,16 @@ class StockAdjustmentController extends Controller
      */
     public function index(Request $request): Response
     {
+        // Each filter is a single value: a list is a field error.
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'type' => ['nullable', 'string', 'max:50'],
+            'product_id' => ['nullable', 'integer'],
+            'user_id' => ['nullable', 'integer'],
+            'date_from' => ['nullable', 'string', 'max:50'],
+            'date_to' => ['nullable', 'string', 'max:50'],
+        ]);
+
         $organizationId = $request->user()->organization_id;
 
         // Colleagues by name only: their account details need view_users.
