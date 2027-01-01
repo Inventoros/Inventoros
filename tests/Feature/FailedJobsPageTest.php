@@ -380,6 +380,45 @@ class FailedJobsPageTest extends TestCase
         $this->assertSame(['count' => 1, 'complete' => false], app(FailedJobs::class)->retryableCount(10, 3));
     }
 
+    public function test_a_large_backlog_that_cannot_be_retried_is_not_reported_as_work_left(): void
+    {
+        $this->insertUnretryable(FailedJobs::SCAN_LIMIT + 1);
+
+        // Nothing can be retried, so a second click must not be asked for.
+        foreach ([1, 2] as $click) {
+            $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+                ->assertSessionHas('success', 'Jobs put back on the queue: 0.');
+        }
+    }
+
+    public function test_a_full_batch_with_only_unretryable_jobs_after_it_reports_none_left(): void
+    {
+        for ($i = 0; $i < FailedJobsController::RETRY_BATCH; $i++) {
+            $this->failJob();
+        }
+        $this->insertUnretryable(FailedJobs::SCAN_LIMIT + 1);
+
+        $this->actingAs($this->admin)->post(route('settings.failed-jobs.retry-all'))
+            ->assertSessionHas('success', 'Jobs put back on the queue: '.FailedJobsController::RETRY_BATCH.'.');
+    }
+
+    private function insertUnretryable(int $rows): void
+    {
+        $payload = json_decode((string) DB::table('failed_jobs')->value('payload') ?: '{}', true) ?: [];
+        $payload['displayName'] = 'App\\Jobs\\RemovedLongAgoJob';
+        $payload['data']['commandName'] = 'App\\Jobs\\RemovedLongAgoJob';
+        foreach (array_chunk(range(1, $rows), 250) as $chunk) {
+            DB::table('failed_jobs')->insert(array_map(fn (): array => [
+                'uuid' => (string) Str::uuid(),
+                'connection' => 'database',
+                'queue' => 'default',
+                'payload' => json_encode($payload),
+                'exception' => 'RuntimeException: x',
+                'failed_at' => now(),
+            ], $chunk));
+        }
+    }
+
     public function test_retry_all_stops_when_its_time_is_up(): void
     {
         $this->failJob();
