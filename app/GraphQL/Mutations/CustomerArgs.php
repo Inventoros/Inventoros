@@ -49,7 +49,8 @@ final class CustomerArgs
         $rules = [
             'name' => [$requireName ? 'required' : 'sometimes', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
-            'credit_limit' => ['nullable', 'numeric', 'min:0'],
+            // decimal(12, 2), as on the web form and REST.
+            'credit_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'currency' => ['nullable', 'string', 'max:3'],
             'is_active' => ['nullable', 'boolean'],
         ];
