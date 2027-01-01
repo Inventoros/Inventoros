@@ -144,6 +144,10 @@ class OrderPaymentSurfacesTest extends TestCase
         $this->actingAs($this->admin)->post(route('orders.payments.store', $order), ['amount' => 5, 'method' => 'card', 'paid_at' => '1925-03-01'])
             ->assertSessionHasErrors('paid_at');
         $this->assertSame(0, OrderPayment::count());
+
+        // The last day the column holds is accepted at any time of day.
+        $this->actingAs($this->admin)->post(route('orders.payments.store', $order), ['amount' => 5, 'method' => 'card', 'paid_at' => '2038-01-18T12:00:00Z'])
+            ->assertSessionHasNoErrors();
     }
 
     public function test_web_voids_a_payment(): void
