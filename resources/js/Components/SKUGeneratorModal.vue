@@ -120,6 +120,7 @@ const close = () => {
                         v-for="preset in skuPatterns.presets"
                         :key="preset.pattern"
                         type="button"
+                        :aria-pressed="selectedPattern === preset.pattern"
                         @click="selectPreset(preset)"
                         :class="[
                             'p-3 text-start rounded-lg border-2 transition',

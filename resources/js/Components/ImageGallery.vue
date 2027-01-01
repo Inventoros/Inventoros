@@ -128,6 +128,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));
             <button
                 v-for="(image, index) in images"
                 :key="index"
+                type="button"
+                :aria-pressed="currentIndex === index"
                 @click="selectImage(index)"
                 :class="[
                     'relative aspect-square rounded-lg border-2 overflow-hidden transition cursor-pointer',
