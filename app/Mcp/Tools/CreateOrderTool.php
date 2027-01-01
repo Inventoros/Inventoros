@@ -6,6 +6,7 @@ namespace App\Mcp\Tools;
 
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Sales\Services\OrderService;
+use App\Http\Requests\Order\StoreOrderRequest;
 use App\Mcp\Support\McpRecipients;
 use App\Mcp\Support\UntrustedText;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -27,7 +28,7 @@ class CreateOrderTool extends McpTool
             'customer_name' => $schema->string()->required()->description('Customer or company name.'),
             'customer_email' => $schema->string()->description('Customer email (optional).'),
             'customer_address' => $schema->string()->description('Free-text shipping address.'),
-            'currency' => $schema->string()->description('ISO 4217 currency code; defaults to the organization currency. Lines without unit_price are priced in this currency and fail if the product has no price in it.'),
+            'currency' => $schema->string()->description('Currency code: one of the configured currencies or the organization\'s own; defaults to the organization currency. Lines without unit_price are priced in this currency and fail if the product has no price in it.'),
             'status' => $schema->string()->enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled'])->description('Initial status, default pending.'),
             'order_date' => $schema->string()->description('ISO date, default today.'),
             'notes' => $schema->string()->description('Internal notes.'),
@@ -46,11 +47,16 @@ class CreateOrderTool extends McpTool
 
         $orgId = $this->organizationId();
 
+        if (is_string($request->get('currency'))) {
+            $request->setArguments(['currency' => strtoupper(trim($request->get('currency')))] + $request->all());
+        }
+
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_address' => ['nullable', 'string', 'max:5000'],
-            'currency' => ['nullable', 'string', 'max:3'],
+            // A currency the web order form offers, in capitals.
+            'currency' => ['nullable', 'string', Rule::in(StoreOrderRequest::currencyCodes($orgId))],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
             'order_date' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before:2038-01-19'],
             'notes' => ['nullable', 'string', 'max:5000'],

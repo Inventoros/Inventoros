@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Order\ApproveOrderRequest;
 use App\Http\Requests\Api\Order\RejectOrderRequest;
+use App\Http\Requests\Order\StoreOrderRequest;
 use App\Http\Requests\SendDocumentEmailRequest;
 use App\Http\Resources\OrderResource;
 use App\Support\ListSortColumns;
@@ -115,6 +116,10 @@ class OrderController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
+        if (is_string($request->input('currency'))) {
+            $request->merge(['currency' => strtoupper(trim($request->input('currency')))]);
+        }
+
         $validated = $request->validate([
             'source' => ['nullable', 'string', 'max:255'],
             'external_id' => ['nullable', 'string', 'max:255'],
@@ -124,7 +129,8 @@ class OrderController extends Controller
             // set. The date is a timestamp column. Same bounds as the web form.
             'customer_address' => ['nullable', 'string', 'max:16000'],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
-            'currency' => ['nullable', 'string', 'max:3'],
+            // A currency the web order form offers, in capitals.
+            'currency' => ['nullable', 'string', Rule::in(StoreOrderRequest::currencyCodes((int) $organizationId))],
             'order_date' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before:2038-01-19'],
             'notes' => ['nullable', 'string', 'max:16000'],
             'metadata' => ['nullable', 'array'],
