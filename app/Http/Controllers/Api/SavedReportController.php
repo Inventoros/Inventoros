@@ -231,17 +231,22 @@ class SavedReportController extends Controller
             }
         }
 
-        $report->update(array_filter([
+        // Required fields only change when given a value; the optional ones
+        // are cleared by an explicit null, so only absent keys are skipped.
+        $changes = array_filter([
             'name' => $validated['name'] ?? null,
-            'description' => array_key_exists('description', $validated) ? $validated['description'] : null,
             'data_source' => $validated['data_source'] ?? null,
             'columns' => $validated['columns'] ?? null,
-            'filters' => array_key_exists('filters', $validated) ? $validated['filters'] : null,
-            'sort' => array_key_exists('sort', $validated) ? $validated['sort'] : null,
-            'chart_type' => array_key_exists('chart_type', $validated) ? $validated['chart_type'] : null,
-            'chart_field' => array_key_exists('chart_field', $validated) ? $validated['chart_field'] : null,
             'is_shared' => $validated['is_shared'] ?? null,
-        ], fn ($v) => $v !== null));
+        ], fn ($v) => $v !== null);
+
+        foreach (['description', 'filters', 'sort', 'chart_type', 'chart_field'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $changes[$field] = $validated[$field];
+            }
+        }
+
+        $report->update($changes);
 
         return response()->json([
             'message' => 'Report updated successfully',
