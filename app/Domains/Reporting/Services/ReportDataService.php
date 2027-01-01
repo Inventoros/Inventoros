@@ -503,8 +503,12 @@ class ReportDataService
 
         if ($this->usesField('products_count', $columns, $filters, $sort)) {
             $suppliers->select('suppliers.*')->selectSub(
+                // Deleted products are no longer the supplier's, as on the
+                // supplier's own page.
                 DB::table('product_supplier')
+                    ->join('products', 'products.id', '=', 'product_supplier.product_id')
                     ->whereColumn('product_supplier.supplier_id', 'suppliers.id')
+                    ->whereNull('products.deleted_at')
                     ->selectRaw('COUNT(product_supplier.product_id)'),
                 'report_products_count'
             );
