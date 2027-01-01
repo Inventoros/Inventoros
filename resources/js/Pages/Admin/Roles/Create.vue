@@ -164,6 +164,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             v-for="set in permissionSets"
                             :key="set.id"
                             type="button"
+                            :aria-pressed="form.permission_set_ids.includes(set.id)"
                             @click="togglePermissionSet(set.id)"
                             :class="[
                                 'rounded-lg border p-4 text-start transition-colors',

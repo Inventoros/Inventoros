@@ -37,6 +37,8 @@ const activeTab = ref('configuration');
         <div class="mt-6 border-b border-border-subtle">
             <nav class="ds-tabs -mb-px gap-6 sm:gap-8">
                 <button
+                    type="button"
+                    :aria-pressed="activeTab === 'configuration'"
                     @click="activeTab = 'configuration'"
                     :class="[
                         'border-b-2 px-1 py-3 text-sm font-medium transition-colors',
@@ -48,6 +50,8 @@ const activeTab = ref('configuration');
                     {{ t('settings.email.configuration') }}
                 </button>
                 <button
+                    type="button"
+                    :aria-pressed="activeTab === 'preferences'"
                     @click="activeTab = 'preferences'"
                     :class="[
                         'border-b-2 px-1 py-3 text-sm font-medium transition-colors',
