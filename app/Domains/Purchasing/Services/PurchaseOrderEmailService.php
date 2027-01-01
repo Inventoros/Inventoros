@@ -47,12 +47,13 @@ class PurchaseOrderEmailService
         $this->assertSendable($purchaseOrder);
 
         $purchaseOrder->loadMissing('supplier');
-        $supplierName = $purchaseOrder->supplier?->name ?? 'The supplier';
 
         $recipient = DocumentRecipients::primary(
             $to,
             $purchaseOrder->supplier?->email,
-            "{$supplierName} has no email address. Add one to the supplier, or enter a recipient, before sending this purchase order."
+            $purchaseOrder->supplier?->name !== null
+                ? __(':supplier has no email address. Add one to the supplier, or enter a recipient, before sending this purchase order.', ['supplier' => $purchaseOrder->supplier->name])
+                : __('The supplier has no email address. Add one to the supplier, or enter a recipient, before sending this purchase order.')
         );
         $cc = DocumentRecipients::cc($cc, $recipient);
         $message = DocumentRecipients::message($message);
@@ -192,7 +193,7 @@ class PurchaseOrderEmailService
     {
         if ($purchaseOrder->status !== PurchaseOrder::STATUS_DRAFT) {
             throw DocumentEmailException::notSendable(
-                "Purchase order {$purchaseOrder->po_number} is {$purchaseOrder->status_label}. Only a draft can be marked as sent."
+                __('Purchase order :number is :status. Only a draft can be marked as sent.', ['number' => $purchaseOrder->po_number, 'status' => __($purchaseOrder->status_label)])
             );
         }
 
@@ -200,7 +201,7 @@ class PurchaseOrderEmailService
 
         if (! $purchaseOrder->canBeSent()) {
             throw DocumentEmailException::notSendable(
-                "Purchase order {$purchaseOrder->po_number} has no items. Add at least one item before marking it as sent."
+                __('Purchase order :number has no items. Add at least one item before marking it as sent.', ['number' => $purchaseOrder->po_number])
             );
         }
     }
@@ -214,7 +215,7 @@ class PurchaseOrderEmailService
 
         if (! $purchaseOrder->canBeSent()) {
             throw DocumentEmailException::notSendable(
-                "Purchase order {$purchaseOrder->po_number} is {$purchaseOrder->status_label} and cannot be sent. Only drafts with at least one item, or orders already sent, can be sent."
+                __('Purchase order :number is :status and cannot be sent. Only drafts with at least one item, or orders already sent, can be sent.', ['number' => $purchaseOrder->po_number, 'status' => __($purchaseOrder->status_label)])
             );
         }
     }
@@ -227,9 +228,9 @@ class PurchaseOrderEmailService
     {
         if ($purchaseOrder->awaitsApproval()) {
             throw DocumentEmailException::approvalRequired(match ($purchaseOrder->approval_status) {
-                PurchaseOrder::APPROVAL_PENDING => "Purchase order {$purchaseOrder->po_number} is waiting for approval and cannot be sent yet.",
-                PurchaseOrder::APPROVAL_REJECTED => "Purchase order {$purchaseOrder->po_number} was rejected. Update it and submit it for approval again before sending.",
-                default => "Purchase order {$purchaseOrder->po_number} needs approval before it can be sent. Submit it for approval first.",
+                PurchaseOrder::APPROVAL_PENDING => __('Purchase order :number is waiting for approval and cannot be sent yet.', ['number' => $purchaseOrder->po_number]),
+                PurchaseOrder::APPROVAL_REJECTED => __('Purchase order :number was rejected. Update it and submit it for approval again before sending.', ['number' => $purchaseOrder->po_number]),
+                default => __('Purchase order :number needs approval before it can be sent. Submit it for approval first.', ['number' => $purchaseOrder->po_number]),
             });
         }
     }

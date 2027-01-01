@@ -199,7 +199,7 @@ final class ReorderService
         foreach ($products as $product) {
             if ($this->requiresVariantSelection($product)) {
                 throw ValidationException::withMessages([
-                    'product_ids' => 'Choose specific variant SKUs on the purchase order form for '.$product->name.'.',
+                    'product_ids' => __('Choose specific variant SKUs on the purchase order form for :product.', ['product' => $product->name]),
                 ]);
             }
         }

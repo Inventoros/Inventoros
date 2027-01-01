@@ -803,7 +803,7 @@ class PurchaseOrder extends Model
             if (! $locked->canBeCancelled()) {
                 $this->setRawAttributes($locked->getAttributes(), true);
 
-                throw new InvalidStateException('This purchase order cannot be cancelled', 'cannot_cancel');
+                throw new InvalidStateException(__('This purchase order cannot be cancelled.'), 'cannot_cancel');
             }
 
             $locked->status = self::STATUS_CANCELLED;

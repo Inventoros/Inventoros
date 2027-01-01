@@ -52,7 +52,7 @@ final class VariantReplenishmentService
         if ($policy !== null) {
             abort_unless((int) $policy->organization_id === (int) $actor->organization_id, 404);
             if ((int) $data['product_variant_id'] !== (int) $policy->product_variant_id || (int) $data['warehouse_id'] !== (int) $policy->warehouse_id) {
-                throw ValidationException::withMessages(['product_variant_id' => 'Create a new policy to change its variant or warehouse.']);
+                throw ValidationException::withMessages(['product_variant_id' => __('Create a new policy to change its variant or warehouse.')]);
             }
         }
         $org = (int) $actor->organization_id;
@@ -64,7 +64,7 @@ final class VariantReplenishmentService
         $supplier = Supplier::forOrganization($org)->where('is_active', true)->findOrFail($data['supplier_id']);
         $currency = $supplier->currency ?: Organization::currencyFor($org);
         if (strtoupper($data['currency'] ?? '') !== strtoupper($currency)) {
-            throw ValidationException::withMessages(['currency' => 'The supplier currency changed. Review the unit cost before saving.']);
+            throw ValidationException::withMessages(['currency' => __('The supplier currency changed. Review the unit cost before saving.')]);
         }
 
         return DB::transaction(function () use ($actor, $data, $org, $variant, $warehouse, $supplier, $currency, $policy): VariantReplenishmentPolicy {
@@ -143,7 +143,7 @@ final class VariantReplenishmentService
             $purchaseOrder = PurchaseOrder::createWithNumber((int) $actor->organization_id, function (string $number) use ($policy, $actor, $automatic): PurchaseOrder {
                 $locked = VariantReplenishmentPolicy::where('organization_id', $actor->organization_id)->whereKey($policy->id)->lockForUpdate()->firstOrFail();
                 if ($automatic && (! $locked->auto_reorder || (int) $locked->managed_by !== (int) $actor->id)) {
-                    throw new InvalidStateException('The automatic policy was disabled or its responsible user changed.', 'replenishment_disabled');
+                    throw new InvalidStateException(__('The automatic policy was disabled or its responsible user changed.'), 'replenishment_disabled');
                 }
                 // Match receiving's lock order: PO, PO line, product/variant,
                 // then location/bin. Current locking reads also work inside
@@ -166,12 +166,12 @@ final class VariantReplenishmentService
                 }
                 $forecast = $this->quantities($locked, $onHand, $pending);
                 if ($forecast['suggested_quantity'] === 0) {
-                    throw new InvalidStateException('No replenishment is currently needed.', 'replenishment_not_due');
+                    throw new InvalidStateException(__('No replenishment is currently needed.'), 'replenishment_not_due');
                 }
                 $quantity = $forecast['suggested_quantity'];
                 $subtotal = Money::multiply($locked->unit_cost, $quantity);
                 if (Money::compare($subtotal, '9999999999.99') > 0) {
-                    throw ValidationException::withMessages(['unit_cost' => 'The order total exceeds the supported money range.']);
+                    throw ValidationException::withMessages(['unit_cost' => __('The order total exceeds the supported money range.')]);
                 }
                 $po = PurchaseOrder::create(['organization_id' => $locked->organization_id, 'supplier_id' => $supplier->id,
                     'created_by' => $actor->id, 'po_number' => $number, 'status' => PurchaseOrder::STATUS_DRAFT,
@@ -231,12 +231,12 @@ final class VariantReplenishmentService
         $warehouse = Warehouse::where('organization_id', $policy->organization_id)->where('is_active', true)->sharedLock()->findOrFail($policy->warehouse_id);
         $supplier = Supplier::where('organization_id', $policy->organization_id)->where('is_active', true)->sharedLock()->findOrFail($policy->supplier_id);
         if (strtoupper($supplier->currency ?: Organization::currencyFor((int) $policy->organization_id)) !== $policy->currency) {
-            throw ValidationException::withMessages(['currency' => 'Review this policy after the supplier currency change.']);
+            throw ValidationException::withMessages(['currency' => __('Review this policy after the supplier currency change.')]);
         }
         $locations = ProductLocation::where('organization_id', $policy->organization_id)->where('warehouse_id', $warehouse->id)
             ->active()->orderBy('id')->sharedLock()->pluck('id')->map(fn ($id) => (int) $id)->all();
         if (! in_array((int) $policy->location_id, $locations, true)) {
-            throw ValidationException::withMessages(['location_id' => 'The receiving location is no longer available in this warehouse.']);
+            throw ValidationException::withMessages(['location_id' => __('The receiving location is no longer available in this warehouse.')]);
         }
 
         return [$product, $variant, $warehouse, $supplier, $locations];
@@ -252,7 +252,7 @@ final class VariantReplenishmentService
             $quantity = intdiv($quantity + $multiple - 1, $multiple) * $multiple;
         }
         if ($quantity < 0 || $quantity > 2147483647) {
-            throw ValidationException::withMessages(['quantity' => 'The suggested order exceeds the supported quantity range.']);
+            throw ValidationException::withMessages(['quantity' => __('The suggested order exceeds the supported quantity range.')]);
         }
 
         return ['on_hand' => $onHand, 'incoming' => $incoming, 'position' => $position, 'suggested_quantity' => $quantity];
