@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Mutations;
 
 use App\Domains\Purchasing\Services\PurchaseOrderService;
+use App\Domains\Purchasing\Support\PurchaseOrderCurrencies;
 use App\GraphQL\Concerns\RequiresPermissions;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -35,7 +36,7 @@ class CreatePurchaseOrderMutation extends Mutation
             'supplier_id' => ['type' => Type::nonNull(Type::int()), 'description' => 'The supplier'],
             'order_date' => ['type' => Type::nonNull(Type::string()), 'description' => 'Order date (YYYY-MM-DD)'],
             'expected_date' => ['type' => Type::string(), 'description' => 'Expected delivery date (YYYY-MM-DD)'],
-            'currency' => ['type' => Type::nonNull(Type::string()), 'description' => 'Currency (ISO 4217)'],
+            'currency' => ['type' => Type::nonNull(Type::string()), 'description' => 'Three-letter currency code: a configured currency, the organization\'s or the supplier\'s own'],
             'shipping' => ['type' => Type::float(), 'description' => 'Shipping cost'],
             'tax' => ['type' => Type::float(), 'description' => 'Tax'],
             'notes' => ['type' => Type::string(), 'description' => 'Notes'],
@@ -47,12 +48,12 @@ class CreatePurchaseOrderMutation extends Mutation
 
     protected function rules(array $args = []): array
     {
-        return PurchaseOrderArgs::rules($this->organizationId(), creating: true);
+        return PurchaseOrderArgs::rules($this->organizationId(), creating: true, supplierId: $args['supplier_id'] ?? null);
     }
 
     public function resolve($root, array $args)
     {
-        $args['currency'] = strtoupper(trim((string) $args['currency']));
+        $args['currency'] = PurchaseOrderCurrencies::normalise($args['currency']);
 
         $purchaseOrder = $this->attempt(fn () => app(PurchaseOrderService::class)->create($this->organizationId(), $this->actor(), $args));
 

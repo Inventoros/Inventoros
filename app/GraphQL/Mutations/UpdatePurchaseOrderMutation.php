@@ -6,6 +6,7 @@ namespace App\GraphQL\Mutations;
 
 use App\Domains\Purchasing\Models\PurchaseOrder;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
+use App\Domains\Purchasing\Support\PurchaseOrderCurrencies;
 use App\GraphQL\Concerns\RequiresPermissions;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
@@ -38,7 +39,7 @@ class UpdatePurchaseOrderMutation extends Mutation
             'supplier_id' => ['type' => Type::int(), 'description' => 'The supplier'],
             'order_date' => ['type' => Type::string(), 'description' => 'Order date (YYYY-MM-DD)'],
             'expected_date' => ['type' => Type::string(), 'description' => 'Expected delivery date (YYYY-MM-DD)'],
-            'currency' => ['type' => Type::string(), 'description' => 'Currency (ISO 4217)'],
+            'currency' => ['type' => Type::string(), 'description' => 'Three-letter currency code: a configured currency, the organization\'s or the supplier\'s own'],
             'shipping' => ['type' => Type::float(), 'description' => 'Shipping cost'],
             'tax' => ['type' => Type::float(), 'description' => 'Tax'],
             'notes' => ['type' => Type::string(), 'description' => 'Notes'],
@@ -51,10 +52,15 @@ class UpdatePurchaseOrderMutation extends Mutation
     protected function rules(array $args = []): array
     {
         $current = isset($args['id'])
-            ? PurchaseOrder::forOrganization($this->organizationId())->whereKey($args['id'])->value('currency')
+            ? PurchaseOrder::forOrganization($this->organizationId())->whereKey($args['id'])->first(['currency', 'supplier_id'])
             : null;
 
-        return PurchaseOrderArgs::rules($this->organizationId(), creating: false, currentCurrency: $current);
+        return PurchaseOrderArgs::rules(
+            $this->organizationId(),
+            creating: false,
+            supplierId: $args['supplier_id'] ?? $current?->supplier_id,
+            currentCurrency: $current?->currency,
+        );
     }
 
     public function resolve($root, array $args)
@@ -64,7 +70,7 @@ class UpdatePurchaseOrderMutation extends Mutation
 
         $data = collect($args)->except('id')->all();
         if (isset($data['currency'])) {
-            $data['currency'] = strtoupper(trim((string) $data['currency']));
+            $data['currency'] = PurchaseOrderCurrencies::normalise($data['currency']);
         }
 
         $updated = $this->attempt(fn () => app(PurchaseOrderService::class)->update($purchaseOrder, $this->organizationId(), $data, $this->actor()));
