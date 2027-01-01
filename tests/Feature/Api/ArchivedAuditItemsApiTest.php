@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Models\Inventory\ProductLocationStock;
+use App\Models\Inventory\ProductVariant;
+use App\Services\ProductLocationStockService;
 use App\Services\StockAuditService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -67,5 +69,30 @@ class ArchivedAuditItemsApiTest extends TestCase
 
         // The password hash and two-factor secrets have no business in an audit line.
         $this->assertSame([], $wide->values()->all());
+    }
+
+    public function test_a_count_response_and_an_audit_name_an_archived_variant(): void
+    {
+        $this->setUpWarehouseAccess();
+        $this->productA->update(['has_variants' => true]);
+        $variant = ProductVariant::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->productA->id,
+            'sku' => 'SHIRT-BLUE', 'title' => 'Blue', 'option_values' => ['Color' => 'Blue'], 'stock' => 20, 'is_active' => true,
+        ]);
+        DB::transaction(fn () => app(ProductLocationStockService::class)->move($variant, $this->locationA->id, $this->locationB->id, 7));
+        $audits = app(StockAuditService::class);
+        $audit = $audits->create($this->organization->id, $this->admin, ['name' => 'Shirts', 'audit_type' => 'full', 'warehouse_location_id' => $this->locationB->id]);
+        $audits->start($audit, $this->admin);
+        $line = $audit->items()->where('product_variant_id', $variant->id)->sole();
+        Sanctum::actingAs($this->admin, ['*']);
+
+        $variant->delete();
+
+        $this->postJson("/api/v1/stock-audits/{$audit->id}/items/{$line->id}/count", ['counted_quantity' => 7])
+            ->assertOk()
+            ->assertJsonPath('data.variant.sku', 'SHIRT-BLUE')
+            ->assertJsonPath('data.location.name', 'Bravo Shelf');
+        $items = collect($this->getJson("/api/v1/stock-audits/{$audit->id}")->assertOk()->json('data.items'));
+        $this->assertSame('SHIRT-BLUE', $items->firstWhere('id', $line->id)['variant']['sku'] ?? null);
     }
 }
