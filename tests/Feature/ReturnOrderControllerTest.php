@@ -297,6 +297,29 @@ class ReturnOrderControllerTest extends TestCase
                 ->missing('returns.data.0.order.notes'));
     }
 
+    public function test_the_return_page_sends_only_the_order_number_and_currency(): void
+    {
+        // A returns clerk without view_orders sees which order a return is
+        // for, not the order's customer details, notes or other lines.
+        $returnOrder = $this->createReturnOrder($this->createOrder(['notes' => 'Staff only']));
+        $clerkRole = Role::create(['name' => 'Returns clerk', 'slug' => 'returns-clerk', 'permissions' => ['manage_returns']]);
+        $clerk = User::create([
+            'name' => 'Clerk', 'email' => 'clerk@test.com', 'password' => bcrypt('password'),
+            'organization_id' => $this->organization->id, 'role' => 'member',
+        ]);
+        $clerk->roles()->attach($clerkRole->id);
+
+        $this->actingAs($clerk)
+            ->get(route('returns.show', $returnOrder))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('returnOrder.order.currency', 'USD')
+                ->has('returnOrder.order.order_number')
+                ->missing('returnOrder.order.customer_email')
+                ->missing('returnOrder.order.notes')
+                ->missing('returnOrder.order.items'));
+    }
+
     public function test_view_only_user_cannot_view_returns_list(): void
     {
         $response = $this->actingAs($this->viewOnlyUser)
