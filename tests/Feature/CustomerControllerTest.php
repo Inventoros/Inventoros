@@ -230,6 +230,33 @@ class CustomerControllerTest extends TestCase
         $this->assertSame('9999999999.99', $customer->fresh()->credit_limit);
     }
 
+    public function test_a_customer_currency_is_one_an_order_can_be_placed_in(): void
+    {
+        // The order form preselects the customer's currency. One it does not
+        // offer ("XYZ", or "eur" in lower case) left every order for the
+        // customer refused until someone changed the currency by hand.
+        $this->actingAs($this->admin)
+            ->post(route('customers.store'), ['name' => 'Odd Currency', 'currency' => 'XYZ'])
+            ->assertSessionHasErrors('currency');
+        $this->assertDatabaseMissing('customers', ['name' => 'Odd Currency']);
+
+        $this->actingAs($this->admin)
+            ->post(route('customers.store'), ['name' => 'Euro Buyer', 'currency' => 'eur'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('customers', ['name' => 'Euro Buyer', 'currency' => 'EUR']);
+
+        // A currency saved before this check stays accepted while it is unchanged.
+        $legacy = $this->createCustomer();
+        $legacy->forceFill(['currency' => 'XAU'])->save();
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $legacy), ['name' => 'Renamed', 'currency' => 'XAU'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $legacy), ['name' => 'Renamed', 'currency' => 'XYZ'])
+            ->assertSessionHasErrors('currency');
+        $this->assertSame('XAU', $legacy->fresh()->currency);
+    }
+
     public function test_customer_creation_validates_required_fields(): void
     {
         $response = $this->actingAs($this->admin)
