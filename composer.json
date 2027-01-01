@@ -31,7 +31,7 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "maatwebsite/excel": "^4.0.3",
-        "openspout/openspout": "^5.20.2",
+        "openspout/openspout": "5.21.0",
         "picqer/php-barcode-generator": "^3.2",
         "pragmarx/google2fa-laravel": "^3.0",
         "rebing/graphql-laravel": "^10.2.0",
