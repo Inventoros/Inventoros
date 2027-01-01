@@ -204,6 +204,25 @@ class ProductLocationApiTest extends TestCase
         $this->assertSame(1, ProductLocation::where('organization_id', $this->organization->id)->where('code', 'EXISTING')->count());
     }
 
+    public function test_a_location_sharing_a_legacy_code_can_be_edited_while_keeping_its_code(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        // Saved before codes were unique over the API.
+        $this->createLocation(['code' => 'A-01']);
+        $twin = $this->createLocation(['code' => 'A-01']);
+
+        // A full-body client resends the code it read back.
+        $this->putJson("/api/v1/locations/{$twin->id}", ['name' => 'Renamed', 'code' => 'A-01', 'capacity' => 10])
+            ->assertOk();
+        $this->assertSame('Renamed', $twin->fresh()->name);
+
+        // Changing to another taken code is still refused.
+        $this->createLocation(['code' => 'B-01']);
+        $this->putJson("/api/v1/locations/{$twin->id}", ['code' => 'B-01'])
+            ->assertStatus(422)->assertJsonValidationErrors('code');
+    }
+
     // ==================== SHOW TESTS ====================
 
     public function test_can_view_location(): void
