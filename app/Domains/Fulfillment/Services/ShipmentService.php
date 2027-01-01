@@ -187,10 +187,23 @@ final class ShipmentService
 
         $rates = $carrier->rates($shipment);
 
-        $shipment->forceFill([
-            'carrier_shipment_id' => $rates[0]->carrierShipmentId ?? $shipment->carrier_shipment_id,
-            'carrier_rates' => array_map(fn (ShippingRate $r) => $r->toArray(), $rates),
-        ])->save();
+        // Re-checked under the shipment's lock: a label bought (or the
+        // shipment cancelled) while the carrier quoted must keep the carrier
+        // shipment it was bought on, or voiding it would refund another one.
+        DB::transaction(function () use ($shipment, $rates) {
+            $locked = Shipment::withoutGlobalScopes()->whereKey($shipment->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== ShipmentStatus::PENDING || $locked->label_url !== null) {
+                throw new ShippingException('Rates can only be fetched for a pending shipment.');
+            }
+
+            $locked->forceFill([
+                'carrier_shipment_id' => $rates[0]->carrierShipmentId ?? $locked->carrier_shipment_id,
+                'carrier_rates' => array_map(fn (ShippingRate $r) => $r->toArray(), $rates),
+            ])->save();
+
+            $shipment->setRawAttributes($locked->getAttributes(), true);
+        });
 
         return $rates;
     }
