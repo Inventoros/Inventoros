@@ -54,6 +54,20 @@ class AuthApiTest extends TestCase
 
     // ==================== LOGIN TESTS ====================
 
+    public function test_login_ignores_the_capitals_the_email_is_typed_with(): void
+    {
+        // Stored as user@test.com; the web sign-in already accepts this.
+        $this->postJson('/api/v1/login', [
+            'email' => 'User@Test.com',
+            'password' => 'password123',
+        ])->assertOk()->assertJsonPath('user.email', 'user@test.com');
+
+        $this->postJson('/api/v1/login', [
+            'email' => 'USER@TEST.COM',
+            'password' => 'wrong',
+        ])->assertStatus(422);
+    }
+
     public function test_can_login_with_valid_credentials(): void
     {
         $response = $this->postJson('/api/v1/login', [
