@@ -234,6 +234,25 @@ class ReportBuilderFilterTest extends TestCase
         $this->assertSame(['None', 'One'], $this->report('suppliers', ['name', 'products_count'], [$this->filter('products_count', 'lt', '2')], ['field' => 'name', 'direction' => 'asc']));
     }
 
+    public function test_a_suppliers_product_count_leaves_out_deleted_products(): void
+    {
+        $supplier = Supplier::create(['organization_id' => $this->org->id, 'name' => 'S', 'is_active' => true]);
+        foreach ([false, true] as $deleted) {
+            $product = $this->makeProduct($this->org);
+            DB::table('product_supplier')->insert([
+                'product_id' => $product->id, 'supplier_id' => $supplier->id,
+                'cost_price' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            if ($deleted) {
+                $product->delete();
+            }
+        }
+
+        // The same count as the supplier's own page.
+        $this->assertSame(1, $supplier->products()->count());
+        $this->assertSame([1], array_map('intval', $this->report('suppliers', ['products_count'])));
+    }
+
     public function test_a_saved_report_sorted_by_an_unselected_count_opens(): void
     {
         $this->withoutVite();
