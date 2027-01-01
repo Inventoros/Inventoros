@@ -84,7 +84,7 @@ class ProfileController extends Controller
         // deleting their accounts at once cannot both pass.
         $deleted = DB::transaction(function () use ($user): bool {
             $memberships = app(OrganizationMembershipService::class);
-            $memberships->lockAdministrators(...$memberships->administeredOrganizationIds($user));
+            $memberships->lockAdministeredBy($user);
 
             if ($this->isLastAdministratorAnywhere($user)) {
                 return false;

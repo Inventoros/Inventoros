@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Organizations;
 
+use App\Domains\Organizations\Models\OrganizationMembership;
 use App\Domains\Organizations\Services\OrganizationMembershipService;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
@@ -96,6 +97,39 @@ final class LastAdministratorLockTest extends TestCase
         $lock = $this->indexOf(fn ($e) => $e[0] === 'query' && $this->isOrganizationLock($e[2]));
         $membership = $this->indexOf(fn ($e) => $e[0] === 'query' && preg_match('/^select \* from organization_user /', $e[2]) === 1);
         $this->assertLessThan($membership, $lock);
+    }
+
+    public function test_an_organization_the_user_is_made_administrator_of_while_locking_is_locked_too(): void
+    {
+        $org = $this->organization('Client');
+        $other = $this->organization('Other');
+        $owner = $this->homeUser($org, 'admin', 'Owner');
+        $target = $this->homeUser($org, 'admin', 'Target');
+        $this->homeUser($other, 'admin', 'Keeper');
+        $this->addMember($other, $owner, 'admin');
+
+        // Another request makes the target an administrator of the other
+        // organization right after the first lock is taken.
+        $locked = [];
+        $granted = false;
+        DB::listen(function (QueryExecuted $query) use (&$locked, &$granted, $other, $target): void {
+            $sql = strtolower(str_replace(['"', '`'], '', $query->sql));
+            if (! $this->isOrganizationLock($sql)) {
+                return;
+            }
+            preg_match('/ in \(([^)]*)\)/', $sql, $in);
+            $ids = array_merge($query->bindings, preg_split('/\s*,\s*/', $in[1] ?? ''));
+            array_push($locked, ...array_map('intval', array_filter($ids, 'is_numeric')));
+            if (! $granted) {
+                $granted = true;
+                OrganizationMembership::create(['organization_id' => $other->id, 'user_id' => $target->id, 'role' => 'admin']);
+            }
+        });
+
+        $this->actingAs($owner)->delete(route('users.destroy', $target))->assertSessionHasNoErrors();
+
+        $this->assertTrue($granted);
+        $this->assertContains($other->id, $locked, 'The organization the user became an administrator of was not locked.');
     }
 
     private function record(callable $callback): void
