@@ -52,6 +52,8 @@ class CreatePurchaseOrderMutation extends Mutation
 
     public function resolve($root, array $args)
     {
+        $args['currency'] = strtoupper(trim((string) $args['currency']));
+
         $purchaseOrder = $this->attempt(fn () => app(PurchaseOrderService::class)->create($this->organizationId(), $this->actor(), $args));
 
         return $purchaseOrder->load(['supplier', 'items']);

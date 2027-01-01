@@ -50,7 +50,11 @@ class UpdatePurchaseOrderMutation extends Mutation
 
     protected function rules(array $args = []): array
     {
-        return PurchaseOrderArgs::rules($this->organizationId(), creating: false);
+        $current = isset($args['id'])
+            ? PurchaseOrder::forOrganization($this->organizationId())->whereKey($args['id'])->value('currency')
+            : null;
+
+        return PurchaseOrderArgs::rules($this->organizationId(), creating: false, currentCurrency: $current);
     }
 
     public function resolve($root, array $args)
@@ -59,6 +63,9 @@ class UpdatePurchaseOrderMutation extends Mutation
             ?? throw new Error('Purchase order not found');
 
         $data = collect($args)->except('id')->all();
+        if (isset($data['currency'])) {
+            $data['currency'] = strtoupper(trim((string) $data['currency']));
+        }
 
         $updated = $this->attempt(fn () => app(PurchaseOrderService::class)->update($purchaseOrder, $this->organizationId(), $data, $this->actor()));
 

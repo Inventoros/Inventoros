@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Domains\Catalog\Support\VariantLineValidator;
+use App\Domains\Currency\Support\Currencies;
+use App\Domains\Organizations\Models\Organization;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\Mcp\Support\UntrustedText;
@@ -46,11 +48,16 @@ class CreatePurchaseOrderTool extends McpTool
 
         $orgId = $this->organizationId();
 
+        if (is_string($request->get('currency'))) {
+            $request->setArguments(['currency' => strtoupper(trim($request->get('currency')))] + $request->all());
+        }
+
         $validated = $request->validate([
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('organization_id', $orgId)],
             'order_date' => ['required', 'date'],
             'expected_date' => ['nullable', 'date', 'after_or_equal:order_date'],
-            'currency' => ['required', 'string', 'max:3'],
+            // A supported currency or the organization's, in capitals.
+            'currency' => ['required', 'string', Rule::in(Currencies::currencyCodes(Organization::currencyFor($orgId)))],
             'shipping' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'notes' => ['nullable', 'string', 'max:5000'],

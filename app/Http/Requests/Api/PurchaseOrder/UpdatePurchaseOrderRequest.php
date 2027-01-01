@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\PurchaseOrder;
 
+use App\Domains\Currency\Support\Currencies;
+use App\Domains\Organizations\Models\Organization;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Http\Requests\Concerns\ValidatesVariantLines;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +20,13 @@ final class UpdatePurchaseOrderRequest extends FormRequest
 {
     use ValidatesVariantLines;
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('currency'))) {
+            $this->merge(['currency' => strtoupper(trim($this->input('currency')))]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -29,7 +38,12 @@ final class UpdatePurchaseOrderRequest extends FormRequest
             'supplier_id' => ['sometimes', Rule::exists('suppliers', 'id')->where('organization_id', $organizationId)],
             'order_date' => ['sometimes', 'date'],
             'expected_date' => ['nullable', 'date', 'after_or_equal:order_date'],
-            'currency' => ['sometimes', 'string', 'max:3'],
+            // A supported currency or the organization's, in capitals; an older
+            // purchase order keeps the currency it was raised in.
+            'currency' => ['sometimes', 'string', Rule::in([
+                ...Currencies::currencyCodes(Organization::currencyFor((int) $organizationId)),
+                ...($this->purchaseOrder() instanceof Model ? [strtoupper(trim((string) $this->purchaseOrder()->getAttribute('currency')))] : []),
+            ])],
             'shipping' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'tax' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'notes' => ['nullable', 'string'],
@@ -61,10 +75,16 @@ final class UpdatePurchaseOrderRequest extends FormRequest
         return false;
     }
 
+    /** The purchase order in the URL. */
+    private function purchaseOrder(): mixed
+    {
+        return $this->route('purchase_order') ?? $this->route('purchaseOrder');
+    }
+
     /** The id of the purchase order in the URL. */
     private function purchaseOrderId(): int
     {
-        $purchaseOrder = $this->route('purchase_order') ?? $this->route('purchaseOrder');
+        $purchaseOrder = $this->purchaseOrder();
 
         return $purchaseOrder instanceof Model ? (int) $purchaseOrder->getKey() : (int) $purchaseOrder;
     }
