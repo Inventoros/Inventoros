@@ -94,6 +94,19 @@ class UserApiTest extends TestCase
             ->assertOk();
     }
 
+    public function test_a_legacy_address_shared_in_another_case_can_be_resent_unchanged(): void
+    {
+        Sanctum::actingAs($this->admin);
+        // Saved before addresses were compared case-insensitively.
+        $this->makeMember($this->org)->forceFill(['email' => 'pat@acme.test'])->save();
+        $legacy = $this->makeMember($this->org);
+        $legacy->forceFill(['email' => 'Pat@acme.test'])->save();
+
+        // A full-body client resends the stored address with a role change.
+        $this->putJson("/api/v1/users/{$legacy->id}", ['name' => $legacy->name, 'email' => 'Pat@acme.test', 'role' => 'manager'])
+            ->assertOk()->assertJsonPath('data.role', 'manager');
+    }
+
     public function test_delegated_user_manager_cannot_mint_an_admin(): void
     {
         $manager = $this->makeMember($this->org, ['view_users', 'create_users', 'edit_users']);
