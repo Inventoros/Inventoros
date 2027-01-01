@@ -195,7 +195,7 @@ class UserController extends Controller
             // Checked and deleted under the organizations' lock, so two
             // administrators deleting each other cannot both pass the
             // last-administrator checks below.
-            $memberships->lockAdministrators((int) $currentUser->organization_id, ...$memberships->administeredOrganizationIds($user));
+            $memberships->lockAdministeredBy($user, (int) $currentUser->organization_id);
             $user->refresh();
 
             // A delegated user administrator may not delete someone more

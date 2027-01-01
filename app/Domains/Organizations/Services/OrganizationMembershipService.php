@@ -183,6 +183,10 @@ final class OrganizationMembershipService
     /**
      * Change the base role of a member who joined from another organization.
      *
+     * Locks the organization first, then the membership. A caller inside its
+     * own transaction must not lock membership or user rows before calling
+     * this (call lockAdministrators() first instead), or it can deadlock.
+     *
      * @throws ValidationException for an unknown role, the home organization, a non-member, or the organization's last administrator
      *
      * @api
@@ -331,6 +335,10 @@ final class OrganizationMembershipService
      * memberships are untouched; their next request in that organization
      * falls back to their home organization.
      *
+     * Locks the organization first, then the membership. A caller inside its
+     * own transaction must not lock membership or user rows before calling
+     * this (call lockAdministrators() first instead), or it can deadlock.
+     *
      * @throws ValidationException for the home organization, a non-member, or the organization's last administrator
      *
      * @api
@@ -446,6 +454,22 @@ final class OrganizationMembershipService
 
         if ($ids !== []) {
             Organization::withTrashed()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+        }
+    }
+
+    /**
+     * Lock $also and every organization $user administers. The set is read
+     * again once locked: an organization where they were made an
+     * administrator meanwhile is locked too, before anything is checked.
+     */
+    public function lockAdministeredBy(User $user, Organization|int ...$also): void
+    {
+        $locked = [];
+        $extra = array_map(fn (Organization|int $organization): int => $organization instanceof Organization ? (int) $organization->getKey() : $organization, $also);
+
+        while (($new = array_values(array_diff(array_unique([...$extra, ...$this->administeredOrganizationIds($user)]), $locked))) !== []) {
+            $this->lockAdministrators(...$new);
+            $locked = [...$locked, ...$new];
         }
     }
 
