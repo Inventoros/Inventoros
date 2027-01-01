@@ -207,6 +207,31 @@ class SavedReportApiTest extends TestCase
         $this->getJson("/api/v1/reports/{$report->id}")->assertOk();
     }
 
+    public function test_the_number_of_filters_and_columns_is_bounded(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        // Each filter is a condition in the report query; no source has
+        // anywhere near this many columns. Same caps as the report builder.
+        $filters = array_fill(0, 51, ['field' => 'name', 'operator' => 'contains', 'value' => 'a']);
+        $columns = array_fill(0, 101, 'name');
+        $base = ['name' => 'Big', 'data_source' => 'products'];
+
+        $this->postJson('/api/v1/reports', $base + ['columns' => ['name'], 'filters' => $filters])
+            ->assertStatus(422)->assertJsonValidationErrors('filters');
+        $this->postJson('/api/v1/reports', $base + ['columns' => $columns])
+            ->assertStatus(422)->assertJsonValidationErrors('columns');
+
+        $report = $this->createSavedReport();
+        $this->putJson("/api/v1/reports/{$report->id}", ['filters' => $filters])
+            ->assertStatus(422)->assertJsonValidationErrors('filters');
+        $this->putJson("/api/v1/reports/{$report->id}", ['columns' => $columns])
+            ->assertStatus(422)->assertJsonValidationErrors('columns');
+
+        $this->postJson('/api/v1/reports', $base + ['columns' => ['name'], 'filters' => array_slice($filters, 0, 50)])
+            ->assertStatus(201);
+    }
+
     public function test_sending_null_clears_the_optional_report_fields(): void
     {
         Sanctum::actingAs($this->admin);
