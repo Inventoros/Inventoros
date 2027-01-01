@@ -238,6 +238,35 @@ class EasyPostCarrierTest extends TestCase
         $this->assertNull($shipment->label_url);
     }
 
+    public function test_rates_fetched_while_a_label_is_bought_do_not_replace_the_bought_shipment(): void
+    {
+        $shipment = $this->ratedShipment();
+        $boughtFor = $shipment->carrier_shipment_id;
+        Http::fake([
+            // Another tab buys the label while this one asks for new rates.
+            'api.easypost.com/v2/shipments' => function () use ($shipment) {
+                Shipment::withoutGlobalScopes()->whereKey($shipment->id)->update([
+                    'status' => ShipmentStatus::LABEL_CREATED->value,
+                    'label_url' => self::LABEL_URL,
+                ]);
+
+                $other = $this->easyPostFixture('shipment_with_rates');
+                $other['id'] = 'shp_0000000000000000000000000000other';
+
+                return Http::response($other, 201);
+            },
+        ]);
+
+        try {
+            $this->service()->fetchRates($shipment);
+            $this->fail('Expected the rates to be refused.');
+        } catch (ShippingException $e) {
+            $this->assertStringContainsString('pending', $e->getMessage());
+        }
+
+        $this->assertSame($boughtFor, $shipment->fresh()->carrier_shipment_id, 'a void must still refund the label that was bought');
+    }
+
     public function test_a_shipment_cancelled_while_its_label_is_bought_stays_cancelled_and_the_label_is_voided(): void
     {
         $shipment = $this->ratedShipment();
