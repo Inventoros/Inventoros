@@ -587,7 +587,7 @@ paths:
       tags: [Serial Tracking]
       summary: List serial numbers for a product
       parameters:
-        - { name: status, in: query, schema: { type: string } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string } }
         - $ref: '#/components/parameters/PerPage'
       responses:
         '200': { description: Serials }
@@ -1026,7 +1026,7 @@ paths:
       tags: [Stock Audits]
       summary: List stock audits
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [draft, in_progress, completed, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [draft, in_progress, completed, cancelled] } }
         - { name: audit_type, in: query, schema: { type: string, enum: [full, cycle, spot] } }
         - { name: sort_by, in: query, schema: { type: string, enum: [created_at, updated_at, audit_number, status, started_at, completed_at] } }
         - { name: sort_dir, in: query, schema: { type: string, enum: [asc, desc] } }
@@ -1101,7 +1101,7 @@ paths:
       summary: List purchase orders
       parameters:
         - { name: search, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { type: string, enum: [draft, sent, partial, received, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [draft, sent, partial, received, cancelled] } }
         - { name: supplier_id, in: query, schema: { type: integer } }
         - { name: sort_by, in: query, schema: { type: string, enum: [id, created_at, updated_at, order_date, po_number, status, total] } }
         - { name: sort_dir, in: query, schema: { type: string, enum: [asc, desc] } }
@@ -1269,7 +1269,7 @@ paths:
       summary: List work orders
       parameters:
         - { name: search, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { type: string, enum: [draft, pending, in_progress, completed, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [draft, pending, in_progress, completed, cancelled] } }
         - { name: sort_by, in: query, schema: { type: string, enum: [created_at, updated_at, work_order_number, status, quantity] } }
         - { name: sort_dir, in: query, schema: { type: string, enum: [asc, desc] } }
         - $ref: '#/components/parameters/PerPage'
@@ -1527,7 +1527,7 @@ paths:
       summary: List shipments
       description: "Requires `view_shipments`. A user limited to some warehouses gets only shipments from those warehouses."
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [pending, label_created, shipped, in_transit, delivered, exception, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [pending, label_created, shipped, in_transit, delivered, exception, cancelled] } }
         - { name: order_id, in: query, schema: { type: integer } }
         - { name: carrier, in: query, schema: { type: string, enum: [manual, easypost] } }
         - { name: per_page, in: query, schema: { type: integer, maximum: 100 } }
@@ -1720,7 +1720,7 @@ paths:
       description: "Requires `manage_returns`."
       parameters:
         - { name: search, in: query, schema: { type: string }, description: "Return number, order number or customer name" }
-        - { name: status, in: query, schema: { type: string, enum: [pending, approved, received, completed, rejected] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [pending, approved, received, completed, rejected] } }
         - { name: type, in: query, schema: { type: string, enum: [return, exchange] } }
         - { name: order_id, in: query, schema: { type: integer } }
         - $ref: '#/components/parameters/PerPage'
@@ -1824,7 +1824,7 @@ paths:
       description: "Requires `transfer_stock`."
       parameters:
         - { name: search, in: query, schema: { type: string } }
-        - { name: status, in: query, schema: { type: string, enum: [pending, in_transit, completed, cancelled] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [pending, in_transit, completed, cancelled] } }
         - { name: warehouse_id, in: query, schema: { type: integer } }
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
@@ -2097,7 +2097,7 @@ paths:
       tags: [Webhooks]
       summary: List a webhook's deliveries, newest first
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [pending, success, failed] } }
+        - { name: status, in: query, description: "One status, or several as `status[]=a&status[]=b` (any of them).", schema: { type: string, enum: [pending, success, failed] } }
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Page'
       responses:
