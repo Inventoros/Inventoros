@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Inventory;
 
 use App\Domains\Stock\Services\StockBalanceService;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\Http\Controllers\Controller;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Http\JsonResponse;
@@ -17,11 +18,17 @@ class StockBalanceController extends Controller
 {
     private const FILTERS = ['search', 'warehouse_id', 'location_id', 'out_of_stock', 'include_zero', 'sort_by', 'sort_dir', 'per_page', 'page'];
 
-    public function index(Request $request, StockBalanceService $stock): Response
+    public function index(Request $request, StockBalanceService $stock, WarehouseAccessService $access): Response
     {
         $filters = $this->filters($request);
         if (! array_key_exists('warehouse_id', $filters)) {
-            $filters['warehouse_id'] = $request->session()->get('active_warehouse_id');
+            // The warehouse picked in the header, while it still exists and
+            // the user still works in it (someone else may have deleted it or
+            // removed their access since).
+            $active = $request->session()->get('active_warehouse_id');
+            $filters['warehouse_id'] = $active !== null
+                && $access->accessibleWarehousesQuery($request->user())->whereKey((int) $active)->exists()
+                ? $active : null;
         }
 
         return Inertia::render('Stock/Index', ['balances' => $stock->paginate($request->user(), $filters), 'filters' => $filters]);
