@@ -196,7 +196,7 @@ Validation errors additionally include the standard Laravel `errors` map:
 | `429`       | (no `error` field; see `Retry-After` header)                         | Rate limit exceeded.                                                         |
 | `500`       | `query_failed`                                                       | Saved-report execution failure.                                              |
 
-List filters that take one status also take several, sent as `status[]=pending&status[]=shipped`: rows with any of them are listed. Other filters sent as an array, or empty, are ignored like a missing filter.
+A list's `status` filter takes several values, sent as `status[]=pending&status[]=shipped`: rows with any of them are listed. Other list filters take one value; send them once. An empty filter is ignored like a missing one.
 
 ## Resource overview
 

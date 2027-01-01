@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Domains\Fulfillment\Models\Shipment;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
 use App\Models\Order\Order;
@@ -87,6 +88,14 @@ class MalformedListFiltersApiTest extends TestCase
         $this->getJson('/api/v1/orders?status[]=pending')->assertOk()->assertJsonPath('meta.total', 1);
         $this->getJson('/api/v1/orders?status[]=pending&status[]=shipped')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/v1/orders?status=pending')->assertOk()->assertJsonPath('meta.total', 1);
+
+        // Shipments bound only the first value of status[].
+        $order = $this->order('shipped');
+        foreach (['shipped', 'delivered', 'cancelled'] as $status) {
+            Shipment::create(['organization_id' => $this->org->id, 'order_id' => $order->id, 'status' => $status, 'carrier' => 'manual']);
+        }
+        $this->getJson('/api/v1/shipments?status[]=shipped&status[]=delivered')->assertOk()->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/v1/shipments?status=cancelled')->assertOk()->assertJsonPath('meta.total', 1);
 
         // Work orders and serials answered 500 to an array; they filter too.
         $this->getJson('/api/v1/work-orders?status[]=draft')->assertOk()->assertJsonCount(0, 'data');

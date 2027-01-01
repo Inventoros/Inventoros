@@ -11,6 +11,7 @@ use App\Domains\Fulfillment\Services\ShipmentService;
 use App\Domains\Fulfillment\Services\ShippingRate;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Http\Controllers\Controller;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,8 @@ use Illuminate\Validation\Rule;
  */
 class ShipmentController extends Controller
 {
+    use HandlesApiResponses;
+
     public function __construct(
         private readonly ShipmentService $shipments,
         private readonly CarrierManager $carriers,
@@ -46,7 +49,7 @@ class ShipmentController extends Controller
     {
         $query = Shipment::where('organization_id', $request->user()->organization_id)
             ->with('items.orderItem', 'warehouse')
-            ->when($request->input('status'), fn ($q, $status) => $q->where('status', $status))
+            ->when($this->filterValues($request, 'status'), fn ($q, $statuses) => $q->whereIn('shipments.status', $statuses))
             ->when($request->input('order_id'), fn ($q, $orderId) => $q->where('order_id', $orderId))
             ->when($request->input('carrier'), fn ($q, $carrier) => $q->where('carrier', $carrier))
             ->latest('id');
