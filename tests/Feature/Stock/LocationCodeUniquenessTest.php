@@ -53,6 +53,18 @@ class LocationCodeUniquenessTest extends TestCase
         $this->assertSame('Alpha Shelf renamed', $this->locationA->fresh()->name);
     }
 
+    public function test_a_location_that_already_shares_its_code_can_still_be_edited(): void
+    {
+        // Saved before codes were unique: renaming it must not be refused.
+        ProductLocation::whereKey($this->locationB->id)->update(['code' => 'A-1']);
+
+        $this->actingAs($this->admin)
+            ->put(route('locations.update', $this->locationB), ['name' => 'Bravo Shelf renamed', 'code' => 'A-1', 'warehouse_id' => $this->warehouseB->id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Bravo Shelf renamed', $this->locationB->fresh()->name);
+    }
+
     public function test_codes_of_deleted_locations_and_other_organizations_are_free(): void
     {
         $retired = ProductLocation::create(['organization_id' => $this->organization->id, 'name' => 'Old', 'code' => 'OLD-1', 'is_active' => true]);
