@@ -1820,6 +1820,7 @@
       "sendgridConfig": "SendGrid 配置",
       "apiKey": "API Key",
       "testEmail": "测试邮件配置",
+      "testEmailAddress": "测试邮件的收件地址",
       "sendTest": "发送测试邮件",
       "sending": "发送中...",
       "saveSettings": "保存邮件设置",

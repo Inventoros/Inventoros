@@ -260,7 +260,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                     <input
                         v-model="testEmailAddress"
                         type="email"
-                        :aria-label="t('settings.email.testEmail')"
+                        :aria-label="t('settings.email.testEmailAddress')"
                         placeholder="test@example.com"
                         :class="['flex-1', fieldInput]"
                     />
