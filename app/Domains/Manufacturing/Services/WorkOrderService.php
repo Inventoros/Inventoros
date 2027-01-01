@@ -143,7 +143,7 @@ final class WorkOrderService
         // Only assemblies are built. A kit is never an output: it has no
         // stock of its own to receive the units into.
         if ($product->type !== 'assembly') {
-            throw new InvalidStateException('Work orders can only be created for assembly products.', 'invalid_product_type');
+            throw new InvalidStateException(__('Work orders can only be created for assembly products.'), 'invalid_product_type');
         }
 
         $componentLines = $this->componentLines($product, $quantity);
@@ -217,7 +217,7 @@ final class WorkOrderService
             $this->authorizeWorkOrder($locked, $actor);
 
             if (! in_array($locked->status, ['draft', 'pending'], true)) {
-                throw new InvalidStateException('Only draft or pending work orders can be started.', 'invalid_status');
+                throw new InvalidStateException(__('Only draft or pending work orders can be started.'), 'invalid_status');
             }
 
             $locked->load(['product', 'variant', 'items.product', 'items.variant']);
@@ -240,13 +240,13 @@ final class WorkOrderService
 
                 $available = app(StockReservationService::class)->available($item->product, $item->variant);
                 if ($available < $required) {
-                    throw new InsufficientStockException("Insufficient stock for component '{$this->lineName($item)}'. Available: {$available}, Required: {$required}.");
+                    throw new InsufficientStockException(__("Insufficient stock for component ':component'. Available: :available, Required: :required.", ['component' => $this->lineName($item), 'available' => $available, 'required' => $required]));
                 }
 
                 if ($item->variant === null) {
                     $tracked = $this->tracked->availableForProduction($item->product, $item);
                     if ($tracked !== null && $tracked < $required) {
-                        throw new InsufficientStockException("Not enough tracked units for component '{$item->product->name}'. Available: {$tracked}, Required: {$required}.");
+                        throw new InsufficientStockException(__("Not enough tracked units for component ':component'. Available: :available, Required: :required.", ['component' => $item->product->name, 'available' => $tracked, 'required' => $required]));
                     }
                 }
             }
@@ -283,12 +283,12 @@ final class WorkOrderService
             $this->authorizeWorkOrder($locked, $actor);
 
             if ($locked->status !== 'in_progress') {
-                throw new InvalidStateException('Only in-progress work orders can be completed.', 'invalid_status');
+                throw new InvalidStateException(__('Only in-progress work orders can be completed.'), 'invalid_status');
             }
 
             $produced = $this->intOrNull($input['quantity_produced'] ?? null) ?? $locked->quantity;
             if ($produced < 1 || $produced > $locked->quantity) {
-                throw new InvalidStateException("Quantity produced must be between 1 and {$locked->quantity}.", 'invalid_quantity');
+                throw new InvalidStateException(__('Quantity produced must be between 1 and :max.', ['max' => $locked->quantity]), 'invalid_quantity');
             }
 
             $locked->load('items');
@@ -361,7 +361,7 @@ final class WorkOrderService
             $this->authorizeWorkOrder($locked, $actor);
 
             if (! in_array($locked->status, ['draft', 'pending', 'in_progress'], true)) {
-                throw new InvalidStateException('Only draft, pending, or in-progress work orders can be cancelled.', 'invalid_status');
+                throw new InvalidStateException(__('Only draft, pending, or in-progress work orders can be cancelled.'), 'invalid_status');
             }
 
             if ($locked->status === 'in_progress') {
@@ -400,7 +400,7 @@ final class WorkOrderService
             $this->authorizeWorkOrder($locked, $actor);
 
             if (! in_array($locked->status, self::DELETABLE_STATUSES, true)) {
-                throw new InvalidStateException('Only draft or cancelled work orders can be deleted.', 'invalid_status');
+                throw new InvalidStateException(__('Only draft or cancelled work orders can be deleted.'), 'invalid_status');
             }
 
             $locked->items()->delete();
@@ -421,7 +421,7 @@ final class WorkOrderService
         $components = $this->componentsOf($assembly);
 
         if ($components->isEmpty()) {
-            throw new InvalidStateException('This assembly has no components defined. Add components before creating a work order.', 'no_components');
+            throw new InvalidStateException(__('This assembly has no components defined. Add components before creating a work order.'), 'no_components');
         }
 
         return $this->explode($components, $multiplier, null, [$assembly->id], 0);
@@ -479,7 +479,7 @@ final class WorkOrderService
             $quantity = (float) $component->quantity * $multiplier;
 
             if ($product === null) {
-                throw new InvalidStateException('A component of this assembly is no longer available.', 'invalid_product');
+                throw new InvalidStateException(__('A component of this assembly is no longer available.'), 'invalid_product');
             }
 
             if (! $product->isKit()) {
@@ -489,13 +489,13 @@ final class WorkOrderService
             }
 
             if (in_array($product->id, $path, true) || $depth >= self::MAX_KIT_DEPTH) {
-                throw new InvalidStateException("Kit '{$product->name}' contains itself or is nested too deeply.", 'invalid_product');
+                throw new InvalidStateException(__("Kit ':kit' contains itself or is nested too deeply.", ['kit' => $product->name]), 'invalid_product');
             }
 
             $kitComponents = $this->componentsOf($product);
 
             if ($kitComponents->isEmpty()) {
-                throw new InvalidStateException("Kit '{$product->name}' has no components to consume.", 'unsupported_kit');
+                throw new InvalidStateException(__("Kit ':kit' has no components to consume.", ['kit' => $product->name]), 'unsupported_kit');
             }
 
             array_push($lines, ...$this->explode($kitComponents, $quantity, $kitId ?? $product->id, [...$path, $product->id], $depth + 1));
@@ -515,7 +515,7 @@ final class WorkOrderService
     {
         if ($variantId === null) {
             if ($this->soldByVariant($product)) {
-                throw new InvalidStateException("'{$product->name}' is stocked by variant; choose the variant.", 'variant_required');
+                throw new InvalidStateException(__("':product' is stocked by variant; choose the variant.", ['product' => $product->name]), 'variant_required');
             }
 
             return null;
@@ -524,7 +524,7 @@ final class WorkOrderService
         $variant = ProductVariant::whereKey($variantId)->where('product_id', $product->id)->first();
 
         if ($variant === null) {
-            throw new InvalidStateException("That variant does not belong to '{$product->name}'.", 'invalid_variant');
+            throw new InvalidStateException(__("That variant does not belong to ':product'.", ['product' => $product->name]), 'invalid_variant');
         }
 
         return $variant;
@@ -557,7 +557,7 @@ final class WorkOrderService
             ->keyBy('id');
 
         if (! $withTrashed && $products->count() !== $productIds->count()) {
-            throw new InvalidStateException('A work order product is no longer available.', 'invalid_product');
+            throw new InvalidStateException(__('A work order product is no longer available.'), 'invalid_product');
         }
 
         $variantIds = $items->pluck('product_variant_id')->push($workOrder->product_variant_id)->filter()->unique()->sort()->values();
@@ -585,11 +585,11 @@ final class WorkOrderService
     private function assertLineSupported(WorkOrder $workOrder, WorkOrderItem $item, ?Product $product, ?ProductVariant $variant): void
     {
         if ($product === null || (int) $product->organization_id !== (int) $workOrder->organization_id) {
-            throw new InvalidStateException('A work order product is no longer available.', 'invalid_product');
+            throw new InvalidStateException(__('A work order product is no longer available.'), 'invalid_product');
         }
 
         if ($product->isKit()) {
-            throw new InvalidStateException("'{$product->name}' is now a kit, which holds no stock of its own. Create a new work order so its components are listed.", 'unsupported_kit');
+            throw new InvalidStateException(__("':product' is now a kit, which holds no stock of its own. Create a new work order so its components are listed.", ['product' => $product->name]), 'unsupported_kit');
         }
 
         $this->assertVariant($product, $item->product_variant_id, $variant);
@@ -601,11 +601,11 @@ final class WorkOrderService
     private function assertOutputSupported(WorkOrder $workOrder, ?Product $product, ?ProductVariant $variant = null): void
     {
         if ($product === null || (int) $product->organization_id !== (int) $workOrder->organization_id) {
-            throw new InvalidStateException('A work order product is no longer available.', 'invalid_product');
+            throw new InvalidStateException(__('A work order product is no longer available.'), 'invalid_product');
         }
 
         if ($product->isKit()) {
-            throw new InvalidStateException("'{$product->name}' is a kit, which holds no stock of its own and cannot be produced.", 'unsupported_kit');
+            throw new InvalidStateException(__("':product' is a kit, which holds no stock of its own and cannot be produced.", ['product' => $product->name]), 'unsupported_kit');
         }
 
         $this->assertVariant($product, $workOrder->product_variant_id, $variant ?? $workOrder->variant);
@@ -618,14 +618,14 @@ final class WorkOrderService
     {
         if ($variantId === null) {
             if ($this->soldByVariant($product)) {
-                throw new InvalidStateException("'{$product->name}' is now stocked by variant; create a new work order that names the variant.", 'variant_required');
+                throw new InvalidStateException(__("':product' is now stocked by variant; create a new work order that names the variant.", ['product' => $product->name]), 'variant_required');
             }
 
             return;
         }
 
         if ($variant === null || $variant->trashed() || (int) $variant->product_id !== (int) $product->id) {
-            throw new InvalidStateException("The variant chosen for '{$product->name}' is no longer available.", 'invalid_variant');
+            throw new InvalidStateException(__("The variant chosen for ':product' is no longer available.", ['product' => $product->name]), 'invalid_variant');
         }
     }
 
@@ -647,7 +647,7 @@ final class WorkOrderService
             $itemId = (int) $row['work_order_item_id'];
 
             if (! in_array($itemId, $itemIds, true) || isset($byItem[$itemId])) {
-                throw new InvalidStateException('An allocation names a component line that is not on this work order.', 'invalid_allocation');
+                throw new InvalidStateException(__('An allocation names a component line that is not on this work order.'), 'invalid_allocation');
             }
 
             $serials = $row['serial_ids'] ?? null;
@@ -682,7 +682,7 @@ final class WorkOrderService
         // non-variant line, and only of the kind the product tracks.
         if (($chosenSerials !== null && ($variant !== null || $type !== TrackingType::SERIAL))
             || ($chosenBatches !== null && ($variant !== null || $type !== TrackingType::BATCH))) {
-            throw new InvalidStateException("'{$product->name}' does not take that kind of allocation.", 'invalid_allocation');
+            throw new InvalidStateException(__("':product' does not take that kind of allocation.", ['product' => $product->name]), 'invalid_allocation');
         }
 
         $reason = "Consumed for work order {$workOrder->work_order_number}";
@@ -732,7 +732,7 @@ final class WorkOrderService
         ], fn ($value) => $value !== null && $value !== '');
 
         if (($serialNumbers !== [] && $type !== TrackingType::SERIAL) || ($batchInput !== [] && $type !== TrackingType::BATCH)) {
-            throw new InvalidStateException("'{$product->name}' does not take that kind of output.", 'invalid_output');
+            throw new InvalidStateException(__("':product' does not take that kind of output.", ['product' => $product->name]), 'invalid_output');
         }
 
         $reason = "Produced from work order {$workOrder->work_order_number}";
@@ -776,7 +776,7 @@ final class WorkOrderService
         }
 
         if (count(array_unique(array_map('mb_strtolower', $numbers))) !== count($numbers)) {
-            throw new InvalidStateException('The same serial number was entered twice.', 'invalid_serial');
+            throw new InvalidStateException(__('The same serial number was entered twice.'), 'invalid_serial');
         }
 
         $taken = ProductSerial::withoutGlobalScopes()
@@ -785,7 +785,7 @@ final class WorkOrderService
             ->value('serial_number');
 
         if ($taken !== null) {
-            throw new InvalidStateException("Serial number {$taken} is already in use.", 'serial_taken');
+            throw new InvalidStateException(__('Serial number :serial is already in use.', ['serial' => $taken]), 'serial_taken');
         }
 
         foreach ($numbers as $number) {
@@ -798,7 +798,7 @@ final class WorkOrderService
                 ]);
             } catch (UniqueConstraintViolationException) {
                 // Another request took the number since the check above.
-                throw new InvalidStateException("Serial number {$number} is already in use.", 'serial_taken');
+                throw new InvalidStateException(__('Serial number :serial is already in use.', ['serial' => $number]), 'serial_taken');
             }
 
             WorkOrderOutput::create($record + ['product_serial_id' => $serial->id, 'quantity' => 1]);
@@ -911,7 +911,9 @@ final class WorkOrderService
     {
         if ($actor !== null && $product !== null
             && ! app(WarehouseAccessService::class)->canAccessLocation($actor, $this->intOrNull($product->location_id))) {
-            throw new AuthorizationException("This product's stock location is in a warehouse you can't access; ask an administrator to {$action} it or move the product.");
+            throw new AuthorizationException($action === 'cancel'
+                ? __("This product's stock location is in a warehouse you can't access; ask an administrator to cancel it or move the product.")
+                : __("This product's stock location is in a warehouse you can't access; ask an administrator to complete it or move the product."));
         }
     }
 
@@ -939,7 +941,7 @@ final class WorkOrderService
         foreach ($this->bins->breakdown($product) as $bin) {
             $warehouseId = $bin->location?->warehouse_id;
             if ($warehouseId === null || ! in_array((int) $warehouseId, $ids, true)) {
-                throw new AuthorizationException('Tracked stock spans warehouses you cannot access; an unrestricted user must complete this work order.');
+                throw new AuthorizationException(__('Tracked stock spans warehouses you cannot access; an unrestricted user must complete this work order.'));
             }
         }
     }
