@@ -2945,6 +2945,8 @@
       "existingOptions": "Mevcut Seçenekler",
       "addValuePlaceholder": "Değer ekle...",
       "addValueTo": "{option} için değer ekle",
+      "removeOption": "{option} seçeneğini kaldır",
+      "removeValue": "{option} içinden {value} değerini kaldır",
       "addOption": "Seçenek Ekle",
       "optionNamePlaceholder": "ör. Beden, Renk, Malzeme",
       "optionValuesPlaceholder": "ör. Küçük, Orta, Büyük",

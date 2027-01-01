@@ -2945,6 +2945,8 @@
       "existingOptions": "الخيارات الحالية",
       "addValuePlaceholder": "إضافة قيمة...",
       "addValueTo": "إضافة قيمة إلى {option}",
+      "removeOption": "إزالة الخيار {option}",
+      "removeValue": "إزالة {value} من {option}",
       "addOption": "إضافة خيار",
       "optionNamePlaceholder": "مثال: الحجم، اللون، المادة",
       "optionValuesPlaceholder": "مثال: صغير، متوسط، كبير",
