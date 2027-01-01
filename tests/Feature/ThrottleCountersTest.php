@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -111,5 +112,32 @@ final class ThrottleCountersTest extends TestCase
         $this->hit('GET', 'purchase-orders.exchange-rate', 60);
 
         $this->getJson(route('purchase-orders.exchange-rate'))->assertTooManyRequests();
+    }
+
+    public function test_no_web_route_uses_a_throttle_shared_with_other_routes(): void
+    {
+        $shared = [];
+
+        foreach (Route::getRoutes() as $route) {
+            // routes/api.php has its own limiters, reviewed with the API.
+            if (str_starts_with($route->uri(), 'api/')) {
+                continue;
+            }
+
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (! is_string($middleware) || ! str_starts_with($middleware, 'throttle:')) {
+                    continue;
+                }
+
+                // A named limiter (throttle:member-lookup) or a third argument
+                // (throttle:6,1,email-test) keeps a counter of its own.
+                $arguments = explode(',', substr($middleware, strlen('throttle:')));
+                if (is_numeric($arguments[0]) && count($arguments) < 3) {
+                    $shared[] = $route->getName().' ('.$middleware.')';
+                }
+            }
+        }
+
+        $this->assertSame([], $shared, 'Give each throttle a key prefix: throttle:N,M,<name>.');
     }
 }
