@@ -6,6 +6,7 @@ namespace App\Domains\Sales\Models;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Support\SequenceNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -141,6 +142,9 @@ class ReturnOrder extends Model
      */
     public static function generateReturnNumber(?int $organizationId = null): string
     {
-        return SequenceNumber::next(static::class, 'return_number', 'RMA-'.now()->format('Ymd').'-', $organizationId);
+        // The organization's day, not the server's.
+        $day = OrganizationCalendar::today($organizationId !== null ? Organization::query()->withoutGlobalScopes()->find($organizationId) : null);
+
+        return SequenceNumber::next(static::class, 'return_number', 'RMA-'.$day->format('Ymd').'-', $organizationId);
     }
 }
