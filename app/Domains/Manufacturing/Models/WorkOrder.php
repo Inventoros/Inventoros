@@ -8,6 +8,7 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductVariant;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Support\SequenceNumber;
 use App\Domains\Stock\Models\Warehouse;
 use App\Domains\Stock\Services\WarehouseAccessService;
@@ -208,6 +209,9 @@ class WorkOrder extends Model
      */
     public static function generateWorkOrderNumber(int $organizationId): string
     {
-        return SequenceNumber::next(static::class, 'work_order_number', 'WO-'.Carbon::today()->format('Ymd').'-', $organizationId);
+        // The organization's day, not the server's.
+        $day = OrganizationCalendar::today(Organization::query()->withoutGlobalScopes()->find($organizationId));
+
+        return SequenceNumber::next(static::class, 'work_order_number', 'WO-'.$day->format('Ymd').'-', $organizationId);
     }
 }
