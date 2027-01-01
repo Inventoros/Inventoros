@@ -36,10 +36,19 @@ class DefaultWarehouseActiveTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->put(route('warehouses.update', $this->warehouseA), ['name' => 'Alpha Warehouse', 'code' => 'WH-ALPHA', 'is_active' => false])
-            ->assertSessionHasErrors('is_active')
-            ->assertSessionMissing('error');
+            ->assertSessionHasErrors(['is_active' => 'The default warehouse must stay active. Make another warehouse the default first.']);
 
         $this->assertTrue($this->warehouseA->fresh()->is_active);
+    }
+
+    public function test_the_warehouse_forms_show_the_active_field_error(): void
+    {
+        // The refusals above come back as an is_active field error; the
+        // create and edit pages must show it, or the save fails silently.
+        foreach (['Create', 'Edit'] as $page) {
+            $template = (string) file_get_contents(resource_path("js/Pages/Warehouses/{$page}.vue"));
+            $this->assertStringContainsString('<p v-if="form.errors.is_active" :class="fieldError">{{ form.errors.is_active }}</p>', $template, $page);
+        }
     }
 
     public function test_the_default_warehouse_cannot_be_deactivated_over_the_api(): void
@@ -103,7 +112,7 @@ class DefaultWarehouseActiveTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('warehouses.store'), ['name' => 'First', 'code' => 'WH-1', 'is_active' => false])
-            ->assertSessionHasErrors('is_active');
+            ->assertSessionHasErrors(['is_active' => 'The first warehouse becomes the default and must be active.']);
         $this->assertSame(0, Warehouse::withoutGlobalScopes()->where('organization_id', $organization->id)->count());
 
         Sanctum::actingAs($admin);

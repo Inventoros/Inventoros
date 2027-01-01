@@ -301,7 +301,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                             <p v-if="form.errors.capacity" :class="fieldError">{{ form.errors.capacity }}</p>
                         </div>
 
-                        <div class="flex items-center pt-6">
+                        <div class="pt-6">
                             <label class="flex items-center gap-2">
                                 <input
                                     type="checkbox"
@@ -310,6 +310,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                 />
                                 <span class="text-sm text-text-secondary">{{ t('warehouses.fields.isActive') }}</span>
                             </label>
+                            <p v-if="form.errors.is_active" :class="fieldError">{{ form.errors.is_active }}</p>
                         </div>
                     </div>
                 </div>
