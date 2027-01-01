@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property string $workflow
  * @property string $status
+ * @property string|null $open_key
  * @property string|null $reference_type
  * @property int|null $reference_id
  * @property string|null $reference_label
@@ -41,6 +42,23 @@ final class ScanSession extends Model
         'organization_id', 'user_id', 'workflow', 'status', 'reference_type', 'reference_id',
         'reference_label', 'shipment_id', 'summary', 'completed_at',
     ];
+
+    protected static function booted(): void
+    {
+        // Held only while open (see the 2026_12_31_600001 migration): the
+        // unique index then allows one open session per user, workflow and
+        // document, and any number of closed ones.
+        self::saving(function (self $session): void {
+            $session->open_key = $session->status === self::OPEN && $session->user_id !== null
+                ? self::openKey((int) $session->user_id, $session->workflow, $session->reference_type, $session->reference_id)
+                : null;
+        });
+    }
+
+    public static function openKey(int $userId, string $workflow, ?string $referenceType, ?int $referenceId): string
+    {
+        return implode('|', [$userId, $workflow, $referenceType ?? '', $referenceId ?? '']);
+    }
 
     protected function casts(): array
     {
