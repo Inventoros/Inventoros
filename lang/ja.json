@@ -160,6 +160,7 @@
     "Delivery retry queued": "配信の再試行をキューに追加しました。",
     "Only a failed delivery can be retried.": "再試行できるのは失敗した配信のみです。",
     "The retry could not be queued. Try again in a moment.": "再試行をキューに追加できませんでした。しばらくしてからもう一度お試しください。",
+    "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.": "再試行は送信されましたが、エンドポイントに受け付けられませんでした。応答は配信の詳細で確認してください。",
     "Turn the webhook on to retry its deliveries.": "配信を再試行するには、Webhook を有効にしてください。",
     "API token created. Copy it now, it will not be shown again.": "APIトークンを作成しました。再表示されないため、今すぐコピーしてください。",
     "API token revoked.": "APIトークンを失効させました。",

@@ -160,6 +160,7 @@
     "Delivery retry queued": "重试投递已加入队列。",
     "Only a failed delivery can be retried.": "只能重试失败的投递。",
     "The retry could not be queued. Try again in a moment.": "无法将重试加入队列。请稍后再试。",
+    "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.": "重试已发送，但端点未接受。请在投递详情中查看其响应。",
     "Turn the webhook on to retry its deliveries.": "请先启用 Webhook，再重试其投递。",
     "API token created. Copy it now, it will not be shown again.": "API令牌已创建。请立即复制，之后将不再显示。",
     "API token revoked.": "API令牌已撤销。",

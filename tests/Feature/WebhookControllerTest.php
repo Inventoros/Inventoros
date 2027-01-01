@@ -9,8 +9,10 @@ use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Support\PublicHostResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -406,5 +408,23 @@ class WebhookControllerTest extends TestCase
 
         // Still failed, so the retry button is shown and works once the queue is back.
         $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed', 'attempts' => 5]);
+    }
+
+    public function test_a_retry_run_on_the_sync_queue_reports_the_endpoints_refusal(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->mock(PublicHostResolver::class)->shouldReceive('resolve')->with('example.com')->andReturn(['93.184.215.14']);
+        Http::fake(['example.com/*' => Http::response('down for maintenance', 500)]);
+        $delivery = $this->failedDelivery($this->createWebhook());
+
+        // The job ran inline and was refused: the retry was not lost in a queue.
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('error', 'The retry was sent, but the endpoint did not accept it. See the delivery for its answer.');
+
+        Http::assertSentCount(1);
+        $delivery->refresh();
+        $this->assertSame('failed', $delivery->status);
+        $this->assertSame(1, (int) $delivery->attempts);
+        $this->assertSame(500, (int) $delivery->response_status);
     }
 }

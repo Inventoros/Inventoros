@@ -209,6 +209,12 @@ class WebhookController extends Controller
         try {
             WebhookDeliveryJob::dispatch($delivery->refresh());
         } catch (Throwable $e) {
+            // On the sync queue the job ran here and recorded its own outcome
+            // (the endpoint's answer): that is not a queue failure.
+            if (WebhookDelivery::whereKey($delivery->id)->value('status') !== WebhookDelivery::STATUS_PENDING) {
+                return redirect()->back()->with('error', __('The retry was sent, but the endpoint did not accept it. See the delivery for its answer.'));
+            }
+
             // The queue refused the job: put the delivery back to failed so
             // it can be retried again, instead of leaving it pending forever.
             report($e);
