@@ -31,6 +31,9 @@ class StockAuditController extends Controller
 {
     use HandlesApiResponses;
 
+    /** The audit's own relations, with only the columns StockAuditResource shows. */
+    private const AUDIT_RELATIONS = ['warehouseLocation:id,name,code', 'warehouse', 'creator:id,name'];
+
     public function reviewCount(ReviewStockAuditCountRequest $request, StockAudit $stockAudit, StockAuditItem $item, StockAuditReviewService $reviews): JsonResponse
     {
         $this->ensureOwned($request, $stockAudit, 'Stock audit');
@@ -57,7 +60,7 @@ class StockAuditController extends Controller
     {
         $organizationId = $request->user()->organization_id;
 
-        $query = StockAudit::with(['warehouseLocation', 'warehouse', 'creator'])
+        $query = StockAudit::with(self::AUDIT_RELATIONS)
             ->withCount('items')
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(WarehouseAccessService::class)->scopeStockAudits($q, $request->user()))
@@ -98,7 +101,7 @@ class StockAuditController extends Controller
         app(WarehouseAccessService::class)->authorizeStockAudit($request->user(), $stockAudit);
 
         $request->validate(['include_items' => ['sometimes', 'in:0,1,true,false']]);
-        $stockAudit->load(['warehouseLocation', 'warehouse', 'creator']);
+        $stockAudit->load(self::AUDIT_RELATIONS);
         if ($request->boolean('include_items', true)) {
             $stockAudit->load(self::itemRelations('items.'));
         }
@@ -195,7 +198,7 @@ class StockAuditController extends Controller
 
     private function loaded(StockAudit $audit, bool $includeItems = true): StockAudit
     {
-        $audit->load(['warehouseLocation', 'warehouse', 'creator']);
+        $audit->load(self::AUDIT_RELATIONS);
 
         return $includeItems ? $audit->load(self::itemRelations('items.')) : $audit;
     }
@@ -204,18 +207,22 @@ class StockAuditController extends Controller
      * What a line carries. Archived products, variants and locations are
      * still named, as on the web page (StockAuditReadService::relations()):
      * an audit is a record of what was counted. The whole product and
-     * variant are loaded because the REST line embeds their resources.
+     * variant are loaded because the REST line embeds their resources; the
+     * location and counter keep the read service's narrow columns, so no
+     * password hash or two-factor secret is read for a line.
      *
      * @return array<string, \Closure|string>
      */
     private static function itemRelations(string $prefix = ''): array
     {
-        $names = array_keys(StockAuditReadService::relations());
+        $relations = StockAuditReadService::relations();
         $withTrashed = fn ($query) => $query->withTrashed();
+        $relations['product'] = $withTrashed;
+        $relations['variant'] = $withTrashed;
 
         return array_combine(
-            array_map(fn (string $name) => $prefix.$name, $names),
-            array_map(fn (string $name) => $name === 'countedByUser' ? fn ($query) => $query : $withTrashed, $names),
+            array_map(fn (string $name) => $prefix.$name, array_keys($relations)),
+            array_values($relations),
         );
     }
 }
