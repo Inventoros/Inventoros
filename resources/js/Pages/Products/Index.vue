@@ -22,6 +22,7 @@ import { useI18n } from 'vue-i18n';
 import { formatMoney } from '@/lib/money';
 import { isAtOrBelowMinimum } from '@/lib/productStock';
 import { runExclusive } from '@/lib/exclusive';
+import { fieldErrors } from '@/lib/fieldErrors';
 import { usePermissions } from '@/composables/usePermissions';
 
 const { hasPermission, canVisit } = usePermissions();
@@ -188,10 +189,19 @@ const bulkUpdateCategory = () => {
     }));
 };
 
+// What the server said when it refused the last price change.
+const bulkPriceErrors = ref({});
+
+const openBulkPriceModal = () => {
+    bulkPriceErrors.value = {};
+    showBulkPriceModal.value = true;
+};
+
 const bulkUpdatePrice = () => {
     if (!bulkPriceValue.value) return;
     runExclusive(bulkProcessing, (done) => router.post(route('products.bulk.update-price'), { ids: selectedProducts.value, type: bulkPriceType.value, value: parseFloat(bulkPriceValue.value) }, {
-        onSuccess: () => { selectedProducts.value = []; showBulkPriceModal.value = false; bulkPriceValue.value = 0; },
+        onSuccess: () => { selectedProducts.value = []; showBulkPriceModal.value = false; bulkPriceValue.value = 0; bulkPriceErrors.value = {}; },
+        onError: (errors) => { bulkPriceErrors.value = errors; },
         onFinish: done,
     }));
 };
@@ -302,7 +312,7 @@ const thClass =
                 <Button variant="default" size="sm" @click="printSelectedBarcodes"><Barcode :size="14" />{{ t('products.printBarcodes') }}</Button>
                 <Button variant="secondary" size="sm" @click="printSelectedQrLabels"><QrCode :size="14" />{{ t('products.printQrLabels') }}</Button>
                 <Button variant="secondary" size="sm" :disabled="bulkProcessing" @click="showBulkCategoryModal = true">{{ t('products.bulk.changeCategory') }}</Button>
-                <Button variant="secondary" size="sm" :disabled="bulkProcessing" @click="showBulkPriceModal = true">{{ t('products.bulk.adjustPrice') }}</Button>
+                <Button variant="secondary" size="sm" :disabled="bulkProcessing" @click="openBulkPriceModal">{{ t('products.bulk.adjustPrice') }}</Button>
                 <Button variant="secondary" size="sm" :disabled="bulkProcessing" @click="bulkExport">{{ t('common.export') }}</Button>
                 <Button variant="danger" size="sm" :disabled="bulkProcessing" @click="bulkDelete"><Trash2 :size="14" />{{ t('common.delete') }}</Button>
             </div>
@@ -459,6 +469,9 @@ const thClass =
                             <input :id="fieldIdPrefix + '-2'" v-model.number="bulkPriceValue" type="number" step="0.01"
                                 class="h-9 w-full rounded-md border border-border-subtle bg-surface-canvas px-3 text-sm text-text-primary placeholder:text-text-tertiary ds-focus-ring"
                                 :placeholder="bulkPriceType === 'percentage' ? t('products.bulk.percentagePlaceholder') : t('products.bulk.fixedPlaceholder')" />
+                        </div>
+                        <div v-if="Object.keys(bulkPriceErrors).length" role="alert" class="space-y-1 text-xs text-status-danger">
+                            <p v-for="message in [...fieldErrors(bulkPriceErrors, 'value'), ...fieldErrors(bulkPriceErrors, 'type'), ...fieldErrors(bulkPriceErrors, 'ids')]" :key="message">{{ message }}</p>
                         </div>
                     </div>
                     <div class="mt-6 flex justify-end gap-2">

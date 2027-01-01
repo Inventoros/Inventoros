@@ -79,6 +79,6 @@ test('busy flags are cleared however a request ends', () => {
 test('the product bulk actions free their buttons when the request ends', () => {
     const source = readFileSync(join(import.meta.dirname, '..', '..', 'resources', 'js', 'Pages', 'Products', 'Index.vue'), 'utf8');
     for (const action of ['delete', 'update-category', 'update-price']) {
-        assert.match(source, new RegExp(`runExclusive\\(bulkProcessing, \\(done\\) => router\\.post\\(route\\('products\\.bulk\\.${action}'\\)[^\\n]*\\n[^\\n]*\\n\\s*onFinish: done`), action);
+        assert.match(source, new RegExp(`runExclusive\\(bulkProcessing, \\(done\\) => router\\.post\\(route\\('products\\.bulk\\.${action}'\\)(?:(?!\\}\\)\\);)[\\s\\S])*onFinish: done`), action);
     }
 });
