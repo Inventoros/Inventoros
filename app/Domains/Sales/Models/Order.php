@@ -780,6 +780,9 @@ class Order extends Model
      */
     public static function generateOrderNumber(?int $organizationId = null): string
     {
-        return SequenceNumber::next(static::class, 'order_number', 'ORD-'.now()->format('Ymd').'-', $organizationId);
+        // The organization's day, the one its order_date defaults to.
+        $day = OrganizationCalendar::today($organizationId !== null ? Organization::query()->withoutGlobalScopes()->find($organizationId) : null);
+
+        return SequenceNumber::next(static::class, 'order_number', 'ORD-'.$day->format('Ymd').'-', $organizationId);
     }
 }
