@@ -10,7 +10,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus, Search, Eye, ClipboardList } from '@lucide/vue';
 import { displayDate, displayTime } from '@/lib/dates';
-import { adjustmentTypeLabel } from '@/lib/adjustmentTypes';
+import { ADJUSTMENT_TYPES, adjustmentTypeLabel } from '@/lib/adjustmentTypes';
 
 const { t, te } = useI18n();
 
@@ -115,7 +115,7 @@ const thClass =
                         <label for="type" class="mb-1 block text-xs font-medium text-text-secondary">{{ t('common.type') }}</label>
                         <select id="type" v-model="selectedType" :class="selectClass">
                             <option value="">{{ t('common.allTypes') }}</option>
-                            <option v-for="(label, value) in types" :key="value" :value="value">{{ typeLabel(value) }}</option>
+                            <option v-for="value in ADJUSTMENT_TYPES" :key="value" :value="value">{{ typeLabel(value) }}</option>
                         </select>
                     </div>
 

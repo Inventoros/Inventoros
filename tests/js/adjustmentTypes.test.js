@@ -116,3 +116,12 @@ test('labels translate known types and keep unknown ones as stored', () => {
     assert.equal(adjustmentTypeLabel('plugin_type', t, te), 'plugin_type');
     assert.equal(adjustmentTypeLabel(null, t, te), '-');
 });
+
+test('the adjustments list can be filtered to every type the server books', () => {
+    // The filter used the server's hard-coded list of the 8 original types,
+    // so rows such as order_fulfillment or transfer_shipped could be seen
+    // but not filtered to.
+    const page = readFileSync(join(import.meta.dirname, '..', '..', 'resources', 'js', 'Pages', 'StockAdjustments', 'Index.vue'), 'utf8');
+    assert.match(page, /import \{ ADJUSTMENT_TYPES, adjustmentTypeLabel \} from '@\/lib\/adjustmentTypes';/);
+    assert.match(page, /<option v-for="value in ADJUSTMENT_TYPES" :key="value" :value="value">\{\{ typeLabel\(value\) \}\}<\/option>/);
+});
