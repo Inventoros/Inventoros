@@ -205,6 +205,10 @@ class SavedReportApiTest extends TestCase
 
         $this->assertSame(['order_number', 'total'], $report->fresh()->columns);
         $this->getJson("/api/v1/reports/{$report->id}")->assertOk();
+
+        // Resending the current source (a full-body client) needs no columns.
+        $this->putJson("/api/v1/reports/{$report->id}", ['name' => 'Renamed', 'data_source' => 'orders'])->assertOk();
+        $this->assertSame(['order_number', 'total'], $report->fresh()->columns);
     }
 
     public function test_the_number_of_filters_and_columns_is_bounded(): void
