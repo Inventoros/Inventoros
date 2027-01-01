@@ -160,6 +160,7 @@
     "Cycle count schedule created.": "循環棚卸のスケジュールを作成しました。",
     "Cycle count schedule updated.": "循環棚卸のスケジュールを更新しました。",
     "Cycle count schedule deleted.": "循環棚卸のスケジュールを削除しました。",
+    "Cycle count :number created with :count product(s).": "循環棚卸 :number を作成しました（商品 :count 件）。",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "棚卸を作成しませんでした。このスケジュールの前回の棚卸が未完了か、対象の商品がありません。",
     "Warehouse stock levels saved.": "倉庫の在庫数を保存しました。",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "この在庫調整には承認が必要です。承認者に送信しました。承認されると在庫が変更されます。",

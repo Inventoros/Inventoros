@@ -160,6 +160,7 @@
     "Cycle count schedule created.": "순환 실사 일정을 생성했습니다.",
     "Cycle count schedule updated.": "순환 실사 일정을 업데이트했습니다.",
     "Cycle count schedule deleted.": "순환 실사 일정을 삭제했습니다.",
+    "Cycle count :number created with :count product(s).": "순환 실사 :number을(를) 생성했습니다(제품 :count개).",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "재고 실사를 생성하지 않았습니다. 이 일정의 이전 실사가 아직 열려 있거나 범위에 상품이 없습니다.",
     "Warehouse stock levels saved.": "창고 재고 수량을 저장했습니다.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "이 조정에는 승인이 필요합니다. 승인자에게 전송했으며, 승인 후 재고가 변경됩니다.",

@@ -160,6 +160,7 @@
     "Cycle count schedule created.": "Harmonogram liczenia cyklicznego utworzony.",
     "Cycle count schedule updated.": "Harmonogram liczenia cyklicznego zaktualizowany.",
     "Cycle count schedule deleted.": "Harmonogram liczenia cyklicznego usunięty.",
+    "Cycle count :number created with :count product(s).": "Utworzono liczenie cykliczne :number (produkty: :count).",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Nie utworzono inwentaryzacji: ostatnia z tego harmonogramu jest nadal otwarta lub zakres nie zawiera produktów.",
     "Warehouse stock levels saved.": "Stany magazynowe zapisane.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Ta korekta wymaga zatwierdzenia. Przesłano ją do osoby zatwierdzającej; stan magazynowy zmieni się po zatwierdzeniu.",

@@ -160,6 +160,7 @@
     "Cycle count schedule created.": "循环盘点计划已创建。",
     "Cycle count schedule updated.": "循环盘点计划已更新。",
     "Cycle count schedule deleted.": "循环盘点计划已删除。",
+    "Cycle count :number created with :count product(s).": "已创建循环盘点 :number，共 :count 个产品。",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "未创建盘点：此计划的上次盘点尚未结束，或范围内没有商品。",
     "Warehouse stock levels saved.": "仓库库存数量已保存。",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "此调整需要审批。已发送给审批人，获批后库存才会变更。",

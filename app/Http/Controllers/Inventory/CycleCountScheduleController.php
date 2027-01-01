@@ -163,7 +163,7 @@ class CycleCountScheduleController extends Controller
         }
 
         return redirect()->route('stock-audits.show', $audit)
-            ->with('success', "Cycle count {$audit->audit_number} created with {$audit->items()->count()} product(s).");
+            ->with('success', __('Cycle count :number created with :count product(s).', ['number' => $audit->audit_number, 'count' => $audit->items()->count()]));
     }
 
     /**

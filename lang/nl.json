@@ -160,6 +160,7 @@
     "Cycle count schedule created.": "Cyclisch telplan aangemaakt.",
     "Cycle count schedule updated.": "Cyclisch telplan bijgewerkt.",
     "Cycle count schedule deleted.": "Cyclisch telplan verwijderd.",
+    "Cycle count :number created with :count product(s).": "Cyclische telling :number aangemaakt met :count product(en).",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Geen inventarisatie aangemaakt: de laatste inventarisatie van dit plan staat nog open of het bereik bevat geen artikelen.",
     "Warehouse stock levels saved.": "Magazijnvoorraadniveaus opgeslagen.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Deze voorraadcorrectie vereist goedkeuring. Ze is ter goedkeuring verzonden; de voorraad verandert na goedkeuring.",
