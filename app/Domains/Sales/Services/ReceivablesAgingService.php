@@ -6,11 +6,13 @@ namespace App\Domains\Sales\Services;
 
 use App\Domains\Currency\Support\Money;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Enums\PaymentStatus;
 use App\Domains\Sales\Models\Customer;
 use App\Domains\Sales\Models\Order;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use Illuminate\Support\Carbon;
 
 /**
@@ -58,7 +60,7 @@ final class ReceivablesAgingService
      *
      * @return array{currency: string, currencies: array<int, array{currency: string, total_outstanding: string, order_count: int}>, summary: array<string, mixed>, buckets: array<int, array<string, mixed>>, customers: array<int, array<string, mixed>>, orders: array<int, array<string, mixed>>}
      */
-    public function build(int $organizationId, ?Carbon $asOf = null, ?string $currency = null): array
+    public function build(int $organizationId, ?Carbon $asOf = null, ?string $currency = null, ?User $viewer = null): array
     {
         // The order date is a calendar day stored at UTC midnight: today is
         // the organization's date, at UTC midnight too.
@@ -83,6 +85,12 @@ final class ReceivablesAgingService
             ->orderBy('order_date')
             ->orderBy('id')
             ->select(['id', 'order_number', 'customer_id', 'customer_name', 'customer_email', 'order_date', 'status', 'total', 'amount_paid', 'payment_status', 'currency']);
+
+        // A viewer sees only the orders they may open: those with no
+        // warehouse and those in one of their warehouses.
+        if ($viewer !== null) {
+            app(WarehouseAccessService::class)->scopeOrders($query, $viewer);
+        }
 
         // An order typed with a free-text customer name that exactly matches
         // one customer record (ignoring case and spacing) is that customer's

@@ -568,7 +568,7 @@ class ReportController extends Controller
         // another); balances in different currencies are never added up.
         $requested = $request->query('currency');
         $requested = is_string($requested) && preg_match('/^[A-Za-z]{3}$/', $requested) ? $requested : null;
-        $report = $aging->build($request->user()->organization_id, currency: $requested);
+        $report = $aging->build($request->user()->organization_id, currency: $requested, viewer: $request->user());
         $currency = $report['currency'];
 
         if ($format = ReportExporter::requestedFormat($request)) {
