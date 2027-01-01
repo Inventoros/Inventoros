@@ -111,6 +111,9 @@ class UpdateController extends Controller
         return response()->json([
             'record' => $record,
             'running' => $state->isRunning(),
+            // A started run whose process is gone: the record is there but
+            // nobody holds the run lock. The page then offers Recover.
+            'interrupted' => $record !== null && ! UpdateState::isRequested($record) && $state->runLockIsFree(),
             'progress' => $state->progress(),
             'last_result' => $state->lastResult(),
             'current_version' => $this->updateService->getCurrentVersion(),

@@ -66,7 +66,9 @@ const connectionLost = (error) => !error.response;
 // Send the long POST and follow the run through the status endpoint, so a
 // request cut off by a proxy still ends with the real outcome. Resolves to
 // the POST's answer or the result the status recorded; null when there was
-// none after 30 minutes (the connection was lost).
+// none after 30 minutes (the connection was lost). A run whose process died
+// is reported within seconds, and the page reloads its record so Recover
+// shows.
 const pollOptions = (showProgress) => ({
     getStatus: () => axios.get(route('admin.update.status'), { timeout: 15000 }),
     // Sets the maintenance bypass cookie, so later polls get through.
@@ -84,6 +86,11 @@ const pollOptions = (showProgress) => ({
 const outcomeResult = ({ outcome, result }) => {
     if (outcome === 'timeout') {
         return null;
+    }
+    if (outcome === 'interrupted') {
+        router.reload({ only: ['interruptedUpdate'] });
+
+        return { success: false, message: t('admin.update.runStopped') };
     }
     if (outcome === 'status') {
         return { success: result.success, message: result.message, new_version: result.success ? result.to_version : null };

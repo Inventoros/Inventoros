@@ -416,6 +416,23 @@ final class UpdateStateTest extends TestCase
         $this->assertTrue($held->isRunning());
     }
 
+    public function test_the_run_lock_is_free_only_where_it_can_be_taken(): void
+    {
+        $state = new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock');
+        $this->assertTrue($state->runLockIsFree());
+
+        $runner = new UpdateState($this->root.'/update-state.json', $this->root.'/temp/update.lock');
+        $this->assertTrue($runner->acquireRunLock());
+        $this->assertFalse($state->runLockIsFree());
+        $this->assertFalse($runner->runLockIsFree());
+        $runner->releaseRunLock();
+        $this->assertTrue($state->runLockIsFree());
+
+        // Without flock() a live run and a dead one look the same: never free.
+        $this->assertFalse($this->stateWhoseFlockFails(wouldBlock: false)->runLockIsFree());
+        $this->assertFalse($this->stateWhoseFlockFails(wouldBlock: true)->runLockIsFree());
+    }
+
     public function test_a_filesystem_without_flock_support_does_not_block_updates_or_restores(): void
     {
         $state = $this->stateWhoseFlockFails(wouldBlock: false);

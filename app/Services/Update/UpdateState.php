@@ -461,6 +461,31 @@ class UpdateState
     }
 
     /**
+     * Whether the run lock could be taken just now: flock() works here and no
+     * process holds it. Unlike ! isRunning(), false on a filesystem that
+     * cannot lock, where a live run and a dead one look the same.
+     */
+    public function runLockIsFree(): bool
+    {
+        if ($this->lock !== null) {
+            return false;
+        }
+
+        $handle = $this->openLockFile();
+        if ($handle === null) {
+            return false;
+        }
+
+        $free = $this->lockFile($handle, LOCK_EX | LOCK_NB);
+        if ($free) {
+            $this->lockFile($handle, LOCK_UN);
+        }
+        fclose($handle);
+
+        return $free;
+    }
+
+    /**
      * flock(), overridable in tests.
      *
      * @param  resource  $handle

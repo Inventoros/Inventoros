@@ -2328,6 +2328,7 @@
       "bypassTitle": "Bakım sırasında erişim bağlantısı",
       "bypassHint": "Bu işlem sürerken site bakım modundadır. Bu sayfa yanıt vermeyi bırakırsa veya site bir bakım sayfası gösterirse, yeniden girmek için bu bağlantıyı bu tarayıcıda açın, ardından Güncellemeler sayfasına dönün.",
       "connectionLost": "Sunucuyla bağlantı kesildi, ancak işlem hâlâ sürüyor olabilir. Birkaç dakika bekleyin, ardından bu sayfayı yenileyin. Site bir bakım sayfası gösteriyorsa önce bakım sırasında erişim bağlantısını açın.",
+      "runStopped": "Güncelleme veya geri yükleme bitmeden durdu: işlem artık sunucuda çalışmıyor. Siteyi geri getirmek için aşağıdaki Kurtar düğmesini kullanın.",
       "interruptedTitle": "Bir güncelleme veya geri yükleme tamamlanmadı",
       "interruptedUpdateBody": "{started} tarihinde başlayan {from} sürümünden {to} sürümüne güncelleme bitmeden durdu. Site hâlâ bakım modunda veya yalnızca kısmen güncellenmiş olabilir.",
       "interruptedRestoreBody": "{started} tarihinde başlayan {file} geri yüklemesi bitmeden durdu. Site hâlâ bakım modunda veya yalnızca kısmen geri yüklenmiş olabilir.",

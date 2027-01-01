@@ -2199,6 +2199,7 @@
       "bypassTitle": "Maintenance access link",
       "bypassHint": "The site is in maintenance mode while this runs. If this page stops responding or the site shows a maintenance page, open this link in this browser to get back in, then return to the Updates page.",
       "connectionLost": "The connection to the server was lost, but the work may still be running. Wait a few minutes, then reload this page. If the site shows a maintenance page, open the maintenance access link first.",
+      "runStopped": "The update or restore stopped before it finished: its process is no longer running on the server. Use Recover below to put the site back.",
       "interruptedTitle": "An update or restore did not finish",
       "interruptedUpdateBody": "The update from version {from} to {to}, started {started}, stopped before it finished. The site may still be in maintenance mode or only partly updated.",
       "interruptedRestoreBody": "The restore of {file}, started {started}, stopped before it finished. The site may still be in maintenance mode or only partly restored.",

@@ -2328,6 +2328,7 @@
       "bypassTitle": "Link de acesso durante a manutenção",
       "bypassHint": "O site fica em modo de manutenção enquanto isso é executado. Se esta página parar de responder ou o site mostrar uma página de manutenção, abra este link neste navegador para entrar de novo e depois volte à página de atualizações.",
       "connectionLost": "A conexão com o servidor foi perdida, mas o processo pode continuar em execução. Aguarde alguns minutos e recarregue esta página. Se o site mostrar uma página de manutenção, abra primeiro o link de acesso durante a manutenção.",
+      "runStopped": "A atualização ou restauração parou antes de terminar: o processo não está mais em execução no servidor. Use Recuperar abaixo para restabelecer o site.",
       "interruptedTitle": "Uma atualização ou restauração não terminou",
       "interruptedUpdateBody": "A atualização da versão {from} para a {to}, iniciada em {started}, parou antes de terminar. O site pode continuar em modo de manutenção ou só parcialmente atualizado.",
       "interruptedRestoreBody": "A restauração de {file}, iniciada em {started}, parou antes de terminar. O site pode continuar em modo de manutenção ou só parcialmente restaurado.",

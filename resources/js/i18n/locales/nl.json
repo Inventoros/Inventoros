@@ -2328,6 +2328,7 @@
       "bypassTitle": "Toegangslink tijdens onderhoud",
       "bypassHint": "De site staat in onderhoudsmodus zolang dit loopt. Reageert deze pagina niet meer of toont de site een onderhoudspagina, open dan deze link in deze browser om weer binnen te komen en ga daarna terug naar de pagina Updates.",
       "connectionLost": "De verbinding met de server is verbroken, maar het werk loopt mogelijk nog. Wacht een paar minuten en laad deze pagina daarna opnieuw. Toont de site een onderhoudspagina, open dan eerst de toegangslink tijdens onderhoud.",
+      "runStopped": "De update of het herstel is gestopt voordat het klaar was: het proces draait niet meer op de server. Gebruik Repareren hieronder om de site terug te zetten.",
       "interruptedTitle": "Een update of herstel is niet afgerond",
       "interruptedUpdateBody": "De update van versie {from} naar {to}, gestart op {started}, is gestopt voordat hij klaar was. De site staat mogelijk nog in onderhoudsmodus of is maar gedeeltelijk bijgewerkt.",
       "interruptedRestoreBody": "Het herstel van {file}, gestart op {started}, is gestopt voordat het klaar was. De site staat mogelijk nog in onderhoudsmodus of is maar gedeeltelijk hersteld.",

@@ -2328,6 +2328,7 @@
       "bypassTitle": "Link di accesso durante la manutenzione",
       "bypassHint": "Il sito è in modalità manutenzione mentre l'operazione è in corso. Se questa pagina smette di rispondere o il sito mostra una pagina di manutenzione, apri questo link in questo browser per rientrare, poi torna alla pagina Aggiornamenti.",
       "connectionLost": "La connessione al server si è interrotta, ma l'operazione potrebbe essere ancora in corso. Attendi qualche minuto, poi ricarica questa pagina. Se il sito mostra una pagina di manutenzione, apri prima il link di accesso durante la manutenzione.",
+      "runStopped": "L'aggiornamento o il ripristino si è interrotto prima di finire: il processo non è più in esecuzione sul server. Usa Recupera qui sotto per ripristinare il sito.",
       "interruptedTitle": "Un aggiornamento o un ripristino non è stato completato",
       "interruptedUpdateBody": "L'aggiornamento dalla versione {from} alla {to}, avviato il {started}, si è interrotto prima della fine. Il sito potrebbe essere ancora in modalità manutenzione o aggiornato solo in parte.",
       "interruptedRestoreBody": "Il ripristino di {file}, avviato il {started}, si è interrotto prima della fine. Il sito potrebbe essere ancora in modalità manutenzione o ripristinato solo in parte.",

@@ -82,12 +82,30 @@ final class UpdateStatusTest extends TestCase
 
         $response->assertJson([
             'running' => true,
+            'interrupted' => false,
             'record' => ['operation' => 'update', 'phase' => 'install', 'backup_path' => 'backup_pre-update_1.zip'],
             'last_result' => null,
         ]);
         $this->assertSame(['Creating backup...', 'Replacing application files...'], array_column($response->json('progress'), 'message'));
         $this->assertSame(trim((string) file_get_contents(base_path('VERSION'))), $response->json('current_version'));
         $this->assertStringNotContainsString(str_replace('\\', '/', storage_path()), str_replace(['\\\\', '\\/', '\\'], '/', $response->getContent()));
+    }
+
+    public function test_a_run_whose_process_is_gone_reads_as_interrupted(): void
+    {
+        // The record of a started update, and no process holding the run lock.
+        $this->state()->begin('update', 'install', null, '3.2.7', '3.3.0');
+
+        $this->actingAs($this->admin)->getJson(route('admin.update.status'))->assertOk()
+            ->assertJson(['running' => false, 'interrupted' => true, 'record' => ['phase' => 'install']]);
+    }
+
+    public function test_an_update_waiting_for_the_scheduler_is_not_interrupted(): void
+    {
+        $this->state()->request('3.2.7', $this->admin->id);
+
+        $this->actingAs($this->admin)->getJson(route('admin.update.status'))->assertOk()
+            ->assertJson(['running' => false, 'interrupted' => false]);
     }
 
     public function test_nothing_running_and_the_last_result_once_a_run_finished(): void
@@ -97,6 +115,7 @@ final class UpdateStatusTest extends TestCase
         $response = $this->actingAs($this->admin)->getJson(route('admin.update.status'))->assertOk()
             ->assertJson([
                 'running' => false,
+                'interrupted' => false,
                 'record' => null,
                 'last_result' => [
                     'operation' => 'update', 'success' => false, 'from_version' => '3.2.7', 'to_version' => '3.3.0',
