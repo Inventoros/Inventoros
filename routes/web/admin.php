@@ -152,7 +152,7 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::prefix('exchange-rates')->name('exchange-rates.')->middleware('permission:manage_exchange_rates')->group(function () {
         Route::get('/', [ExchangeRateSettingsController::class, 'index'])->name('index');
         Route::patch('/', [ExchangeRateSettingsController::class, 'update'])->name('update');
-        Route::post('/sync', [ExchangeRateSettingsController::class, 'sync'])->middleware('throttle:6,1')->name('sync');
+        Route::post('/sync', [ExchangeRateSettingsController::class, 'sync'])->middleware('throttle:6,1,exchange-rate-sync')->name('sync');
         Route::post('/rates', [ExchangeRateSettingsController::class, 'storeRate'])->name('rates.store');
         Route::delete('/rates/{rate}', [ExchangeRateSettingsController::class, 'destroyRate'])->whereNumber('rate')->name('rates.destroy');
     });
@@ -161,7 +161,7 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::middleware('permission:manage_organization')->group(function () {
         Route::get('/email', [SettingsController::class, 'email'])->name('email.index');
         Route::post('/email', [SettingsController::class, 'updateEmail'])->name('email.update');
-        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:6,1')->name('email.test');
+        Route::post('/email/test', [SettingsController::class, 'testEmail'])->middleware('throttle:6,1,email-test')->name('email.test');
 
         // Shipping (EasyPost credentials, ship-from defaults)
         Route::get('/shipping', [ShippingSettingsController::class, 'index'])->name('shipping.index');

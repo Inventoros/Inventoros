@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Auth\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * A plain throttle:N,M counts every such route of a user together, so heavy
+ * use of one (a handheld scanner sends hundreds of requests a minute) would
+ * answer 429 on another. Each limited route keeps a counter of its own.
+ */
+final class ThrottleCountersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::fake();
+        Mail::fake();
+        $organization = Organization::factory()->create();
+        $this->admin = User::factory()->create(['organization_id' => $organization->id]);
+        $this->admin->forceFill(['role' => 'admin'])->save();
+        $this->actingAs($this->admin);
+    }
+
+    private function hit(string $method, string $route, int $times, array $data = []): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            $this->json($method, route($route), $data);
+        }
+    }
+
+    private function assertNotLimited(TestResponse $response): void
+    {
+        $this->assertNotSame(429, $response->getStatusCode(), 'The route answered 429 Too Many Requests.');
+    }
+
+    public function test_scanning_does_not_use_up_the_test_email_and_rate_sync_limits(): void
+    {
+        $this->hit('POST', 'scan.resolve', 7);
+
+        $this->assertNotLimited($this->postJson(route('settings.email.test'), ['email' => 'admin@example.com']));
+        $this->assertNotLimited($this->postJson(route('settings.exchange-rates.sync')));
+    }
+
+    public function test_the_test_email_keeps_its_own_limit_of_six_a_minute(): void
+    {
+        $this->hit('POST', 'settings.email.test', 6, ['email' => 'admin@example.com']);
+
+        $this->postJson(route('settings.email.test'), ['email' => 'admin@example.com'])->assertTooManyRequests();
+        $this->assertNotLimited($this->postJson(route('settings.exchange-rates.sync')));
+    }
+}
