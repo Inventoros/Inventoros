@@ -603,7 +603,7 @@ final class ProductService
                         $this->validateBase64Image($preview);
                     } catch (InvalidArgumentException $invalid) {
                         // Bad input, not a server fault: a field error.
-                        throw ValidationException::withMessages(['images' => __($invalid->getMessage())]);
+                        throw ValidationException::withMessages(['images' => $invalid->getMessage()]);
                     }
                     $content = base64_decode(substr($preview, strpos($preview, ',') + 1));
                     $path = 'products/'.Str::uuid().'.'.$this->getImageExtensionFromBase64($preview);
@@ -1013,34 +1013,34 @@ final class ProductService
     private function validateBase64Image(string $base64Data): bool
     {
         if (! preg_match('/^data:image\/(jpeg|jpg|png|gif|webp);base64,/', $base64Data)) {
-            throw new InvalidArgumentException('Invalid image format. Only JPEG, PNG, GIF, and WebP are allowed.');
+            throw new InvalidArgumentException(__('Invalid image format. Only JPEG, PNG, GIF, and WebP are allowed.'));
         }
 
         $base64Content = substr($base64Data, strpos($base64Data, ',') + 1);
         $imageContent = base64_decode($base64Content, true);
 
         if ($imageContent === false) {
-            throw new InvalidArgumentException('Invalid base64 encoding.');
+            throw new InvalidArgumentException(__('Invalid base64 encoding.'));
         }
 
         $maxSize = 5 * 1024 * 1024;
         if (strlen($imageContent) > $maxSize) {
-            throw new InvalidArgumentException('Image size must be less than 5MB.');
+            throw new InvalidArgumentException(__('Image size must be less than 5MB.'));
         }
 
         $imageInfo = @getimagesizefromstring($imageContent);
         if ($imageInfo === false) {
-            throw new InvalidArgumentException('Invalid image data. File does not appear to be a valid image.');
+            throw new InvalidArgumentException(__('Invalid image data. File does not appear to be a valid image.'));
         }
 
         $allowedMimes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP];
         if (! in_array($imageInfo[2], $allowedMimes)) {
-            throw new InvalidArgumentException('Invalid image type. Only JPEG, PNG, GIF, and WebP are allowed.');
+            throw new InvalidArgumentException(__('Invalid image type. Only JPEG, PNG, GIF, and WebP are allowed.'));
         }
 
         $maxDimension = 4096;
         if ($imageInfo[0] > $maxDimension || $imageInfo[1] > $maxDimension) {
-            throw new InvalidArgumentException("Image dimensions must not exceed {$maxDimension}x{$maxDimension} pixels.");
+            throw new InvalidArgumentException(__('Image dimensions must not exceed :size x :size pixels.', ['size' => $maxDimension]));
         }
 
         return true;
