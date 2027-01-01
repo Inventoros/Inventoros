@@ -96,6 +96,10 @@ class UserApiTest extends TestCase
 
     public function test_a_legacy_address_shared_in_another_case_can_be_resent_unchanged(): void
     {
+        if (in_array(User::query()->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('The case-insensitive collation never allowed two such accounts.');
+        }
+
         Sanctum::actingAs($this->admin);
         // Saved before addresses were compared case-insensitively.
         $this->makeMember($this->org)->forceFill(['email' => 'pat@acme.test'])->save();
