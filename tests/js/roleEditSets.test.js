@@ -1,9 +1,11 @@
 // Runs with Node's built-in test runner: `npm run test:js`.
 //
-// Saving a role replaces its permission sets with the `permission_set_ids`
-// the form sends (RoleController::update syncs `?? []`). The edit form sent
-// none, so saving any change to a role, even its description, silently took
-// every permission set off it and its users lost those permissions.
+// Saving a role from the edit page replaces its permission sets with the
+// `permission_set_ids` the form sends. The form sent none, and the server
+// then read a missing list as an empty one, so saving any change to a role,
+// even its description, took every permission set off it and its users lost
+// those permissions. (The server now keeps the sets when the key is left
+// out; RoleControllerTest covers that.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -38,10 +40,6 @@ function formKeys(source) {
     }
     return keys;
 }
-
-test('the update request still syncs permission sets from the form', () => {
-    assert.match(read('app/Http/Controllers/Admin/RoleController.php'), /permissionSets\(\)->sync\(\$validated\['permission_set_ids'\] \?\? \[\]\)/);
-});
 
 test('the role edit form sends every field the update validates', () => {
     const rules = read('app/Http/Requests/Admin/Role/UpdateRoleRequest.php');

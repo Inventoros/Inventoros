@@ -255,15 +255,20 @@ class RoleController extends Controller
             $slug = $role->generateUniqueSlug($validated['name'], $role->id);
         }
 
-        $role->update([
-            'name' => $validated['name'],
-            'slug' => $slug,
-            'description' => $validated['description'] ?? null,
-            'permissions' => $validated['permissions'] ?? [],
-        ]);
+        // Only what the request sends changes: a partial update (the PATCH
+        // route) must not clear the description, permissions or sets it left out.
+        $changes = ['name' => $validated['name'], 'slug' => $slug];
+        if (array_key_exists('description', $validated)) {
+            $changes['description'] = $validated['description'];
+        }
+        if (array_key_exists('permissions', $validated)) {
+            $changes['permissions'] = $validated['permissions'] ?? [];
+        }
+        $role->update($changes);
 
-        // Sync permission sets
-        $setChanges = $role->permissionSets()->sync($validated['permission_set_ids'] ?? []);
+        $setChanges = array_key_exists('permission_set_ids', $validated)
+            ? $role->permissionSets()->sync($validated['permission_set_ids'] ?? [])
+            : ['attached' => [], 'detached' => []];
 
         // Pivot writes fire no model event, so record permission-set changes here.
         if ($setChanges['attached'] !== [] || $setChanges['detached'] !== []) {

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Auth\Organization;
+use App\Models\PermissionSet;
 use App\Models\Role;
 use App\Models\System\SystemSetting;
 use App\Models\User;
@@ -774,6 +775,44 @@ class RoleControllerTest extends TestCase
         $this->assertCount(1, $role->permissions);
         $this->assertContains('view_products', $role->permissions);
         $this->assertNotContains('create_products', $role->permissions);
+    }
+
+    public function test_a_partial_role_update_keeps_what_it_does_not_send(): void
+    {
+        $role = $this->createCustomRole(['permissions' => ['view_products', 'view_orders']]);
+        $set = PermissionSet::create([
+            'organization_id' => $this->organization->id, 'name' => 'Warehouse staff',
+            'permissions' => ['manage_stock'], 'is_active' => true,
+        ]);
+        $role->permissionSets()->attach($set->id);
+
+        // Only the name: the permissions, the sets and the description stay.
+        $this->actingAs($this->admin)
+            ->patch('/roles/'.$role->id, ['name' => 'Renamed Role'])
+            ->assertRedirect(route('roles.index'));
+
+        $role->refresh();
+        $this->assertSame('Renamed Role', $role->name);
+        $this->assertSame(['view_products', 'view_orders'], $role->permissions);
+        $this->assertSame('A custom organization role', $role->description);
+        $this->assertSame([$set->id], $role->permissionSets()->pluck('permission_sets.id')->all());
+    }
+
+    public function test_an_empty_permission_set_list_removes_the_sets(): void
+    {
+        $role = $this->createCustomRole();
+        $set = PermissionSet::create([
+            'organization_id' => $this->organization->id, 'name' => 'Warehouse staff',
+            'permissions' => ['manage_stock'], 'is_active' => true,
+        ]);
+        $role->permissionSets()->attach($set->id);
+
+        $this->actingAs($this->admin)
+            ->put(route('roles.update', $role), ['name' => $role->name, 'permissions' => [], 'permission_set_ids' => []])
+            ->assertRedirect(route('roles.index'));
+
+        $this->assertSame(0, $role->permissionSets()->count());
+        $this->assertSame([], $role->refresh()->permissions);
     }
 
     // ==================== MODEL TESTS ====================
