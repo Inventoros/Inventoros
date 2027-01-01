@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "Activez le webhook pour envoyer une livraison de test.",
     "Delivery retry queued": "Nouvelle tentative de livraison mise en file d’attente.",
     "Only a failed delivery can be retried.": "Seule une livraison en échec peut être relancée.",
+    "Turn the webhook on to retry its deliveries.": "Activez le webhook pour relancer ses livraisons.",
     "API token created. Copy it now, it will not be shown again.": "Jeton API créé. Copiez-le maintenant : il ne sera plus affiché.",
     "API token revoked.": "Jeton API révoqué.",
     "Approval settings saved.": "Paramètres d’approbation enregistrés.",
