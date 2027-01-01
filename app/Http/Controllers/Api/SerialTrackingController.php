@@ -35,8 +35,8 @@ class SerialTrackingController extends Controller
 
         $query = $product->serials();
 
-        if (($status = $this->filter($request, 'status')) !== null) {
-            $query->withStatus($status);
+        if (($statuses = $this->filterValues($request, 'status')) !== null) {
+            $query->whereIn('product_serials.status', $statuses);
         }
 
         $serials = $query->latest()->paginate($this->perPage($request));

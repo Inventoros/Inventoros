@@ -6,6 +6,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
+use App\Models\Order\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -61,12 +62,35 @@ class MalformedListFiltersApiTest extends TestCase
             'users search' => ['users', 'search[]=a'],
             'warehouses search' => ['warehouses', 'search[]=a'],
             'work orders search' => ['work-orders', 'search[]=a'],
-            'work orders status' => ['work-orders', 'status[]=draft'],
             'permission sets category' => ['permission-sets', 'category[]=inventory'],
             'orders sort_dir' => ['orders', 'sort_dir[]=asc'],
-            'serials status array' => ['products/{product}/serials', 'status[]=available'],
             'serials status empty' => ['products/{product}/serials', 'status='],
         ];
+    }
+
+    private function order(string $status): Order
+    {
+        return Order::create([
+            'organization_id' => $this->org->id, 'order_number' => 'ORD-'.uniqid(), 'customer_name' => 'C',
+            'status' => $status, 'subtotal' => 1, 'total' => 1, 'currency' => 'USD', 'created_by' => $this->admin->id,
+        ]);
+    }
+
+    public function test_a_status_sent_as_an_array_filters_by_each_of_its_values(): void
+    {
+        $this->order('pending');
+        $this->order('shipped');
+        $this->order('cancelled');
+
+        // Clients that encode parameters as arrays (status[]=pending) used to
+        // get a filtered list; an ignored filter would return every order.
+        $this->getJson('/api/v1/orders?status[]=pending')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/orders?status[]=pending&status[]=shipped')->assertOk()->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/v1/orders?status=pending')->assertOk()->assertJsonPath('meta.total', 1);
+
+        // Work orders and serials answered 500 to an array; they filter too.
+        $this->getJson('/api/v1/work-orders?status[]=draft')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson("/api/v1/products/{$this->product->id}/serials?status[]=sold")->assertOk()->assertJsonCount(0, 'data');
     }
 
     #[DataProvider('malformedFilters')]

@@ -53,7 +53,7 @@ class StockTransferController extends Controller
                 });
             })
             ->when($this->filter($request, 'search'), fn ($query, $search) => Search::apply($query, ['transfer_number'], $search))
-            ->when($this->filter($request, 'status'), fn ($query, $status) => $query->byStatus($status))
+            ->when($this->filterValues($request, 'status'), fn ($query, $statuses) => $query->whereIn('stock_transfers.status', $statuses))
             ->latest()
             ->latest('id')
             ->paginate($this->perPage($request));

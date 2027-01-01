@@ -75,8 +75,8 @@ class OrderController extends Controller
                     Search::apply($q, ['order_number', 'customer_name', 'customer_email', 'external_id', 'external_reference', 'metadata->channel_order_number', 'metadata->shopify->name'], $search);
                 });
             })
-            ->when($this->filter($request, 'status'), function ($query, $status) {
-                $query->byStatus($status);
+            ->when($this->filterValues($request, 'status'), function ($query, $statuses) {
+                $query->whereIn('orders.status', $statuses);
             })
             ->when($request->input('source'), function ($query, $source) {
                 $query->bySource($source);

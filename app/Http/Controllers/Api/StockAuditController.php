@@ -61,8 +61,8 @@ class StockAuditController extends Controller
             ->withCount('items')
             ->forOrganization($organizationId)
             ->tap(fn ($q) => app(WarehouseAccessService::class)->scopeStockAudits($q, $request->user()))
-            ->when($this->filter($request, 'status'), function ($query, $status) {
-                $query->byStatus($status);
+            ->when($this->filterValues($request, 'status'), function ($query, $statuses) {
+                $query->whereIn('stock_audits.status', $statuses);
             })
             ->when($request->input('audit_type'), function ($query, $type) {
                 $query->byType($type);

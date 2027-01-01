@@ -51,8 +51,8 @@ class WorkOrderController extends Controller
                         });
                 });
             })
-            ->when($this->filter($request, 'status'), function ($query, $status) {
-                $query->byStatus($status);
+            ->when($this->filterValues($request, 'status'), function ($query, $statuses) {
+                $query->whereIn('work_orders.status', $statuses);
             });
 
         // Sorting (allowlist to prevent SQL injection)

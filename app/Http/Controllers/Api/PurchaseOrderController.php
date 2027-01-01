@@ -51,8 +51,8 @@ class PurchaseOrderController extends Controller
             ->when($this->filter($request, 'search'), function ($query, $search) {
                 $query->search($search);
             })
-            ->when($this->filter($request, 'status'), function ($query, $status) {
-                $query->byStatus($status);
+            ->when($this->filterValues($request, 'status'), function ($query, $statuses) {
+                $query->whereIn('purchase_orders.status', $statuses);
             })
             ->when($request->input('supplier_id'), function ($query, $supplierId) {
                 $query->bySupplier($supplierId);
