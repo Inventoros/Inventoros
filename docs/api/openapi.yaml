@@ -2994,7 +2994,7 @@ components:
         customer_email: { type: string, format: email, maxLength: 255 }
         customer_address: { type: string, maxLength: 16000 }
         status: { type: string, enum: [pending, processing, shipped, delivered, cancelled] }
-        currency: { type: string, maxLength: 3, description: "Defaults to USD." }
+        currency: { type: string, maxLength: 3, description: "Defaults to the organization's currency. Must be a currency the order form offers; any capitals are accepted and stored in capitals." }
         order_date: { type: string, format: date-time, description: "From 1970-01-02 up to 2038-01-18 (the column is a timestamp)." }
         notes: { type: string, maxLength: 16000 }
         metadata: { type: object, additionalProperties: true }
