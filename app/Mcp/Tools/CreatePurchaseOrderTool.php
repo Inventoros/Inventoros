@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Domains\Catalog\Support\VariantLineValidator;
+use App\Domains\Currency\Support\Currencies;
 use App\Domains\Purchasing\Services\PurchaseOrderExchangeRates;
 use App\Domains\Purchasing\Services\PurchaseOrderService;
 use App\Domains\Purchasing\Support\PurchaseOrderCurrencies;
@@ -29,7 +30,7 @@ class CreatePurchaseOrderTool extends McpTool
             'supplier_id' => $schema->integer()->required()->description('Supplier id within the caller\'s organization.'),
             'order_date' => $schema->string()->required()->description('ISO date the PO is dated.'),
             'expected_date' => $schema->string()->description('ISO date items are expected.'),
-            'currency' => $schema->string()->required()->description('Three-letter currency code: one of the configured currencies, the organization\'s or the supplier\'s own currency.'),
+            'currency' => $schema->string()->required()->description('Three-letter currency code: one of the configured currencies ('.Currencies::configuredList().'), the organization\'s or the supplier\'s own currency.'),
             'shipping' => $schema->number()->description('Shipping cost (default 0).'),
             'tax' => $schema->number()->description('PO-level tax amount (default 0), for a PO whose lines have no tax_rate. Refused when any line has a tax_rate.'),
             'notes' => $schema->string()->description('Internal notes.'),

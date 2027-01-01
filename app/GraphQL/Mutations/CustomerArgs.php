@@ -33,7 +33,7 @@ final class CustomerArgs
             'name' => ['type' => $requireName ? Type::nonNull(Type::string()) : Type::string(), 'description' => 'Customer name'],
             'email' => ['type' => Type::string(), 'description' => 'Email address'],
             'credit_limit' => ['type' => Type::float(), 'description' => 'Credit limit'],
-            'currency' => ['type' => Type::string(), 'description' => 'Default currency (ISO 4217)'],
+            'currency' => ['type' => Type::string(), 'description' => 'Default currency, any capitals: one of the configured currencies ('.Currencies::configuredList().') or the organization\'s own; on update the customer\'s current one is also accepted'],
             'is_active' => ['type' => Type::boolean(), 'description' => 'Whether the customer is active'],
         ];
 

@@ -2994,7 +2994,11 @@ components:
         customer_email: { type: string, format: email, maxLength: 255 }
         customer_address: { type: string, maxLength: 16000 }
         status: { type: string, enum: [pending, processing, shipped, delivered, cancelled] }
-        currency: { type: string, maxLength: 3, description: "Defaults to the organization's currency. Must be a currency the order form offers; any capitals are accepted and stored in capitals." }
+        currency:
+          type: string
+          pattern: '^[A-Za-z]{3}$'
+          description: "Defaults to the organization's currency. One of the configured currencies (config/currencies.php, listed in `x-accepted-currencies`) or the organization's own; any capitals are accepted and stored in capitals. Any other code is a 422."
+          x-accepted-currencies: [USD, EUR, GBP, CAD, AUD, JPY, CNY, INR, MXN, BRL, CHF, SEK, NOK, DKK, ZAR, NZD, SGD, HKD, KRW, PLN, THB, IDR, MYR, PHP, AED, SAR, RUB, HUF]
         order_date: { type: string, format: date-time, description: "From 1970-01-02 up to 2038-01-18 (the column is a timestamp)." }
         notes: { type: string, maxLength: 16000 }
         metadata: { type: object, additionalProperties: true }
@@ -3065,7 +3069,11 @@ components:
         supplier_id: { type: integer }
         order_date: { type: string, format: date }
         expected_date: { type: string, format: date }
-        currency: { type: string, pattern: '^[A-Za-z]{3}$', description: "Three-letter code, stored in capitals: one of the configured currencies (config/currencies.php), the organization's or the supplier's own. On update the purchase order's current currency is also accepted. Any other code is a 422." }
+        currency:
+          type: string
+          pattern: '^[A-Za-z]{3}$'
+          description: "Three-letter code, stored in capitals: one of the configured currencies (config/currencies.php, listed in `x-accepted-currencies`), the organization's or the supplier's own. On update the purchase order's current currency is also accepted. Any other code is a 422."
+          x-accepted-currencies: [USD, EUR, GBP, CAD, AUD, JPY, CNY, INR, MXN, BRL, CHF, SEK, NOK, DKK, ZAR, NZD, SGD, HKD, KRW, PLN, THB, IDR, MYR, PHP, AED, SAR, RUB, HUF]
         shipping: { type: number, minimum: 0, description: "Never taxed." }
         tax: { type: number, minimum: 0, description: "PO-level tax amount, for a PO whose lines have no tax_rate. Refused (422 on `tax`) when any line has a tax_rate. The PO's stored tax is this plus the line taxes." }
         notes: { type: string }
@@ -3171,7 +3179,11 @@ components:
         tax_id: { type: string, maxLength: 255 }
         payment_terms: { type: string, maxLength: 255 }
         credit_limit: { type: number, minimum: 0, maximum: 9999999999.99 }
-        currency: { type: string, description: "A currency orders can be placed in: a configured one or the organization's, stored in capitals. On update the customer's current currency is also accepted." }
+        currency:
+          type: string
+          pattern: '^[A-Za-z]{3}$'
+          description: "A currency orders can be placed in: one of the configured currencies (config/currencies.php, listed in `x-accepted-currencies`) or the organization's own, stored in capitals. On update the customer's current currency is also accepted. Any other code is a 422."
+          x-accepted-currencies: [USD, EUR, GBP, CAD, AUD, JPY, CNY, INR, MXN, BRL, CHF, SEK, NOK, DKK, ZAR, NZD, SGD, HKD, KRW, PLN, THB, IDR, MYR, PHP, AED, SAR, RUB, HUF]
         notes: { type: string, maxLength: 16000 }
         is_active: { type: boolean }
 

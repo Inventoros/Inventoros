@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Domains\Currency\Support\Currencies;
 use App\Domains\Platform\Exceptions\BusinessRuleException;
 use App\Domains\Sales\Services\OrderService;
 use App\Http\Requests\Order\StoreOrderRequest;
@@ -28,7 +29,7 @@ class CreateOrderTool extends McpTool
             'customer_name' => $schema->string()->required()->description('Customer or company name.'),
             'customer_email' => $schema->string()->description('Customer email (optional).'),
             'customer_address' => $schema->string()->description('Free-text shipping address.'),
-            'currency' => $schema->string()->description('Currency code: one of the configured currencies or the organization\'s own; defaults to the organization currency. Lines without unit_price are priced in this currency and fail if the product has no price in it.'),
+            'currency' => $schema->string()->description('Currency code: one of the configured currencies ('.Currencies::configuredList().') or the organization\'s own; defaults to the organization currency. Lines without unit_price are priced in this currency and fail if the product has no price in it.'),
             'status' => $schema->string()->enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled'])->description('Initial status, default pending.'),
             'order_date' => $schema->string()->description('ISO date, default today.'),
             'notes' => $schema->string()->description('Internal notes.'),
