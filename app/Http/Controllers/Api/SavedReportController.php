@@ -17,7 +17,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -325,9 +324,7 @@ class SavedReportController extends Controller
             ], 500);
         }
 
-        // The name reduced to a slug, as the web export does: "/" or "\" in
-        // a filename makes the download fail.
-        $filename = (Str::slug($report->name, '_') ?: 'report').'_'.now()->format('Y-m-d').'.'.$format;
+        $filename = $this->renderer->downloadFilename($report, $format);
 
         return response()->streamDownload(function () use ($rendered): void {
             echo $rendered->content;
