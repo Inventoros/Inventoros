@@ -35,7 +35,7 @@ final class StorePurchaseOrderRequest extends FormRequest
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'items.*.unit_cost' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'items.*.supplier_sku' => ['nullable', 'string', 'max:255'],
             // A line's tax rate in percent: the server computes its tax and
