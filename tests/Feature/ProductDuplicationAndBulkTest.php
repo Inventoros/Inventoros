@@ -262,6 +262,20 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame(255, mb_strlen($copy->sku));
     }
 
+    public function test_duplicate_of_a_product_with_a_long_name_fits_the_name_column(): void
+    {
+        // name is varchar(255) and the form allows 255 characters.
+        $product = $this->createProduct(['name' => str_repeat('N', 255)]);
+
+        $this->actingAs($this->admin)
+            ->post(route('products.duplicate', $product))
+            ->assertSessionHas('success');
+
+        $copy = Product::where('sku', $product->sku.'-COPY')->firstOrFail();
+        $this->assertSame(str_repeat('N', 248).' (Copy)', $copy->name);
+        $this->assertSame(255, mb_strlen($copy->name));
+    }
+
     public function test_duplicated_product_has_zero_stock(): void
     {
         $product = $this->createProduct(['stock' => 500]);

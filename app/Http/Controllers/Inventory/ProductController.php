@@ -562,7 +562,8 @@ class ProductController extends Controller
         }
 
         $newProduct = $product->replicate(['id', 'created_at', 'updated_at', 'deleted_at']);
-        $newProduct->name = $product->name.' (Copy)';
+        // name is varchar(255): shorten the original so the suffix fits.
+        $newProduct->name = mb_substr((string) $product->name, 0, 255 - mb_strlen(' (Copy)')).' (Copy)';
         $newProduct->stock = 0;
         // A scan finds one product per barcode, so the copy starts without one.
         $newProduct->barcode = null;
