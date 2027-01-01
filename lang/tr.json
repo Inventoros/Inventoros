@@ -257,6 +257,7 @@
     "Moved at the scan station": "Tarama istasyonunda taşındı",
     "You do not have permission for this workflow.": "Bu iş akışı için izniniz yok.",
     "This session is closed. Start a new one.": "Bu oturum kapalı. Yeni bir oturum başlatın.",
+    "This scan could not be sent. Scan it again.": "Bu tarama gönderilemedi. Yeniden tarayın.",
     "This session belongs to another user.": "Bu oturum başka bir kullanıcıya ait.",
     "Nothing to confirm in this workflow.": "Bu iş akışında onaylanacak bir şey yok.",
     "Scan a product first.": "Önce bir ürün tarayın.",

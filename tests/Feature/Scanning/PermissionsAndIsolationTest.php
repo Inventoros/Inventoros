@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanning;
 
 use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\StationPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -161,6 +162,27 @@ final class PermissionsAndIsolationTest extends TestCase
         $this->cancel($colleague, $session)->assertForbidden();
         $this->assertSame(10, (int) $this->bolt->fresh()->stock);
         $this->assertSame(ScanSession::OPEN, ScanSession::find($session)->status);
+    }
+
+    public function test_a_colleagues_client_id_does_not_return_their_scan(): void
+    {
+        // The idempotency key is unique per organization. A colleague who
+        // sends the same key must not get this user's scan back as a
+        // "duplicate" (its message names their bin and stock), and their own
+        // scan must not pass for applied.
+        $user = $this->workerFor('adjust');
+        $colleague = $this->workerFor('adjust');
+        $session = $this->sessionId($user, 'adjust');
+        $theirs = $this->sessionId($colleague, 'adjust');
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => -4, 'type' => 'damage'], 'shared-key')
+            ->assertOk()->assertJsonPath('scan.outcome', 'applied');
+
+        $this->scan($colleague, $theirs, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => -1, 'type' => 'damage'], 'shared-key')
+            ->assertStatus(422)
+            ->assertJsonMissingPath('scan.id');
+
+        $this->assertSame(6, (int) $this->bolt->fresh()->stock);
+        $this->assertSame(1, Scan::where('client_id', 'shared-key')->count());
     }
 
     public function test_opening_the_same_workflow_again_resumes_the_open_session(): void

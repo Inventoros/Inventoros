@@ -257,6 +257,7 @@
     "Moved at the scan station": "스캔 스테이션에서 이동",
     "You do not have permission for this workflow.": "이 워크플로에 대한 권한이 없습니다.",
     "This session is closed. Start a new one.": "이 세션은 종료되었습니다. 새 세션을 시작하세요.",
+    "This scan could not be sent. Scan it again.": "이 스캔을 보낼 수 없습니다. 다시 스캔하세요.",
     "This session belongs to another user.": "이 세션은 다른 사용자의 것입니다.",
     "Nothing to confirm in this workflow.": "이 워크플로에서 확인할 내용이 없습니다.",
     "Scan a product first.": "먼저 제품을 스캔하세요.",

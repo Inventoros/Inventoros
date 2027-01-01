@@ -257,6 +257,7 @@
     "Moved at the scan station": "Verplaatst bij het scanstation",
     "You do not have permission for this workflow.": "Je hebt geen toestemming voor deze workflow.",
     "This session is closed. Start a new one.": "Deze sessie is gesloten. Start een nieuwe.",
+    "This scan could not be sent. Scan it again.": "Deze scan kon niet worden verzonden. Scan opnieuw.",
     "This session belongs to another user.": "Deze sessie behoort aan een andere gebruiker.",
     "Nothing to confirm in this workflow.": "Niets om te bevestigen in deze workflow.",
     "Scan a product first.": "Scan eerst een product.",

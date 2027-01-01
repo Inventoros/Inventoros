@@ -257,6 +257,7 @@
     "Moved at the scan station": "在扫描站移库",
     "You do not have permission for this workflow.": "您没有此工作流的权限。",
     "This session is closed. Start a new one.": "此会话已关闭。请开始新的会话。",
+    "This scan could not be sent. Scan it again.": "无法发送此次扫描。请重新扫描。",
     "This session belongs to another user.": "此会话属于另一位用户。",
     "Nothing to confirm in this workflow.": "此工作流中没有需要确认的内容。",
     "Scan a product first.": "请先扫描产品。",

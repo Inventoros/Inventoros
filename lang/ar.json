@@ -257,6 +257,7 @@
     "Moved at the scan station": "تم النقل في محطة المسح",
     "You do not have permission for this workflow.": "لا تملك صلاحية لهذا مسار العمل.",
     "This session is closed. Start a new one.": "هذه الجلسة مغلقة. ابدأ جلسة جديدة.",
+    "This scan could not be sent. Scan it again.": "تعذر إرسال هذا المسح. امسحه مرة أخرى.",
     "This session belongs to another user.": "هذه الجلسة تخص مستخدماً آخر.",
     "Nothing to confirm in this workflow.": "لا يوجد ما يمكن تأكيده في مسار العمل هذا.",
     "Scan a product first.": "امسح منتجاً أولاً.",
