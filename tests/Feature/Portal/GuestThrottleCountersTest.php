@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Domains\Sales\Models\CustomerContact;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -49,8 +50,14 @@ final class GuestThrottleCountersTest extends TestCase
     {
         $org = $this->makeOrganization('Acme Wholesale');
         $contact = $this->makeContact($this->makeCustomer($org, 'Buyer A'), 'a@buyer.test');
-        $staff = User::factory()->unverified()->create(['organization_id' => $org->id]);
-        $staff->forceFill(['id' => $contact->id])->save();
+
+        // Give both accounts one id that neither table has used yet. Changing
+        // a saved user's id instead trips the membership foreign key on
+        // MySQL, MariaDB and PostgreSQL.
+        $id = max((int) User::query()->max('id'), (int) CustomerContact::query()->max('id')) + 1;
+        CustomerContact::query()->whereKey($contact->id)->update(['id' => $id]);
+        $contact = CustomerContact::query()->findOrFail($id);
+        $staff = User::factory()->unverified()->create(['id' => $id, 'organization_id' => $org->id]);
 
         for ($i = 0; $i < 6; $i++) {
             $this->actingAs($contact, 'customer')->post($this->portalUrl($org, 'orders/999999/return'));
