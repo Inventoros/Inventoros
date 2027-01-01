@@ -6,6 +6,7 @@ namespace App\Domains\Stock\Models;
 
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Concerns\LogsActivity;
 use App\Domains\Platform\Support\SequenceNumber;
 use App\Domains\Stock\Models\Warehouse;
@@ -276,6 +277,9 @@ class StockTransfer extends Model
      */
     public static function generateTransferNumber(?int $organizationId = null): string
     {
-        return SequenceNumber::next(static::class, 'transfer_number', 'ST-'.now()->format('Ymd').'-', $organizationId);
+        // The organization's day, not the server's.
+        $day = OrganizationCalendar::today($organizationId === null ? null : Organization::query()->withoutGlobalScopes()->find($organizationId));
+
+        return SequenceNumber::next(static::class, 'transfer_number', 'ST-'.$day->format('Ymd').'-', $organizationId);
     }
 }
