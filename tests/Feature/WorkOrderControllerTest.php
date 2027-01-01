@@ -389,6 +389,20 @@ class WorkOrderControllerTest extends TestCase
         $this->assertEquals('draft', $workOrder->status);
     }
 
+    public function test_refusals_are_in_the_users_language(): void
+    {
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+        $short = $this->makeWorkOrder('draft');
+        $short->items()->update(['quantity_required' => 500]);
+        $completed = $this->makeWorkOrder('completed');
+        $component = $short->items()->first()->product;
+
+        $this->actingAs($this->admin)->post(route('work-orders.start', $completed))
+            ->assertSessionHas('error', 'Nur Arbeitsaufträge im Status Entwurf oder ausstehend können gestartet werden.');
+        $this->actingAs($this->admin)->post(route('work-orders.start', $short))
+            ->assertSessionHas('error', "Nicht genügend Bestand für die Komponente '{$component->name}'. Verfügbar: 100, benötigt: 500.");
+    }
+
     // ==================== COMPLETE TESTS ====================
 
     public function test_can_complete_a_work_order(): void
