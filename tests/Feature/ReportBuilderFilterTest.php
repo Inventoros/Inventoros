@@ -304,6 +304,26 @@ class ReportBuilderFilterTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('error', 'Keine gültigen Spalten ausgewählt.');
     }
 
+    public function test_the_number_of_filters_and_columns_is_bounded(): void
+    {
+        $filters = array_fill(0, 51, ['field' => 'order_number', 'operator' => 'contains', 'value' => 'A']);
+        $columns = array_fill(0, 101, 'order_number');
+
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => ['order_number'], 'filters' => $filters,
+        ])->assertStatus(422)->assertJsonValidationErrors('filters');
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => $columns,
+        ])->assertStatus(422)->assertJsonValidationErrors('columns');
+        $this->actingAs($this->admin)->post(route('reports.builder.store'), [
+            'name' => 'Many', 'data_source' => 'orders', 'columns' => ['order_number'], 'filters' => $filters,
+        ])->assertSessionHasErrors('filters');
+
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => ['order_number'], 'filters' => array_slice($filters, 0, 50),
+        ])->assertOk();
+    }
+
     public function test_a_value_of_the_wrong_kind_is_left_out(): void
     {
         $this->order('A', '2026-11-10 10:00:00');
