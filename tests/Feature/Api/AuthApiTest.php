@@ -54,6 +54,17 @@ class AuthApiTest extends TestCase
 
     // ==================== LOGIN TESTS ====================
 
+    public function test_the_api_sign_in_limit_is_not_used_up_by_web_password_resets(): void
+    {
+        // A plain throttle:5,1 keys a guest on the address alone, so five
+        // reset-link requests from the same office used to lock API sign-in.
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/forgot-password', ['email' => 'nobody@test.com']);
+        }
+
+        $this->postJson('/api/v1/login', ['email' => 'user@test.com', 'password' => 'password123'])->assertOk();
+    }
+
     public function test_login_ignores_the_capitals_the_email_is_typed_with(): void
     {
         // Stored as user@test.com; the web sign-in already accepts this.
