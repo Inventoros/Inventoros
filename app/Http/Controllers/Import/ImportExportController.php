@@ -218,8 +218,7 @@ class ImportExportController extends Controller
                     ->with('success', __("Your import is being processed. You'll be notified when it's complete."));
             }
 
-            $import = new ProductsImport($organizationId, $request->user());
-            Excel::import($import, $file, null, $readerType);
+            $import = (new ProductsImport($organizationId, $request->user()))->importFile($file, null, $readerType);
 
             $stats = $import->getStats();
             $this->announceImport('products', $request->user(), 'completed', $stats);

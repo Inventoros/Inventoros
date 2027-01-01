@@ -20,9 +20,11 @@ use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\TrackedStockReconciliationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Support\SpreadsheetRowReader;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +39,10 @@ use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Events\BeforeImport;
+use Maatwebsite\Excel\Exceptions\NoTypeDetectedException;
+use Maatwebsite\Excel\Facades\Excel;
+use Maatwebsite\Excel\Transactions\TransactionHandler;
+use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 
 /**
  * Import class for processing product data from Excel files.
@@ -82,6 +88,13 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
      * @var array
      */
     protected $warnings = [];
+
+    /**
+     * Where each row's first warning entry is in $warnings.
+     *
+     * @var array<int, int>
+     */
+    private array $warningIndex = [];
 
     /**
      * SKUs already processed in this import, to detect intra-file duplicates.
@@ -288,10 +301,7 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
                 }
 
                 if (isset($this->seenSkus[$sku])) {
-                    $this->warnings[] = [
-                        'row' => $rowNumber,
-                        'warnings' => ["Duplicate SKU '{$sku}' in this file; row skipped (first occurrence kept)."],
-                    ];
+                    $this->addWarningEntry($rowNumber, ["Duplicate SKU '{$sku}' in this file; row skipped (first occurrence kept)."]);
 
                     continue;
                 }
@@ -796,24 +806,86 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
      */
     protected function warn(int $rowNumber, string $message): void
     {
-        foreach ($this->warnings as $index => $warning) {
-            if ($warning['row'] === $rowNumber) {
-                $this->warnings[$index]['warnings'][] = $message;
+        if (isset($this->warningIndex[$rowNumber])) {
+            $this->warnings[$this->warningIndex[$rowNumber]]['warnings'][] = $message;
 
-                return;
-            }
+            return;
         }
 
-        $this->warnings[] = ['row' => $rowNumber, 'warnings' => [$message]];
+        $this->addWarningEntry($rowNumber, [$message]);
     }
 
     /**
-     * Read the file in chunks so large uploads don't materialise the whole
-     * sheet in memory and OOM the import worker.
+     * Add a warning entry of its own. warn() adds to the row's first entry.
+     *
+     * @param  array<int, string>  $messages
+     */
+    private function addWarningEntry(int $rowNumber, array $messages): void
+    {
+        $this->warnings[] = ['row' => $rowNumber, 'warnings' => $messages];
+        $this->warningIndex[$rowNumber] ??= array_key_last($this->warnings);
+    }
+
+    /**
+     * Rows per chunk: Excel::import() reads the file this many rows at a
+     * time, and importFile() saves this many rows per transaction.
      */
     public function chunkSize(): int
     {
         return 500;
+    }
+
+    /**
+     * Read a file and import it, as Excel::import() does, but streaming a
+     * CSV or XLSX a row at a time (SpreadsheetRowReader) rather than loading
+     * the whole sheet for every chunk. Every sheet is imported, with the
+     * same row numbering, and each chunk of rows is saved in one transaction
+     * (each row in a savepoint of its own), as before. Other formats (XLS)
+     * still go through Excel::import().
+     */
+    public function importFile(string|UploadedFile $file, ?string $disk = null, ?string $readerType = null): self
+    {
+        $streamed = SpreadsheetRowReader::withLocalFile($file, $disk, function (string $path) use ($readerType): bool {
+            try {
+                $type = $readerType ?? SpreadsheetRowReader::identify($path);
+            } catch (SpreadsheetException $e) {
+                throw new NoTypeDetectedException('', 0, $e);
+            }
+
+            if (! SpreadsheetRowReader::streams($type)) {
+                return false;
+            }
+
+            $chunk = [];
+            foreach ((new SpreadsheetRowReader($this))->rows($path, $type, allSheets: true) as [, , $cells]) {
+                $chunk[] = new Collection($cells);
+
+                if (count($chunk) === $this->chunkSize()) {
+                    $this->importChunk($chunk);
+                    $chunk = [];
+                }
+            }
+            if ($chunk !== []) {
+                $this->importChunk($chunk);
+            }
+
+            return true;
+        });
+
+        if (! $streamed) {
+            Excel::import($this, $file, $disk, $readerType);
+        }
+
+        return $this;
+    }
+
+    /**
+     * @param  array<int, Collection<int|string, mixed>>  $rows
+     */
+    private function importChunk(array $rows): void
+    {
+        // Laravel Excel's transaction handler, as each chunk of Excel::import().
+        app(TransactionHandler::class)(fn () => $this->collection(new Collection($rows)));
     }
 
     /**

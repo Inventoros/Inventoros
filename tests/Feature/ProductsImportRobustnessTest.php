@@ -7,10 +7,13 @@ namespace Tests\Feature;
 use App\Imports\ProductsImport;
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Product;
+use App\Models\Inventory\ProductCategory;
 use App\Models\System\SystemSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Excel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -52,6 +55,30 @@ class ProductsImportRobustnessTest extends TestCase
         $this->assertSame(1, $import->getStats()['updated']);
         // No opaque unique-constraint error from trying to re-create the SKU.
         $this->assertSame([], $import->getStats()['errors']);
+    }
+
+    public function test_row_numbers_stay_those_of_the_file_past_a_blank_row_at_the_end_of_a_chunk(): void
+    {
+        // Rows 2-500 are products, row 501 (the last of the first chunk of
+        // 500) is blank, and row 502 has a bad price.
+        $lines = ['sku,name,price,stock'];
+        for ($row = 2; $row <= 500; $row++) {
+            $lines[] = "ROW-{$row},Row-{$row},1,0";
+        }
+        $lines[] = '';
+        $lines[] = 'ROW-502,Row-502,abc,0';
+        $lines[] = 'ROW-503,Row-503,1,0';
+
+        $import = (new ProductsImport($this->org->id))->importFile(
+            UploadedFile::fake()->createWithContent('products.csv', implode("\n", $lines)."\n"),
+            null,
+            Excel::CSV,
+        );
+
+        $stats = $import->getStats();
+        $this->assertSame(500, $stats['imported']);
+        $this->assertSame([501, 502], array_column($stats['errors'], 'row'));
+        $this->assertSame(['The price field must be a number.'], $stats['errors'][1]['errors']);
     }
 
     public function test_duplicate_sku_within_a_file_is_warned_and_skipped(): void
@@ -122,7 +149,7 @@ class ProductsImportRobustnessTest extends TestCase
 
     public function test_updating_from_a_file_without_some_columns_keeps_those_fields(): void
     {
-        $category = \App\Models\Inventory\ProductCategory::create(['organization_id' => $this->org->id, 'name' => 'Books']);
+        $category = ProductCategory::create(['organization_id' => $this->org->id, 'name' => 'Books']);
         $product = Product::create([
             'organization_id' => $this->org->id, 'sku' => 'PART-1', 'name' => 'Old', 'price' => 1,
             'currency' => 'USD', 'stock' => 5, 'min_stock' => 3, 'barcode' => '1234567890128',
