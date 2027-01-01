@@ -74,7 +74,7 @@ class ProductCategoryController extends Controller
             return response()->json([
                 'success' => true,
                 'category' => $category,
-                'message' => 'Category created successfully.',
+                'message' => __('Category created successfully.'),
             ]);
         }
 

@@ -112,7 +112,7 @@ class SupplierController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => 'Supplier created successfully.',
+                'message' => __('Supplier created successfully.'),
                 'supplier' => $supplier,
             ], 201);
         }
@@ -200,7 +200,7 @@ class SupplierController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => 'Supplier updated successfully.',
+                'message' => __('Supplier updated successfully.'),
                 'supplier' => $supplier,
             ]);
         }
@@ -254,7 +254,7 @@ class SupplierController extends Controller
 
         if ($request->wantsJson()) {
             return response()->json([
-                'message' => 'Supplier deleted successfully.',
+                'message' => __('Supplier deleted successfully.'),
             ]);
         }
 

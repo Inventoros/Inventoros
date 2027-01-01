@@ -156,6 +156,44 @@ class SupplierControllerTest extends TestCase
         );
     }
 
+    public function test_inline_supplier_answers_are_in_the_users_language(): void
+    {
+        $created = $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->postJson(route('suppliers.store'), ['name' => 'Inline Supplier'])
+            ->assertCreated()
+            ->assertJsonPath('message', __('Supplier created successfully.', [], 'de'));
+
+        $this->assertNotSame('Supplier created successfully.', $created->json('message'));
+        $id = $created->json('supplier.id');
+
+        $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->putJson(route('suppliers.update', $id), ['name' => 'Renamed'])
+            ->assertOk()
+            ->assertJsonPath('message', __('Supplier updated successfully.', [], 'de'));
+
+        $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->deleteJson(route('suppliers.destroy', $id))
+            ->assertOk()
+            ->assertJsonPath('message', __('Supplier deleted successfully.', [], 'de'));
+
+        // The product form's inline category form answers the same way.
+        $this->admin->roles()->first()?->update(['permissions' => array_merge($this->admin->roles()->first()->permissions ?? [], ['manage_categories'])]);
+        $this->admin->unsetRelation('roles');
+
+        $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->postJson(route('categories.store'), ['name' => 'Inline Category'])
+            ->assertOk()
+            ->assertJsonPath('message', __('Category created successfully.', [], 'de'));
+    }
+
     public function test_member_can_view_suppliers_list(): void
     {
         $this->createSupplier();
