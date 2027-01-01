@@ -76,6 +76,24 @@ class UserApiTest extends TestCase
             ->assertJsonPath('data.role', 'manager');
     }
 
+    public function test_an_email_that_differs_from_another_account_only_in_case_is_refused(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $this->admin->forceFill(['email' => 'pat@acme.test'])->save();
+        $other = $this->makeMember($this->org);
+
+        // Sign-in treats addresses case-insensitively, so these would clash.
+        $this->postJson('/api/v1/users', $this->newUser(['email' => 'Pat@Acme.test']))
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+
+        $this->putJson("/api/v1/users/{$other->id}", ['name' => $other->name, 'email' => 'PAT@acme.test', 'role' => 'member'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+
+        // A user keeps their own address whatever its capitals.
+        $this->putJson("/api/v1/users/{$this->admin->id}", ['name' => 'Pat', 'email' => 'Pat@acme.test', 'role' => 'admin'])
+            ->assertOk();
+    }
+
     public function test_delegated_user_manager_cannot_mint_an_admin(): void
     {
         $manager = $this->makeMember($this->org, ['view_users', 'create_users', 'edit_users']);
