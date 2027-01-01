@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "Cycle count schedule created.",
     "Cycle count schedule updated.": "Cycle count schedule updated.",
     "Cycle count schedule deleted.": "Cycle count schedule deleted.",
+    "Cycle count :number created with :count product(s).": "Cycle count :number created with :count product(s).",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "No audit was created: the last one from this schedule is still open, or nothing is in scope.",
     "Warehouse stock levels saved.": "Warehouse stock levels saved.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.",

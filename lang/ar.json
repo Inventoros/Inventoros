@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "تم إنشاء جدول الجرد الدوري.",
     "Cycle count schedule updated.": "تم تحديث جدول الجرد الدوري.",
     "Cycle count schedule deleted.": "تم حذف جدول الجرد الدوري.",
+    "Cycle count :number created with :count product(s).": "تم إنشاء الجرد الدوري :number ويضم :count من المنتجات.",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "لم يُنشأ جرد: لا يزال آخر جرد من هذا الجدول مفتوحًا، أو لا توجد منتجات ضمن النطاق.",
     "Warehouse stock levels saved.": "تم حفظ مستويات مخزون المستودع.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "تحتاج هذه التسوية إلى موافقة. أُرسلت إلى جهة الموافقة، وسيتغير المخزون بعد اعتمادها.",

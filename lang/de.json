@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "Zählplan erstellt.",
     "Cycle count schedule updated.": "Zählplan aktualisiert.",
     "Cycle count schedule deleted.": "Zählplan gelöscht.",
+    "Cycle count :number created with :count product(s).": "Zählung :number mit :count Artikel(n) erstellt.",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Keine Inventur erstellt: Die letzte Inventur dieses Plans ist noch offen oder der Umfang enthält keine Artikel.",
     "Warehouse stock levels saved.": "Lagerbestände gespeichert.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Diese Bestandskorrektur benötigt eine Genehmigung. Sie wurde zur Prüfung gesendet; der Bestand ändert sich nach der Genehmigung.",

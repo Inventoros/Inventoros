@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "Pianificazione del conteggio ciclico creata.",
     "Cycle count schedule updated.": "Pianificazione del conteggio ciclico aggiornata.",
     "Cycle count schedule deleted.": "Pianificazione del conteggio ciclico eliminata.",
+    "Cycle count :number created with :count product(s).": "Conteggio ciclico :number creato con :count prodotto/i.",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Nessun inventario creato: l’ultimo di questa pianificazione è ancora aperto oppure l’ambito non contiene articoli.",
     "Warehouse stock levels saved.": "Livelli delle scorte del magazzino salvati.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Questa rettifica richiede l’approvazione. È stata inviata a un approvatore; le scorte cambieranno dopo l’approvazione.",

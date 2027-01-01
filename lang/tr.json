@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "Döngüsel sayım planı oluşturuldu.",
     "Cycle count schedule updated.": "Döngüsel sayım planı güncellendi.",
     "Cycle count schedule deleted.": "Döngüsel sayım planı silindi.",
+    "Cycle count :number created with :count product(s).": ":number numaralı döngüsel sayım :count ürünle oluşturuldu.",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Sayım oluşturulmadı: bu plandaki son sayım hâlâ açık veya kapsamda ürün yok.",
     "Warehouse stock levels saved.": "Depo stok seviyeleri kaydedildi.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Bu düzeltme onay gerektiriyor. Onaylayıcıya gönderildi; stok, onaylandıktan sonra değişecek.",

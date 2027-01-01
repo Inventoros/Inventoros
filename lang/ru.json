@@ -173,6 +173,7 @@
     "Cycle count schedule created.": "Расписание циклического пересчёта создано.",
     "Cycle count schedule updated.": "Расписание циклического пересчёта обновлено.",
     "Cycle count schedule deleted.": "Расписание циклического пересчёта удалено.",
+    "Cycle count :number created with :count product(s).": "Циклический пересчёт :number создан, товаров: :count.",
     "No audit was created: the last one from this schedule is still open, or nothing is in scope.": "Инвентаризация не создана: предыдущая по этому расписанию ещё открыта или в области проверки нет товаров.",
     "Warehouse stock levels saved.": "Остатки на складе сохранены.",
     "This adjustment needs approval. It was sent to an approver and stock will change once it is approved.": "Эта корректировка требует согласования. Она отправлена на согласование; остатки изменятся после одобрения.",
