@@ -55,7 +55,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 // a valid HMAC signature; CSRF does not apply to a server-to-server POST.
 Route::post('/webhooks/easypost/{token}', EasyPostWebhookController::class)
     ->where('token', '[A-Za-z0-9]{32,64}')
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:120,1,easypost-webhook')
     ->withoutMiddleware([ValidateCsrfToken::class])
     ->name('webhooks.easypost');
 

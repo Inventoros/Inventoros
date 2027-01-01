@@ -17,19 +17,22 @@ use Illuminate\Support\Facades\Route;
  * the portal is off) and switches the default guard to `customer`.
  */
 
+// Each throttle has its own counter (the third argument). A plain
+// throttle:N,M counts every such route of the IP together, and of a signed-in
+// contact by the bare id, which a staff user can share.
 Route::middleware('portal.guest')->group(function () {
     Route::get('login', [PortalLoginController::class, 'create'])->name('login');
     Route::post('login', [PortalLoginController::class, 'store'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,portal-login')
         ->name('login.store');
 
     Route::get('forgot-password', [PortalPasswordResetController::class, 'request'])->name('password.request');
     Route::post('forgot-password', [PortalPasswordResetController::class, 'email'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,portal-password-reset')
         ->name('password.email');
     Route::get('reset-password/{token}', [PortalPasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('reset-password', [PortalPasswordResetController::class, 'update'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,portal-password-reset')
         ->name('password.store');
 });
 
@@ -37,11 +40,11 @@ Route::middleware('portal.guest')->group(function () {
 // signature itself so it can refuse with a 403 on both GET and POST.
 Route::get('invitation/{contact}', [PortalInvitationController::class, 'show'])
     ->whereNumber('contact')
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,portal-invitation-view')
     ->name('invitation.show');
 Route::post('invitation/{contact}', [PortalInvitationController::class, 'accept'])
     ->whereNumber('contact')
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,portal-invitation-accept')
     ->name('invitation.accept');
 
 Route::middleware('portal.auth')->group(function () {
@@ -54,7 +57,7 @@ Route::middleware('portal.auth')->group(function () {
     Route::get('orders/{order}/return', [PortalReturnController::class, 'create'])->whereNumber('order')->name('returns.create');
     Route::post('orders/{order}/return', [PortalReturnController::class, 'store'])
         ->whereNumber('order')
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,portal-returns')
         ->name('returns.store');
     Route::get('returns', [PortalReturnController::class, 'index'])->name('returns.index');
     Route::get('returns/{returnOrder}', [PortalReturnController::class, 'show'])->whereNumber('returnOrder')->name('returns.show');
