@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Auth\Organization;
 use App\Models\Inventory\Supplier;
+use App\Models\Inventory\WorkOrder;
 use App\Models\Order\Order;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\System\SystemSetting;
@@ -62,5 +63,11 @@ final class DocumentPdfDateTest extends TestCase
         ]);
 
         $this->assertSame('January 1, 2027', app(DocumentPdfService::class)->orderInvoiceViewData($order)['generatedDate']);
+    }
+
+    public function test_purchase_and_work_order_numbers_carry_the_organizations_day(): void
+    {
+        $this->assertStringStartsWith('PO-20270101-', PurchaseOrder::generatePONumber($this->org->id));
+        $this->assertStringStartsWith('WO-20270101-', WorkOrder::generateWorkOrderNumber($this->org->id));
     }
 }
