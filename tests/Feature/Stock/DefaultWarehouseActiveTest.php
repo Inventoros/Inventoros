@@ -83,6 +83,25 @@ class DefaultWarehouseActiveTest extends TestCase
         $this->assertFalse($this->warehouseB->fresh()->is_default);
     }
 
+    public function test_making_a_warehouse_deleted_meanwhile_the_default_says_so(): void
+    {
+        // Another admin deletes it just after this request has read it.
+        $armed = true;
+        Warehouse::retrieved(function (Warehouse $read) use (&$armed): void {
+            if ($armed && $read->id === $this->warehouseB->id) {
+                $armed = false;
+                Warehouse::whereKey($this->warehouseB->id)->update(['deleted_at' => now()]);
+            }
+        });
+
+        $this->actingAs($this->admin)->from(route('warehouses.index'))
+            ->post(route('warehouses.set-default', $this->warehouseB))
+            ->assertRedirect(route('warehouses.index'))
+            ->assertSessionHas('error', 'This warehouse no longer exists.');
+
+        $this->assertTrue($this->warehouseA->fresh()->is_default);
+    }
+
     public function test_a_deactivation_read_before_a_make_default_is_refused(): void
     {
         $stale = Warehouse::findOrFail($this->warehouseB->id);

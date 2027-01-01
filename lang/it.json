@@ -70,6 +70,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "Il magazzino predefinito deve restare attivo. Imposta prima un altro magazzino come predefinito.",
     "The first warehouse becomes the default and must be active.": "Il primo magazzino diventa quello predefinito e deve essere attivo.",
     "Activate this warehouse before making it the default.": "Attiva questo magazzino prima di impostarlo come predefinito.",
+    "This warehouse no longer exists.": "Questo magazzino non esiste più.",
     "Webhook created successfully": "Creazione completata: Webhook.",
     "Webhook updated successfully": "Aggiornamento completato: Webhook.",
     "Webhook deleted successfully": "Eliminazione completata: Webhook.",

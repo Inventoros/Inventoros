@@ -68,6 +68,7 @@
     "The default warehouse must stay active. Make another warehouse the default first.": "The default warehouse must stay active. Make another warehouse the default first.",
     "The first warehouse becomes the default and must be active.": "The first warehouse becomes the default and must be active.",
     "Activate this warehouse before making it the default.": "Activate this warehouse before making it the default.",
+    "This warehouse no longer exists.": "This warehouse no longer exists.",
     "Webhook created successfully": "Webhook created successfully",
     "Webhook updated successfully": "Webhook updated successfully",
     "Webhook deleted successfully": "Webhook deleted successfully",
