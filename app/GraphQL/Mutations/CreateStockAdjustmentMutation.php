@@ -49,7 +49,7 @@ class CreateStockAdjustmentMutation extends Mutation
             'product_id' => [
                 'type' => Type::nonNull(Type::int()),
                 'description' => 'The product ID to adjust',
-                'rules' => ['required', 'integer', OrganizationExists::rule('products')],
+                'rules' => ['required', 'integer', OrganizationExists::rule('products')->whereNull('deleted_at')],
             ],
             'product_variant_id' => [
                 'type' => Type::int(),

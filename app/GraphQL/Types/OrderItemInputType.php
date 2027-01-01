@@ -21,7 +21,7 @@ class OrderItemInputType extends InputType
             'product_id' => [
                 'type' => Type::nonNull(Type::int()),
                 'description' => 'The product ID',
-                'rules' => ['required', 'integer', OrganizationExists::rule('products')],
+                'rules' => ['required', 'integer', OrganizationExists::rule('products')->whereNull('deleted_at')],
             ],
             'product_variant_id' => [
                 'type' => Type::int(),

@@ -35,7 +35,7 @@ final class UpdatePurchaseOrderRequest extends FormRequest
             'items' => ['sometimes', 'array', 'min:1', 'max:500'],
             // parent purchase_order is already org-scoped via route-model binding
             'items.*.id' => ['nullable', 'exists:purchase_order_items,id'],
-            'items.*.product_id' => ['required_with:items', Rule::exists('products', 'id')->where('organization_id', $organizationId)],
+            'items.*.product_id' => ['required_with:items', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
             'items.*.unit_cost' => ['required_with:items', 'numeric', 'decimal:0,2', 'min:0'],
