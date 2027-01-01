@@ -20,7 +20,8 @@ final class StoreProductLocationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['nullable', 'string', 'max:255'],
+            // Scans and imports find a location by its code, as on the web form.
+            'code' => ['nullable', 'string', 'max:255', Rule::unique('product_locations', 'code')->where('organization_id', $this->user()->organization_id)->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
             'aisle' => ['nullable', 'string', 'max:255'],
             'shelf' => ['nullable', 'string', 'max:255'],
