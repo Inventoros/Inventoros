@@ -169,7 +169,7 @@ class ReportDataService
             'products' => $this->queryProducts($organizationId, $columns, $filters, $sort),
             'orders' => $this->queryOrders($user, $organizationId, $columns, $filters, $sort),
             'stock_adjustments' => $this->queryStockAdjustments($user, $organizationId, $columns, $filters, $sort),
-            'customers' => $this->queryCustomers($organizationId, $columns, $filters, $sort),
+            'customers' => $this->queryCustomers($user, $organizationId, $columns, $filters, $sort),
             'suppliers' => $this->querySuppliers($organizationId, $columns, $filters, $sort),
             'purchase_orders' => $this->queryPurchaseOrders($organizationId, $columns, $filters, $sort),
             // Plugin-registered source: a plugin that added it via the
@@ -448,18 +448,21 @@ class ReportDataService
     /**
      * Query customers data source.
      */
-    private function queryCustomers(int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
+    private function queryCustomers(User $user, int $organizationId, array $columns, ?array $filters, ?array $sort): Collection
     {
         $customers = DB::table('customers')->where('customers.organization_id', $organizationId);
 
         // The count is a column of its own, so it can be selected, filtered
         // and sorted on in any combination.
-        if ($this->usesField('orders_count', $columns, $filters, $sort)) {
+        // It counts only the orders the viewer may see, as the orders source.
+        if (self::countsOrders($columns, $filters, $sort)) {
             $customers->select('customers.*')->selectSub(
-                DB::table('orders')
-                    ->whereColumn('orders.customer_id', 'customers.id')
-                    ->whereNull('orders.deleted_at')
-                    ->selectRaw('COUNT(orders.id)'),
+                app(WarehouseAccessService::class)->scopeOrders(
+                    DB::table('orders')
+                        ->whereColumn('orders.customer_id', 'customers.id')
+                        ->whereNull('orders.deleted_at'),
+                    $user,
+                )->selectRaw('COUNT(orders.id)'),
                 'report_orders_count'
             );
         }
@@ -501,7 +504,7 @@ class ReportDataService
     {
         $suppliers = DB::table('suppliers')->where('suppliers.organization_id', $organizationId);
 
-        if ($this->usesField('products_count', $columns, $filters, $sort)) {
+        if (self::usesField('products_count', $columns, $filters, $sort)) {
             $suppliers->select('suppliers.*')->selectSub(
                 // Deleted products are no longer the supplier's, as on the
                 // supplier's own page.
@@ -545,7 +548,16 @@ class ReportDataService
     /**
      * Whether a report selects, filters on or sorts by a field.
      */
-    private function usesField(string $field, array $columns, ?array $filters, ?array $sort): bool
+    /**
+     * Whether a customers report uses the order count, which depends on the
+     * viewer's warehouses.
+     */
+    public static function countsOrders(array $columns, ?array $filters, ?array $sort): bool
+    {
+        return self::usesField('orders_count', $columns, $filters, $sort);
+    }
+
+    private static function usesField(string $field, array $columns, ?array $filters, ?array $sort): bool
     {
         return in_array($field, $columns, true)
             || in_array($field, array_column($filters ?? [], 'field'), true)

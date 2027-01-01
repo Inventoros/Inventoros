@@ -100,7 +100,7 @@ class ScheduledReportRunner
             return $this->record($schedule, $skip);
         }
 
-        $recipients = $this->currentRecipients($schedule, $report->data_source, $owner);
+        $recipients = $this->currentRecipients($schedule, $report, $owner);
         if ($recipients === []) {
             return $this->record($schedule, $this->skip($schedule, 'no_recipients'));
         }
@@ -139,7 +139,7 @@ class ScheduledReportRunner
         // membership, email or permissions may have changed while waiting.
         // Intersect so newly added recipients also wait for the next run.
         $recipients = array_values(array_intersect(
-            $this->currentRecipients($schedule, $report->data_source, $owner),
+            $this->currentRecipients($schedule, $report, $owner),
             $recipients,
         ));
         if ($recipients === []) {
@@ -252,14 +252,15 @@ class ScheduledReportRunner
      * The schedule's recipients that are still users of its organization and
      * may themselves see the report (view_reports plus the data source's view
      * permission), matched case-insensitively and returned as the stored
-     * user email. Movement and order report recipients must also cover the
-     * owner's warehouse access: the attachment is generated with the owner's
-     * scope.
+     * user email. Movement and order report recipients (and those of a
+     * customers report with order counts) must also cover the owner's
+     * warehouse access: the attachment is generated with the owner's scope.
      *
      * @return array<int, string>
      */
-    private function currentRecipients(ReportSchedule $schedule, string $dataSource, User $owner): array
+    private function currentRecipients(ReportSchedule $schedule, SavedReport $report, User $owner): array
     {
+        $dataSource = $report->data_source;
         $required = ReportDataService::viewPermissionsFor($dataSource);
 
         $wanted = array_values(array_unique(array_map(
@@ -276,7 +277,8 @@ class ScheduledReportRunner
         $members = app(ActiveOrganization::class)
             ->membersIn((int) $schedule->organization_id, $required, fn ($query) => $query->whereIn(DB::raw('LOWER(email)'), $wanted));
 
-        if (in_array($dataSource, ['stock_adjustments', 'orders'], true)) {
+        if (in_array($dataSource, ['stock_adjustments', 'orders'], true)
+            || ($dataSource === 'customers' && ReportDataService::countsOrders($report->columns ?? [], $report->filters, $report->sort))) {
             // The attachment is rendered once with the owner's access. A
             // recipient must cover that whole scope; otherwise an org-wide
             // owner could email another warehouse's movements or orders to them.
