@@ -60,7 +60,7 @@ class ProductComponentController extends Controller
                 function ($attribute, $value, $fail) use ($product) {
                     // Prevent self-referencing
                     if ((int) $value === $product->id) {
-                        $fail('A product cannot be a component of itself.');
+                        $fail(__('A product cannot be a component of itself.'));
                     }
                 },
                 function ($attribute, $value, $fail) use ($organizationId) {
@@ -73,7 +73,7 @@ class ProductComponentController extends Controller
                         ->where('organization_id', $organizationId)
                         ->first();
                     if ($component && $component->stocksOnVariants()) {
-                        $fail('Variant-tracked products cannot be used as components.');
+                        $fail(__('Variant-tracked products cannot be used as components.'));
                     }
                 },
                 Rule::unique('product_components')
@@ -85,9 +85,11 @@ class ProductComponentController extends Controller
 
         // Check for circular reference
         if ($this->wouldCreateCircularReference($product->id, (int) $validated['component_product_id'])) {
+            $message = __('Adding this component would create a circular reference.');
+
             return response()->json([
-                'message' => 'Adding this component would create a circular reference.',
-                'errors' => ['component_product_id' => ['Adding this component would create a circular reference.']],
+                'message' => $message,
+                'errors' => ['component_product_id' => [$message]],
             ], 422);
         }
 
@@ -197,7 +199,7 @@ class ProductComponentController extends Controller
         }
 
         if (! in_array($product->type, ['kit', 'assembly'])) {
-            abort(422, 'Only kit and assembly products can have components.');
+            abort(422, __('Only kit and assembly products can have components.'));
         }
     }
 
