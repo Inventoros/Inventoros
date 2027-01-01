@@ -90,7 +90,10 @@ class StockReservationController extends Controller
                 'search' => $validated['search'] ?? null,
             ],
             'product' => $product?->only(['id', 'name', 'sku']),
-            'owners' => StockReservation::query()->distinct()->orderBy('owner_type')->pluck('owner_type')->values(),
+            // Owners of the holds this user can see, not of every warehouse's.
+            'owners' => StockReservation::query()
+                ->tap(fn (Builder $query) => $this->warehouseAccess->scopeByLocation($query, $request->user(), 'location_id'))
+                ->distinct()->orderBy('owner_type')->pluck('owner_type')->values(),
             'canRelease' => $request->user()->hasPermission(Permission::MANAGE_STOCK),
         ]);
     }
