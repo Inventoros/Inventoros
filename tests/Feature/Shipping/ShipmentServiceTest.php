@@ -93,7 +93,9 @@ class ShipmentServiceTest extends TestCase
         $order = $this->makeOrder();
         $widgetLine = $order->items->firstWhere('product_id', $this->widget->id);
 
+        // The packer is told which item, not an internal line id.
         $this->expectException(ShippingException::class);
+        $this->expectExceptionMessage('Only 3 unit(s) of Widget (WID-1) are left to ship.');
 
         $this->service()->create($order, [
             'carrier' => 'manual',

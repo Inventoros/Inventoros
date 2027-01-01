@@ -609,8 +609,12 @@ final class ShipmentService
             $lines[$itemId] = ($lines[$itemId] ?? 0) + $quantity;
 
             if ($quantity < 0 || $lines[$itemId] > $remaining[$itemId]) {
+                // Name the item: the packer does not know internal line ids.
+                $item = OrderItem::whereKey($itemId)->first(['product_name', 'sku']);
+                $label = trim((string) $item?->product_name).(filled($item?->sku) ? " ({$item->sku})" : '');
+
                 throw new ShippingException(
-                    "Only {$remaining[$itemId]} unit(s) of line {$itemId} are left to ship."
+                    "Only {$remaining[$itemId]} unit(s) of ".($label !== '' ? $label : "line {$itemId}").' are left to ship.'
                 );
             }
         }
