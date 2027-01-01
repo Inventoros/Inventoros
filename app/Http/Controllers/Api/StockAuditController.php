@@ -42,7 +42,7 @@ class StockAuditController extends Controller
                 in_array($error->errorCode, ['stale_count', 'review_already_decided'], true) ? 409 : 422);
         }
 
-        return response()->json(['data' => new StockAuditItemResource($item->fresh(['product', 'countedByUser']))]);
+        return response()->json(['data' => new StockAuditItemResource($item->fresh(self::itemRelations()))]);
     }
 
     /**
@@ -100,14 +100,7 @@ class StockAuditController extends Controller
         $request->validate(['include_items' => ['sometimes', 'in:0,1,true,false']]);
         $stockAudit->load(['warehouseLocation', 'warehouse', 'creator']);
         if ($request->boolean('include_items', true)) {
-            $stockAudit->load([
-                'warehouseLocation', 'warehouse',
-                'creator',
-                'items.product', 'items.variant',
-                'items.variant',
-                'items.location',
-                'items.countedByUser',
-            ]);
+            $stockAudit->load(self::itemRelations('items.'));
         }
 
         return response()->json([
@@ -172,7 +165,7 @@ class StockAuditController extends Controller
 
         return response()->json([
             'message' => 'Count recorded',
-            'data' => new StockAuditItemResource($item->fresh(['product', 'countedByUser'])),
+            'data' => new StockAuditItemResource($item->fresh(self::itemRelations())),
         ]);
     }
 
@@ -204,6 +197,25 @@ class StockAuditController extends Controller
     {
         $audit->load(['warehouseLocation', 'warehouse', 'creator']);
 
-        return $includeItems ? $audit->load(['items.product', 'items.variant', 'items.location', 'items.countedByUser']) : $audit;
+        return $includeItems ? $audit->load(self::itemRelations('items.')) : $audit;
+    }
+
+    /**
+     * What a line carries. Archived products, variants and locations are
+     * still named, as on the web page (StockAuditReadService::relations()):
+     * an audit is a record of what was counted. The whole product and
+     * variant are loaded because the REST line embeds their resources.
+     *
+     * @return array<string, \Closure|string>
+     */
+    private static function itemRelations(string $prefix = ''): array
+    {
+        $names = array_keys(StockAuditReadService::relations());
+        $withTrashed = fn ($query) => $query->withTrashed();
+
+        return array_combine(
+            array_map(fn (string $name) => $prefix.$name, $names),
+            array_map(fn (string $name) => $name === 'countedByUser' ? fn ($query) => $query : $withTrashed, $names),
+        );
     }
 }
