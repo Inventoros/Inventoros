@@ -140,10 +140,10 @@ final class ReportAccessBoundariesTest extends TestCase
         });
     }
 
-    private function makeOrder(string $number, ?int $warehouseId): void
+    private function makeOrder(string $number, ?int $warehouseId, ?int $customerId = null): void
     {
         DB::table('orders')->insert([
-            'organization_id' => $this->organization->id, 'order_number' => $number, 'status' => 'pending',
+            'organization_id' => $this->organization->id, 'order_number' => $number, 'status' => 'pending', 'customer_id' => $customerId,
             'warehouse_id' => $warehouseId, 'subtotal' => 10, 'tax' => 0, 'total' => 10, 'currency' => 'USD',
             'order_date' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -189,6 +189,35 @@ final class ReportAccessBoundariesTest extends TestCase
         $schedule = $this->schedule($this->ordersReport($this->admin), $emails);
 
         $this->assertSame('sent', app(ScheduledReportRunner::class)->deliver($schedule->id, $emails));
+        Mail::assertSent(ScheduledReportEmail::class, 1);
+        Mail::assertSent(ScheduledReportEmail::class, fn ($mail) => $mail->hasTo($this->admin->email));
+    }
+
+    public function test_a_customers_order_count_follows_the_viewers_warehouses(): void
+    {
+        Mail::fake();
+        $this->grantReports($this->restricted, ['view_customers']);
+        $this->restricted->unsetRelation('roles');
+        $customer = DB::table('customers')->insertGetId([
+            'organization_id' => $this->organization->id, 'name' => 'Cleo', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->makeOrder('ORD-ALPHA', $this->warehouseA->id, $customer);
+        $this->makeOrder('ORD-BRAVO', $this->warehouseB->id, $customer);
+        $this->makeOrder('ORD-BRAVO-2', $this->warehouseB->id, $customer);
+        $preview = ['data_source' => 'customers', 'columns' => ['name', 'orders_count']];
+
+        $this->actingAs($this->restricted)->postJson(route('reports.builder.preview'), $preview)
+            ->assertOk()->assertJsonPath('data.0.orders_count', 1);
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), $preview)
+            ->assertOk()->assertJsonPath('data.0.orders_count', 3);
+
+        // An org-wide owner's count is not mailed to a restricted recipient.
+        $report = SavedReport::create([
+            'organization_id' => $this->organization->id, 'created_by' => $this->admin->id,
+            'name' => 'Customers', 'data_source' => 'customers', 'columns' => ['name', 'orders_count'], 'is_shared' => true,
+        ]);
+        $emails = [$this->restricted->email, $this->admin->email];
+        $this->assertSame('sent', app(ScheduledReportRunner::class)->deliver($this->schedule($report, $emails)->id, $emails));
         Mail::assertSent(ScheduledReportEmail::class, 1);
         Mail::assertSent(ScheduledReportEmail::class, fn ($mail) => $mail->hasTo($this->admin->email));
     }
