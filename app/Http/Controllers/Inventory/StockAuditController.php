@@ -265,9 +265,10 @@ class StockAuditController extends Controller
 
         $organizationId = $request->user()->organization_id;
 
-        // Verify location belongs to organization if provided
+        // Verify location belongs to organization if provided (the request
+        // lets an archived location through only as the draft's own).
         if (! empty($validated['warehouse_location_id'])) {
-            ProductLocation::where('id', $validated['warehouse_location_id'])
+            ProductLocation::withTrashed()->where('id', $validated['warehouse_location_id'])
                 ->forOrganization($organizationId)
                 ->firstOrFail();
         }
