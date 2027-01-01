@@ -202,11 +202,14 @@ class RoleController extends Controller
         // Load permission sets for the role
         $role->load('permissionSets');
 
-        // Get available permission sets
-        $permissionSets = PermissionSet::forOrganization($organizationId)
+        // The active sets to choose from, plus any switched-off set the role
+        // still has: it grants nothing, but the admin must see it to remove it.
+        $available = PermissionSet::forOrganization($organizationId)
             ->active()
             ->orderBy('position')
-            ->get()
+            ->get();
+        $switchedOff = $role->permissionSets->where('is_active', false)->whereNotIn('id', $available->pluck('id'));
+        $permissionSets = $available->concat($switchedOff)
             ->map(fn ($set) => [
                 'id' => $set->id,
                 'name' => $set->name,
@@ -216,7 +219,9 @@ class RoleController extends Controller
                 'permissions' => $set->permissions,
                 'permission_count' => $set->permission_count,
                 'is_template' => $set->is_template,
-            ]);
+                'is_active' => (bool) $set->is_active,
+            ])
+            ->values();
 
         return Inertia::render('Admin/Roles/Edit', [
             'role' => $role,

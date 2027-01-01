@@ -167,6 +167,7 @@ const fieldError = 'mt-1 text-xs text-status-danger';
                                     <div class="mt-2 flex items-center gap-2">
                                         <Badge variant="neutral" size="sm">{{ t('admin.roles.permissionsCount', { count: set.permission_count }, set.permission_count) }}</Badge>
                                         <Badge v-if="set.is_template" variant="info" size="sm">{{ t('admin.roles.create.template') }}</Badge>
+                                        <Badge v-if="set.is_active === false" variant="warning" size="sm">{{ t('common.inactive') }}</Badge>
                                     </div>
                                 </div>
                                 <div v-if="form.permission_set_ids.includes(set.id)" class="shrink-0">
