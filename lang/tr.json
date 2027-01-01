@@ -160,6 +160,7 @@
     "Delivery retry queued": "Teslimatı yeniden deneme kuyruğa alındı.",
     "Only a failed delivery can be retried.": "Yalnızca başarısız bir teslimat yeniden denenebilir.",
     "The retry could not be queued. Try again in a moment.": "Yeniden deneme kuyruğa alınamadı. Birazdan tekrar deneyin.",
+    "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.": "Yeniden deneme gönderildi ancak uç nokta kabul etmedi. Yanıtı teslimatta görebilirsiniz.",
     "Turn the webhook on to retry its deliveries.": "Teslimatlarını yeniden denemek için webhook'u açın.",
     "API token created. Copy it now, it will not be shown again.": "API belirteci oluşturuldu. Şimdi kopyalayın; tekrar gösterilmeyecek.",
     "API token revoked.": "API belirteci iptal edildi.",

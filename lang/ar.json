@@ -160,6 +160,7 @@
     "Delivery retry queued": "أُضيفت إعادة محاولة التسليم إلى قائمة الانتظار.",
     "Only a failed delivery can be retried.": "لا يمكن إعادة المحاولة إلا لتسليم فاشل.",
     "The retry could not be queued. Try again in a moment.": "تعذّر وضع إعادة المحاولة في قائمة الانتظار. حاول مرة أخرى بعد قليل.",
+    "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.": "أُرسلت إعادة المحاولة، لكن نقطة النهاية لم تقبلها. راجع التسليم لمعرفة ردّها.",
     "Turn the webhook on to retry its deliveries.": "فعّل Webhook لإعادة محاولة تسليماته.",
     "API token created. Copy it now, it will not be shown again.": "تم إنشاء رمز API. انسخه الآن، فلن يُعرض مرة أخرى.",
     "API token revoked.": "تم إلغاء رمز API.",

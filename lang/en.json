@@ -160,6 +160,7 @@
     "Delivery retry queued": "Delivery retry queued",
     "Only a failed delivery can be retried.": "Only a failed delivery can be retried.",
     "The retry could not be queued. Try again in a moment.": "The retry could not be queued. Try again in a moment.",
+    "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.": "The retry was sent, but the endpoint did not accept it. See the delivery for its answer.",
     "Turn the webhook on to retry its deliveries.": "Turn the webhook on to retry its deliveries.",
     "API token created. Copy it now, it will not be shown again.": "API token created. Copy it now, it will not be shown again.",
     "API token revoked.": "API token revoked.",
