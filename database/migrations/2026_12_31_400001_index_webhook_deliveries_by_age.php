@@ -18,11 +18,13 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (! Schema::hasIndex('webhook_deliveries', self::NEWEST)) {
+        // By columns: a host that already added the same index under another
+        // name must not get a second one on this fast-growing table.
+        if (! Schema::hasIndex('webhook_deliveries', ['webhook_id', 'created_at'])) {
             Schema::table('webhook_deliveries', fn (Blueprint $table) => $table->index(['webhook_id', 'created_at'], self::NEWEST));
         }
 
-        if (! Schema::hasIndex('webhook_deliveries', self::AGE)) {
+        if (! Schema::hasIndex('webhook_deliveries', ['created_at'])) {
             Schema::table('webhook_deliveries', fn (Blueprint $table) => $table->index(['created_at'], self::AGE));
         }
     }
