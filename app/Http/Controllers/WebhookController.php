@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Controller for managing webhook configurations.
@@ -196,6 +197,7 @@ class WebhookController extends Controller
 
         // Only from failed, and in one statement: a second click (or a
         // delivery still being tried) must not queue the same payload twice.
+        $attempts = $delivery->attempts;
         $claimed = WebhookDelivery::whereKey($delivery->id)
             ->where('status', WebhookDelivery::STATUS_FAILED)
             ->update(['status' => WebhookDelivery::STATUS_PENDING, 'attempts' => 0]);
@@ -204,7 +206,18 @@ class WebhookController extends Controller
             return redirect()->back()->with('error', __('Only a failed delivery can be retried.'));
         }
 
-        WebhookDeliveryJob::dispatch($delivery->refresh());
+        try {
+            WebhookDeliveryJob::dispatch($delivery->refresh());
+        } catch (Throwable $e) {
+            // The queue refused the job: put the delivery back to failed so
+            // it can be retried again, instead of leaving it pending forever.
+            report($e);
+            WebhookDelivery::whereKey($delivery->id)
+                ->where('status', WebhookDelivery::STATUS_PENDING)
+                ->update(['status' => WebhookDelivery::STATUS_FAILED, 'attempts' => $attempts]);
+
+            return redirect()->back()->with('error', __('The retry could not be queued. Try again in a moment.'));
+        }
 
         return redirect()->back()->with('success', __('Delivery retry queued'));
     }
