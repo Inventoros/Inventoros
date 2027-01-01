@@ -221,6 +221,20 @@ class User extends Authenticatable
     }
 
     /**
+     * The account signing in with $email, whatever capitals were typed (SQLite
+     * and PostgreSQL compare text case-sensitively). An exact match wins
+     * should two older accounts differ only in capitals; otherwise such an
+     * address matches neither.
+     */
+    public static function findForSignIn(string $email): ?self
+    {
+        $matches = static::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->limit(2)->get();
+
+        return $matches->first(fn (self $user) => $user->email === $email)
+            ?? ($matches->count() === 1 ? $matches->first() : null);
+    }
+
+    /**
      * The organization that owns the account (users.organization_id as
      * stored), whichever organization is active.
      */
