@@ -257,6 +257,25 @@ class CustomerControllerTest extends TestCase
         $this->assertSame('XAU', $legacy->fresh()->currency);
     }
 
+    public function test_a_long_address_or_note_saved_elsewhere_can_be_resaved_unchanged(): void
+    {
+        // PostgreSQL and SQLite hold TEXT past 16,000 characters, so a longer
+        // value written by an import or another surface must not make the
+        // edit form unsavable while it is left as it is.
+        $long = str_repeat('x', 20000);
+        $customer = $this->createCustomer();
+        $customer->forceFill(['billing_address' => $long, 'shipping_address' => $long, 'notes' => $long])->save();
+
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $customer), ['name' => 'Renamed', 'billing_address' => $long, 'shipping_address' => $long, 'notes' => $long])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $customer->fresh()->name);
+
+        $this->actingAs($this->admin)
+            ->put(route('customers.update', $customer), ['name' => 'Renamed', 'notes' => $long.'y'])
+            ->assertSessionHasErrors('notes');
+    }
+
     public function test_customer_creation_validates_required_fields(): void
     {
         $response = $this->actingAs($this->admin)
