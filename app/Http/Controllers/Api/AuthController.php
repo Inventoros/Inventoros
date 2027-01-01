@@ -72,13 +72,8 @@ class AuthController extends Controller
             );
         }
 
-        // Whatever capitals were typed, as on the web sign-in (SQLite and
-        // PostgreSQL compare text case-sensitively). An exact match wins
-        // should two older accounts differ only in capitals; otherwise such
-        // an address matches neither.
-        $matches = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->limit(2)->get();
-        $user = $matches->first(fn (User $candidate) => $candidate->email === $email)
-            ?? ($matches->count() === 1 ? $matches->first() : null);
+        // Whatever capitals were typed: the same lookup as the web sign-in.
+        $user = User::findForSignIn($email);
 
         // An unknown email still costs one password hash, the same work as
         // checking a wrong password, so response time does not reveal which
