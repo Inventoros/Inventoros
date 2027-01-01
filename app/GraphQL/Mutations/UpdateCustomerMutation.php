@@ -42,6 +42,8 @@ class UpdateCustomerMutation extends Mutation
         return CustomerArgs::rules(
             requireName: false,
             uniqueCode: Rule::unique('customers', 'code')->where('organization_id', $this->organizationId())->ignore($args['id'] ?? null),
+            organizationId: $this->organizationId(),
+            currentCurrency: isset($args['id']) ? Customer::forOrganization($this->organizationId())->whereKey($args['id'])->value('currency') : null,
         );
     }
 
@@ -50,7 +52,12 @@ class UpdateCustomerMutation extends Mutation
         $customer = Customer::forOrganization($this->organizationId())->find($args['id'])
             ?? throw new Error('Customer not found');
 
-        $customer->update(collect($args)->except('id')->all());
+        $data = collect($args)->except('id')->all();
+        if (isset($data['currency'])) {
+            $data['currency'] = CustomerArgs::normaliseCurrency($data['currency']);
+        }
+
+        $customer->update($data);
 
         return $customer;
     }

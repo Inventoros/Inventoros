@@ -37,13 +37,16 @@ class CreateCustomerMutation extends Mutation
 
     protected function rules(array $args = []): array
     {
-        return CustomerArgs::rules(requireName: true, uniqueCode: Rule::unique('customers', 'code')->where('organization_id', $this->organizationId()));
+        return CustomerArgs::rules(requireName: true, uniqueCode: Rule::unique('customers', 'code')->where('organization_id', $this->organizationId()), organizationId: $this->organizationId());
     }
 
     public function resolve($root, array $args)
     {
         $args['organization_id'] = $this->organizationId();
         $args['is_active'] = $args['is_active'] ?? true;
+        if (isset($args['currency'])) {
+            $args['currency'] = CustomerArgs::normaliseCurrency($args['currency']);
+        }
 
         return Customer::create($args);
     }
