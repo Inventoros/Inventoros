@@ -527,6 +527,33 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame('0.12', $first->fresh()->price);
     }
 
+    public function test_bulk_price_percentage_decrease_rounds_half_cents_up(): void
+    {
+        // 0.10 - 15% = 0.085 and 1.00 - 0.5% = 0.995: the new price is
+        // rounded once, so a half cent goes up on a decrease too.
+        $first = $this->createProduct(['name' => 'Washer', 'price' => 0.10]);
+        $second = $this->createProduct(['name' => 'Nut', 'sku' => 'NUT-1', 'price' => 1.00]);
+
+        $this->actingAs($this->admin)
+            ->post(route('products.bulk.update-price'), [
+                'ids' => [$first->id],
+                'type' => 'percentage',
+                'value' => -15,
+            ])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->admin)
+            ->post(route('products.bulk.update-price'), [
+                'ids' => [$second->id],
+                'type' => 'percentage',
+                'value' => -0.5,
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('0.09', $first->fresh()->price);
+        $this->assertSame('1.00', $second->fresh()->price);
+    }
+
     public function test_bulk_price_change_past_the_largest_price_changes_nothing(): void
     {
         // price is decimal(10, 2): MySQL and PostgreSQL refuse 109,999,989.00.
