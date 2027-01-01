@@ -210,6 +210,7 @@
     "Create a new audit to change its warehouse count scope.": "أنشئ جرداً جديداً لتغيير نطاق جرد المستودع.",
     "Invalid data source.": "مصدر البيانات غير صالح.",
     "Invalid columns: :columns": "أعمدة غير صالحة: :columns",
+    "No valid columns selected.": "لم يتم تحديد أي أعمدة صالحة.",
     "Recipients must be members of your organization: :recipients": "يجب أن يكون المستلمون أعضاء في مؤسستك: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "يجب أن يتمكن المستلمون من عرض هذا التقرير (:permissions): :recipients",
     "Give a reason for rejecting this request.": "أدخل سبباً لرفض هذا الطلب.",

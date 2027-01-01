@@ -210,6 +210,7 @@
     "Create a new audit to change its warehouse count scope.": "Maak een nieuwe inventarisatie om het telbereik van het magazijn te wijzigen.",
     "Invalid data source.": "Ongeldige gegevensbron.",
     "Invalid columns: :columns": "Ongeldige kolommen: :columns",
+    "No valid columns selected.": "Geen geldige kolommen geselecteerd.",
     "Recipients must be members of your organization: :recipients": "Ontvangers moeten lid zijn van uw organisatie: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "Ontvangers moeten dit rapport kunnen bekijken (:permissions): :recipients",
     "Give a reason for rejecting this request.": "Geef een reden voor het afwijzen van dit verzoek.",

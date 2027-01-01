@@ -421,7 +421,7 @@ class ReportBuilderController extends Controller
         $requestedColumns = array_intersect($validated['columns'], $validColumns);
 
         if (empty($requestedColumns)) {
-            return response()->json(['error' => 'No valid columns selected.'], 422);
+            return response()->json(['error' => __('No valid columns selected.')], 422);
         }
 
         try {

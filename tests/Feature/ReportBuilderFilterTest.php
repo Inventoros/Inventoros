@@ -295,6 +295,15 @@ class ReportBuilderFilterTest extends TestCase
         ])->assertOk()->assertJsonPath('total', 1);
     }
 
+    public function test_a_preview_without_a_known_column_answers_in_the_users_language(): void
+    {
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+
+        $this->actingAs($this->admin)->postJson(route('reports.builder.preview'), [
+            'data_source' => 'orders', 'columns' => ['no_such_column'],
+        ])->assertStatus(422)->assertJsonPath('error', 'Keine gültigen Spalten ausgewählt.');
+    }
+
     public function test_a_value_of_the_wrong_kind_is_left_out(): void
     {
         $this->order('A', '2026-11-10 10:00:00');

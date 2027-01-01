@@ -210,6 +210,7 @@
     "Create a new audit to change its warehouse count scope.": "Cree una nueva auditoría para cambiar el alcance del recuento del almacén.",
     "Invalid data source.": "Fuente de datos no válida.",
     "Invalid columns: :columns": "Columnas no válidas: :columns",
+    "No valid columns selected.": "No se ha seleccionado ninguna columna válida.",
     "Recipients must be members of your organization: :recipients": "Los destinatarios deben ser miembros de su organización: :recipients",
     "Recipients must be able to view this report (:permissions): :recipients": "Los destinatarios deben poder ver este informe (:permissions): :recipients",
     "Give a reason for rejecting this request.": "Indique un motivo para rechazar esta solicitud.",
