@@ -81,4 +81,32 @@ class StockAuditFormValidationTest extends TestCase
 
         $this->assertNull($draft->fresh()->warehouse_location_id);
     }
+
+    public function test_a_draft_whose_location_was_archived_can_still_be_renamed(): void
+    {
+        $location = $this->makeLocation($this->admin->organization, 'Back bin');
+        $draft = app(StockAuditService::class)->create((int) $this->admin->organization_id, $this->admin, [
+            'name' => 'Draft', 'audit_type' => 'full', 'warehouse_location_id' => $location->id,
+        ]);
+        $location->delete();
+
+        // The edit form sends the draft's location back unchanged.
+        $this->actingAs($this->admin)->put(route('stock-audits.update', $draft), [
+            'name' => 'Draft renamed', 'audit_type' => 'full', 'warehouse_location_id' => $location->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Draft renamed', $draft->fresh()->name);
+        $this->assertSame($location->id, $draft->fresh()->warehouse_location_id);
+    }
+
+    public function test_a_draft_cannot_be_moved_to_an_archived_location(): void
+    {
+        $draft = app(StockAuditService::class)->create((int) $this->admin->organization_id, $this->admin, ['name' => 'Draft', 'audit_type' => 'full']);
+        $archived = $this->makeLocation($this->admin->organization, 'Old bin');
+        $archived->delete();
+
+        $this->actingAs($this->admin)->put(route('stock-audits.update', $draft), [
+            'name' => 'Draft', 'audit_type' => 'full', 'warehouse_location_id' => $archived->id,
+        ])->assertSessionHasErrors('warehouse_location_id');
+    }
 }
