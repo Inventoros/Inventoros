@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
+use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Mail\Concerns\AppliesOrganizationMailConfig;
 use App\Mail\Concerns\RetriesQueuedDelivery;
 use App\Mail\Concerns\UsesOrganizationBranding;
@@ -79,7 +81,8 @@ class ScheduledReportEmail extends Mailable
                 'reportName' => $this->reportName,
                 'frequency' => $this->frequency,
                 'filename' => $this->filename,
-                'generatedAt' => now()->format('M j, Y H:i'),
+                // On the organization's clock, like the schedule's time.
+                'generatedAt' => now(OrganizationCalendar::timezone(Organization::query()->withoutGlobalScopes()->find($this->data['organization_id'])))->format('M j, Y H:i'),
             ])
             ->attachData($this->attachmentContent(), $this->filename, ['mime' => $this->mimeType]);
     }

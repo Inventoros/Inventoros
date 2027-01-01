@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Reporting\Services;
 
+use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Reporting\Models\SavedReport;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -55,7 +57,11 @@ class SavedReportRenderer
             $rows[] = $cells;
         }
 
-        return $this->exporter->render($format, $report->name, $headers, $rows, [
+        // Dated on the report's organization's clock, also when it is
+        // rendered for a schedule with nobody signed in.
+        $exporter = $this->exporter->inTimezone(OrganizationCalendar::timezone(Organization::query()->withoutGlobalScopes()->find($report->organization_id)));
+
+        return $exporter->render($format, $report->name, $headers, $rows, [
             'Data source: '.($source['label'] ?? $report->data_source).'. '.count($rows).' rows.',
         ]);
     }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Reports;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Reporting\Models\ReportSchedule;
 use App\Domains\Reporting\Models\SavedReport;
 use App\Domains\Reporting\Services\ReportDataService;
@@ -382,7 +383,7 @@ class ReportBuilderController extends Controller
         // Keep the original download name shape for saved reports, with the
         // name reduced to a slug: "/" or "\" in a filename makes the
         // download fail.
-        $filename = (Str::slug($savedReport->name, '_') ?: 'report').'_'.now()->format('Y-m-d').'.'.$format;
+        $filename = (Str::slug($savedReport->name, '_') ?: 'report').'_'.OrganizationCalendar::today(Organization::query()->withoutGlobalScopes()->find($savedReport->organization_id))->format('Y-m-d').'.'.$format;
 
         return response()->streamDownload(function () use ($rendered): void {
             echo $rendered->content;
