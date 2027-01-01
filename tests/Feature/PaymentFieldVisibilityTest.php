@@ -192,7 +192,8 @@ final class PaymentFieldVisibilityTest extends TestCase
 
         $this->actingAs($this->viewer)->get(route('returns.show', $return))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('returnOrder.order.amount_paid', '30.00')->etc());
+            // The return page names the order; its payment position is on the order page.
+            ->assertInertia(fn (Assert $page) => $page->has('returnOrder.order.order_number')->missing('returnOrder.order.amount_paid')->etc());
     }
 
     public function test_the_dashboard_recent_orders_hide_payment_fields_without_view_payments(): void

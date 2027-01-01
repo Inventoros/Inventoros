@@ -139,7 +139,8 @@ final class NestedProductPageVisibilityTest extends TestCase
         $this->assertNamed($this->actingAs($user)->get(route('stock-transfers.show', $transfer)), 'transfer.items.0.product');
         $response = $this->actingAs($user)->get(route('returns.show', $return));
         $this->assertNamed($response, 'returnOrder.items.0.product');
-        $this->assertNamed($response, 'returnOrder.order.items.0.product');
+        // The order's other lines are not sent with the return at all.
+        $response->assertInertia(fn (Assert $page) => $page->missing('returnOrder.order.items'));
         $this->assertNamed($this->actingAs($user)->get(route('returns.create', ['order_id' => $this->order->id])), 'order.items.0.product');
     }
 

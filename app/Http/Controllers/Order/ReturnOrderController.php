@@ -158,12 +158,12 @@ class ReturnOrderController extends Controller
 
         app(ReturnOrderService::class)->authorizeView($returnOrder, auth()->user());
 
-        $returnOrder->load(['order.items.product', 'items.product', 'items.variant', 'items.orderItem', 'processor:id,name']);
+        // Of the order, the page shows its number and currency: its customer
+        // details and other lines are view_orders data.
+        $returnOrder->load(['order:id,order_number,currency', 'items.product', 'items.variant', 'items.orderItem', 'processor:id,name']);
         // Without view_products, the products and variants are named only.
         ProductVisibility::narrowModels(request()->user(), $returnOrder->items->pluck('product'));
         ProductVisibility::narrowModels(request()->user(), $returnOrder->items->pluck('variant'));
-        ProductVisibility::narrowModels(request()->user(), $returnOrder->order?->items->pluck('product'));
-        PaymentVisibility::hideOnOrders(auth()->user(), $returnOrder->order);
 
         return Inertia::render('Returns/Show', [
             'pluginComponents' => plugin_slots('returns.show', ['header', 'actions', 'footer']),
