@@ -355,8 +355,13 @@ Product, order and user exports are written to the file a row at a time, so
 the memory they need does not grow with the number of rows: a 50,000-line order
 export finishes within a 192 MB PHP memory limit.
 
-Imports, report exports and the activity log export still hold the whole
-spreadsheet in memory (`EXCEL_CACHE_DRIVER=memory`, the default). You can opt in
+Product and order imports of CSV and XLSX files are read a row at a time too: a
+50,000-row order or product file imports within a 192 MB limit. An order
+import keeps the rows in a temporary file until it has seen every order, so
+the temporary directory needs room for about the size of the file again. XLS
+files, user imports, report exports and the activity log export still hold the
+whole spreadsheet in memory (`EXCEL_CACHE_DRIVER=memory`, the default); a CSV
+that is not UTF-8 is also converted in memory. You can opt in
 to `EXCEL_CACHE_DRIVER=batch`, which moves cells above 60,000 to the store named
 by `EXCEL_CACHE_STORAGE` (default `excel`, files in
 `storage/framework/cache/excel`). That saves memory but writes one file per cell
