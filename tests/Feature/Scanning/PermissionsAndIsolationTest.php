@@ -113,7 +113,7 @@ final class PermissionsAndIsolationTest extends TestCase
             $this->assertSame($uri, $route->uri(), $name);
             $this->assertContains($method, $route->methods(), $name);
             $this->assertContains('auth', $route->gatherMiddleware(), $name);
-            $this->assertContains('throttle:600,1', $route->gatherMiddleware(), $name);
+            $this->assertContains('throttle:600,1,scan', $route->gatherMiddleware(), $name);
         }
     }
 

@@ -16,12 +16,14 @@ use Illuminate\Support\Facades\Route;
 | permissions on the server (StationPermissions), so no permission
 | middleware is set here; resolve needs view_products, like the other
 | barcode lookups. A handheld scanner sends many requests a minute, hence
-| the generous throttle. Ids are at most 18 digits, so one too large for an
-| integer is not found rather than failing the controller's int parameter.
+| the generous throttle, with a counter of its own so that scanning does
+| not use up the limits of the user's other routes. Ids are at most 18
+| digits, so one too large for an integer is not found rather than failing
+| the controller's int parameter.
 |
 */
 
-Route::prefix('scan')->name('scan.')->middleware('throttle:600,1')->group(function () {
+Route::prefix('scan')->name('scan.')->middleware('throttle:600,1,scan')->group(function () {
     Route::post('/resolve', [StationController::class, 'resolve'])->name('resolve');
     Route::post('/sessions', [StationController::class, 'open'])->name('sessions.store');
     Route::get('/sessions/{session}', [StationController::class, 'show'])->where('session', '[0-9]{1,18}')->name('sessions.show');
