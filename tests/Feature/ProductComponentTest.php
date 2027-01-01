@@ -219,6 +219,29 @@ class ProductComponentTest extends TestCase
         $response->assertJsonValidationErrors('component_product_id');
     }
 
+    public function test_component_refusals_are_in_the_users_language(): void
+    {
+        $kit = $this->createProduct(['name' => 'Kit Product', 'type' => 'kit']);
+        $inner = $this->createProduct(['name' => 'Inner Kit', 'type' => 'kit']);
+        $this->actingAs($this->admin)
+            ->postJson(route('products.components.store', $inner), ['component_product_id' => $kit->id, 'quantity' => 1])
+            ->assertStatus(201);
+
+        $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->postJson(route('products.components.store', $kit), ['component_product_id' => $kit->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.component_product_id.0', 'Ein Produkt kann keine Komponente von sich selbst sein.');
+
+        $this->withCredentials()
+            ->withUnencryptedCookie('locale', 'de')
+            ->actingAs($this->admin)
+            ->postJson(route('products.components.store', $kit), ['component_product_id' => $inner->id, 'quantity' => 1])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.component_product_id.0', 'Diese Komponente würde einen Zirkelbezug erzeugen.');
+    }
+
     // ==================== UPDATE COMPONENT TESTS ====================
 
     public function test_can_update_component_quantity(): void
