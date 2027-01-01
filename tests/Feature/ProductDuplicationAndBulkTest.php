@@ -246,6 +246,22 @@ class ProductDuplicationAndBulkTest extends TestCase
         $this->assertSame('4006381333931', $product->fresh()->barcode);
     }
 
+    public function test_duplicate_of_a_product_with_a_long_sku_fits_the_sku_column(): void
+    {
+        // sku is varchar(255): MySQL and PostgreSQL refuse a longer copy SKU.
+        $long = str_repeat('A', 253);
+        $product = $this->createProduct(['sku' => $long]);
+        $this->createProduct(['sku' => str_repeat('A', 250).'-COPY', 'name' => 'Earlier copy']);
+
+        $this->actingAs($this->admin)
+            ->post(route('products.duplicate', $product))
+            ->assertSessionHas('success');
+
+        $copy = Product::where('name', 'Test Product (Copy)')->firstOrFail();
+        $this->assertSame(str_repeat('A', 248).'-COPY-1', $copy->sku);
+        $this->assertSame(255, mb_strlen($copy->sku));
+    }
+
     public function test_duplicated_product_has_zero_stock(): void
     {
         $product = $this->createProduct(['stock' => 500]);
