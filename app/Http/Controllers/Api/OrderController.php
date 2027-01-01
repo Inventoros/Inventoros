@@ -120,11 +120,13 @@ class OrderController extends Controller
             'external_id' => ['nullable', 'string', 'max:255'],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_email' => ['nullable', 'email', 'max:255'],
-            'customer_address' => ['nullable', 'string'],
+            // TEXT columns: 16,000 characters fit on MySQL in any character
+            // set. The date is a timestamp column. Same bounds as the web form.
+            'customer_address' => ['nullable', 'string', 'max:16000'],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
             'currency' => ['nullable', 'string', 'max:3'],
-            'order_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
+            'order_date' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before:2038-01-19'],
+            'notes' => ['nullable', 'string', 'max:16000'],
             'metadata' => ['nullable', 'array'],
             'items' => ['required', 'array', 'min:1', 'max:500'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
@@ -216,9 +218,9 @@ class OrderController extends Controller
         $validated = $request->validate([
             'customer_name' => ['sometimes', 'string', 'max:255'],
             'customer_email' => ['nullable', 'email', 'max:255'],
-            'customer_address' => ['nullable', 'string'],
+            'customer_address' => ['nullable', 'string', 'max:16000'],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:16000'],
             'metadata' => ['nullable', 'array'],
             // Order-level discount; the totals are recomputed on the server.
             'discount_type' => ['sometimes', 'nullable', Rule::in(DiscountType::values())],

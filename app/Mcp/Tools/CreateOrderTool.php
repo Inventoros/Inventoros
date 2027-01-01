@@ -52,7 +52,7 @@ class CreateOrderTool extends McpTool
             'customer_address' => ['nullable', 'string', 'max:5000'],
             'currency' => ['nullable', 'string', 'max:3'],
             'status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
-            'order_date' => ['nullable', 'date'],
+            'order_date' => ['nullable', 'date', 'after_or_equal:1970-01-02', 'before:2038-01-19'],
             'notes' => ['nullable', 'string', 'max:5000'],
             'items' => ['required', 'array', 'min:1', 'max:200'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('organization_id', $orgId)->whereNull('deleted_at')],
