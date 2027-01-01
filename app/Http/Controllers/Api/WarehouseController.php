@@ -121,9 +121,8 @@ class WarehouseController extends Controller
 
         app(WarehouseAccessService::class)->authorizeWarehouse($request->user(), $warehouse->id);
 
-        $validated = $request->validated();
-
-        $warehouse->update($validated);
+        // The default warehouse stays active (a 422 otherwise).
+        $warehouse = app(WarehouseService::class)->update($warehouse, $request->validated());
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([

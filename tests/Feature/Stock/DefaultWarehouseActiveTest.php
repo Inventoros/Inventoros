@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Stock;
 
+use App\Models\Auth\Organization;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\WarehouseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Warehouses\WarehouseAccessFixture;
 use Tests\TestCase;
 
 /**
  * Orders and order imports without a warehouse fall back to the default
  * warehouse, and an inactive warehouse takes no orders, so the default
- * stays active.
+ * stays active: on the web, over the API, for an organization's first
+ * warehouse, and when a deactivation and a make-default race.
  */
 class DefaultWarehouseActiveTest extends TestCase
 {
@@ -30,7 +37,18 @@ class DefaultWarehouseActiveTest extends TestCase
         $this->actingAs($this->admin)
             ->put(route('warehouses.update', $this->warehouseA), ['name' => 'Alpha Warehouse', 'code' => 'WH-ALPHA', 'is_active' => false])
             ->assertSessionHasErrors('is_active')
-            ->assertSessionHas('error');
+            ->assertSessionMissing('error');
+
+        $this->assertTrue($this->warehouseA->fresh()->is_active);
+    }
+
+    public function test_the_default_warehouse_cannot_be_deactivated_over_the_api(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->putJson('/api/v1/warehouses/'.$this->warehouseA->id, ['name' => 'Alpha Warehouse', 'code' => 'WH-ALPHA', 'is_active' => false])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('is_active');
 
         $this->assertTrue($this->warehouseA->fresh()->is_active);
     }
@@ -54,5 +72,60 @@ class DefaultWarehouseActiveTest extends TestCase
 
         $this->assertTrue($this->warehouseA->fresh()->is_default);
         $this->assertFalse($this->warehouseB->fresh()->is_default);
+    }
+
+    public function test_a_deactivation_read_before_a_make_default_is_refused(): void
+    {
+        $stale = Warehouse::findOrFail($this->warehouseB->id);
+        app(WarehouseService::class)->makeDefault(Warehouse::findOrFail($this->warehouseB->id));
+
+        $this->expectRefusal(fn () => app(WarehouseService::class)->update($stale, ['is_active' => false]));
+
+        $this->assertTrue($this->warehouseB->fresh()->is_active);
+        $this->assertTrue($this->warehouseB->fresh()->is_default);
+    }
+
+    public function test_a_make_default_read_before_a_deactivation_is_refused(): void
+    {
+        $stale = Warehouse::findOrFail($this->warehouseB->id);
+        app(WarehouseService::class)->update(Warehouse::findOrFail($this->warehouseB->id), ['is_active' => false]);
+
+        $this->expectRefusal(fn () => app(WarehouseService::class)->makeDefault($stale));
+
+        $this->assertTrue($this->warehouseA->fresh()->is_default);
+        $this->assertFalse($this->warehouseB->fresh()->is_default);
+    }
+
+    public function test_an_organizations_first_warehouse_cannot_be_created_inactive(): void
+    {
+        $organization = Organization::create(['name' => 'Fresh Org', 'email' => 'fresh@org.test', 'currency' => 'USD', 'timezone' => 'UTC']);
+        $admin = User::factory()->admin()->forOrganization($organization->id)->create();
+
+        $this->actingAs($admin)
+            ->post(route('warehouses.store'), ['name' => 'First', 'code' => 'WH-1', 'is_active' => false])
+            ->assertSessionHasErrors('is_active');
+        $this->assertSame(0, Warehouse::withoutGlobalScopes()->where('organization_id', $organization->id)->count());
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/warehouses', ['name' => 'First', 'code' => 'WH-1', 'is_active' => false])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('is_active');
+
+        $this->actingAs($admin)
+            ->post(route('warehouses.store'), ['name' => 'First', 'code' => 'WH-1'])
+            ->assertSessionHasNoErrors();
+        $first = Warehouse::withoutGlobalScopes()->where('organization_id', $organization->id)->sole();
+        $this->assertTrue($first->is_default);
+        $this->assertTrue($first->is_active);
+    }
+
+    private function expectRefusal(callable $action): void
+    {
+        try {
+            $action();
+            $this->fail('The default warehouse must stay active.');
+        } catch (ValidationException) {
+            // Refused under the lock.
+        }
     }
 }

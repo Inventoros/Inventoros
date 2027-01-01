@@ -68,6 +68,7 @@
     "Warehouse user assignments updated successfully.": "Actualización completada: Asignaciones de usuarios del almacén.",
     "Default warehouse updated successfully.": "Actualización completada: Almacén predeterminado.",
     "The default warehouse must stay active. Make another warehouse the default first.": "El almacén predeterminado debe seguir activo. Primero establezca otro almacén como predeterminado.",
+    "The first warehouse becomes the default and must be active.": "El primer almacén pasa a ser el predeterminado y debe estar activo.",
     "Activate this warehouse before making it the default.": "Active este almacén antes de establecerlo como predeterminado.",
     "Webhook created successfully": "Creación completada: Webhook.",
     "Webhook updated successfully": "Actualización completada: Webhook.",

@@ -68,6 +68,7 @@
     "Warehouse user assignments updated successfully.": "Aktualisiert: Lagerbenutzerzuweisungen.",
     "Default warehouse updated successfully.": "Aktualisiert: Standardlager.",
     "The default warehouse must stay active. Make another warehouse the default first.": "Das Standardlager muss aktiv bleiben. Legen Sie zuerst ein anderes Lager als Standard fest.",
+    "The first warehouse becomes the default and must be active.": "Das erste Lager wird zum Standardlager und muss aktiv sein.",
     "Activate this warehouse before making it the default.": "Aktivieren Sie dieses Lager, bevor Sie es als Standard festlegen.",
     "Webhook created successfully": "Erstellt: Webhook.",
     "Webhook updated successfully": "Aktualisiert: Webhook.",

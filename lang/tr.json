@@ -68,6 +68,7 @@
     "Warehouse user assignments updated successfully.": "Güncellendi: Depo kullanıcı atamaları.",
     "Default warehouse updated successfully.": "Güncellendi: Varsayılan depo.",
     "The default warehouse must stay active. Make another warehouse the default first.": "Varsayılan depo etkin kalmalıdır. Önce başka bir depoyu varsayılan yapın.",
+    "The first warehouse becomes the default and must be active.": "İlk depo varsayılan depo olur ve etkin olmalıdır.",
     "Activate this warehouse before making it the default.": "Varsayılan yapmadan önce bu depoyu etkinleştirin.",
     "Webhook created successfully": "Oluşturuldu: Webhook.",
     "Webhook updated successfully": "Güncellendi: Webhook.",
