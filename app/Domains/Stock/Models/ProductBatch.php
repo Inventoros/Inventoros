@@ -121,7 +121,9 @@ class ProductBatch extends Model
      */
     public static function generateBatchNumber(int $organizationId): string
     {
-        $prefix = 'BATCH-'.now()->format('Ymd').'-';
+        // The organization's day, not the server's.
+        $day = OrganizationCalendar::today(Organization::query()->withoutGlobalScopes()->find($organizationId));
+        $prefix = 'BATCH-'.$day->format('Ymd').'-';
 
         // Longest first, then highest, as SequenceNumber orders: the first
         // number whose tail is all digits holds the counter's maximum.
