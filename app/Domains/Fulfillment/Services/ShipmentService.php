@@ -224,21 +224,48 @@ final class ShipmentService
             $carrier = $this->carriers->for($shipment->carrier, (int) $shipment->organization_id);
             $label = $carrier->buyLabel($shipment, ShippingRate::fromArray($rateData));
 
-            // Paid for: record it before anything else can fail.
-            $shipment->forceFill([
-                'status' => ShipmentStatus::LABEL_CREATED,
-                'carrier_name' => $label->carrierName,
-                'service' => $label->service,
-                'tracking_number' => $label->trackingNumber,
-                'tracking_url' => $this->httpUrl($label->trackingUrl) ?? TrackingUrls::guess($label->carrierName, $label->trackingNumber),
-                'label_url' => $this->httpUrl($label->labelUrl),
-                'carrier_tracker_id' => $label->carrierTrackerId,
-                'cost' => $label->cost,
-                'currency' => $label->currency,
-                'carrier_response' => $label->raw,
-            ])->save();
+            // Paid for: record it before anything else can fail. Under the
+            // order-then-shipment locks cancel() takes: the shipment may have
+            // been cancelled, or marked shipped, while the carrier sold the
+            // label, and that status must not be overwritten.
+            $status = DB::transaction(function () use ($shipment, $label) {
+                Order::withoutGlobalScopes()->whereKey($shipment->order_id)->lockForUpdate()->first();
+                $locked = Shipment::withoutGlobalScopes()->whereKey($shipment->getKey())->lockForUpdate()->firstOrFail();
+
+                $locked->forceFill([
+                    'status' => $locked->status === ShipmentStatus::PENDING ? ShipmentStatus::LABEL_CREATED : $locked->status,
+                    'carrier_name' => $label->carrierName,
+                    'service' => $label->service,
+                    'tracking_number' => $label->trackingNumber,
+                    'tracking_url' => $this->httpUrl($label->trackingUrl) ?? TrackingUrls::guess($label->carrierName, $label->trackingNumber),
+                    'label_url' => $this->httpUrl($label->labelUrl),
+                    'carrier_tracker_id' => $label->carrierTrackerId,
+                    'cost' => $label->cost,
+                    'currency' => $label->currency,
+                    'carrier_response' => $label->raw,
+                ])->save();
+
+                $shipment->setRawAttributes($locked->getAttributes(), true);
+
+                return $locked->status;
+            });
         } finally {
             $lock->release();
+        }
+
+        if ($status === ShipmentStatus::CANCELLED) {
+            try {
+                $carrier->void($shipment);
+            } catch (ShippingException $e) {
+                Log::warning('Could not void a label bought for a cancelled shipment', [
+                    'shipment_id' => $shipment->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                throw new ShippingException('This shipment was cancelled while its label was being bought, and the label could not be voided: void it with the carrier.');
+            }
+
+            throw new ShippingException('This shipment was cancelled while its label was being bought. The label was voided.');
         }
 
         $this->storeLabel($shipment);
