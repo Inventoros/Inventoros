@@ -321,7 +321,7 @@ class StationService
 
         // A retry of a scan that was applied before the session closed gets
         // its first answer, not a refusal.
-        $existing = $this->existing((int) $user->organization_id, (string) $input['client_id']);
+        $existing = $this->existingFor($user, (string) $input['client_id']);
         if ($existing !== null) {
             return ['scan' => $existing, 'duplicate' => true];
         }
@@ -1667,7 +1667,7 @@ class StationService
     {
         $organizationId = (int) $user->organization_id;
 
-        $existing = $this->existing($organizationId, $clientId);
+        $existing = $this->existingFor($user, $clientId);
         if ($existing !== null) {
             return ['scan' => $existing, 'duplicate' => true];
         }
@@ -1723,6 +1723,22 @@ class StationService
     private function existing(int $organizationId, string $clientId): ?Scan
     {
         return Scan::forOrganization($organizationId)->where('client_id', $clientId)->first();
+    }
+
+    /**
+     * The user's own earlier scan under this client id. The key is unique
+     * per organization, so one a colleague already used is refused rather
+     * than answered with their scan.
+     */
+    private function existingFor(User $user, string $clientId): ?Scan
+    {
+        $scan = $this->existing((int) $user->organization_id, $clientId);
+
+        if ($scan !== null && (int) $scan->user_id !== (int) $user->id) {
+            throw StationRefusal::because('This scan could not be sent. Scan it again.');
+        }
+
+        return $scan;
     }
 
     private function transferAndMaybeComplete(User $user, Product $product, ?ProductVariant $variant, int $from, int $to, int $quantity): StockTransfer

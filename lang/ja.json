@@ -362,6 +362,7 @@
     "Moved at the scan station": "スキャンステーションで移動",
     "You do not have permission for this workflow.": "このワークフローの権限がありません。",
     "This session is closed. Start a new one.": "このセッションは終了しています。新しいセッションを開始してください。",
+    "This scan could not be sent. Scan it again.": "このスキャンを送信できませんでした。もう一度スキャンしてください。",
     "This session belongs to another user.": "このセッションは別のユーザーのものです。",
     "Nothing to confirm in this workflow.": "このワークフローには確定できる内容がありません。",
     "Scan a product first.": "まず商品をスキャンしてください。",

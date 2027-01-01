@@ -362,6 +362,7 @@
     "Moved at the scan station": "Moved at the scan station",
     "You do not have permission for this workflow.": "You do not have permission for this workflow.",
     "This session is closed. Start a new one.": "This session is closed. Start a new one.",
+    "This scan could not be sent. Scan it again.": "This scan could not be sent. Scan it again.",
     "This session belongs to another user.": "This session belongs to another user.",
     "Nothing to confirm in this workflow.": "Nothing to confirm in this workflow.",
     "Scan a product first.": "Scan a product first.",

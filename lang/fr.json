@@ -362,6 +362,7 @@
     "Moved at the scan station": "Déplacé au poste de scan",
     "You do not have permission for this workflow.": "Vous n'avez pas la permission pour ce workflow.",
     "This session is closed. Start a new one.": "Cette session est fermée. Démarrez-en une nouvelle.",
+    "This scan could not be sent. Scan it again.": "Ce scan n'a pas pu être envoyé. Scannez-le à nouveau.",
     "This session belongs to another user.": "Cette session appartient à un autre utilisateur.",
     "Nothing to confirm in this workflow.": "Rien à confirmer dans ce workflow.",
     "Scan a product first.": "Scannez d'abord un produit.",

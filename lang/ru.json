@@ -362,6 +362,7 @@
     "Moved at the scan station": "Перемещено на станции сканирования",
     "You do not have permission for this workflow.": "У вас нет прав на этот workflow.",
     "This session is closed. Start a new one.": "Эта сессия закрыта. Начните новую.",
+    "This scan could not be sent. Scan it again.": "Не удалось отправить это сканирование. Отсканируйте ещё раз.",
     "This session belongs to another user.": "Эта сессия принадлежит другому пользователю.",
     "Nothing to confirm in this workflow.": "В этом workflow нечего подтверждать.",
     "Scan a product first.": "Сначала отсканируйте товар.",
