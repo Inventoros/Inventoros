@@ -228,7 +228,14 @@ class User extends Authenticatable
      */
     public static function findForSignIn(string $email): ?self
     {
-        $matches = static::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))])->limit(2)->get();
+        // The exact address too: SQLite's LOWER() folds only ASCII letters,
+        // so "JÖRG@x.com" never equals its Unicode lowercase there. Exact
+        // matches sort first so the limit never drops one.
+        $matches = static::query()
+            ->where(fn ($query) => $query->where('email', $email)->orWhereRaw('LOWER(email) = ?', [mb_strtolower(trim($email))]))
+            ->orderByRaw('CASE WHEN email = ? THEN 0 ELSE 1 END', [$email])
+            ->limit(2)
+            ->get();
 
         return $matches->first(fn (self $user) => $user->email === $email)
             ?? ($matches->count() === 1 ? $matches->first() : null);
