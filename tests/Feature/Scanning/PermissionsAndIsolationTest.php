@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Scanning;
 
 use App\Domains\Fulfillment\Services\ShipmentService;
+use App\Domains\Organizations\Models\User;
 use App\Domains\Scanning\Models\Scan;
 use App\Domains\Scanning\Models\ScanSession;
 use App\Domains\Scanning\Support\StationPermissions;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Scanning\Concerns\StationWorld;
 use Tests\TestCase;
@@ -185,6 +188,70 @@ final class PermissionsAndIsolationTest extends TestCase
 
         $this->assertSame(6, (int) $this->bolt->fresh()->stock);
         $this->assertSame(1, Scan::where('client_id', 'shared-key')->count());
+    }
+
+    public function test_a_colleague_taking_the_client_id_at_the_same_moment_does_not_return_their_scan(): void
+    {
+        // Both requests pass the "already used?" check; the colleague's row
+        // lands first, so this one's claim hits the unique key.
+        $user = $this->workerFor('adjust');
+        $colleague = $this->workerFor('adjust');
+        $session = $this->sessionId($user, 'adjust');
+        $this->raceClientId($colleague, 'race-key', fn (QueryExecuted $q) => str_starts_with(strtolower($q->sql), 'select')
+            && str_contains($q->sql, 'client_id'), 2);
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => -1, 'type' => 'damage'], 'race-key')
+            ->assertStatus(422)
+            ->assertJsonMissingPath('scan.id');
+
+        $this->assertSame(10, (int) $this->bolt->fresh()->stock);
+        $this->assertSame([$colleague->id], Scan::where('client_id', 'race-key')->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    public function test_a_colleague_taking_the_client_id_before_a_refusal_is_stored_does_not_return_their_scan(): void
+    {
+        // The scan is refused (more than the bin holds); the colleague's row
+        // lands between the rollback and the stored refusal.
+        $user = $this->workerFor('adjust');
+        $colleague = $this->workerFor('adjust');
+        $session = $this->sessionId($user, 'adjust');
+        $rival = false;
+        Event::listen(TransactionRolledBack::class, function () use ($colleague, &$rival): void {
+            // The scan's own transaction, not an inner one: its claim is gone.
+            if (! $rival && ! Scan::where('client_id', 'refusal-key')->exists()) {
+                $rival = true;
+                $this->rivalScan($colleague, 'refusal-key');
+            }
+        });
+
+        $this->scan($user, $session, ['product_id' => $this->bolt->id, 'location_id' => $this->binA->id, 'quantity' => -50, 'type' => 'damage'], 'refusal-key')
+            ->assertStatus(422)
+            ->assertJsonMissingPath('scan.id');
+
+        $this->assertTrue($rival);
+        $this->assertSame([$colleague->id], Scan::where('client_id', 'refusal-key')->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /**
+     * Insert a colleague's scan under $clientId right after the $nth query
+     * matching $when.
+     */
+    private function raceClientId(User $colleague, string $clientId, \Closure $when, int $nth): void
+    {
+        $seen = 0;
+        DB::listen(function (QueryExecuted $query) use ($colleague, $clientId, $when, $nth, &$seen): void {
+            if ($when($query) && ++$seen === $nth) {
+                $this->rivalScan($colleague, $clientId);
+            }
+        });
+    }
+
+    private function rivalScan(User $colleague, string $clientId): void
+    {
+        Scan::create([
+            'organization_id' => $colleague->organization_id, 'user_id' => $colleague->id, 'client_id' => $clientId,
+            'workflow' => 'adjust', 'action' => 'adjust', 'outcome' => Scan::APPLIED, 'message' => 'Colleague private message',
+        ]);
     }
 
     public function test_opening_the_same_workflow_again_resumes_the_open_session(): void

@@ -1709,7 +1709,8 @@ class StationService
 
             return ['scan' => $scan, 'duplicate' => false];
         } catch (UniqueConstraintViolationException $e) {
-            $existing = $this->existing($organizationId, $clientId);
+            // The user's own concurrent retry; a colleague's key is refused.
+            $existing = $this->existingFor($user, $clientId);
             if ($existing !== null) {
                 return ['scan' => $existing, 'duplicate' => true];
             }
@@ -1728,7 +1729,7 @@ class StationService
                     'refusal_code' => $e instanceof StationRefusal ? $e->refusalCode : null,
                 ]);
             } catch (UniqueConstraintViolationException) {
-                $scan = $this->existing($organizationId, $clientId);
+                $scan = $this->existingFor($user, $clientId);
             }
 
             return ['scan' => $scan, 'duplicate' => false];
