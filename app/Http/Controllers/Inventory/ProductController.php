@@ -569,12 +569,13 @@ class ProductController extends Controller
         $newProduct->barcode_type = null;
 
         // Generate a unique SKU. Deleted products keep theirs: the
-        // (organization, sku) unique index still counts them.
-        $baseSku = $product->sku.'-COPY';
-        $sku = $baseSku;
+        // (organization, sku) unique index still counts them. The original
+        // is shortened when the suffix would not fit the 255-character column.
+        $copySku = fn (string $suffix) => mb_substr((string) $product->sku, 0, 255 - mb_strlen($suffix)).$suffix;
+        $sku = $copySku('-COPY');
         $counter = 1;
         while (Product::withTrashed()->where('organization_id', $product->organization_id)->where('sku', $sku)->exists()) {
-            $sku = $baseSku.'-'.$counter;
+            $sku = $copySku('-COPY-'.$counter);
             $counter++;
         }
         $newProduct->sku = $sku;
