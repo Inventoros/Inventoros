@@ -154,6 +154,16 @@ class PurchaseOrderEmailTest extends TestCase
         $this->assertSame('rep@bolt.test', $po->fresh()->sent_to);
     }
 
+    public function test_the_sent_message_is_in_the_users_language(): void
+    {
+        Mail::fake();
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.send', $this->draftPo()))
+            ->assertSessionHas('success', 'Einkaufsbestellung an orders@bolt.test gesendet.');
+    }
+
     public function test_web_send_rejects_an_invalid_cc(): void
     {
         Mail::fake();

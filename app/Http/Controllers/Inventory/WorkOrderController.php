@@ -289,7 +289,7 @@ class WorkOrderController extends Controller
         }
 
         return redirect()->route('work-orders.show', $workOrder)
-            ->with('success', "Work order completed. {$quantityProduced} units produced.");
+            ->with('success', __('Work order completed. :count units produced.', ['count' => $quantityProduced]));
     }
 
     /**
@@ -345,7 +345,7 @@ class WorkOrderController extends Controller
         }
 
         return redirect()->route('work-orders.index')
-            ->with('success', "Work order {$workOrder->work_order_number} deleted.");
+            ->with('success', __('Work order :number deleted.', ['number' => $workOrder->work_order_number]));
     }
 
     /**

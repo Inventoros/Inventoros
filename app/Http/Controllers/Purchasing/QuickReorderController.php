@@ -38,15 +38,16 @@ class QuickReorderController extends Controller
 
         $missingMessage = $withoutSupplier === []
             ? null
-            : 'Skipped, no primary supplier: '.$this->reorder->describe($withoutSupplier).'. Link a supplier on the product to reorder it.';
+            : __('Skipped, no primary supplier: :products. Link a supplier on the product to reorder it.', ['products' => $this->reorder->describe($withoutSupplier)]);
 
         if ($requiresVariants->isNotEmpty()) {
-            $missingMessage = trim(($missingMessage ?? '').' Skipped products requiring variant selection: '
-                .$this->reorder->describe($requiresVariants).'. Create a purchase order and choose the exact variant SKUs.');
+            $missingMessage = trim(($missingMessage ?? '').' '.__('Skipped products requiring variant selection: :products. Create a purchase order and choose the exact variant SKUs.', [
+                'products' => $this->reorder->describe($requiresVariants),
+            ]));
         }
 
         if ($groups === []) {
-            return back()->with('error', $missingMessage ?? 'Select at least one product to reorder.');
+            return back()->with('error', $missingMessage ?? __('Select at least one product to reorder.'));
         }
 
         $orders = [];
@@ -64,8 +65,8 @@ class QuickReorderController extends Controller
 
         $numbers = collect($orders)->pluck('po_number')->implode(', ');
         $success = count($orders) === 1
-            ? "Draft purchase order {$numbers} created."
-            : count($orders)." draft purchase orders created: {$numbers}.";
+            ? __('Draft purchase order :number created.', ['number' => $numbers])
+            : __(':count draft purchase orders created: :numbers.', ['count' => count($orders), 'numbers' => $numbers]);
 
         if (count($orders) === 1) {
             $po = $orders[0];

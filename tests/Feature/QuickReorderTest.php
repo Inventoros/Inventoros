@@ -143,6 +143,26 @@ final class QuickReorderTest extends TestCase
         $this->assertSame([$ok->id], $po->items()->pluck('product_id')->all());
     }
 
+    public function test_the_messages_are_in_the_users_language(): void
+    {
+        $this->admin->update(['notification_preferences' => ['preferences' => ['language' => 'de']]]);
+        $a = $this->product('A', [], $this->acme);
+        $b = $this->product('B', [], $this->globex);
+        $orphan = $this->product('ORPHAN');
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.quick-reorder'), ['product_ids' => [$orphan->id]])
+            ->assertSessionHas('error', 'Übersprungen, kein Hauptlieferant: Product ORPHAN (ORPHAN). Verknüpfen Sie einen Lieferanten mit dem Produkt, um es nachzubestellen.');
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.quick-reorder'), ['product_ids' => [$a->id]])
+            ->assertSessionHas('success', 'Entwurf der Einkaufsbestellung '.PurchaseOrder::sole()->po_number.' erstellt.');
+
+        $this->actingAs($this->admin)
+            ->post(route('purchase-orders.quick-reorder'), ['product_ids' => [$a->id, $b->id]])
+            ->assertSessionHas('success', fn (string $message) => str_starts_with($message, '2 Entwürfe von Einkaufsbestellungen erstellt: '));
+    }
+
     public function test_a_product_from_another_organization_is_rejected(): void
     {
         $foreignSupplier = Supplier::create(['organization_id' => $this->otherOrg->id, 'name' => 'Foreign', 'is_active' => true]);

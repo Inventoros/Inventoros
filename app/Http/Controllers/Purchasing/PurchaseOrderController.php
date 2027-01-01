@@ -407,7 +407,7 @@ class PurchaseOrderController extends Controller
         }
 
         return redirect()->route('purchase-orders.show', $purchaseOrder)
-            ->with('success', "Purchase order emailed to {$purchaseOrder->sent_to}.");
+            ->with('success', __('Purchase order emailed to :recipient.', ['recipient' => $purchaseOrder->sent_to]));
     }
 
     /**
