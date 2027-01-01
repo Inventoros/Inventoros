@@ -38,7 +38,7 @@ final class UpdatePurchaseOrderRequest extends FormRequest
             'items.*.id' => ['nullable', Rule::exists('purchase_order_items', 'id')->where('purchase_order_id', $this->purchaseOrderId())],
             'items.*.product_id' => ['required_with:items', Rule::exists('products', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'items.*.product_variant_id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
-            'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
+            'items.*.quantity' => ['required_with:items', 'integer', 'min:1', 'max:2147483647'],
             'items.*.unit_cost' => ['required_with:items', 'numeric', 'decimal:0,2', 'min:0'],
             'items.*.supplier_sku' => ['nullable', 'string', 'max:255'],
             // A line's tax rate in percent: the server computes its tax and
