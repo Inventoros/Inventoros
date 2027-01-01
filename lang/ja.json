@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "テスト配信を送信するには、Webhook を有効にしてください。",
     "Delivery retry queued": "配信の再試行をキューに追加しました。",
     "Only a failed delivery can be retried.": "再試行できるのは失敗した配信のみです。",
+    "Turn the webhook on to retry its deliveries.": "配信を再試行するには、Webhook を有効にしてください。",
     "API token created. Copy it now, it will not be shown again.": "APIトークンを作成しました。再表示されないため、今すぐコピーしてください。",
     "API token revoked.": "APIトークンを失効させました。",
     "Approval settings saved.": "承認設定を保存しました。",

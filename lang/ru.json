@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "Включите вебхук, чтобы отправить тестовую доставку.",
     "Delivery retry queued": "Повторная попытка доставки добавлена в очередь.",
     "Only a failed delivery can be retried.": "Повторить можно только неудачную доставку.",
+    "Turn the webhook on to retry its deliveries.": "Включите вебхук, чтобы повторить его доставки.",
     "API token created. Copy it now, it will not be shown again.": "Токен API создан. Скопируйте его сейчас: повторно он показан не будет.",
     "API token revoked.": "Токен API отозван.",
     "Approval settings saved.": "Настройки согласования сохранены.",

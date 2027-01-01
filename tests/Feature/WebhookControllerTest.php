@@ -381,4 +381,17 @@ class WebhookControllerTest extends TestCase
             ->post(route('webhooks.store'), ['name' => 'Hook', 'url' => 'http://example.com/hook', 'events' => ['order.created']])
             ->assertSessionHasNoErrors();
     }
+
+    public function test_a_delivery_of_a_turned_off_webhook_is_not_retried(): void
+    {
+        Queue::fake();
+        $delivery = $this->failedDelivery($this->createWebhook(['is_active' => false]));
+
+        // The job would mark it failed again without sending anything.
+        $this->actingAs($this->admin)->post(route('webhook-deliveries.retry', $delivery))
+            ->assertSessionHas('error', 'Turn the webhook on to retry its deliveries.');
+
+        Queue::assertNothingPushed();
+        $this->assertDatabaseHas('webhook_deliveries', ['id' => $delivery->id, 'status' => 'failed', 'attempts' => 5]);
+    }
 }

@@ -189,6 +189,11 @@ class WebhookController extends Controller
             abort(403);
         }
 
+        // A turned-off webhook's delivery fails again without a request.
+        if (! $webhook->is_active) {
+            return redirect()->back()->with('error', __('Turn the webhook on to retry its deliveries.'));
+        }
+
         // Only from failed, and in one statement: a second click (or a
         // delivery still being tried) must not queue the same payload twice.
         $claimed = WebhookDelivery::whereKey($delivery->id)

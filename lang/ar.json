@@ -159,6 +159,7 @@
     "Turn the webhook on to send a test delivery.": "فعّل Webhook لإرسال تسليم اختباري.",
     "Delivery retry queued": "أُضيفت إعادة محاولة التسليم إلى قائمة الانتظار.",
     "Only a failed delivery can be retried.": "لا يمكن إعادة المحاولة إلا لتسليم فاشل.",
+    "Turn the webhook on to retry its deliveries.": "فعّل Webhook لإعادة محاولة تسليماته.",
     "API token created. Copy it now, it will not be shown again.": "تم إنشاء رمز API. انسخه الآن، فلن يُعرض مرة أخرى.",
     "API token revoked.": "تم إلغاء رمز API.",
     "Approval settings saved.": "تم حفظ إعدادات الموافقة.",
