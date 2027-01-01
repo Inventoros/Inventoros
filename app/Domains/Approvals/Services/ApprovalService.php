@@ -23,7 +23,6 @@ use App\Domains\Sales\Enums\OrderStatus;
 use App\Domains\Sales\Models\Order;
 use App\Domains\Sales\Services\OrderService;
 use App\Domains\Stock\Exceptions\InsufficientStockException;
-use App\Domains\Stock\Models\ProductLocation;
 use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Models\StockAdjustmentRequest;
 use App\Domains\Stock\Models\StockTransfer;
@@ -672,9 +671,11 @@ final class ApprovalService
         $variant = $request->product_variant_id
             ? ProductVariant::withoutGlobalScope(OrganizationScope::class)->find($request->product_variant_id)
             : null;
-        $locationGone = $request->location_id !== null && ! ProductLocation::withoutGlobalScope(OrganizationScope::class)
+        // Through the request's own relation (archived bins are soft-deleted,
+        // so they do not match), kept to the request's organization.
+        $locationGone = $request->location_id !== null && ! $request->location()
+            ->withoutGlobalScope(OrganizationScope::class)
             ->where('organization_id', $request->organization_id)
-            ->whereKey($request->location_id)
             ->exists();
         if ($product === null || ($request->product_variant_id && $variant === null) || $locationGone) {
             throw ApprovalException::invalidState(__('A product or location on it no longer exists.'));
