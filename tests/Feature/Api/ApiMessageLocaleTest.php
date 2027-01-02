@@ -151,6 +151,44 @@ class ApiMessageLocaleTest extends TestCase
             ->assertJsonPath('message', $this->translated('Work order deleted successfully'));
     }
 
+    public function test_account_and_token_messages_come_in_the_users_language(): void
+    {
+        $this->postJson('/api/v1/login', ['email' => $this->admin->email, 'password' => 'wrong'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email.0', $this->translated('The provided credentials are incorrect.'));
+
+        $this->deleteJson('/api/v1/tokens/999999')
+            ->assertNotFound()
+            ->assertJsonPath('message', $this->translated('Token not found'));
+    }
+
+    public function test_the_rest_controllers_write_no_message_in_english_only(): void
+    {
+        $untranslated = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Http/Controllers/Api')));
+
+        foreach ($files as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+
+            foreach (file($file->getPathname()) as $number => $line) {
+                // Attributes and comments document the API; they are not answers.
+                if (preg_match('/^\s*(#\[|\*|\/\/|\/\*)/', $line) === 1) {
+                    continue;
+                }
+
+                // A message, a validation error, an abort() reason or a
+                // helper argument given as plain text instead of through __().
+                if (preg_match("/(?:'message' => |=> \\[|abort\\(\\d+, |, |\\? |: |default => )(['\"])[A-Z][^'\"]* [^'\"]*\\1/", $line, $match) === 1) {
+                    $untranslated[] = $file->getFilename().':'.($number + 1).': '.trim($line);
+                }
+            }
+        }
+
+        $this->assertSame([], $untranslated);
+    }
+
     /**
      * The message in the test locale, checked to be a real translation.
      *

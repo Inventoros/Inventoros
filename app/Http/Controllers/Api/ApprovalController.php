@@ -55,10 +55,10 @@ class ApprovalController extends Controller
             fn () => $this->approvals->approve($request->user(), $type, $id, $validated['notes'] ?? null),
             fn ($decided) => match (true) {
                 // A scan station move held for approval is booked by it.
-                ApprovalService::bookedOnApproval($decided) => 'Request approved and completed',
+                ApprovalService::bookedOnApproval($decided) => __('Request approved and completed'),
                 // A reviewed move was booked already: approving acknowledges it.
-                ApprovalService::isReview($decided) => 'Review acknowledged',
-                default => 'Request approved',
+                ApprovalService::isReview($decided) => __('Review acknowledged'),
+                default => __('Request approved'),
             },
         );
     }
@@ -75,8 +75,8 @@ class ApprovalController extends Controller
             fn () => $this->approvals->reject($request->user(), $type, $id, $validated['notes']),
             // Rejecting a reviewed move moves its goods back.
             fn ($decided) => ($reversal = ApprovalService::reversedBy($decided)) !== null
-                ? "Rejected and reversed by transfer {$reversal}"
-                : 'Request rejected',
+                ? __('Rejected and reversed by transfer :transfer', ['transfer' => $reversal])
+                : __('Request rejected'),
         );
     }
 
@@ -90,7 +90,7 @@ class ApprovalController extends Controller
         $tokenAllows = CheckApiPermission::tokenAllows(request()->user()->currentAccessToken());
         if (! $tokenAllows(ApprovalService::permissionFor($type)->value)) {
             return response()->json([
-                'message' => 'This token cannot approve this kind of request.',
+                'message' => __('This token cannot approve this kind of request.'),
                 'error' => ApprovalException::FORBIDDEN,
             ], 403);
         }

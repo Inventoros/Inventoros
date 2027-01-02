@@ -60,7 +60,7 @@ class UserController extends Controller
         $user = $this->users->create($request->user(), $request->validated());
 
         return response()->json([
-            'message' => 'User created successfully',
+            'message' => __('User created successfully'),
             'data' => new UserResource($user->load('roles')),
         ], 201);
     }
@@ -87,7 +87,7 @@ class UserController extends Controller
         $updated = $this->users->update($request->user(), $user, $request->validated());
 
         return response()->json([
-            'message' => 'User updated successfully',
+            'message' => __('User updated successfully'),
             'data' => new UserResource($updated->fresh('roles')),
         ]);
     }
