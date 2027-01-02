@@ -209,4 +209,35 @@ final class OrganizationsOverviewTest extends TestCase
         $this->assertSame(1, $metrics['warehouses']);
         $this->assertSame(1, $metrics['receipts_30d']);
     }
+
+    public function test_order_and_shipment_figures_count_only_the_viewers_warehouses(): void
+    {
+        $home = $this->organization('Home');
+        $viewer = $this->homeUser($home, 'member', 'Lim');
+        $unrestricted = $this->homeUser($home, 'member', 'Sam');
+        foreach ([$viewer, $unrestricted] as $user) {
+            $this->grantInOrganization($user, $home, ['view_orders', 'view_shipments']);
+        }
+        $warehouses = Warehouse::factory()->count(2)->create(['organization_id' => $home->id]);
+        $warehouses[0]->users()->attach($viewer);
+        // One open order in each warehouse and one in none, each shipped.
+        foreach ([$warehouses[0]->id, $warehouses[1]->id, null] as $i => $warehouseId) {
+            $order = Order::create([
+                'organization_id' => $home->id, 'order_number' => "WH-{$i}", 'status' => 'processing', 'warehouse_id' => $warehouseId,
+                'customer_name' => 'Buyer', 'order_date' => now(), 'subtotal' => 10, 'total' => 10, 'currency' => 'USD',
+            ]);
+            Shipment::create([
+                'organization_id' => $home->id, 'order_id' => $order->id, 'warehouse_id' => $warehouseId,
+                'status' => 'shipped', 'shipped_at' => now()->subDay(), 'carrier' => 'manual',
+            ]);
+        }
+
+        $restricted = app(OrganizationOverviewService::class)->metrics($viewer->fresh(), collect([$home]))[$home->id];
+        $everyone = app(OrganizationOverviewService::class)->metrics($unrestricted->fresh(), collect([$home]))[$home->id];
+
+        // The orders they may open (their warehouse's and the one with none),
+        // and the shipments from their warehouse, as the lists show them.
+        $this->assertSame([2, 2, 1], [$restricted['open_orders'], $restricted['orders_30d'], $restricted['shipments_30d']]);
+        $this->assertSame([3, 3, 3], [$everyone['open_orders'], $everyone['orders_30d'], $everyone['shipments_30d']]);
+    }
 }
