@@ -20,6 +20,7 @@ use App\Domains\Stock\Models\StockAdjustment;
 use App\Domains\Stock\Services\ProductLocationStockService;
 use App\Domains\Stock\Services\TrackedStockReconciliationService;
 use App\Domains\Stock\Services\WarehouseAccessService;
+use App\Support\ImportProgress;
 use App\Support\SpreadsheetRowReader;
 use App\Support\SpreadsheetSafety;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -842,10 +843,22 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
      * same row numbering, and each chunk of rows is saved in one transaction
      * (each row in a savepoint of its own), as before. Other formats (XLS)
      * still go through Excel::import().
+     *
+     * Resumable (a stored upload on a disk): after each saved chunk, how far
+     * the import got is written next to the file (progressPath()). If the
+     * import is stopped, for example by the queue's timeout, the next
+     * attempt reads that, skips the rows already saved and carries on with
+     * the same counts, errors, warnings and duplicate SKUs. The caller
+     * removes the record with the upload.
      */
-    public function importFile(string|UploadedFile $file, ?string $disk = null, ?string $readerType = null): self
+    public function importFile(string|UploadedFile $file, ?string $disk = null, ?string $readerType = null, bool $resumable = false): self
     {
-        $streamed = SpreadsheetRowReader::withLocalFile($file, $disk, function (string $path) use ($readerType): bool {
+        $progress = $resumable && is_string($file) && $disk !== null ? new ImportProgress($disk, $file) : null;
+        if ($progress !== null && ($saved = $progress->load()) !== null) {
+            $this->restore($saved);
+        }
+
+        $streamed = SpreadsheetRowReader::withLocalFile($file, $disk, function (string $path) use ($readerType, $progress): bool {
             try {
                 $type = $readerType ?? SpreadsheetRowReader::identify($path);
             } catch (SpreadsheetException $e) {
@@ -856,17 +869,27 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
                 return false;
             }
 
+            // Every row read counts towards rowOffset, so it is also the
+            // number of rows an earlier attempt finished.
+            $done = $this->rowOffset;
             $chunk = [];
             foreach ((new SpreadsheetRowReader($this))->rows($path, $type, allSheets: true) as [, , $cells]) {
+                if ($done > 0) {
+                    $done--;
+
+                    continue;
+                }
                 $chunk[] = new Collection($cells);
 
                 if (count($chunk) === $this->chunkSize()) {
                     $this->importChunk($chunk);
                     $chunk = [];
+                    $progress?->save($this->progressState());
                 }
             }
             if ($chunk !== []) {
                 $this->importChunk($chunk);
+                $progress?->save($this->progressState());
             }
 
             return true;
@@ -877,6 +900,46 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
         }
 
         return $this;
+    }
+
+    /**
+     * Where a resumable import of the stored file records how far it got.
+     */
+    public static function progressPath(string $path): string
+    {
+        return ImportProgress::pathFor($path);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function progressState(): array
+    {
+        return [
+            'rows' => $this->rowOffset,
+            'imported' => $this->imported,
+            'updated' => $this->updated,
+            'errors' => $this->errors,
+            'warnings' => $this->warnings,
+            'warning_index' => $this->warningIndex,
+            'seen_skus' => $this->seenSkus,
+            'unknown_currencies_reported' => $this->unknownCurrenciesReported,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function restore(array $state): void
+    {
+        $this->rowOffset = (int) $state['rows'];
+        $this->imported = (int) $state['imported'];
+        $this->updated = (int) $state['updated'];
+        $this->errors = (array) $state['errors'];
+        $this->warnings = (array) $state['warnings'];
+        $this->warningIndex = (array) $state['warning_index'];
+        $this->seenSkus = (array) $state['seen_skus'];
+        $this->unknownCurrenciesReported = (bool) $state['unknown_currencies_reported'];
     }
 
     /**
