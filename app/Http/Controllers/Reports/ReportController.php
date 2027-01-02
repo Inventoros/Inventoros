@@ -361,8 +361,13 @@ class ReportController extends Controller
         // currency first) for the page to list the others. Counts cover every
         // currency.
         $currency = Organization::currencyFor($organizationId);
+        // Only the orders the user may open (their warehouses' and those with
+        // none), as the orders and receivables pages list them.
+        $viewer = $request->user();
+        $accessible = fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $viewer);
         $orders = fn () => Order::forOrganization($organizationId)
             ->whereBetween('order_date', [$fromTimestamp, $toTimestamp])
+            ->tap($accessible)
             ->toBase();
         // A cancelled order is not a sale: the orders, revenue, items sold,
         // top products, daily trend and comparison leave it out, as the
@@ -386,6 +391,7 @@ class ReportController extends Controller
             ->whereNull('orders.deleted_at')
             ->where('orders.status', '!=', 'cancelled')
             ->whereBetween('orders.order_date', [$fromTimestamp, $toTimestamp])
+            ->tap($accessible)
             ->sum('order_items.quantity');
 
         $summary = [
@@ -461,6 +467,7 @@ class ReportController extends Controller
             ->whereNull('orders.deleted_at')
             ->where('orders.status', '!=', 'cancelled')
             ->whereBetween('orders.order_date', [$fromTimestamp, $toTimestamp])
+            ->tap($accessible)
             ->selectRaw('
                 order_items.product_id,
                 order_items.product_name,
@@ -495,8 +502,8 @@ class ReportController extends Controller
         // period immediately before, with the change in percent (null when
         // the previous period had nothing to compare against).
         $previousPeriod = $period->previous();
-        $current = $this->analytics->salesSummary($organizationId, $period, $currency);
-        $previous = $this->analytics->salesSummary($organizationId, $previousPeriod, $currency);
+        $current = $this->analytics->salesSummary($organizationId, $period, $currency, $viewer);
+        $previous = $this->analytics->salesSummary($organizationId, $previousPeriod, $currency, $viewer);
         $delta = [];
         foreach ($current as $key => $value) {
             $delta[$key] = InventoryAnalyticsService::deltaPct((float) $value, (float) $previous[$key]);
