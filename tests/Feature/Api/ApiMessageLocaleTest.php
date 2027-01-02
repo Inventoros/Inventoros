@@ -6,6 +6,8 @@ namespace Tests\Feature\Api;
 
 use App\Models\Auth\Organization;
 use App\Models\Inventory\ProductCategory;
+use App\Models\Inventory\Supplier;
+use App\Models\Purchasing\PurchaseOrder;
 use App\Models\User;
 use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,6 +77,25 @@ class ApiMessageLocaleTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('message', $this->translated('This product does not use batch tracking.'))
             ->assertJsonPath('errors.tracking_type.0', $this->translated('This product does not use batch tracking.'));
+    }
+
+    public function test_purchasing_messages_come_in_the_users_language(): void
+    {
+        $supplier = Supplier::create(['organization_id' => $this->organization->id, 'name' => 'Acme Supply', 'is_active' => true]);
+        $order = PurchaseOrder::create([
+            'organization_id' => $this->organization->id, 'supplier_id' => $supplier->id, 'po_number' => 'PO-1',
+            'status' => 'sent', 'order_date' => now()->toDateString(), 'subtotal' => 10, 'tax' => 0, 'total' => 10, 'currency' => 'USD',
+        ]);
+
+        $this->deleteJson("/api/v1/purchase-orders/{$order->id}")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $this->translated('Only draft purchase orders can be deleted'));
+
+        $unused = Supplier::create(['organization_id' => $this->organization->id, 'name' => 'Unused Supply', 'is_active' => true]);
+
+        $this->deleteJson("/api/v1/suppliers/{$unused->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Supplier deleted successfully'));
     }
 
     /**
