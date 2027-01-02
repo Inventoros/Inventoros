@@ -1,5 +1,21 @@
 # Upgrade Guide
 
+## Upgrading from v3.3.3 to v3.3.4
+
+No migrations and no configuration changes.
+
+- **API clients on a non-English install:** REST error messages the controllers write themselves
+  (for example "Only draft purchase orders can be deleted") now come in the request's language,
+  which is the install's default language unless the client sends another. A client that matches on
+  the English text should match on the HTTP status and the `errors` field names instead. English
+  installs are unchanged.
+- **Warehouse-restricted users** now see dashboard tiles, the sales, profit margin and ABC analysis
+  reports, the organizations overview and customer order counts for their own warehouses only.
+  Nothing needs doing; tell those users their totals may be lower than before.
+- **Plugins:** `ensureOwned($request, $model, 'Invoice')` in API controllers still answers
+  "Invoice not found". Use `ensureOwnedOr404($request, $model, $message)` for a custom message.
+- **Docker:** `docker-compose.prod.yml` now runs `ghcr.io/inventoros/inventoros:3.3.4`.
+
 ## Upgrading from v3.3.2 to v3.3.3
 
 Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do

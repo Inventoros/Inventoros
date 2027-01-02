@@ -6,6 +6,21 @@ Full release notes, with the pull request behind each change, are on [GitHub Rel
 
 ## [Unreleased]
 
+## [3.3.4] - 2027-01-02
+
+Warehouse limits on dashboard and report totals, REST API messages in the user's language, and an activity log export that pages by key. No migrations. Read [UPGRADE.md](UPGRADE.md) if an API client matches on message text and the install's language is not English.
+
+### Changed
+
+- **Totals follow a warehouse-restricted user's warehouses.** The dashboard order, revenue and receivables tiles, the sales analysis, profit margin and ABC analysis reports, the organizations overview's order and shipment counts, and the customer order counts on REST (`GET /customers`, `GET /customers/{id}`) and GraphQL (`customers`, `customer`) count only the orders such a user can see, with the same rule as the order and receivables pages: orders with no warehouse stay visible. Users without a warehouse restriction see the same figures as before. Product and stock totals (stock value, low and dead stock, valuation, category performance, batch expiry) and the inventory turnover report stay organization-wide, like the products list.
+- **REST API messages follow the request language.** Refusals, conflicts and not-found and permission answers that the REST controllers write themselves are now translated, with the strings added to all 14 languages. English text is unchanged.
+
+### Fixed
+
+- **Activity log export** pages by key, like the product, order and user exports, so entries written during an export can no longer repeat or skip a row.
+- **MCP `record_payment`** refuses a payment date its column cannot hold (before 1970-01-02 or after 2038-01-18), as the REST payment endpoint does.
+- **Streamed exports** with a configured page size of 0 or less read pages of 1,000 rows instead of never finishing.
+
 ## [3.3.3] - 2027-01-02
 
 A large fix release: validation that matches the database on every surface, email addresses that ignore capitals, warehouse limits on more pages and reports, numbers and dates on the organization's day, a rate limit counter per route, and order and product imports that stream. Three migrations (two index migrations, each skipping an index that is already there, and a key on open scan sessions). Read [UPGRADE.md](UPGRADE.md) before updating: API, GraphQL and MCP clients that send a currency outside the configured list now get a 422.
