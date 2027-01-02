@@ -37,7 +37,7 @@ final class EnsureTenantOwnership
 
                 if ($owner !== null && (int) $owner !== (int) $user->organization_id) {
                     return response()->json([
-                        'message' => 'Resource not found',
+                        'message' => __('Resource not found'),
                         'error' => 'not_found',
                     ], 404);
                 }

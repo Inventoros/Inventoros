@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api;
+
+use App\Models\Auth\Organization;
+use App\Models\User;
+use App\Models\Webhook;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\Feature\Api\Concerns\BuildsApiFixtures;
+use Tests\TestCase;
+
+/**
+ * Messages the REST controllers write themselves come back in the caller's
+ * language, as the ones domain services raise already do.
+ */
+class ApiMessageLocaleTest extends TestCase
+{
+    use BuildsApiFixtures, RefreshDatabase;
+
+    private const LOCALE = 'fr';
+
+    private Organization $organization;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->markInstalled();
+        $this->organization = $this->makeOrganization();
+        $this->admin = $this->makeAdmin($this->organization);
+        $this->admin->forceFill(['notification_preferences' => ['preferences' => ['language' => self::LOCALE]]])->save();
+        Sanctum::actingAs($this->admin);
+    }
+
+    public function test_another_organizations_record_is_not_found_in_the_users_language(): void
+    {
+        $webhook = Webhook::create([
+            'organization_id' => $this->makeOrganization('Other')->id,
+            'name' => 'Theirs', 'url' => 'https://example.com/hook', 'events' => ['order.created'], 'is_active' => true,
+        ]);
+
+        $this->getJson("/api/v1/webhooks/{$webhook->id}")
+            ->assertNotFound()
+            ->assertJsonPath('message', $this->translated('Resource not found'));
+    }
+
+    public function test_a_missing_permission_is_refused_in_the_users_language(): void
+    {
+        $member = $this->makeMember($this->organization);
+        $member->forceFill(['notification_preferences' => ['preferences' => ['language' => self::LOCALE]]])->save();
+        Sanctum::actingAs($member);
+
+        $this->getJson('/api/v1/webhooks')
+            ->assertForbidden()
+            ->assertJsonPath('message', $this->translated('You do not have the required permissions to perform this action.'));
+    }
+
+    /**
+     * The message in the test locale, checked to be a real translation.
+     *
+     * @param  array<string, mixed>  $replace
+     */
+    private function translated(string $key, array $replace = []): string
+    {
+        $message = trans($key, $replace, self::LOCALE);
+        $this->assertNotSame(trans($key, $replace, 'en'), $message, "No translation for [{$key}].");
+
+        return $message;
+    }
+}

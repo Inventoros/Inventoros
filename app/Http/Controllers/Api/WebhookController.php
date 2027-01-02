@@ -67,7 +67,7 @@ class WebhookController extends Controller
      */
     public function show(Request $request, Webhook $webhook): JsonResponse
     {
-        $this->ensureOwned($request, $webhook, 'Webhook');
+        $this->ensureOwned($request, $webhook, __('Webhook not found'));
 
         return response()->json(['data' => new WebhookResource($webhook->loadCount('deliveries'))]);
     }
@@ -77,7 +77,7 @@ class WebhookController extends Controller
      */
     public function update(UpdateWebhookRequest $request, Webhook $webhook): JsonResponse
     {
-        $this->ensureOwned($request, $webhook, 'Webhook');
+        $this->ensureOwned($request, $webhook, __('Webhook not found'));
 
         $webhook->update($request->validated());
 
@@ -92,7 +92,7 @@ class WebhookController extends Controller
      */
     public function destroy(Request $request, Webhook $webhook): JsonResponse
     {
-        $this->ensureOwned($request, $webhook, 'Webhook');
+        $this->ensureOwned($request, $webhook, __('Webhook not found'));
 
         $webhook->delete();
 
@@ -106,7 +106,7 @@ class WebhookController extends Controller
      */
     public function regenerateSecret(Request $request, Webhook $webhook): JsonResponse
     {
-        $this->ensureOwned($request, $webhook, 'Webhook');
+        $this->ensureOwned($request, $webhook, __('Webhook not found'));
 
         $secret = $webhook->rotateSecret();
 
@@ -124,7 +124,7 @@ class WebhookController extends Controller
     #[QueryParameter('per_page', description: 'Items per page (default: 15, max: 100)', type: 'integer')]
     public function deliveries(Request $request, Webhook $webhook): AnonymousResourceCollection
     {
-        $this->ensureOwned($request, $webhook, 'Webhook');
+        $this->ensureOwned($request, $webhook, __('Webhook not found'));
 
         $deliveries = $webhook->deliveries()
             ->when($this->filterValues($request, 'status'), fn ($query, $statuses) => $query->whereIn('status', $statuses))

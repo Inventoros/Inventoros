@@ -85,7 +85,7 @@ class ReturnOrderController extends Controller
      */
     public function show(Request $request, ReturnOrder $returnOrder): JsonResponse
     {
-        $this->ensureOwned($request, $returnOrder, 'Return');
+        $this->ensureOwned($request, $returnOrder, __('Return not found'));
         $this->returns->authorizeView($returnOrder, $request->user());
 
         return response()->json(['data' => new ReturnOrderResource($this->loaded($returnOrder))]);
@@ -141,7 +141,7 @@ class ReturnOrderController extends Controller
      */
     private function transition(Request $request, ReturnOrder $returnOrder, callable $action, string $message): JsonResponse
     {
-        $this->ensureOwned($request, $returnOrder, 'Return');
+        $this->ensureOwned($request, $returnOrder, __('Return not found'));
 
         try {
             $updated = $action();

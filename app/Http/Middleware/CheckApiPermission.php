@@ -64,7 +64,7 @@ final class CheckApiPermission
             $request->attributes->set('security.required_permissions', $permissions);
 
             return response()->json([
-                'message' => 'You do not have the required permissions to perform this action.',
+                'message' => __('You do not have the required permissions to perform this action.'),
                 'error' => 'forbidden',
             ], 403);
         }

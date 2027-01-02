@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "تم التراجع عن التحويل :transfer مسبقاً في محطة المسح (:undo). أقِرّ به بدلاً من ذلك.",
     "The export ran out of memory or was stopped before it finished.": "نفدت ذاكرة التصدير أو توقف قبل أن يكتمل.",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": "لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال مهمة واحدة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال مهمتان في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهام في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.|لا تزال :count مهمة في الخلفية قيد التشغيل؛ حاول مرة أخرى بعد بضع دقائق.",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "لا يمكن التحقق من المهام في قائمة الانتظار :connection (:driver)، لذلك لم يتم انتظارها. أوقف العاملين عليها أولًا إذا كانت هناك مهمة طويلة قيد التشغيل."
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "لا يمكن التحقق من المهام في قائمة الانتظار :connection (:driver)، لذلك لم يتم انتظارها. أوقف العاملين عليها أولًا إذا كانت هناك مهمة طويلة قيد التشغيل.",
+    "Customer not found": "لم يُعثر على العميل",
+    "Return not found": "لم يُعثر على الإرجاع",
+    "Stock audit not found": "لم يُعثر على جرد المخزون",
+    "Stock transfer not found": "لم يُعثر على تحويل المخزون",
+    "User not found": "لم يُعثر على المستخدم",
+    "Webhook not found": "لم يُعثر على Webhook",
+    "Resource not found": "المورد غير موجود",
+    "You do not have the required permissions to perform this action.": "ليست لديك الصلاحيات المطلوبة لتنفيذ هذا الإجراء."
 }
