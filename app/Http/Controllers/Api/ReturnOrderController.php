@@ -75,7 +75,7 @@ class ReturnOrderController extends Controller
         $returnOrder = $this->returns->create($request->user()->organization_id, $request->user(), $request->validated());
 
         return response()->json([
-            'message' => 'Return created successfully',
+            'message' => __('Return created successfully'),
             'data' => new ReturnOrderResource($this->loaded($returnOrder)),
         ], 201);
     }
@@ -99,7 +99,7 @@ class ReturnOrderController extends Controller
     {
         $items = $request->validated()['items'];
 
-        return $this->transition($request, $returnOrder, fn () => $this->returns->updateLines($returnOrder, $request->user(), $items), 'Return lines updated');
+        return $this->transition($request, $returnOrder, fn () => $this->returns->updateLines($returnOrder, $request->user(), $items), __('Return lines updated'));
     }
 
     /**
@@ -107,7 +107,7 @@ class ReturnOrderController extends Controller
      */
     public function approve(Request $request, ReturnOrder $returnOrder): JsonResponse
     {
-        return $this->transition($request, $returnOrder, fn () => $this->returns->approve($returnOrder, $request->user()), 'Return approved');
+        return $this->transition($request, $returnOrder, fn () => $this->returns->approve($returnOrder, $request->user()), __('Return approved'));
     }
 
     /**
@@ -115,7 +115,7 @@ class ReturnOrderController extends Controller
      */
     public function receive(Request $request, ReturnOrder $returnOrder): JsonResponse
     {
-        return $this->transition($request, $returnOrder, fn () => $this->returns->receive($returnOrder, $request->user()), 'Return received and inventory updated');
+        return $this->transition($request, $returnOrder, fn () => $this->returns->receive($returnOrder, $request->user()), __('Return received and inventory updated'));
     }
 
     /**
@@ -123,7 +123,7 @@ class ReturnOrderController extends Controller
      */
     public function complete(Request $request, ReturnOrder $returnOrder): JsonResponse
     {
-        return $this->transition($request, $returnOrder, fn () => $this->returns->complete($returnOrder, $request->user()), 'Return completed');
+        return $this->transition($request, $returnOrder, fn () => $this->returns->complete($returnOrder, $request->user()), __('Return completed'));
     }
 
     /**
@@ -133,7 +133,7 @@ class ReturnOrderController extends Controller
     {
         $notes = $request->validated()['notes'] ?? null;
 
-        return $this->transition($request, $returnOrder, fn () => $this->returns->reject($returnOrder, $request->user(), $notes), 'Return rejected');
+        return $this->transition($request, $returnOrder, fn () => $this->returns->reject($returnOrder, $request->user(), $notes), __('Return rejected'));
     }
 
     /**

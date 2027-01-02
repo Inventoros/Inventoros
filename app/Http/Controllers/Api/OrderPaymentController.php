@@ -52,7 +52,7 @@ class OrderPaymentController extends Controller
 
         $payment = $this->payments->record($order, $request->user(), $request->paymentData());
 
-        return $this->created($request, $payment, 'Payment recorded');
+        return $this->created($request, $payment, __('Payment recorded'));
     }
 
     /**
@@ -64,7 +64,7 @@ class OrderPaymentController extends Controller
 
         $refund = $this->payments->refund($order, $request->user(), $request->paymentData());
 
-        return $this->created($request, $refund, 'Refund recorded');
+        return $this->created($request, $refund, __('Refund recorded'));
     }
 
     /**
@@ -78,7 +78,7 @@ class OrderPaymentController extends Controller
         $this->ensureOrganization($request, $order);
 
         if ($payment->order_id !== $order->id) {
-            abort(404, 'Payment not found');
+            abort(404, __('Payment not found'));
         }
 
         $validated = $request->validate([
@@ -90,7 +90,7 @@ class OrderPaymentController extends Controller
         $voided = $this->payments->void($payment, $request->user(), $validated['reason'] ?? null, $request->boolean('allow_overpayment'));
 
         return response()->json([
-            'message' => 'Payment voided',
+            'message' => __('Payment voided'),
             'data' => PaymentVisibility::allows($request->user())
                 ? new OrderPaymentResource($voided)
                 : ['id' => $voided->id, 'voided_at' => $voided->voided_at?->toIso8601String()],
@@ -130,7 +130,7 @@ class OrderPaymentController extends Controller
     private function ensureOrganization(Request $request, Order $order): void
     {
         if ($order->organization_id !== $request->user()->organization_id) {
-            abort(404, 'Order not found');
+            abort(404, __('Order not found'));
         }
     }
 }

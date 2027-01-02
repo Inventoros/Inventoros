@@ -61,7 +61,7 @@ class CustomerController extends Controller
         $customer = Customer::create($validated);
 
         return response()->json([
-            'message' => 'Customer created successfully',
+            'message' => __('Customer created successfully'),
             'data' => new CustomerResource($customer),
         ], 201);
     }
@@ -88,7 +88,7 @@ class CustomerController extends Controller
         $customer->update(CustomerForm::payload($request->validated(), $request, $customer));
 
         return response()->json([
-            'message' => 'Customer updated successfully',
+            'message' => __('Customer updated successfully'),
             'data' => new CustomerResource($customer),
         ]);
     }
@@ -102,7 +102,7 @@ class CustomerController extends Controller
 
         if ($customer->orders()->exists()) {
             return response()->json([
-                'message' => 'Cannot delete customer with associated orders.',
+                'message' => __('Cannot delete customer with associated orders.'),
                 'error' => 'has_orders',
             ], 422);
         }
@@ -110,7 +110,7 @@ class CustomerController extends Controller
         $customer->delete();
 
         return response()->json([
-            'message' => 'Customer deleted successfully',
+            'message' => __('Customer deleted successfully'),
         ]);
     }
 
