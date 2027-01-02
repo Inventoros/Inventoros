@@ -63,12 +63,16 @@ final class OrganizationOverviewService
             $metrics['active_products'] = Product::active()->count();
             $metrics['low_stock'] = Product::active()->lowStock()->count();
         }
+        // Orders the member may open and shipments from their warehouses,
+        // as the orders and shipments lists show them.
         if (isset($permissions[Permission::VIEW_ORDERS->value])) {
-            $metrics['open_orders'] = Order::whereIn('status', [OrderStatus::PENDING, OrderStatus::PROCESSING, OrderStatus::SHIPPED])->count();
-            $metrics['orders_30d'] = Order::whereBetween('created_at', $period)->count();
+            $orders = fn () => $this->warehouses->scopeOrders(Order::query(), $member);
+            $metrics['open_orders'] = $orders()->whereIn('status', [OrderStatus::PENDING, OrderStatus::PROCESSING, OrderStatus::SHIPPED])->count();
+            $metrics['orders_30d'] = $orders()->whereBetween('created_at', $period)->count();
         }
         if (isset($permissions[Permission::VIEW_SHIPMENTS->value])) {
-            $metrics['shipments_30d'] = Shipment::whereBetween('shipped_at', $period)->count();
+            $metrics['shipments_30d'] = $this->warehouses->scopeWarehouses(Shipment::query(), $member, 'shipments.warehouse_id')
+                ->whereBetween('shipped_at', $period)->count();
         }
         if (isset($permissions[Permission::VIEW_PURCHASE_ORDERS->value])) {
             $metrics['receipts_30d'] = StockAdjustment::forOrganization($organization->id)
