@@ -143,6 +143,12 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     /** @var array<int|string, string> Each order's rows: their spool offsets, packed, by reference. */
     private array $lineOffsets = [];
 
+    /** @var array<int, array<int, int|string>> The lists of names of the spooled values, each kept once. */
+    private array $columnLists = [];
+
+    /** @var array<string, int> Each list of names (serialized) and its place in the lists above. */
+    private array $columnListIds = [];
+
     public function __construct(
         private readonly User $importer,
         private readonly bool $historical = false,
@@ -220,6 +226,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
         $this->spool = self::openSpool();
         $this->spoolLength = 0;
         $this->lineOffsets = [];
+        $this->columnLists = $this->columnListIds = [];
     }
 
     /**
@@ -244,7 +251,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
             return;
         }
 
-        $offset = $this->write($this->spool, $this->spoolLength, ['row' => $rowNumber, 'data' => $data]);
+        $offset = $this->write($this->spool, $this->spoolLength, $this->packLine($rowNumber, $data));
         $this->lineOffsets[$reference] = ($this->lineOffsets[$reference] ?? '').pack('J', $offset);
     }
 
@@ -264,7 +271,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
 
             foreach ($this->lineOffsets as $reference => $offsets) {
                 $reference = (string) $reference;
-                $lines = array_map(fn (int $offset): array => $this->read($this->spool, $offset), array_values(unpack('J*', $offsets)));
+                $lines = array_map(fn (int $offset): array => $this->unpackLine($this->read($this->spool, $offset)), array_values(unpack('J*', $offsets)));
 
                 if (isset($existing[$reference])) {
                     $this->skipped++;
@@ -280,7 +287,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
                     continue;
                 }
 
-                $this->write($this->validSpool, $validLength, $order);
+                $this->write($this->validSpool, $validLength, $this->packOrder($order));
             }
 
             $this->lineOffsets = [];
@@ -289,7 +296,7 @@ final class OrdersImport implements ToCollection, WithHeadingRow
             // Phase 2: create each valid order in its own transaction.
             $offset = 0;
             while ($offset < $validLength) {
-                $order = $this->read($this->validSpool, $offset);
+                $order = $this->unpackOrder($this->read($this->validSpool, $offset));
                 $offset = (int) ftell($this->validSpool);
                 $this->createOrder($order);
             }
@@ -315,19 +322,103 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     }
 
     /**
+     * A row as it is spooled: its number and its cells, packed.
+     *
+     * @param  array<int|string, mixed>  $data
+     * @return array{0: int, 1: array{0: int, 1: array<int, mixed>}}
+     */
+    private function packLine(int $rowNumber, array $data): array
+    {
+        return [$rowNumber, $this->pack($data)];
+    }
+
+    /**
+     * @param  array{0: int, 1: array{0: int, 1: array<int, mixed>}}  $packed
+     * @return array{row: int, data: array<int|string, mixed>}
+     */
+    private function unpackLine(array $packed): array
+    {
+        return ['row' => $packed[0], 'data' => $this->unpack($packed[1])];
+    }
+
+    /**
+     * A validated order as it is spooled, its header and lines packed.
+     *
+     * @param  array{reference: string, row: int, header: array<string, mixed>, items: array<int, array<string, mixed>>, costs: array<int, float|null>}  $order
+     * @return array<int, mixed>
+     */
+    private function packOrder(array $order): array
+    {
+        return [$order['reference'], $order['row'], $this->pack($order['header']), array_map($this->pack(...), $order['items']), $order['costs']];
+    }
+
+    /**
+     * @param  array<int, mixed>  $packed
+     * @return array{reference: string, row: int, header: array<string, mixed>, items: array<int, array<string, mixed>>, costs: array<int, float|null>}
+     */
+    private function unpackOrder(array $packed): array
+    {
+        return [
+            'reference' => $packed[0], 'row' => $packed[1], 'header' => $this->unpack($packed[2]),
+            'items' => array_map($this->unpack(...), $packed[3]), 'costs' => $packed[4],
+        ];
+    }
+
+    /**
+     * Values keyed by name, as which list of names they have (each list is
+     * kept once) and the values that are not null, by place. Most cells of
+     * a line-item file are empty, and the names are the same on every row.
+     *
+     * @param  array<int|string, mixed>  $values
+     * @return array{0: int, 1: array<int, mixed>}
+     */
+    private function pack(array $values): array
+    {
+        $names = array_keys($values);
+        $signature = serialize($names);
+        if (! isset($this->columnListIds[$signature])) {
+            $this->columnListIds[$signature] = count($this->columnLists);
+            $this->columnLists[] = $names;
+        }
+
+        return [$this->columnListIds[$signature], array_filter(array_values($values), fn (mixed $value): bool => $value !== null)];
+    }
+
+    /**
+     * @param  array{0: int, 1: array<int, mixed>}  $packed
+     * @return array<int|string, mixed>
+     */
+    private function unpack(array $packed): array
+    {
+        $names = $this->columnLists[$packed[0]];
+
+        return $names === [] ? [] : array_combine($names, array_replace(array_fill(0, count($names), null), $packed[1]));
+    }
+
+    /**
      * Append a record to a spool and return where it starts.
      *
      * @param  resource  $spool
-     * @param  array<string, mixed>  $record
+     * @param  array<int|string, mixed>  $record
      */
     private function write($spool, int &$length, array $record): int
     {
         $bytes = serialize($record);
+        $bytes = pack('N', strlen($bytes)).$bytes;
         $offset = $length;
 
         fseek($spool, $offset);
-        fwrite($spool, pack('N', strlen($bytes)).$bytes);
-        $length += 4 + strlen($bytes);
+        $written = 0;
+        while ($written < strlen($bytes)) {
+            $count = fwrite($spool, substr($bytes, $written));
+            if ($count === false || $count === 0) {
+                // Nothing has been created yet: rows are spooled, and orders
+                // validated, before the first order is made.
+                throw new RuntimeException('There is not enough room for the import\'s temporary file in '.SpreadsheetRowReader::temporaryDirectory().'. Free some disk space, or import the file in smaller parts.');
+            }
+            $written += $count;
+        }
+        $length += strlen($bytes);
 
         return $offset;
     }
