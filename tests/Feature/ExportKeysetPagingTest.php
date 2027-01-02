@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Reporting\Exports\ExportFactory;
+use App\Domains\Reporting\Exports\KeysetPager;
 use App\Domains\Reporting\Exports\StreamingXlsxWriter;
 use App\Models\Auth\Organization;
 use App\Models\Order\Order;
@@ -103,6 +104,30 @@ class ExportKeysetPagingTest extends TestCase
         }
 
         $this->assertSame($this->ids('order_lines'), $this->export('order_lines'));
+    }
+
+    /** @return array<string, array{0: int}> */
+    public static function unusablePageSizes(): array
+    {
+        return ['zero' => [0], 'negative' => [-5]];
+    }
+
+    #[DataProvider('unusablePageSizes')]
+    public function test_a_page_size_below_one_reads_every_row_in_default_pages(int $size): void
+    {
+        $this->seedRows('orders');
+        $queries = 0;
+        // A page size that reads nothing must fail the test, not loop for ever.
+        DB::listen(function () use (&$queries): void {
+            if (++$queries > 50) {
+                throw new LogicException('The pager does not end.');
+            }
+        });
+
+        $query = ExportFactory::make('orders', $this->organizationId)->query();
+        $ids = array_map(fn ($order) => $order->getKey(), iterator_to_array(KeysetPager::rows($query, $size), false));
+
+        $this->assertSame($this->ids('orders'), $ids);
     }
 
     public function test_an_order_that_cannot_be_paged_by_key_is_refused(): void
