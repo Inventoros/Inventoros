@@ -309,7 +309,7 @@ class ReleaseGateWorkflowTest extends TestCase
             $this->assertSame(0, $run($image)->getExitCode(), $image);
         }
 
-        foreach (['quay.io/mirror/app', 'localhost:5000/app', 'registry:5000/mirror/app', 'docker.io/quay.io/mirror/app'] as $image) {
+        foreach (['quay.io/mirror/app', 'localhost:5000/app', 'localhost/app', 'docker.io/localhost/app', 'registry:5000/mirror/app', 'docker.io/quay.io/mirror/app'] as $image) {
             $process = $run($image);
             $this->assertNotSame(0, $process->getExitCode(), $image);
             $this->assertStringContainsString('::error::DOCKERHUB_IMAGE', $process->getOutput(), $image);
