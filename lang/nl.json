@@ -682,5 +682,6 @@
     "Failed to execute report query.": "De rapportquery kon niet worden uitgevoerd.",
     "Report updated successfully": "Bijgewerkt: Rapport",
     "Report deleted successfully": "Verwijderd: Rapport",
-    "Unsupported export format. Use one of: :formats.": "Niet-ondersteund exportformaat. Gebruik een van: :formats."
+    "Unsupported export format. Use one of: :formats.": "Niet-ondersteund exportformaat. Gebruik een van: :formats.",
+    ":label not found": ":label niet gevonden"
 }

@@ -73,9 +73,18 @@ trait HandlesApiResponses
      * Abort with the standard 404 envelope when the model belongs to another
      * organization. Used for tenant models without the global organization
      * scope, where route-model binding alone would resolve a foreign row.
-     * The message is the translated "... not found" for the model.
+     * The label names the record ("Invoice"): the message is its translated
+     * ":label not found". Use ensureOwnedOr404() to give the whole message.
      */
-    protected function ensureOwned(Request $request, Model $model, string $message): void
+    protected function ensureOwned(Request $request, Model $model, string $label): void
+    {
+        $this->ensureOwnedOr404($request, $model, __(':label not found', ['label' => __($label)]));
+    }
+
+    /**
+     * As ensureOwned(), answering with the given (translated) message.
+     */
+    protected function ensureOwnedOr404(Request $request, Model $model, string $message): void
     {
         if ((int) $model->getAttribute('organization_id') !== (int) $request->user()->organization_id) {
             throw new HttpResponseException(response()->json([

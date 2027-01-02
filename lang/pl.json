@@ -682,5 +682,6 @@
     "Failed to execute report query.": "Nie udało się wykonać zapytania raportu.",
     "Report updated successfully": "Zaktualizowano: Raport",
     "Report deleted successfully": "Usunięto: Raport",
-    "Unsupported export format. Use one of: :formats.": "Nieobsługiwany format eksportu. Użyj jednego z: :formats."
+    "Unsupported export format. Use one of: :formats.": "Nieobsługiwany format eksportu. Użyj jednego z: :formats.",
+    ":label not found": "Nie znaleziono: :label"
 }

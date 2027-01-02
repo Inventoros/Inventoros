@@ -682,5 +682,6 @@
     "Failed to execute report query.": "无法执行报表查询。",
     "Report updated successfully": "已更新：报表",
     "Report deleted successfully": "已删除：报表",
-    "Unsupported export format. Use one of: :formats.": "不支持的导出格式。请使用以下之一：:formats。"
+    "Unsupported export format. Use one of: :formats.": "不支持的导出格式。请使用以下之一：:formats。",
+    ":label not found": "未找到:label"
 }

@@ -682,5 +682,6 @@
     "Failed to execute report query.": "Impossible d’exécuter la requête du rapport.",
     "Report updated successfully": "Mise à jour effectuée: Rapport",
     "Report deleted successfully": "Suppression effectuée: Rapport",
-    "Unsupported export format. Use one of: :formats.": "Format d’export non pris en charge. Utilisez l’un des formats suivants : :formats."
+    "Unsupported export format. Use one of: :formats.": "Format d’export non pris en charge. Utilisez l’un des formats suivants : :formats.",
+    ":label not found": ":label introuvable"
 }

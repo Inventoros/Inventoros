@@ -682,5 +682,6 @@
     "Failed to execute report query.": "보고서 쿼리를 실행하지 못했습니다.",
     "Report updated successfully": "업데이트 완료: 보고서",
     "Report deleted successfully": "삭제 완료: 보고서",
-    "Unsupported export format. Use one of: :formats.": "지원하지 않는 내보내기 형식입니다. 다음 중 하나를 사용하세요: :formats."
+    "Unsupported export format. Use one of: :formats.": "지원하지 않는 내보내기 형식입니다. 다음 중 하나를 사용하세요: :formats.",
+    ":label not found": ":label을(를) 찾을 수 없습니다"
 }

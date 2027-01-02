@@ -682,5 +682,6 @@
     "Failed to execute report query.": "تعذّر تنفيذ استعلام التقرير.",
     "Report updated successfully": "تم التحديث: التقرير",
     "Report deleted successfully": "تم الحذف: التقرير",
-    "Unsupported export format. Use one of: :formats.": "تنسيق التصدير غير مدعوم. استخدم أحد التنسيقات التالية: :formats."
+    "Unsupported export format. Use one of: :formats.": "تنسيق التصدير غير مدعوم. استخدم أحد التنسيقات التالية: :formats.",
+    ":label not found": ":label غير موجود"
 }

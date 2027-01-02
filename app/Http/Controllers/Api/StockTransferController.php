@@ -79,7 +79,7 @@ class StockTransferController extends Controller
      */
     public function show(Request $request, StockTransfer $stockTransfer): JsonResponse
     {
-        $this->ensureOwned($request, $stockTransfer, __('Stock transfer not found'));
+        $this->ensureOwnedOr404($request, $stockTransfer, __('Stock transfer not found'));
         $this->transfers->authorizeTransfer($request->user(), $stockTransfer);
 
         return response()->json(['data' => new StockTransferResource($this->loaded($stockTransfer))]);
@@ -121,7 +121,7 @@ class StockTransferController extends Controller
      */
     private function transition(Request $request, StockTransfer $stockTransfer, callable $action, string $message, string $fallbackCode = 'invalid_state'): JsonResponse
     {
-        $this->ensureOwned($request, $stockTransfer, __('Stock transfer not found'));
+        $this->ensureOwnedOr404($request, $stockTransfer, __('Stock transfer not found'));
 
         try {
             $updated = $action();
