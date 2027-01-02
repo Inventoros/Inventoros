@@ -642,5 +642,10 @@
     "Location not found": "Emplacement introuvable",
     "Location updated successfully": "Mise à jour effectuée: Emplacement",
     "Cannot delete location with associated products": "Impossible de supprimer un emplacement associé à des produits",
-    "Location deleted successfully": "Suppression effectuée: Emplacement"
+    "Location deleted successfully": "Suppression effectuée: Emplacement",
+    "Work order created successfully": "Création effectuée: Ordre de fabrication",
+    "Work order not found": "Ordre de fabrication introuvable",
+    "Work order started successfully": "Démarrage effectué: Ordre de fabrication",
+    "Work order has been cancelled": "Ordre de fabrication annulé",
+    "Work order deleted successfully": "Suppression effectuée: Ordre de fabrication"
 }

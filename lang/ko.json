@@ -642,5 +642,10 @@
     "Location not found": "위치를 찾을 수 없습니다",
     "Location updated successfully": "업데이트 완료: 위치",
     "Cannot delete location with associated products": "연결된 제품이 있는 위치는 삭제할 수 없습니다",
-    "Location deleted successfully": "삭제 완료: 위치"
+    "Location deleted successfully": "삭제 완료: 위치",
+    "Work order created successfully": "생성 완료: 작업 지시",
+    "Work order not found": "작업 지시를 찾을 수 없습니다",
+    "Work order started successfully": "시작 완료: 작업 지시",
+    "Work order has been cancelled": "작업 지시를 취소했습니다",
+    "Work order deleted successfully": "삭제 완료: 작업 지시"
 }

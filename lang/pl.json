@@ -642,5 +642,10 @@
     "Location not found": "Nie znaleziono lokalizacji",
     "Location updated successfully": "Zaktualizowano: Lokalizacja",
     "Cannot delete location with associated products": "Nie można usunąć lokalizacji z powiązanymi produktami",
-    "Location deleted successfully": "Usunięto: Lokalizacja"
+    "Location deleted successfully": "Usunięto: Lokalizacja",
+    "Work order created successfully": "Utworzono: Zlecenie produkcyjne",
+    "Work order not found": "Nie znaleziono zlecenia produkcyjnego",
+    "Work order started successfully": "Rozpoczęto: Zlecenie produkcyjne",
+    "Work order has been cancelled": "Zlecenie produkcyjne anulowane",
+    "Work order deleted successfully": "Usunięto: Zlecenie produkcyjne"
 }

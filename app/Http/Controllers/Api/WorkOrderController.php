@@ -90,7 +90,7 @@ class WorkOrderController extends Controller
         $workOrder->load(['product:id,name,sku,thumbnail', 'variant:id,product_id,title,sku', 'creator:id,name', 'items.product:id,name,sku,stock', 'items.variant:id,product_id,title,sku,stock']);
 
         return response()->json([
-            'message' => 'Work order created successfully',
+            'message' => __('Work order created successfully'),
             'data' => $workOrder,
         ], 201);
     }
@@ -109,7 +109,7 @@ class WorkOrderController extends Controller
     {
         if ($workOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Work order not found',
+                'message' => __('Work order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -149,7 +149,7 @@ class WorkOrderController extends Controller
     {
         if ($workOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Work order not found',
+                'message' => __('Work order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -167,7 +167,7 @@ class WorkOrderController extends Controller
         $workOrder->refresh()->load(['product:id,name,sku,thumbnail', 'creator:id,name']);
 
         return response()->json([
-            'message' => 'Work order started successfully',
+            'message' => __('Work order started successfully'),
             'data' => $workOrder,
         ]);
     }
@@ -191,7 +191,7 @@ class WorkOrderController extends Controller
     {
         if ($workOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Work order not found',
+                'message' => __('Work order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -200,7 +200,7 @@ class WorkOrderController extends Controller
 
         if ($workOrder->status !== 'in_progress') {
             return response()->json([
-                'message' => 'Only in-progress work orders can be completed.',
+                'message' => __('Only in-progress work orders can be completed.'),
                 'error' => 'invalid_status',
             ], 422);
         }
@@ -218,7 +218,7 @@ class WorkOrderController extends Controller
         $workOrder->refresh()->load(['product:id,name,sku,thumbnail', 'creator:id,name', 'items.allocations', 'outputs']);
 
         return response()->json([
-            'message' => "Work order completed. {$quantityProduced} units produced.",
+            'message' => __('Work order completed. :count units produced.', ['count' => $quantityProduced]),
             'data' => $workOrder,
         ]);
     }
@@ -237,7 +237,7 @@ class WorkOrderController extends Controller
     {
         if ($workOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Work order not found',
+                'message' => __('Work order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -246,7 +246,7 @@ class WorkOrderController extends Controller
 
         if (! in_array($workOrder->status, ['draft', 'pending', 'in_progress'])) {
             return response()->json([
-                'message' => 'Only draft, pending, or in-progress work orders can be cancelled.',
+                'message' => __('Only draft, pending, or in-progress work orders can be cancelled.'),
                 'error' => 'invalid_status',
             ], 422);
         }
@@ -262,7 +262,7 @@ class WorkOrderController extends Controller
         $workOrder->refresh()->load(['product:id,name,sku,thumbnail', 'creator:id,name']);
 
         return response()->json([
-            'message' => 'Work order has been cancelled',
+            'message' => __('Work order has been cancelled'),
             'data' => $workOrder,
         ]);
     }
@@ -277,7 +277,7 @@ class WorkOrderController extends Controller
     {
         if ($workOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Work order not found',
+                'message' => __('Work order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -290,7 +290,7 @@ class WorkOrderController extends Controller
             return response()->json(['message' => $e->getMessage(), 'error' => $e->errorCode], 422);
         }
 
-        return response()->json(['message' => 'Work order deleted successfully']);
+        return response()->json(['message' => __('Work order deleted successfully')]);
     }
 
     /**

@@ -642,5 +642,10 @@
     "Location not found": "Location not found",
     "Location updated successfully": "Location updated successfully",
     "Cannot delete location with associated products": "Cannot delete location with associated products",
-    "Location deleted successfully": "Location deleted successfully"
+    "Location deleted successfully": "Location deleted successfully",
+    "Work order created successfully": "Work order created successfully",
+    "Work order not found": "Work order not found",
+    "Work order started successfully": "Work order started successfully",
+    "Work order has been cancelled": "Work order has been cancelled",
+    "Work order deleted successfully": "Work order deleted successfully"
 }

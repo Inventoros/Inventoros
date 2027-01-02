@@ -8,6 +8,7 @@ use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\Supplier;
+use App\Models\Inventory\WorkOrder;
 use App\Models\Order\Order;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\User;
@@ -132,6 +133,22 @@ class ApiMessageLocaleTest extends TestCase
         $this->deleteJson("/api/v1/locations/{$location->id}")
             ->assertOk()
             ->assertJsonPath('message', $this->translated('Location deleted successfully'));
+    }
+
+    public function test_work_order_messages_come_in_the_users_language(): void
+    {
+        $workOrder = WorkOrder::create([
+            'organization_id' => $this->organization->id, 'product_id' => $this->makeProduct($this->organization)->id,
+            'created_by' => $this->admin->id, 'work_order_number' => 'WO-1', 'quantity' => 5, 'status' => 'draft',
+        ]);
+
+        $this->postJson("/api/v1/work-orders/{$workOrder->id}/complete")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $this->translated('Only in-progress work orders can be completed.'));
+
+        $this->deleteJson("/api/v1/work-orders/{$workOrder->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Work order deleted successfully'));
     }
 
     /**

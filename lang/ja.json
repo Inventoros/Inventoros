@@ -642,5 +642,10 @@
     "Location not found": "ロケーションが見つかりません",
     "Location updated successfully": "ロケーション：更新しました",
     "Cannot delete location with associated products": "商品が関連付けられているロケーションは削除できません",
-    "Location deleted successfully": "ロケーション：削除しました"
+    "Location deleted successfully": "ロケーション：削除しました",
+    "Work order created successfully": "作業指示：作成しました",
+    "Work order not found": "作業指示が見つかりません",
+    "Work order started successfully": "作業指示：開始しました",
+    "Work order has been cancelled": "作業指示をキャンセルしました",
+    "Work order deleted successfully": "作業指示：削除しました"
 }
