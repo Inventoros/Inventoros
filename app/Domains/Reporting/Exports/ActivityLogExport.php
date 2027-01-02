@@ -7,7 +7,8 @@ namespace App\Domains\Reporting\Exports;
 use App\Domains\Organizations\Models\Organization;
 use App\Domains\Organizations\Support\OrganizationCalendar;
 use App\Domains\Platform\Models\ActivityLog;
-use Maatwebsite\Excel\Concerns\FromQuery;
+use Generator;
+use Maatwebsite\Excel\Concerns\FromGenerator;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -18,7 +19,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  *
  * Handles exporting activity log data with optional filtering by date range, user, and action type.
  */
-final class ActivityLogExport implements FromQuery, WithHeadings, WithMapping, WithStyles
+final class ActivityLogExport implements FromGenerator, WithHeadings, WithMapping, WithStyles
 {
     /**
      * The organization ID to filter activity logs by.
@@ -73,10 +74,21 @@ final class ActivityLogExport implements FromQuery, WithHeadings, WithMapping, W
             $query->where('category', $this->filters['category']);
         }
 
-        // Read in chunks: the id keeps rows created at the same moment in one
-        // order. The pages are offsets, so entries added during the export
-        // can still repeat a row at a page boundary.
+        // Pages continue after the last entry read, so the order ends in the
+        // id and uses columns that do not change once an entry exists: then
+        // entries written during an export cannot make it skip or repeat one.
         return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+    }
+
+    /**
+     * The entries to export, read a page at a time by key. Laravel Excel
+     * would page the query by offset.
+     *
+     * @return Generator<int, ActivityLog>
+     */
+    public function generator(): Generator
+    {
+        return KeysetPager::rows($this->query(), (int) config('excel.exports.chunk_size', 1000));
     }
 
     /**
