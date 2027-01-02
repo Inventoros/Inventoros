@@ -49,6 +49,14 @@ final class ScanSession extends Model
         // unique index then allows one open session per user, workflow and
         // document, and any number of closed ones.
         self::saving(function (self $session): void {
+            // A session that was already open without a key is an older
+            // duplicate the migration left unkeyed: it keeps no key, so saving
+            // it does not collide with the newer one that holds it.
+            if ($session->exists && $session->status === self::OPEN
+                && $session->getOriginal('status') === self::OPEN && $session->getOriginal('open_key') === null) {
+                return;
+            }
+
             $session->open_key = $session->status === self::OPEN && $session->user_id !== null
                 ? self::openKey((int) $session->user_id, $session->workflow, $session->reference_type, $session->reference_id)
                 : null;
