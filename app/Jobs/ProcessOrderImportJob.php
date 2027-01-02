@@ -51,7 +51,8 @@ final class ProcessOrderImportJob implements ShouldQueue
         public bool $historical,
         public bool $notifyIntegrations = true,
         // Chosen from the detected upload content by the controller; null for
-        // jobs queued before this was recorded (the reader then follows the name).
+        // jobs queued before this was recorded (the import then works the
+        // type out from the file's content, as the controller did).
         public ?string $readerType = null,
     ) {}
 
