@@ -376,9 +376,11 @@ worker (`php -m | grep pcntl`; the Docker image has it). Without it a long job
 is not stopped, and after the reservation above runs out another worker can
 start the same job again.
 
-An order import keeps the rows in a temporary file until it has seen every
-order, so the temporary directory needs room for about the size of the file
-again. XLS files, user imports, report exports and the activity log export still hold the
+An order import keeps the rows in a temporary file in
+`storage/framework/cache/laravel-excel` until it has seen every order. Allow
+room there for up to six times the size of the file (60 MB for a 10 MB upload
+that is mostly empty cells, less for a fuller one). If the disk fills up, the
+import stops before it creates any order. XLS files, user imports, report exports and the activity log export still hold the
 whole spreadsheet in memory (`EXCEL_CACHE_DRIVER=memory`, the default); a CSV
 that is not UTF-8 is also converted in memory. You can opt in
 to `EXCEL_CACHE_DRIVER=batch`, which moves cells above 60,000 to the store named
