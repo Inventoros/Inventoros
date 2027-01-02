@@ -20,6 +20,9 @@ use LogicException;
  */
 final class KeysetPager
 {
+    /** The page size Laravel Excel uses when none is configured. */
+    public const DEFAULT_CHUNK_SIZE = 1000;
+
     /**
      * The query's rows in its own order, one page at a time. lazy() would page
      * by offset, and lazyById() would reorder the rows.
@@ -30,6 +33,11 @@ final class KeysetPager
     {
         if (! $query instanceof Builder || $query->getQuery()->limit !== null || $query->getQuery()->offset !== null) {
             throw new LogicException('Keyset paging needs an Eloquent query without a limit or offset.');
+        }
+
+        // A page of no rows would never reach the end.
+        if ($chunkSize < 1) {
+            $chunkSize = self::DEFAULT_CHUNK_SIZE;
         }
 
         $keys = self::orderKeys($query);
