@@ -65,6 +65,33 @@ final class WarehouseTotalsTest extends TestCase
         $this->assertSalesAnalysis($this->admin, orders: 3, amount: 1110, items: 111);
     }
 
+    public function test_profit_margin_and_abc_analysis_follow_the_viewers_warehouses(): void
+    {
+        $this->assertSoldLines($this->restricted, units: 101, amount: 1010);
+    }
+
+    public function test_profit_margin_and_abc_analysis_are_unchanged_for_users_without_a_restriction(): void
+    {
+        $this->assertSoldLines($this->unassigned, units: 111, amount: 1110);
+        $this->assertSoldLines($this->admin, units: 111, amount: 1110);
+    }
+
+    private function assertSoldLines(User $user, int $units, int $amount): void
+    {
+        $period = ['date_from' => now()->startOfMonth()->toDateString(), 'date_to' => now()->toDateString()];
+
+        $this->actingAs($user)->get(route('reports.profit-margin', $period))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.units', $units)
+                ->where('summary.revenue', fn ($value) => (float) $value === (float) $amount)
+                ->where('products', fn ($rows) => collect($rows)->sum('units') === $units));
+
+        $this->actingAs($user)->get(route('reports.abc-analysis', $period))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('total_revenue', fn ($value) => (float) $value === (float) $amount)
+                ->where('summary', fn ($classes) => (float) collect($classes)->sum('revenue') === (float) $amount));
+    }
+
     private function assertSalesAnalysis(User $user, int $orders, int $amount, int $items): void
     {
         $period = ['date_from' => now()->startOfMonth()->toDateString(), 'date_to' => now()->toDateString()];
