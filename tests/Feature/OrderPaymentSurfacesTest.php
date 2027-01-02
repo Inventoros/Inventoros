@@ -475,6 +475,25 @@ class OrderPaymentSurfacesTest extends TestCase
         $this->assertSame('MCP-1', OrderPayment::firstOrFail()->reference);
     }
 
+    public function test_mcp_payment_date_outside_its_timestamp_column_is_refused(): void
+    {
+        // The same range as the web and REST payment forms: the TIMESTAMP
+        // column holds 1970 to January 2038 on MySQL and MariaDB.
+        $order = $this->order();
+
+        foreach (['2205-03-01', '1925-03-01', '2038-01-19'] as $paidAt) {
+            InventorosServer::actingAs($this->admin)
+                ->tool(RecordPaymentTool::class, ['order_id' => $order->id, 'amount' => 5, 'method' => 'card', 'paid_at' => $paidAt])
+                ->assertHasErrors();
+        }
+        $this->assertSame(0, OrderPayment::count());
+
+        InventorosServer::actingAs($this->admin)
+            ->tool(RecordPaymentTool::class, ['order_id' => $order->id, 'amount' => 5, 'method' => 'card', 'paid_at' => '2038-01-18T12:00:00Z'])
+            ->assertOk();
+        $this->assertSame(1, OrderPayment::count());
+    }
+
     public function test_mcp_record_payment_rejects_overpayment_unless_allowed(): void
     {
         $order = $this->order();
