@@ -642,5 +642,10 @@
     "Location not found": "Local não encontrado",
     "Location updated successfully": "Atualização concluída: Localização",
     "Cannot delete location with associated products": "Não é possível excluir um local com produtos associados",
-    "Location deleted successfully": "Exclusão concluída: Localização"
+    "Location deleted successfully": "Exclusão concluída: Localização",
+    "Work order created successfully": "Criação concluída: Ordem de produção",
+    "Work order not found": "Ordem de produção não encontrada",
+    "Work order started successfully": "Início concluído: Ordem de produção",
+    "Work order has been cancelled": "Ordem de produção cancelada",
+    "Work order deleted successfully": "Exclusão concluída: Ordem de produção"
 }
