@@ -15,8 +15,9 @@ Files can be CSV, XLSX or XLS, up to 10 MB. Product and order files over
 get a notification when they finish. Product and order CSV and XLSX files are
 read a row at a time, so a large file does not need more memory than a small
 one; XLS files are read whole. Time still limits a queued import: each attempt
-stops after 10 minutes, which is often about 30,000 product rows on a
-typical server and fewer on shared hosting. A stopped import keeps what it
+stops after 10 minutes. A product import saves roughly 50 to 100 rows a
+second, fewer on shared hosting, so keep a file to about 20,000 rows, or split
+it, if you want it done in one attempt. A stopped import keeps what it
 saved. A product import carries on where it stopped when the queue tries it
 again, and uploading the same file again finishes any import: products already
 imported are updated and orders already imported are skipped. See the
