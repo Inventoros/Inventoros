@@ -86,6 +86,24 @@ class ApiOrderReadWarehouseAccessTest extends TestCase
         $this->assertSame(['ORD-ALPHA', 'ORD-NOWHERE'], $numbers);
     }
 
+    public function test_rest_and_graphql_customer_order_counts_follow_the_users_warehouses(): void
+    {
+        $customer = Customer::create(['organization_id' => $this->organization->id, 'name' => 'Casey Co']);
+        foreach ([$this->orderA, $this->orderB, $this->orderNone] as $order) {
+            $order->forceFill(['customer_id' => $customer->id])->save();
+        }
+
+        // Their warehouse's order and the one with none; everyone else all three.
+        foreach ([[$this->restricted, 2], [$this->unassigned, 3], [$this->admin, 3]] as [$user, $count]) {
+            Sanctum::actingAs($user, ['*']);
+
+            $this->getJson('/api/v1/customers')->assertOk()->assertJsonPath('data.0.orders_count', $count);
+            $this->getJson("/api/v1/customers/{$customer->id}")->assertOk()->assertJsonPath('data.orders_count', $count);
+            $this->postJson('/graphql', ['query' => '{ customers { orders_count } }'])->assertJsonPath('data.customers.0.orders_count', $count);
+            $this->postJson('/graphql', ['query' => "{ customer(id: {$customer->id}) { orders_count } }"])->assertJsonPath('data.customer.orders_count', $count);
+        }
+    }
+
     public function test_rest_invoice_email_for_an_order_of_another_warehouse_is_refused(): void
     {
         Mail::fake();

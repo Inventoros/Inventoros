@@ -35,7 +35,9 @@ class CustomerController extends Controller
     #[QueryParameter('per_page', description: 'Items per page (default: 15, max: 100)', type: 'integer')]
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Customer::withCount('orders')
+        // Counts the orders the caller may see, as GET /customers/{id}/orders
+        // lists them: those of their warehouses and those with none.
+        $query = Customer::withCount(['orders' => fn ($orders) => app(WarehouseAccessService::class)->scopeOrders($orders, $request->user())])
             ->forOrganization($request->user()->organization_id)
             ->when($this->filter($request, 'search'), fn ($query, $search) => $query->search($search))
             ->when($request->input('is_active') !== null, function ($query) use ($request) {
@@ -74,7 +76,7 @@ class CustomerController extends Controller
         $this->ensureOwnedOr404($request, $customer, __('Customer not found'));
 
         return response()->json([
-            'data' => new CustomerResource($customer->loadCount('orders')),
+            'data' => new CustomerResource($customer->loadCount(['orders' => fn ($orders) => app(WarehouseAccessService::class)->scopeOrders($orders, $request->user())])),
         ]);
     }
 

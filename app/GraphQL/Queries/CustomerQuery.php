@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Queries;
 
 use App\Domains\Sales\Models\Customer;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\Type;
@@ -39,7 +40,11 @@ class CustomerQuery extends Query
 
     public function resolve($root, array $args)
     {
-        return Customer::withCount('orders')
+        // Counts the orders the caller may see: those of their warehouses
+        // and those with none, as the orders query lists them.
+        $user = auth()->user();
+
+        return Customer::withCount(['orders' => fn ($orders) => app(WarehouseAccessService::class)->scopeOrders($orders, $user)])
             ->forOrganization($this->organizationId())
             ->find($args['id']) ?? throw new Error('Customer not found');
     }

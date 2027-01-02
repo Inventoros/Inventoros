@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\GraphQL\Queries;
 
 use App\Domains\Sales\Models\Customer;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use App\GraphQL\Concerns\RequiresPermissions;
 use GraphQL\Type\Definition\Type;
 use Rebing\GraphQL\Support\Facades\GraphQL;
@@ -40,7 +41,11 @@ class CustomersQuery extends Query
 
     public function resolve($root, array $args)
     {
-        return Customer::withCount('orders')
+        // Counts the orders the caller may see: those of their warehouses
+        // and those with none, as the orders query lists them.
+        $user = auth()->user();
+
+        return Customer::withCount(['orders' => fn ($orders) => app(WarehouseAccessService::class)->scopeOrders($orders, $user)])
             ->forOrganization($this->organizationId())
             ->when($args['search'] ?? null, fn ($query, $search) => $query->search($search))
             ->when(isset($args['is_active']), fn ($query) => $query->where('is_active', $args['is_active']))
