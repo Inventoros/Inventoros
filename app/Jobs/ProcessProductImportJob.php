@@ -8,6 +8,7 @@ use App\Domains\Catalog\Imports\ProductsImport;
 use App\Domains\Notifications\Services\NotificationService;
 use App\Domains\Organizations\Models\User;
 use App\Domains\Organizations\Services\ActiveOrganization;
+use App\Support\ImportProgress;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -39,8 +40,9 @@ final class ProcessProductImportJob implements ShouldQueue
 
     /**
      * Spread retries out so a transiently-unavailable DB or mail backend has
-     * time to recover. ProductsImport upserts by SKU, so re-running a
-     * partially-completed import is safe.
+     * time to recover. A retry carries on after the last chunk of rows the
+     * stopped attempt saved (ImportProgress); ProductsImport upserts by SKU,
+     * so redoing a chunk is safe.
      *
      * @return array<int, int>
      */
@@ -67,7 +69,7 @@ final class ProcessProductImportJob implements ShouldQueue
             ?? throw (new ModelNotFoundException)->setModel(User::class, [$this->userId]);
         $import = new ProductsImport($this->organizationId, $importer);
         try {
-            $import->importFile($this->path, $this->disk, $this->readerType);
+            $import->importFile($this->path, $this->disk, $this->readerType, resumable: true);
         } catch (SpreadsheetException $e) {
             // An unreadable workbook fails the same way on every attempt.
             $this->fail($e);
@@ -89,11 +91,13 @@ final class ProcessProductImportJob implements ShouldQueue
         // retryable failure must leave the file in place for the next attempt.
         // failed() removes it after the final attempt.
         Storage::disk($this->disk)->delete($this->path);
+        (new ImportProgress($this->disk, $this->path))->forget();
     }
 
     public function failed(Throwable $exception): void
     {
         Storage::disk($this->disk)->delete($this->path);
+        (new ImportProgress($this->disk, $this->path))->forget();
 
         NotificationService::createImportFailedNotification(
             $this->organizationId,
