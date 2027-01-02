@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Перемещение :transfer уже отменено на станции сканирования (:undo). Вместо этого подтвердите его.",
     "The export ran out of memory or was stopped before it finished.": "Экспорту не хватило памяти, или он был остановлен до завершения.",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count фоновая задача ещё выполняется; повторите попытку через несколько минут.|:count фоновые задачи ещё выполняются; повторите попытку через несколько минут.|:count фоновых задач ещё выполняются; повторите попытку через несколько минут.",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Задачи в очереди :connection (:driver) нельзя проверить, поэтому их завершения не ждали. Если может выполняться долгая задача, сначала остановите обработчики этой очереди."
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Задачи в очереди :connection (:driver) нельзя проверить, поэтому их завершения не ждали. Если может выполняться долгая задача, сначала остановите обработчики этой очереди.",
+    "Customer not found": "Клиент не найден",
+    "Return not found": "Возврат не найден",
+    "Stock audit not found": "Инвентаризация не найдена",
+    "Stock transfer not found": "Перемещение запаса не найдено",
+    "User not found": "Пользователь не найден",
+    "Webhook not found": "Вебхук не найден",
+    "Resource not found": "Ресурс не найден",
+    "You do not have the required permissions to perform this action.": "У вас нет прав, необходимых для выполнения этого действия."
 }

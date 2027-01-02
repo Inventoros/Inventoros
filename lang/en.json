@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.",
     "The export ran out of memory or was stopped before it finished.": "The export ran out of memory or was stopped before it finished.",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running."
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.",
+    "Customer not found": "Customer not found",
+    "Return not found": "Return not found",
+    "Stock audit not found": "Stock audit not found",
+    "Stock transfer not found": "Stock transfer not found",
+    "User not found": "User not found",
+    "Webhook not found": "Webhook not found",
+    "Resource not found": "Resource not found",
+    "You do not have the required permissions to perform this action.": "You do not have the required permissions to perform this action."
 }

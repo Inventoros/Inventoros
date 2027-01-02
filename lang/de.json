@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Umlagerung :transfer wurde an der Scan-Station bereits rückgängig gemacht (:undo). Bestätigen Sie sie stattdessen.",
     "The export ran out of memory or was stopped before it finished.": "Dem Export ging der Arbeitsspeicher aus, oder er wurde vor dem Abschluss abgebrochen.",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count Hintergrundauftrag läuft noch; versuchen Sie es in einigen Minuten erneut.|:count Hintergrundaufträge laufen noch; versuchen Sie es in einigen Minuten erneut.",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Aufträge in der Warteschlange :connection (:driver) können nicht geprüft werden, daher wurde nicht auf sie gewartet. Beenden Sie zuerst deren Worker, wenn ein langer Auftrag laufen könnte."
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Aufträge in der Warteschlange :connection (:driver) können nicht geprüft werden, daher wurde nicht auf sie gewartet. Beenden Sie zuerst deren Worker, wenn ein langer Auftrag laufen könnte.",
+    "Customer not found": "Kunde nicht gefunden",
+    "Return not found": "Rückgabe nicht gefunden",
+    "Stock audit not found": "Inventur nicht gefunden",
+    "Stock transfer not found": "Umlagerung nicht gefunden",
+    "User not found": "Benutzer nicht gefunden",
+    "Webhook not found": "Webhook nicht gefunden",
+    "Resource not found": "Ressource nicht gefunden",
+    "You do not have the required permissions to perform this action.": "Sie haben nicht die erforderlichen Berechtigungen, um diese Aktion auszuführen."
 }

@@ -36,7 +36,7 @@ class StockAuditController extends Controller
 
     public function reviewCount(ReviewStockAuditCountRequest $request, StockAudit $stockAudit, StockAuditItem $item, StockAuditReviewService $reviews): JsonResponse
     {
-        $this->ensureOwned($request, $stockAudit, 'Stock audit');
+        $this->ensureOwned($request, $stockAudit, __('Stock audit not found'));
         $data = $request->validated();
         try {
             $reviews->decide($stockAudit, $item, $request->user(), $data['decision'], $data['expected_revision'], $data['notes'] ?? null);
@@ -133,7 +133,7 @@ class StockAuditController extends Controller
      */
     public function start(Request $request, StockAudit $stockAudit, StockAuditService $audits): JsonResponse
     {
-        $this->ensureOwned($request, $stockAudit, 'Stock audit');
+        $this->ensureOwned($request, $stockAudit, __('Stock audit not found'));
 
         try {
             $audits->start($stockAudit, $request->user());
@@ -152,7 +152,7 @@ class StockAuditController extends Controller
      */
     public function recordCount(RecordStockAuditCountRequest $request, StockAudit $stockAudit, StockAuditItem $item, StockAuditService $audits): JsonResponse
     {
-        $this->ensureOwned($request, $stockAudit, 'Stock audit');
+        $this->ensureOwned($request, $stockAudit, __('Stock audit not found'));
 
         $validated = $request->validated();
 
@@ -178,7 +178,7 @@ class StockAuditController extends Controller
      */
     public function complete(Request $request, StockAudit $stockAudit, StockAuditService $audits): JsonResponse
     {
-        $this->ensureOwned($request, $stockAudit, 'Stock audit');
+        $this->ensureOwned($request, $stockAudit, __('Stock audit not found'));
         $request->validate(['allow_uncounted' => ['sometimes', 'boolean']]);
 
         try {

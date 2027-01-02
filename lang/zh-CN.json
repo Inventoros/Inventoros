@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "调拨单 :transfer 已在扫描站撤销（:undo）。请改为确认。",
     "The export ran out of memory or was stopped before it finished.": "导出内存不足，或在完成前被停止。",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": "仍有 :count 个后台任务正在运行；请几分钟后重试。",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": ":connection 队列（:driver）中的任务无法检查，因此没有等待它们完成。如果可能有耗时较长的任务正在运行，请先停止该队列的工作进程。"
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": ":connection 队列（:driver）中的任务无法检查，因此没有等待它们完成。如果可能有耗时较长的任务正在运行，请先停止该队列的工作进程。",
+    "Customer not found": "未找到客户",
+    "Return not found": "未找到退货",
+    "Stock audit not found": "未找到库存盘点",
+    "Stock transfer not found": "未找到库存调拨",
+    "User not found": "未找到用户",
+    "Webhook not found": "未找到 Webhook",
+    "Resource not found": "未找到资源",
+    "You do not have the required permissions to perform this action.": "您没有执行此操作所需的权限。"
 }

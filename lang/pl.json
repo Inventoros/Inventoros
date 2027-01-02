@@ -535,5 +535,13 @@
     "Transfer :transfer was already undone at the scan station (:undo). Acknowledge it instead.": "Przesunięcie :transfer zostało już wycofane na stanowisku skanowania (:undo). Zamiast tego je potwierdź.",
     "The export ran out of memory or was stopped before it finished.": "Eksportowi zabrakło pamięci lub został zatrzymany przed ukończeniem.",
     ":count background job is still running; try again in a few minutes.|:count background jobs are still running; try again in a few minutes.": ":count zadanie w tle nadal działa; spróbuj ponownie za kilka minut.|:count zadania w tle nadal działają; spróbuj ponownie za kilka minut.|:count zadań w tle nadal działa; spróbuj ponownie za kilka minut.",
-    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Nie można sprawdzić zadań w kolejce :connection (:driver), więc nie czekano na ich zakończenie. Jeśli może trwać długie zadanie, najpierw zatrzymaj jej procesy robocze."
+    "Jobs on the :connection queue (:driver) cannot be checked, so they were not waited for. Stop its workers first if a long job may be running.": "Nie można sprawdzić zadań w kolejce :connection (:driver), więc nie czekano na ich zakończenie. Jeśli może trwać długie zadanie, najpierw zatrzymaj jej procesy robocze.",
+    "Customer not found": "Nie znaleziono klienta",
+    "Return not found": "Nie znaleziono zwrotu",
+    "Stock audit not found": "Nie znaleziono inwentaryzacji",
+    "Stock transfer not found": "Nie znaleziono przesunięcia magazynowego",
+    "User not found": "Nie znaleziono użytkownika",
+    "Webhook not found": "Nie znaleziono webhooka",
+    "Resource not found": "Nie znaleziono zasobu",
+    "You do not have the required permissions to perform this action.": "Nie masz uprawnień wymaganych do wykonania tej czynności."
 }
