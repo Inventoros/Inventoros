@@ -7,6 +7,8 @@ namespace App\Domains\Reporting\Services;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Currency\Support\CurrencyTotals;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\User;
+use App\Domains\Stock\Services\WarehouseAccessService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
@@ -592,16 +594,21 @@ class InventoryAnalyticsService
     /**
      * Headline sales figures for a period, with the same basis as the Sales
      * Analysis summary (orders dated in the period, cancelled ones left out).
+     * With a viewer, only the orders they may open (their warehouses' and
+     * those with none).
      *
      * @return array{total_orders: int, total_revenue: float, total_items_sold: int, average_order_value: float}
      */
-    public function salesSummary(int $organizationId, ReportPeriod $period, ?string $currency = null): array
+    public function salesSummary(int $organizationId, ReportPeriod $period, ?string $currency = null, ?User $viewer = null): array
     {
+        $accessible = fn (Builder $query) => $viewer === null ? $query : app(WarehouseAccessService::class)->scopeOrders($query, $viewer);
+
         $orders = DB::table('orders')
             ->where('organization_id', $organizationId)
             ->whereNull('deleted_at')
             ->where('status', '!=', 'cancelled')
             ->whereBetween('order_date', [$period->from, $period->to])
+            ->tap($accessible)
             // Revenue (and the average) only in $currency when one is given:
             // amounts in different currencies are never added together.
             ->selectRaw(
@@ -618,6 +625,7 @@ class InventoryAnalyticsService
             ->whereNull('orders.deleted_at')
             ->where('orders.status', '!=', 'cancelled')
             ->whereBetween('orders.order_date', [$period->from, $period->to])
+            ->tap($accessible)
             ->sum('order_items.quantity');
 
         $count = (int) $orders->total_orders;

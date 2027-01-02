@@ -54,6 +54,32 @@ final class WarehouseTotalsTest extends TestCase
         $this->assertDashboard($this->admin, orders: 3, amount: 1110);
     }
 
+    public function test_the_sales_analysis_follows_the_viewers_warehouses(): void
+    {
+        $this->assertSalesAnalysis($this->restricted, orders: 2, amount: 1010, items: 101);
+    }
+
+    public function test_the_sales_analysis_is_unchanged_for_users_without_a_restriction(): void
+    {
+        $this->assertSalesAnalysis($this->unassigned, orders: 3, amount: 1110, items: 111);
+        $this->assertSalesAnalysis($this->admin, orders: 3, amount: 1110, items: 111);
+    }
+
+    private function assertSalesAnalysis(User $user, int $orders, int $amount, int $items): void
+    {
+        $period = ['date_from' => now()->startOfMonth()->toDateString(), 'date_to' => now()->toDateString()];
+
+        $this->actingAs($user)->get(route('reports.sales-analysis', $period))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('summary.total_orders', $orders)
+                ->where('summary.total_revenue', fn ($value) => (float) $value === (float) $amount)
+                ->where('summary.total_items_sold', $items)
+                ->where('summary.total_outstanding', fn ($value) => (float) $value === (float) $amount)
+                ->where('comparison.current.total_orders', $orders)
+                ->where('comparison.current.total_items_sold', $items)
+                ->where('topProducts', fn ($rows) => collect($rows)->sum('quantity_sold') === $items));
+    }
+
     private function assertDashboard(User $user, int $orders, int $amount): void
     {
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
@@ -72,6 +98,14 @@ final class WarehouseTotalsTest extends TestCase
             'warehouse_id' => $warehouseId, 'subtotal' => $total, 'tax' => 0, 'total' => $total, 'currency' => 'USD',
             'payment_status' => 'unpaid', 'amount_paid' => 0,
             'order_date' => now()->startOfMonth(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        // One line of a tenth of the total in units.
+        DB::table('order_items')->insert([
+            'order_id' => DB::table('orders')->where('order_number', $number)->value('id'),
+            'product_name' => "Item {$number}", 'sku' => "SKU-{$number}", 'quantity' => intdiv($total, 10),
+            'unit_price' => 10, 'subtotal' => $total, 'tax' => 0, 'total' => $total,
+            'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 }
