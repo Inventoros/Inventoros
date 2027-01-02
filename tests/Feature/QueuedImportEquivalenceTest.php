@@ -13,6 +13,7 @@ use App\Domains\Purchasing\Models\Supplier;
 use App\Jobs\ProcessOrderImportJob;
 use App\Jobs\ProcessProductImportJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Excel as Format;
@@ -31,6 +32,12 @@ use Tests\TestCase;
  * line breaks in a cell, a formula, a duplicate SKU), in CSV and in XLSX.
  * The expected results (tests/Fixtures/imports) were recorded from the
  * importer before it streamed the file, and must not change.
+ *
+ * The clock is fixed, so order numbers, which carry the date, do not
+ * change from day to day.
+ *
+ * To record the results again, run this test against the importer to
+ * compare with, with RECORD_IMPORT_EQUIVALENCE=1 in the environment.
  */
 final class QueuedImportEquivalenceTest extends TestCase
 {
@@ -43,10 +50,13 @@ final class QueuedImportEquivalenceTest extends TestCase
     /** @var array<int, array<string, mixed>> */
     private array $finished = [];
 
+    private const FIXTURE = 'tests/Fixtures/imports/queued-import-equivalence.php';
+
     protected function setUp(): void
     {
         parent::setUp();
 
+        $this->travelTo(Carbon::parse('2027-01-01 12:00:00', 'UTC'));
         SystemSetting::set('installed', true, 'boolean');
         Storage::fake('imports');
 
@@ -279,9 +289,48 @@ final class QueuedImportEquivalenceTest extends TestCase
      */
     private function check(string $kind, string $format, array $stats, array $rows): void
     {
-        $expected = (require base_path('tests/Fixtures/imports/queued-import-equivalence.php'))[$kind][$format];
+        if (getenv('RECORD_IMPORT_EQUIVALENCE')) {
+            $file = base_path(self::FIXTURE);
+            $all = is_file($file) ? require $file : [];
+            $all[$kind][$format] = ['stats' => $stats, 'rows' => $rows];
+            ksort($all);
+            ksort($all[$kind]);
+            file_put_contents($file, "<?php\n\nreturn ".self::export($all).";\n");
+            $this->markTestSkipped("Recorded {$kind} {$format}.");
+        }
+
+        $expected = (require base_path(self::FIXTURE))[$kind][$format];
 
         $this->assertSame($expected['stats'], $stats);
         $this->assertSame($expected['rows'], $rows);
+    }
+
+    /**
+     * PHP source for the value. Text with control characters is written
+     * escaped in double quotes, so a carriage return in it survives Git's
+     * line-ending normalisation.
+     */
+    private static function export(mixed $value, int $depth = 0): string
+    {
+        if (is_array($value)) {
+            if ($value === []) {
+                return '[]';
+            }
+            $indent = str_repeat('    ', $depth + 1);
+            $lines = [];
+            foreach ($value as $key => $item) {
+                $lines[] = $indent.(array_is_list($value) ? '' : self::export($key).' => ').self::export($item, $depth + 1).',';
+            }
+
+            return "[\n".implode("\n", $lines)."\n".str_repeat('    ', $depth).']';
+        }
+        if (is_string($value) && preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            return '"'.preg_replace_callback('/[\x00-\x1F\x7F"\\\\$]/', fn (array $match): string => match ($match[0]) {
+                "\n" => '\\n', "\r" => '\\r', "\t" => '\\t', '"' => '\\"', '\\' => '\\\\', '$' => '\\$',
+                default => sprintf('\\x%02X', ord($match[0])),
+            }, $value).'"';
+        }
+
+        return $value === null || is_bool($value) ? strtolower(var_export($value, true)) : var_export($value, true);
     }
 }
