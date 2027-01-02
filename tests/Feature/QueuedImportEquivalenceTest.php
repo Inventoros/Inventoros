@@ -15,6 +15,7 @@ use App\Jobs\ProcessProductImportJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Excel as Format;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -33,8 +34,10 @@ use Tests\TestCase;
  * The expected results (tests/Fixtures/imports) were recorded from the
  * importer before it streamed the file, and must not change.
  *
- * The clock is fixed, so order numbers, which carry the date, do not
- * change from day to day.
+ * Values are compared as the same thing on every database: keys as their
+ * place in the table, numbers as numbers, booleans as 0 or 1, JSON decoded,
+ * moments in one format and columns by name. The clock is fixed, so order
+ * numbers, which carry the date, do not change from day to day.
  *
  * To record the results again, run this test against the importer to
  * compare with, with RECORD_IMPORT_EQUIVALENCE=1 in the environment.
@@ -49,6 +52,19 @@ final class QueuedImportEquivalenceTest extends TestCase
 
     /** @var array<int, array<string, mixed>> */
     private array $finished = [];
+
+    /**
+     * The table each key column points at, where the schema has no foreign
+     * key for it. Other columns ending in _id hold text, not keys.
+     */
+    private const KEYS = [
+        'organization_id' => 'organizations', 'user_id' => 'users', 'created_by' => 'users',
+        'customer_id' => 'customers', 'order_id' => 'orders', 'product_id' => 'products',
+        'product_variant_id' => 'product_variants', 'category_id' => 'product_categories',
+        'location_id' => 'product_locations', 'supplier_id' => 'suppliers', 'warehouse_id' => 'warehouses',
+    ];
+
+    private const NOT_KEYS = ['external_id', 'tax_id'];
 
     private const FIXTURE = 'tests/Fixtures/imports/queued-import-equivalence.php';
 
@@ -109,8 +125,8 @@ final class QueuedImportEquivalenceTest extends TestCase
             'orders' => $this->snapshot('orders'),
             'order_items' => $this->snapshot('order_items'),
             'customers' => $this->snapshot('customers'),
-            'stock' => Product::withoutGlobalScopes()->orderBy('id')->pluck('stock', 'sku')->all(),
-            'variant_stock' => ProductVariant::withoutGlobalScopes()->orderBy('id')->pluck('stock', 'sku')->all(),
+            'stock' => array_map('intval', Product::withoutGlobalScopes()->orderBy('id')->pluck('stock', 'sku')->all()),
+            'variant_stock' => array_map('intval', ProductVariant::withoutGlobalScopes()->orderBy('id')->pluck('stock', 'sku')->all()),
         ]);
     }
 
@@ -266,21 +282,76 @@ final class QueuedImportEquivalenceTest extends TestCase
     private function snapshot(string $table): array
     {
         $kept = ['order_date', 'shipped_at', 'delivered_at'];
+        $types = collect(Schema::getColumns($table))->mapWithKeys(fn (array $column): array => [$column['name'] => strtolower($column['type_name'])])->all();
+        $keys = ['id' => $table] + self::KEYS;
+        foreach (Schema::getForeignKeys($table) as $key) {
+            if (count($key['columns']) === 1) {
+                $keys[$key['columns'][0]] = $key['foreign_table'];
+            }
+        }
 
-        return DB::table($table)->orderBy('id')->get()->map(function ($row) use ($kept): array {
+        return DB::table($table)->orderBy('id')->get()->map(function ($row) use ($table, $kept, $types, $keys): array {
             $values = [];
             foreach ((array) $row as $column => $value) {
                 if (in_array($column, ['created_at', 'updated_at'], true)) {
                     continue;
                 }
                 if (str_ends_with($column, '_at') && ! in_array($column, $kept, true)) {
-                    $value = $value !== null;
+                    $values[$column] = $value !== null;
+
+                    continue;
                 }
-                $values[$column] = $value;
+                $values[$column] = $value !== null && isset($keys[$column])
+                    ? $this->place($keys[$column], $value)
+                    : $this->normalise($table, $column, $types[$column] ?? '', $value);
             }
+            ksort($values);
 
             return $values;
         })->all();
+    }
+
+    private function normalise(string $table, string $column, string $type, mixed $value): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (str_ends_with($column, '_id') && ! in_array($column, self::NOT_KEYS, true)) {
+            $this->fail("{$table}.{$column} holds {$value}: say which table it points at.");
+        }
+
+        return match (true) {
+            in_array($type, ['bool', 'boolean', 'tinyint'], true) => (int) $value,
+            preg_match('/int/', $type) === 1 => (int) $value,
+            preg_match('/decimal|numeric|float|double|real/', $type) === 1 => (float) $value,
+            // SQLite keeps JSON as text, so it is known by its content.
+            is_string($value) && preg_match('/^\s*[\[{]/', $value) === 1 && json_validate($value) => self::sortKeys(json_decode($value, true)),
+            $type === 'date' => Carbon::parse($value)->format('Y-m-d'),
+            preg_match('/timestamp|datetime/', $type) === 1 => Carbon::parse($value)->format('Y-m-d H:i:s'),
+            default => $value,
+        };
+    }
+
+    /** Where the row with this key comes in its table, from 1. */
+    private function place(string $table, mixed $id): int
+    {
+        $ids = DB::table($table)->orderBy('id')->pluck('id')->map(fn ($key): int => (int) $key)->all();
+        $place = array_search((int) $id, $ids, true);
+        $this->assertNotFalse($place, "{$table} has no row {$id}.");
+
+        return $place + 1;
+    }
+
+    private static function sortKeys(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(self::sortKeys(...), $value);
     }
 
     /**
