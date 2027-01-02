@@ -10,6 +10,7 @@ use Generator;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pipeline\Pipeline;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\DefaultValueBinder;
 use Maatwebsite\Excel\Excel;
@@ -91,6 +92,18 @@ final class SpreadsheetRowReader
      * @param  callable(string): T  $read
      * @return T
      */
+    /**
+     * The folder an import keeps its temporary files in: Laravel Excel's
+     * own, which exports:prune sweeps for files a killed worker left.
+     */
+    public static function temporaryDirectory(): string
+    {
+        $directory = (string) config('excel.temporary_files.local_path', storage_path('framework/cache/laravel-excel'));
+        File::ensureDirectoryExists($directory);
+
+        return $directory;
+    }
+
     public static function withLocalFile(string|UploadedFile $file, ?string $disk, callable $read): mixed
     {
         if ($file instanceof UploadedFile) {
@@ -115,9 +128,10 @@ final class SpreadsheetRowReader
             return $read($local);
         }
 
+        // Named so that exports:prune deletes it if the worker is killed
+        // before the finally below runs.
         $extension = pathinfo($file, PATHINFO_EXTENSION);
-        $base = (string) tempnam(sys_get_temp_dir(), 'import-');
-        $copy = $base.($extension !== '' ? '.'.$extension : '');
+        $copy = self::temporaryDirectory().DIRECTORY_SEPARATOR.'import-'.bin2hex(random_bytes(16)).($extension !== '' ? '.'.$extension : '');
         try {
             $in = $storage->readStream($file);
             $out = fopen($copy, 'wb');
@@ -130,7 +144,6 @@ final class SpreadsheetRowReader
             return $read($copy);
         } finally {
             @unlink($copy);
-            @unlink($base);
         }
     }
 
@@ -258,7 +271,7 @@ final class SpreadsheetRowReader
      */
     private function xlsxSheets(string $path, bool $allSheets): Generator
     {
-        $reader = new XlsxReader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true));
+        $reader = self::xlsxReader();
 
         try {
             try {
@@ -307,6 +320,15 @@ final class SpreadsheetRowReader
     }
 
     /**
+     * A large workbook's shared strings go to files in a sharedstrings*
+     * folder, in the import folder so that exports:prune finds them.
+     */
+    private static function xlsxReader(): XlsxReader
+    {
+        return new XlsxReader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true, tempFolder: self::temporaryDirectory()));
+    }
+
+    /**
      * Read the whole of an XLSX without keeping anything, so that a file
      * damaged partway is found before anything is saved from it. CSV files
      * are read whatever they hold, so there is nothing to check.
@@ -319,7 +341,7 @@ final class SpreadsheetRowReader
             return;
         }
 
-        $reader = new XlsxReader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true));
+        $reader = self::xlsxReader();
         try {
             $reader->open($localPath);
             foreach ($reader->getSheetIterator() as $sheet) {
