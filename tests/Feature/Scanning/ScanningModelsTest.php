@@ -111,6 +111,14 @@ final class ScanningModelsTest extends TestCase
         $this->assertNull($keys[$closed]);
         $this->assertTrue(Schema::hasIndex('scan_sessions', 'scan_sessions_org_open_key_uq'));
 
+        // The older duplicate can still be saved while open (a tab left on it
+        // scans or is cancelled), keeping no key, and closes normally.
+        $stale = ScanSession::query()->findOrFail($older);
+        $stale->touch();
+        $this->assertNull($stale->refresh()->open_key);
+        $stale->update(['status' => ScanSession::CANCELLED]);
+        $this->assertNull($stale->refresh()->open_key);
+
         $this->expectException(UniqueConstraintViolationException::class);
         ScanSession::create([
             'organization_id' => $org->id, 'user_id' => $user->id, 'workflow' => 'verify', 'status' => ScanSession::OPEN,
