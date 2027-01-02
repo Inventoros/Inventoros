@@ -80,7 +80,7 @@ class PurchaseOrderController extends Controller
         $purchaseOrder = $purchaseOrders->create($request->user()->organization_id, $request->user(), $request->validated());
 
         return response()->json([
-            'message' => 'Purchase order created successfully',
+            'message' => __('Purchase order created successfully'),
             'data' => new PurchaseOrderResource($purchaseOrder->load(['supplier', 'items.product'])),
         ], 201);
     }
@@ -95,7 +95,7 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -117,7 +117,7 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -132,7 +132,7 @@ class PurchaseOrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Purchase order updated successfully',
+            'message' => __('Purchase order updated successfully'),
             'data' => new PurchaseOrderResource($updated->load(['supplier', 'items.product'])),
         ]);
     }
@@ -147,14 +147,14 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if ($purchaseOrder->status !== PurchaseOrder::STATUS_DRAFT) {
             return response()->json([
-                'message' => 'Only draft purchase orders can be deleted',
+                'message' => __('Only draft purchase orders can be deleted'),
                 'error' => 'cannot_delete',
             ], 422);
         }
@@ -162,7 +162,7 @@ class PurchaseOrderController extends Controller
         $purchaseOrder->delete();
 
         return response()->json([
-            'message' => 'Purchase order deleted successfully',
+            'message' => __('Purchase order deleted successfully'),
         ]);
     }
 
@@ -176,14 +176,14 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if (! $purchaseOrder->canReceiveItems()) {
             return response()->json([
-                'message' => 'This purchase order cannot receive items',
+                'message' => __('This purchase order cannot receive items'),
                 'error' => 'cannot_receive',
             ], 422);
         }
@@ -199,13 +199,13 @@ class PurchaseOrderController extends Controller
 
         if ($receivedCount === 0) {
             return response()->json([
-                'message' => 'No items were received',
+                'message' => __('No items were received'),
                 'error' => 'no_items_received',
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Items received successfully',
+            'message' => __('Items received successfully'),
             'data' => new PurchaseOrderResource($purchaseOrder->fresh()->load(['supplier', 'items.product'])),
         ]);
     }
@@ -226,7 +226,7 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -247,7 +247,7 @@ class PurchaseOrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Purchase order sent',
+            'message' => __('Purchase order sent'),
             'data' => new PurchaseOrderResource($purchaseOrder),
         ]);
     }
@@ -266,7 +266,7 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -281,7 +281,7 @@ class PurchaseOrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Purchase order marked as sent',
+            'message' => __('Purchase order marked as sent'),
             'data' => new PurchaseOrderResource($purchaseOrder),
         ]);
     }
@@ -301,7 +301,7 @@ class PurchaseOrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Purchase order submitted for approval',
+            'message' => __('Purchase order submitted for approval'),
             'data' => new PurchaseOrderResource($purchaseOrder),
         ]);
     }
@@ -316,14 +316,14 @@ class PurchaseOrderController extends Controller
     {
         if ($purchaseOrder->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Purchase order not found',
+                'message' => __('Purchase order not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if (! $purchaseOrder->canBeCancelled()) {
             return response()->json([
-                'message' => 'This purchase order cannot be cancelled',
+                'message' => __('This purchase order cannot be cancelled'),
                 'error' => 'cannot_cancel',
             ], 422);
         }
@@ -332,13 +332,13 @@ class PurchaseOrderController extends Controller
             $purchaseOrder->cancel();
         } catch (InvalidStateException $e) {
             return response()->json([
-                'message' => 'This purchase order cannot be cancelled',
+                'message' => __('This purchase order cannot be cancelled'),
                 'error' => $e->errorCode,
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Purchase order cancelled',
+            'message' => __('Purchase order cancelled'),
             'data' => new PurchaseOrderResource($purchaseOrder),
         ]);
     }
