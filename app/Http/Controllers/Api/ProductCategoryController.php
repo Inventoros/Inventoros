@@ -77,7 +77,7 @@ class ProductCategoryController extends Controller
         $category = ProductCategory::create($validated);
 
         return response()->json([
-            'message' => 'Category created successfully',
+            'message' => __('Category created successfully'),
             'data' => new ProductCategoryResource($category),
         ], 201);
     }
@@ -92,7 +92,7 @@ class ProductCategoryController extends Controller
     {
         if ($category->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Category not found',
+                'message' => __('Category not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -115,7 +115,7 @@ class ProductCategoryController extends Controller
     {
         if ($category->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Category not found',
+                'message' => __('Category not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -125,7 +125,7 @@ class ProductCategoryController extends Controller
         $category->update($validated);
 
         return response()->json([
-            'message' => 'Category updated successfully',
+            'message' => __('Category updated successfully'),
             'data' => new ProductCategoryResource($category),
         ]);
     }
@@ -140,7 +140,7 @@ class ProductCategoryController extends Controller
     {
         if ($category->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Category not found',
+                'message' => __('Category not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -148,7 +148,7 @@ class ProductCategoryController extends Controller
         // Check if category has products
         if ($category->products()->count() > 0) {
             return response()->json([
-                'message' => 'Cannot delete category with associated products',
+                'message' => __('Cannot delete category with associated products'),
                 'error' => 'has_products',
             ], 422);
         }
@@ -156,7 +156,7 @@ class ProductCategoryController extends Controller
         $category->delete();
 
         return response()->json([
-            'message' => 'Category deleted successfully',
+            'message' => __('Category deleted successfully'),
         ]);
     }
 }
