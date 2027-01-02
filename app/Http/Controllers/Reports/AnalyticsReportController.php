@@ -117,7 +117,7 @@ class AnalyticsReportController extends Controller
     public function profitMargin(Request $request): Response|HttpResponse
     {
         $period = ReportPeriod::fromRequest($request);
-        $result = $this->analytics->profitMargin($request->user()->organization_id, $period);
+        $result = $this->analytics->profitMargin($request->user()->organization_id, $period, $request->user());
 
         if ($format = ReportExporter::requestedFormat($request)) {
             $notes = [
@@ -205,7 +205,7 @@ class AnalyticsReportController extends Controller
     public function abcAnalysis(Request $request): Response|HttpResponse
     {
         $period = ReportPeriod::fromRequest($request, 90);
-        $result = $this->analytics->abcAnalysis($request->user()->organization_id, $period);
+        $result = $this->analytics->abcAnalysis($request->user()->organization_id, $period, $request->user());
 
         if ($format = ReportExporter::requestedFormat($request)) {
             $ranks = [];

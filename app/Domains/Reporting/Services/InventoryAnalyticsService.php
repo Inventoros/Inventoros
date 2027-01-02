@@ -433,11 +433,11 @@ class InventoryAnalyticsService
      *
      * @return array{products: array<int, array<string, mixed>>, categories: array<int, array<string, mixed>>, summary: array<string, mixed>, cost_basis: string, truncated: bool}
      */
-    public function profitMargin(int $organizationId, ReportPeriod $period): array
+    public function profitMargin(int $organizationId, ReportPeriod $period, ?User $viewer = null): array
     {
         $currency = Organization::currencyFor($organizationId);
         $lines = fn () => $this->baseCurrencyFirst(
-            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency), 'sold_lines'),
+            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency, $viewer), 'sold_lines'),
             'sold_lines.currency',
             $currency,
         );
@@ -869,11 +869,11 @@ class InventoryAnalyticsService
      *
      * @return array{rows: array<int, array<string, mixed>>, summary: array<string, array{count: int, revenue: float, share_pct: float}>, currency: string, total_revenue: float, totals_by_currency: array<int, array{currency: string, amount: float}>, truncated: bool}
      */
-    public function abcAnalysis(int $organizationId, ReportPeriod $period): array
+    public function abcAnalysis(int $organizationId, ReportPeriod $period, ?User $viewer = null): array
     {
         $currency = Organization::currencyFor($organizationId);
         $lines = fn () => $this->baseCurrencyFirst(
-            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency), 'sold_lines'),
+            DB::query()->fromSub($this->soldLines($organizationId, $period, $currency, $viewer), 'sold_lines'),
             'sold_lines.currency',
             $currency,
         );
@@ -971,9 +971,9 @@ class InventoryAnalyticsService
      * `currency` is the order's, `cost_currency` the product's, in which
      * order_items.unit_cost was recorded.
      */
-    private function soldLines(int $organizationId, ReportPeriod $period, string $currency): Builder
+    private function soldLines(int $organizationId, ReportPeriod $period, string $currency, ?User $viewer = null): Builder
     {
-        $orderNets = $this->salesLines($organizationId, $period->from, $period->to)
+        $orderNets = $this->salesLines($organizationId, $period->from, $period->to, $viewer)
             ->groupBy('order_items.order_id')
             ->selectRaw('order_items.order_id as order_id, SUM(order_items.subtotal - order_items.discount_amount) as net, SUM(order_items.discount_amount) as line_discount');
 
@@ -988,7 +988,7 @@ class InventoryAnalyticsService
         $orderCurrency = $this->currencySql('orders.currency');
         $productCurrency = $this->currencySql('products.currency');
 
-        return $this->salesLines($organizationId, $period->from, $period->to)
+        return $this->salesLines($organizationId, $period->from, $period->to, $viewer)
             ->joinSub($orderNets, 'order_nets', 'order_nets.order_id', '=', 'orders.id')
             ->leftJoin('products', function (JoinClause $join) use ($organizationId) {
                 $join->on('products.id', '=', 'order_items.product_id')
@@ -1041,8 +1041,12 @@ class InventoryAnalyticsService
         return ($rows[0]['currency'] ?? null) === $empty['currency'] ? $rows : [$empty, ...$rows];
     }
 
-    /** Order lines on the organization's non-cancelled, non-deleted orders in [from, to]. */
-    private function salesLines(int $organizationId, ?CarbonInterface $from, CarbonInterface $to): Builder
+    /**
+     * Order lines on the organization's non-cancelled, non-deleted orders in
+     * [from, to]; with a viewer, only on the orders they may open (their
+     * warehouses' and those with none).
+     */
+    private function salesLines(int $organizationId, ?CarbonInterface $from, CarbonInterface $to, ?User $viewer = null): Builder
     {
         $query = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -1053,6 +1057,10 @@ class InventoryAnalyticsService
 
         if ($from !== null) {
             $query->where('orders.order_date', '>=', $from);
+        }
+
+        if ($viewer !== null) {
+            app(WarehouseAccessService::class)->scopeOrders($query, $viewer);
         }
 
         return $query;
