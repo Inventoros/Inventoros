@@ -73,7 +73,7 @@ class WarehouseController extends Controller
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([
-            'message' => 'Warehouse created successfully',
+            'message' => __('Warehouse created successfully'),
             'data' => $warehouse,
         ], 201);
     }
@@ -88,7 +88,7 @@ class WarehouseController extends Controller
     {
         if ($warehouse->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Warehouse not found',
+                'message' => __('Warehouse not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -114,7 +114,7 @@ class WarehouseController extends Controller
     {
         if ($warehouse->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Warehouse not found',
+                'message' => __('Warehouse not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -126,7 +126,7 @@ class WarehouseController extends Controller
         $warehouse->loadCount(['locations', 'users']);
 
         return response()->json([
-            'message' => 'Warehouse updated successfully',
+            'message' => __('Warehouse updated successfully'),
             'data' => $warehouse,
         ]);
     }
@@ -141,7 +141,7 @@ class WarehouseController extends Controller
     {
         if ($warehouse->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Warehouse not found',
+                'message' => __('Warehouse not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -162,7 +162,7 @@ class WarehouseController extends Controller
         }
 
         return response()->json([
-            'message' => 'Warehouse deleted successfully',
+            'message' => __('Warehouse deleted successfully'),
         ]);
     }
 }

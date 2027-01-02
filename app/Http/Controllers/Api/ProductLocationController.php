@@ -79,7 +79,7 @@ class ProductLocationController extends Controller
         $location = ProductLocation::create($validated);
 
         return response()->json([
-            'message' => 'Location created successfully',
+            'message' => __('Location created successfully'),
             'data' => new ProductLocationResource($location),
         ], 201);
     }
@@ -94,7 +94,7 @@ class ProductLocationController extends Controller
     {
         if ($location->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Location not found',
+                'message' => __('Location not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -118,7 +118,7 @@ class ProductLocationController extends Controller
     {
         if ($location->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Location not found',
+                'message' => __('Location not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -135,7 +135,7 @@ class ProductLocationController extends Controller
         $location->update($validated);
 
         return response()->json([
-            'message' => 'Location updated successfully',
+            'message' => __('Location updated successfully'),
             'data' => new ProductLocationResource($location),
         ]);
     }
@@ -152,7 +152,7 @@ class ProductLocationController extends Controller
     {
         if ($location->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Location not found',
+                'message' => __('Location not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -163,13 +163,13 @@ class ProductLocationController extends Controller
             $deletion->delete($location);
         } catch (InvalidStateException $e) {
             return response()->json([
-                'message' => $e->errorCode === 'has_products' ? 'Cannot delete location with associated products' : $e->getMessage(),
+                'message' => $e->errorCode === 'has_products' ? __('Cannot delete location with associated products') : $e->getMessage(),
                 'error' => $e->errorCode,
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Location deleted successfully',
+            'message' => __('Location deleted successfully'),
         ]);
     }
 }
