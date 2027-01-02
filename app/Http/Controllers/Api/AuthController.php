@@ -88,7 +88,7 @@ class AuthController extends Controller
             event(new Failed('sanctum', $user, ['email' => (string) $request->email]));
 
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'email' => [__('The provided credentials are incorrect.')],
             ]);
         }
 
@@ -103,7 +103,7 @@ class AuthController extends Controller
         if ($request->filled('organization_id')
             && ! app(ActiveOrganization::class)->activate($user, (int) $request->input('organization_id'))) {
             throw ValidationException::withMessages([
-                'organization_id' => ['You are not a member of that organization.'],
+                'organization_id' => [__('You are not a member of that organization.')],
             ]);
         }
 
@@ -111,7 +111,7 @@ class AuthController extends Controller
         if (! $request->filled('organization_id') && $user->homeOrganizationId() !== null
             && ! app(ActiveOrganization::class)->activate($user, $user->homeOrganizationId())) {
             throw ValidationException::withMessages([
-                'organization_id' => ['Your organization is disabled. Sign in to another organization you belong to.'],
+                'organization_id' => [__('Your organization is disabled. Sign in to another organization you belong to.')],
             ]);
         }
 
@@ -122,7 +122,7 @@ class AuthController extends Controller
         $token = $user->createToken($deviceName, ['*'], now()->addDays(max(1, (int) config('auth.api_login_token_days', 30))));
 
         return response()->json([
-            'message' => 'Login successful',
+            'message' => __('Login successful'),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -190,7 +190,7 @@ class AuthController extends Controller
                 }
 
                 throw ValidationException::withMessages([
-                    'recovery_code' => ['The provided recovery code is invalid.'],
+                    'recovery_code' => [__('The provided recovery code is invalid.')],
                 ]);
             }
 
@@ -202,7 +202,7 @@ class AuthController extends Controller
         $code = $request->input('code');
         if (! $code) {
             throw ValidationException::withMessages([
-                'code' => ['Two-factor authentication code is required.'],
+                'code' => [__('Two-factor authentication code is required.')],
             ]);
         }
 
@@ -225,7 +225,7 @@ class AuthController extends Controller
             app(SecurityEventLogger::class)->record(SecurityEvent::TWO_FACTOR_FAILED, $user, $user, ['method' => 'totp', 'guard' => 'sanctum']);
 
             throw ValidationException::withMessages([
-                'code' => ['The provided two-factor code is invalid.'],
+                'code' => [__('The provided two-factor code is invalid.')],
             ]);
         }
 
@@ -243,7 +243,7 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
-            'message' => 'Logged out successfully',
+            'message' => __('Logged out successfully'),
         ]);
     }
 
@@ -321,15 +321,16 @@ class AuthController extends Controller
             if (in_array('*', $abilities, true) && $grantable !== ['*']) {
                 throw ValidationException::withMessages([
                     'abilities' => [$isAdmin
-                        ? 'A scoped token cannot issue wildcard (*) tokens.'
-                        : 'Only admin users may issue wildcard (*) tokens.'],
+                        ? __('A scoped token cannot issue wildcard (*) tokens.')
+                        : __('Only admin users may issue wildcard (*) tokens.')],
                 ]);
             }
 
             if ($grantable !== ['*'] && array_diff($abilities, $grantable) !== []) {
                 throw ValidationException::withMessages([
-                    'abilities' => ['You can only grant abilities your current token and permissions allow: '
-                        .implode(', ', array_diff($abilities, $grantable)).' is not allowed.'],
+                    'abilities' => [__('You can only grant abilities your current token and permissions allow: :abilities is not allowed.', [
+                        'abilities' => implode(', ', array_diff($abilities, $grantable)),
+                    ])],
                 ]);
             }
         } else {
@@ -338,7 +339,7 @@ class AuthController extends Controller
 
         if ($abilities === []) {
             throw ValidationException::withMessages([
-                'abilities' => ['You hold no permissions that could be granted to a token.'],
+                'abilities' => [__('You hold no permissions that could be granted to a token.')],
             ]);
         }
 
@@ -359,7 +360,7 @@ class AuthController extends Controller
         });
 
         return response()->json([
-            'message' => 'Token created successfully',
+            'message' => __('Token created successfully'),
             'token' => $token->plainTextToken,
             'name' => $request->name,
             'abilities' => $abilities,
@@ -404,7 +405,7 @@ class AuthController extends Controller
 
         if (! $token) {
             return response()->json([
-                'message' => 'Token not found',
+                'message' => __('Token not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -412,7 +413,7 @@ class AuthController extends Controller
         $token->delete();
 
         return response()->json([
-            'message' => 'Token revoked successfully',
+            'message' => __('Token revoked successfully'),
         ]);
     }
 }

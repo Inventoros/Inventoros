@@ -89,7 +89,7 @@ class SavedReportController extends Controller
         $invalidColumns = array_diff($validated['columns'], $validColumns);
         if (! empty($invalidColumns)) {
             return response()->json([
-                'message' => 'Invalid columns: '.implode(', ', $invalidColumns),
+                'message' => __('Invalid columns: :columns', ['columns' => implode(', ', $invalidColumns)]),
                 'error' => 'invalid_columns',
             ], 422);
         }
@@ -109,7 +109,7 @@ class SavedReportController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Report created successfully',
+            'message' => __('Report created successfully'),
             'data' => $report,
         ], 201);
     }
@@ -126,14 +126,14 @@ class SavedReportController extends Controller
 
         if ($report->organization_id !== $user->organization_id) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if ($report->created_by !== $user->id && ! $report->is_shared) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -154,7 +154,7 @@ class SavedReportController extends Controller
             ], 403);
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Failed to execute report query.',
+                'message' => __('Failed to execute report query.'),
                 'error' => 'query_failed',
             ], 500);
         }
@@ -204,7 +204,7 @@ class SavedReportController extends Controller
 
         if ($report->organization_id !== $user->organization_id || $report->created_by !== $user->id) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -225,7 +225,7 @@ class SavedReportController extends Controller
             $invalidColumns = array_diff($validated['columns'], $validColumns);
             if (! empty($invalidColumns)) {
                 return response()->json([
-                    'message' => 'Invalid columns: '.implode(', ', $invalidColumns),
+                    'message' => __('Invalid columns: :columns', ['columns' => implode(', ', $invalidColumns)]),
                     'error' => 'invalid_columns',
                 ], 422);
             }
@@ -249,7 +249,7 @@ class SavedReportController extends Controller
         $report->update($changes);
 
         return response()->json([
-            'message' => 'Report updated successfully',
+            'message' => __('Report updated successfully'),
             'data' => $report->fresh(),
         ]);
     }
@@ -266,7 +266,7 @@ class SavedReportController extends Controller
 
         if ($report->organization_id !== $user->organization_id || $report->created_by !== $user->id) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -274,7 +274,7 @@ class SavedReportController extends Controller
         $report->delete();
 
         return response()->json([
-            'message' => 'Report deleted successfully',
+            'message' => __('Report deleted successfully'),
         ]);
     }
 
@@ -291,14 +291,14 @@ class SavedReportController extends Controller
 
         if ($report->organization_id !== $user->organization_id) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if ($report->created_by !== $user->id && ! $report->is_shared) {
             return response()->json([
-                'message' => 'Report not found',
+                'message' => __('Report not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -306,7 +306,7 @@ class SavedReportController extends Controller
         $format = (string) $request->query('format', 'csv');
         if (! ReportExporter::isValidFormat($format)) {
             return response()->json([
-                'message' => 'Unsupported export format. Use one of: '.implode(', ', ReportExporter::FORMATS).'.',
+                'message' => __('Unsupported export format. Use one of: :formats.', ['formats' => implode(', ', ReportExporter::FORMATS)]),
                 'error' => 'invalid_format',
             ], 422);
         }
@@ -324,7 +324,7 @@ class SavedReportController extends Controller
             ], 403);
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Failed to execute report query.',
+                'message' => __('Failed to execute report query.'),
                 'error' => 'query_failed',
             ], 500);
         }

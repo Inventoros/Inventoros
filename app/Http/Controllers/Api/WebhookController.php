@@ -56,7 +56,7 @@ class WebhookController extends Controller
         $webhook = Webhook::create($validated);
 
         return response()->json([
-            'message' => 'Webhook created successfully',
+            'message' => __('Webhook created successfully'),
             'data' => new WebhookResource($webhook),
             'secret' => $webhook->secret,
         ], 201);
@@ -82,7 +82,7 @@ class WebhookController extends Controller
         $webhook->update($request->validated());
 
         return response()->json([
-            'message' => 'Webhook updated successfully',
+            'message' => __('Webhook updated successfully'),
             'data' => new WebhookResource($webhook),
         ]);
     }
@@ -96,7 +96,7 @@ class WebhookController extends Controller
 
         $webhook->delete();
 
-        return response()->json(['message' => 'Webhook deleted successfully']);
+        return response()->json(['message' => __('Webhook deleted successfully')]);
     }
 
     /**
@@ -111,7 +111,7 @@ class WebhookController extends Controller
         $secret = $webhook->rotateSecret();
 
         return response()->json([
-            'message' => 'Secret regenerated',
+            'message' => __('Secret regenerated'),
             'data' => new WebhookResource($webhook),
             'secret' => $secret,
         ]);
