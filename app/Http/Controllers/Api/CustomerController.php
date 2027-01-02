@@ -71,7 +71,7 @@ class CustomerController extends Controller
      */
     public function show(Request $request, Customer $customer): JsonResponse
     {
-        $this->ensureOwned($request, $customer, __('Customer not found'));
+        $this->ensureOwnedOr404($request, $customer, __('Customer not found'));
 
         return response()->json([
             'data' => new CustomerResource($customer->loadCount('orders')),
@@ -83,7 +83,7 @@ class CustomerController extends Controller
      */
     public function update(UpdateCustomerRequest $request, Customer $customer): JsonResponse
     {
-        $this->ensureOwned($request, $customer, __('Customer not found'));
+        $this->ensureOwnedOr404($request, $customer, __('Customer not found'));
 
         $customer->update(CustomerForm::payload($request->validated(), $request, $customer));
 
@@ -98,7 +98,7 @@ class CustomerController extends Controller
      */
     public function destroy(Request $request, Customer $customer): JsonResponse
     {
-        $this->ensureOwned($request, $customer, __('Customer not found'));
+        $this->ensureOwnedOr404($request, $customer, __('Customer not found'));
 
         if ($customer->orders()->exists()) {
             return response()->json([
@@ -120,7 +120,7 @@ class CustomerController extends Controller
     #[QueryParameter('per_page', description: 'Items per page (default: 15, max: 100)', type: 'integer')]
     public function orders(Request $request, Customer $customer): AnonymousResourceCollection
     {
-        $this->ensureOwned($request, $customer, __('Customer not found'));
+        $this->ensureOwnedOr404($request, $customer, __('Customer not found'));
 
         // Orders of the caller's warehouses and orders with none, as on
         // GET /orders (WarehouseAccessService::scopeOrders).

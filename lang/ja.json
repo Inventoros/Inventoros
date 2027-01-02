@@ -682,5 +682,6 @@
     "Failed to execute report query.": "レポートのクエリを実行できませんでした。",
     "Report updated successfully": "レポート：更新しました",
     "Report deleted successfully": "レポート：削除しました",
-    "Unsupported export format. Use one of: :formats.": "サポートされていないエクスポート形式です。次のいずれかを指定してください: :formats。"
+    "Unsupported export format. Use one of: :formats.": "サポートされていないエクスポート形式です。次のいずれかを指定してください: :formats。",
+    ":label not found": ":labelが見つかりません"
 }

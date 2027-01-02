@@ -682,5 +682,6 @@
     "Failed to execute report query.": "Failed to execute report query.",
     "Report updated successfully": "Report updated successfully",
     "Report deleted successfully": "Report deleted successfully",
-    "Unsupported export format. Use one of: :formats.": "Unsupported export format. Use one of: :formats."
+    "Unsupported export format. Use one of: :formats.": "Unsupported export format. Use one of: :formats.",
+    ":label not found": ":label not found"
 }

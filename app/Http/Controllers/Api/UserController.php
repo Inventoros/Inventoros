@@ -70,7 +70,7 @@ class UserController extends Controller
      */
     public function show(Request $request, User $user): JsonResponse
     {
-        $this->ensureOwned($request, $user, __('User not found'));
+        $this->ensureOwnedOr404($request, $user, __('User not found'));
 
         return response()->json(['data' => new UserResource($user->load('roles'))]);
     }
@@ -82,7 +82,7 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
-        $this->ensureOwned($request, $user, __('User not found'));
+        $this->ensureOwnedOr404($request, $user, __('User not found'));
 
         $updated = $this->users->update($request->user(), $user, $request->validated());
 

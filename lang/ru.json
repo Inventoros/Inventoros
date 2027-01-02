@@ -682,5 +682,6 @@
     "Failed to execute report query.": "Не удалось выполнить запрос отчёта.",
     "Report updated successfully": "Обновление завершено: Отчёт",
     "Report deleted successfully": "Удаление завершено: Отчёт",
-    "Unsupported export format. Use one of: :formats.": "Неподдерживаемый формат экспорта. Используйте один из: :formats."
+    "Unsupported export format. Use one of: :formats.": "Неподдерживаемый формат экспорта. Используйте один из: :formats.",
+    ":label not found": "Не найдено: :label"
 }

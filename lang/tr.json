@@ -682,5 +682,6 @@
     "Failed to execute report query.": "Rapor sorgusu çalıştırılamadı.",
     "Report updated successfully": "Güncellendi: Rapor",
     "Report deleted successfully": "Silindi: Rapor",
-    "Unsupported export format. Use one of: :formats.": "Desteklenmeyen dışa aktarma biçimi. Şunlardan birini kullanın: :formats."
+    "Unsupported export format. Use one of: :formats.": "Desteklenmeyen dışa aktarma biçimi. Şunlardan birini kullanın: :formats.",
+    ":label not found": ":label bulunamadı"
 }

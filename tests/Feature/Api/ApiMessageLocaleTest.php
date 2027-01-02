@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Http\Controllers\Api\Concerns\HandlesApiResponses;
 use App\Models\Auth\Organization;
 use App\Models\Customer;
 use App\Models\Inventory\ProductCategory;
@@ -15,6 +16,8 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\Request;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Api\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
@@ -54,6 +57,40 @@ class ApiMessageLocaleTest extends TestCase
         $this->getJson("/api/v1/webhooks/{$webhook->id}")
             ->assertNotFound()
             ->assertJsonPath('message', $this->translated('Resource not found'));
+    }
+
+    public function test_a_record_label_still_names_the_missing_record(): void
+    {
+        // Plugin controllers call ensureOwned() with a record label.
+        $controller = new class
+        {
+            use HandlesApiResponses;
+
+            public function check(Request $request, Webhook $webhook): void
+            {
+                $this->ensureOwned($request, $webhook, 'Invoice');
+            }
+        };
+        $webhook = Webhook::create([
+            'organization_id' => $this->makeOrganization('Other')->id,
+            'name' => 'Theirs', 'url' => 'https://example.com/hook', 'events' => ['order.created'], 'is_active' => true,
+        ]);
+        $request = Request::create('/');
+        $request->setUserResolver(fn () => $this->admin);
+
+        foreach (['en' => 'Invoice not found', self::LOCALE => trans(':label not found', ['label' => 'Invoice'], self::LOCALE)] as $locale => $expected) {
+            app()->setLocale($locale);
+
+            try {
+                $controller->check($request, $webhook);
+                $this->fail('A record of another organization was not refused.');
+            } catch (HttpResponseException $e) {
+                $this->assertSame(404, $e->getResponse()->getStatusCode());
+                $this->assertSame($expected, $e->getResponse()->getData(true)['message']);
+            }
+        }
+
+        $this->assertNotSame('Invoice not found', trans(':label not found', ['label' => 'Invoice'], self::LOCALE));
     }
 
     public function test_a_missing_permission_is_refused_in_the_users_language(): void
