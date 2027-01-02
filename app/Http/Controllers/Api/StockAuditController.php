@@ -93,7 +93,7 @@ class StockAuditController extends Controller
     {
         if ($stockAudit->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Stock audit not found',
+                'message' => __('Stock audit not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -123,7 +123,7 @@ class StockAuditController extends Controller
         $audit = $audits->create($request->user()->organization_id, $request->user(), $request->validated());
 
         return response()->json([
-            'message' => 'Stock audit created successfully',
+            'message' => __('Stock audit created successfully'),
             'data' => new StockAuditResource($this->loaded($audit, $request->boolean('include_items', true))),
         ], 201);
     }
@@ -142,7 +142,7 @@ class StockAuditController extends Controller
         }
 
         return response()->json([
-            'message' => 'Stock audit started',
+            'message' => __('Stock audit started'),
             'data' => new StockAuditResource($this->loaded($stockAudit->fresh(), $request->boolean('include_items', true))),
         ]);
     }
@@ -167,7 +167,7 @@ class StockAuditController extends Controller
         }
 
         return response()->json([
-            'message' => 'Count recorded',
+            'message' => __('Count recorded'),
             'data' => new StockAuditItemResource($item->fresh(self::itemRelations())),
         ]);
     }
@@ -190,7 +190,7 @@ class StockAuditController extends Controller
         }
 
         return response()->json([
-            'message' => 'Stock audit completed',
+            'message' => __('Stock audit completed'),
             'adjustments_created' => $adjustmentsCreated,
             'data' => new StockAuditResource($this->loaded($stockAudit->fresh(), $request->boolean('include_items', true))),
         ]);

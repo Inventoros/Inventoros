@@ -11,6 +11,7 @@ use App\Models\Inventory\Supplier;
 use App\Models\Order\Order;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -116,6 +117,21 @@ class ApiMessageLocaleTest extends TestCase
         $this->postJson("/api/v1/orders/{$order->id}/payments", ['amount' => 10, 'method' => 'cash'])
             ->assertCreated()
             ->assertJsonPath('message', $this->translated('Payment recorded'));
+    }
+
+    public function test_stock_messages_come_in_the_users_language(): void
+    {
+        $warehouse = Warehouse::create(['organization_id' => $this->organization->id, 'name' => 'Spare', 'code' => 'WH-SPARE', 'is_active' => true, 'is_default' => false]);
+
+        $this->deleteJson("/api/v1/warehouses/{$warehouse->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Warehouse deleted successfully'));
+
+        $location = $this->makeLocation($this->organization);
+
+        $this->deleteJson("/api/v1/locations/{$location->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Location deleted successfully'));
     }
 
     /**
