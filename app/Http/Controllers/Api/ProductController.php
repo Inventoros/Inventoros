@@ -112,7 +112,7 @@ class ProductController extends Controller
         $product->load(['category', 'location', 'suppliers']);
 
         return response()->json([
-            'message' => 'Product created successfully',
+            'message' => __('Product created successfully'),
             'data' => new ProductResource($product),
         ], 201);
     }
@@ -128,7 +128,7 @@ class ProductController extends Controller
         // Ensure the product belongs to the user's organization
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -151,7 +151,7 @@ class ProductController extends Controller
         // Ensure the product belongs to the user's organization
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -172,7 +172,7 @@ class ProductController extends Controller
         $product->load(['category', 'location', 'suppliers']);
 
         return response()->json([
-            'message' => 'Product updated successfully',
+            'message' => __('Product updated successfully'),
             'data' => new ProductResource($product),
         ]);
     }
@@ -188,7 +188,7 @@ class ProductController extends Controller
         // Ensure the product belongs to the user's organization
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -196,7 +196,7 @@ class ProductController extends Controller
         $product->delete();
 
         return response()->json([
-            'message' => 'Product deleted successfully',
+            'message' => __('Product deleted successfully'),
         ]);
     }
 }

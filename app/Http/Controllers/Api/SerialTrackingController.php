@@ -30,7 +30,7 @@ class SerialTrackingController extends Controller
     public function index(Request $request, Product $product): AnonymousResourceCollection|JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         $query = $product->serials();
@@ -50,13 +50,13 @@ class SerialTrackingController extends Controller
     public function store(Request $request, Product $product): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($product->tracking_type !== TrackingType::SERIAL) {
             return response()->json([
-                'message' => 'This product does not use serial tracking.',
-                'errors' => ['tracking_type' => ['This product does not use serial tracking.']],
+                'message' => __('This product does not use serial tracking.'),
+                'errors' => ['tracking_type' => [__('This product does not use serial tracking.')]],
             ], 422);
         }
 
@@ -82,7 +82,7 @@ class SerialTrackingController extends Controller
         $serial = ProductSerial::create($validated);
 
         return response()->json([
-            'message' => 'Serial number created successfully',
+            'message' => __('Serial number created successfully'),
             'data' => new ProductSerialResource($serial),
         ], 201);
     }
@@ -93,11 +93,11 @@ class SerialTrackingController extends Controller
     public function show(Request $request, Product $product, ProductSerial $serial): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($serial->product_id !== $product->id) {
-            return response()->json(['message' => 'Serial not found'], 404);
+            return response()->json(['message' => __('Serial not found')], 404);
         }
 
         return response()->json([
@@ -111,11 +111,11 @@ class SerialTrackingController extends Controller
     public function update(Request $request, Product $product, ProductSerial $serial, ChangeSerialStatus $changeStatus): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($serial->product_id !== $product->id) {
-            return response()->json(['message' => 'Serial not found'], 404);
+            return response()->json(['message' => __('Serial not found')], 404);
         }
 
         $validated = $request->validate([
@@ -134,7 +134,7 @@ class SerialTrackingController extends Controller
         }
 
         return response()->json([
-            'message' => 'Serial number updated successfully',
+            'message' => __('Serial number updated successfully'),
             'data' => new ProductSerialResource($serial),
         ]);
     }

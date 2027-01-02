@@ -33,7 +33,7 @@ class BatchTrackingController extends Controller
     public function index(Request $request, Product $product): AnonymousResourceCollection|JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         $batches = $product->batches()
@@ -49,13 +49,13 @@ class BatchTrackingController extends Controller
     public function store(Request $request, Product $product): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($product->tracking_type !== TrackingType::BATCH) {
             return response()->json([
-                'message' => 'This product does not use batch tracking.',
-                'errors' => ['tracking_type' => ['This product does not use batch tracking.']],
+                'message' => __('This product does not use batch tracking.'),
+                'errors' => ['tracking_type' => [__('This product does not use batch tracking.')]],
             ], 422);
         }
 
@@ -96,7 +96,7 @@ class BatchTrackingController extends Controller
         }));
 
         return response()->json([
-            'message' => 'Batch created successfully',
+            'message' => __('Batch created successfully'),
             'data' => new ProductBatchResource($batch),
         ], 201);
     }
@@ -107,11 +107,11 @@ class BatchTrackingController extends Controller
     public function show(Request $request, Product $product, ProductBatch $batch): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($batch->product_id !== $product->id) {
-            return response()->json(['message' => 'Batch not found'], 404);
+            return response()->json(['message' => __('Batch not found')], 404);
         }
 
         return response()->json([
@@ -129,11 +129,11 @@ class BatchTrackingController extends Controller
     public function update(Request $request, Product $product, ProductBatch $batch): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found'], 404);
+            return response()->json(['message' => __('Product not found')], 404);
         }
 
         if ($batch->product_id !== $product->id) {
-            return response()->json(['message' => 'Batch not found'], 404);
+            return response()->json(['message' => __('Batch not found')], 404);
         }
 
         $validated = $request->validate([
@@ -154,7 +154,7 @@ class BatchTrackingController extends Controller
         }
 
         return response()->json([
-            'message' => 'Batch updated successfully',
+            'message' => __('Batch updated successfully'),
             'data' => new ProductBatchResource($batch),
         ]);
     }

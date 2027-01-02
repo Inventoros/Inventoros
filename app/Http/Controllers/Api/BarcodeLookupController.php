@@ -80,7 +80,7 @@ class BarcodeLookupController extends Controller
             return response()->json([
                 'found' => false,
                 'product' => null,
-                'message' => 'No product found with this barcode or SKU.',
+                'message' => __('No product found with this barcode or SKU.'),
             ], 404);
         }
 

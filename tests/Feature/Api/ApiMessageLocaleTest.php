@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Models\Auth\Organization;
+use App\Models\Inventory\ProductCategory;
 use App\Models\User;
 use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,6 +59,22 @@ class ApiMessageLocaleTest extends TestCase
         $this->getJson('/api/v1/webhooks')
             ->assertForbidden()
             ->assertJsonPath('message', $this->translated('You do not have the required permissions to perform this action.'));
+    }
+
+    public function test_catalog_messages_come_in_the_users_language(): void
+    {
+        $category = ProductCategory::create(['organization_id' => $this->organization->id, 'name' => 'Tools', 'slug' => 'tools', 'is_active' => true]);
+
+        $this->deleteJson("/api/v1/categories/{$category->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Category deleted successfully'));
+
+        $product = $this->makeProduct($this->organization);
+
+        $this->postJson("/api/v1/products/{$product->id}/batches", ['batch_number' => 'LOT-1', 'quantity' => 1])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', $this->translated('This product does not use batch tracking.'))
+            ->assertJsonPath('errors.tracking_type.0', $this->translated('This product does not use batch tracking.'));
     }
 
     /**

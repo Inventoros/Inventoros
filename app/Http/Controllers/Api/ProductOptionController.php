@@ -29,7 +29,7 @@ class ProductOptionController extends Controller
     public function index(Request $request, Product $product): AnonymousResourceCollection|JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         $options = $product->options()->ordered()->get();
@@ -46,13 +46,13 @@ class ProductOptionController extends Controller
     public function store(StoreProductOptionRequest $request, Product $product): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         // Check max options limit (Shopify allows max 3)
         if ($product->options()->count() >= 3) {
             return response()->json([
-                'message' => 'Maximum of 3 options allowed per product',
+                'message' => __('Maximum of 3 options allowed per product'),
                 'error' => 'max_options_exceeded',
             ], 422);
         }
@@ -62,7 +62,7 @@ class ProductOptionController extends Controller
         // Check if option name already exists for this product
         if ($product->options()->where('name', $validated['name'])->exists()) {
             return response()->json([
-                'message' => 'Option with this name already exists',
+                'message' => __('Option with this name already exists'),
                 'error' => 'duplicate_option',
             ], 422);
         }
@@ -73,7 +73,7 @@ class ProductOptionController extends Controller
         $option = ProductOption::create($validated);
 
         return response()->json([
-            'message' => 'Option created successfully',
+            'message' => __('Option created successfully'),
             'data' => new ProductOptionResource($option),
         ], 201);
     }
@@ -88,11 +88,11 @@ class ProductOptionController extends Controller
     public function show(Request $request, Product $product, ProductOption $option): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         if ($option->product_id !== $product->id) {
-            return response()->json(['message' => 'Option not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Option not found'), 'error' => 'not_found'], 404);
         }
 
         return response()->json([
@@ -110,11 +110,11 @@ class ProductOptionController extends Controller
     public function update(UpdateProductOptionRequest $request, Product $product, ProductOption $option): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         if ($option->product_id !== $product->id) {
-            return response()->json(['message' => 'Option not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Option not found'), 'error' => 'not_found'], 404);
         }
 
         $validated = $request->validated();
@@ -123,7 +123,7 @@ class ProductOptionController extends Controller
         if (isset($validated['name']) && $validated['name'] !== $option->name) {
             if ($product->options()->where('name', $validated['name'])->exists()) {
                 return response()->json([
-                    'message' => 'Option with this name already exists',
+                    'message' => __('Option with this name already exists'),
                     'error' => 'duplicate_option',
                 ], 422);
             }
@@ -132,7 +132,7 @@ class ProductOptionController extends Controller
         $option->update($validated);
 
         return response()->json([
-            'message' => 'Option updated successfully',
+            'message' => __('Option updated successfully'),
             'data' => new ProductOptionResource($option),
         ]);
     }
@@ -147,11 +147,11 @@ class ProductOptionController extends Controller
     public function destroy(Request $request, Product $product, ProductOption $option): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         if ($option->product_id !== $product->id) {
-            return response()->json(['message' => 'Option not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Option not found'), 'error' => 'not_found'], 404);
         }
 
         // Check if variants exist with this option
@@ -162,7 +162,7 @@ class ProductOptionController extends Controller
 
         if ($variantsUsingOption > 0) {
             return response()->json([
-                'message' => "Cannot delete option: {$variantsUsingOption} variants are using this option",
+                'message' => __('Cannot delete option: :count variants are using this option', ['count' => $variantsUsingOption]),
                 'error' => 'option_in_use',
             ], 422);
         }
@@ -170,7 +170,7 @@ class ProductOptionController extends Controller
         $option->delete();
 
         return response()->json([
-            'message' => 'Option deleted successfully',
+            'message' => __('Option deleted successfully'),
         ]);
     }
 
@@ -183,7 +183,7 @@ class ProductOptionController extends Controller
     public function reorder(Request $request, Product $product): JsonResponse
     {
         if ($product->organization_id !== $request->user()->organization_id) {
-            return response()->json(['message' => 'Product not found', 'error' => 'not_found'], 404);
+            return response()->json(['message' => __('Product not found'), 'error' => 'not_found'], 404);
         }
 
         $validated = $request->validate([
@@ -198,7 +198,7 @@ class ProductOptionController extends Controller
         });
 
         return response()->json([
-            'message' => 'Options reordered successfully',
+            'message' => __('Options reordered successfully'),
             'data' => ProductOptionResource::collection($product->options()->ordered()->get()),
         ]);
     }

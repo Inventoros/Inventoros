@@ -28,14 +28,14 @@ class ProductComponentController extends Controller
     {
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if (! in_array($product->type, ['kit', 'assembly'])) {
             return response()->json([
-                'message' => 'Only kit and assembly products can have components.',
+                'message' => __('Only kit and assembly products can have components.'),
                 'error' => 'invalid_product_type',
             ], 422);
         }
@@ -65,14 +65,14 @@ class ProductComponentController extends Controller
     {
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if (! in_array($product->type, ['kit', 'assembly'])) {
             return response()->json([
-                'message' => 'Only kit and assembly products can have components.',
+                'message' => __('Only kit and assembly products can have components.'),
                 'error' => 'invalid_product_type',
             ], 422);
         }
@@ -82,7 +82,7 @@ class ProductComponentController extends Controller
         // Check for circular reference
         if ($this->wouldCreateCircularReference($product->id, (int) $validated['component_product_id'])) {
             return response()->json([
-                'message' => 'Adding this component would create a circular reference.',
+                'message' => __('Adding this component would create a circular reference.'),
                 'error' => 'circular_reference',
             ], 422);
         }
@@ -100,7 +100,7 @@ class ProductComponentController extends Controller
         $component->load('componentProduct:id,name,sku,stock,price,thumbnail');
 
         return response()->json([
-            'message' => 'Component added successfully',
+            'message' => __('Component added successfully'),
             'data' => $component,
         ], 201);
     }
@@ -116,14 +116,14 @@ class ProductComponentController extends Controller
     {
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if ($component->parent_product_id !== $product->id) {
             return response()->json([
-                'message' => 'Component not found for this product',
+                'message' => __('Component not found for this product'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -134,7 +134,7 @@ class ProductComponentController extends Controller
         $component->load('componentProduct:id,name,sku,stock,price,thumbnail');
 
         return response()->json([
-            'message' => 'Component updated successfully',
+            'message' => __('Component updated successfully'),
             'data' => $component,
         ]);
     }
@@ -150,14 +150,14 @@ class ProductComponentController extends Controller
     {
         if ($product->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Product not found',
+                'message' => __('Product not found'),
                 'error' => 'not_found',
             ], 404);
         }
 
         if ($component->parent_product_id !== $product->id) {
             return response()->json([
-                'message' => 'Component not found for this product',
+                'message' => __('Component not found for this product'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -165,7 +165,7 @@ class ProductComponentController extends Controller
         $component->delete();
 
         return response()->json([
-            'message' => 'Component removed successfully',
+            'message' => __('Component removed successfully'),
         ]);
     }
 
