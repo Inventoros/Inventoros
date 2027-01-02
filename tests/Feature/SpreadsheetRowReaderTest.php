@@ -155,6 +155,9 @@ final class SpreadsheetRowReaderTest extends TestCase
         $copy = SpreadsheetRowReader::withLocalFile('imports/orders.csv', 'remote-test', function (string $path): string {
             $this->assertNotSame(realpath($this->directory.'/remote/imports/orders.csv'), realpath($path));
             $this->assertStringEndsWith('.csv', $path);
+            // Where exports:prune finds it if the worker is killed.
+            $this->assertSame(realpath((string) config('excel.temporary_files.local_path')), realpath(dirname($path)));
+            $this->assertStringStartsWith('import-', basename($path));
             $this->assertSame([[0, 2, ['a' => 1, 'b' => 2]]], iterator_to_array((new SpreadsheetRowReader)->rows($path, Format::CSV), false));
 
             return $path;

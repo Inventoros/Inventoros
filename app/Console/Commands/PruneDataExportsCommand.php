@@ -141,8 +141,10 @@ class PruneDataExportsCommand extends Command
     }
 
     /**
-     * Delete the streaming writer's export files and temp folders that no
-     * export can still be using. Other files in the folder are not its own.
+     * Delete the streaming writer's export files and temp folders, and the
+     * imports' copies of uploads and the reader's temp folders, that no
+     * export or import can still be using. Other files in the folder are not
+     * theirs.
      */
     private function sweepWriterFiles(): void
     {
@@ -158,10 +160,11 @@ class PruneDataExportsCommand extends Command
             $name = $entry->getFilename();
 
             if ($entry->isDir() && ! $entry->isLink()) {
-                if (str_starts_with($name, 'xlsx') && $this->newestChange($entry->getPathname()) < $cutoff) {
+                if ((str_starts_with($name, 'xlsx') || str_starts_with($name, 'sharedstrings'))
+                    && $this->newestChange($entry->getPathname()) < $cutoff) {
                     File::deleteDirectory($entry->getPathname());
                 }
-            } elseif (str_starts_with($name, 'export-')) {
+            } elseif (str_starts_with($name, 'export-') || str_starts_with($name, 'import-')) {
                 $modified = @filemtime($entry->getPathname());
 
                 if ($modified !== false && $modified < $cutoff) {

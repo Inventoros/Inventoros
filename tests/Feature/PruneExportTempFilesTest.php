@@ -10,8 +10,9 @@ use Tests\TestCase;
 
 /**
  * A killed worker leaves its half-written export and the writer's temp folder
- * behind. exports:prune removes them once they are a day old; anything newer
- * may belong to a running export.
+ * behind, or an import's copy of its upload and the reader's temp folder.
+ * exports:prune removes them once they are a day old; anything newer may
+ * belong to a running export or import.
  */
 class PruneExportTempFilesTest extends TestCase
 {
@@ -48,6 +49,23 @@ class PruneExportTempFilesTest extends TestCase
         $this->assertFileDoesNotExist($file);
         $this->assertFileDoesNotExist($inside);
         $this->assertDirectoryDoesNotExist($this->directory.'/xlsx123.45');
+    }
+
+    public function test_day_old_import_copies_and_reader_folders_are_deleted(): void
+    {
+        // A copy of an upload from a disk without local paths, and the
+        // folder the XLSX reader keeps a large file's shared strings in.
+        $copy = $this->file('import-abc.xlsx', days: 2);
+        $inside = $this->file('sharedstrings6789/sharedstrings0', days: 2);
+        $this->age('sharedstrings6789', 2);
+        $newCopy = $this->file('import-new.csv', days: 0);
+
+        $this->artisan('exports:prune')->assertSuccessful();
+
+        $this->assertFileDoesNotExist($copy);
+        $this->assertFileDoesNotExist($inside);
+        $this->assertDirectoryDoesNotExist($this->directory.'/sharedstrings6789');
+        $this->assertFileExists($newCopy);
     }
 
     public function test_anything_newer_than_a_day_is_left_alone(): void

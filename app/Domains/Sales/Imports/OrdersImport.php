@@ -299,11 +299,19 @@ final class OrdersImport implements ToCollection, WithHeadingRow
     }
 
     /**
+     * A file in the import folder, removed from the folder as soon as it is
+     * open: it lasts as long as the handle, so it goes when the worker does,
+     * even if the worker is killed.
+     *
      * @return resource
      */
     private static function openSpool()
     {
-        return fopen('php://temp/maxmemory:1048576', 'w+b') ?: throw new RuntimeException('Cannot open a temporary file for the import.');
+        $path = SpreadsheetRowReader::temporaryDirectory().DIRECTORY_SEPARATOR.'import-'.bin2hex(random_bytes(16)).'.spool';
+        $spool = @fopen($path, 'x+b') ?: throw new RuntimeException("Cannot open a temporary file for the import in {$path}.");
+        @unlink($path);
+
+        return $spool;
     }
 
     /**
