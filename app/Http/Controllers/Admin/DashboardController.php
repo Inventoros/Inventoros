@@ -96,8 +96,14 @@ class DashboardController extends Controller
                 ->first()
             : null;
 
+        // Order and money totals count the orders the user may open (their
+        // warehouses' and those with none), as the orders and receivables
+        // pages list them. A user without a warehouse restriction sees all.
+        $accessibleOrders = fn ($query) => app(WarehouseAccessService::class)->scopeOrders($query, $user);
+
         $orderAgg = ($canViewOrders || $canViewReports)
             ? Order::where('organization_id', $orgId)
+                ->tap($accessibleOrders)
                 ->selectRaw('
                     COUNT(*) as total_count,
                     SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending_count
@@ -147,6 +153,7 @@ class DashboardController extends Controller
 
             // Cancelled orders are not sales (as in reports.sales-analysis).
             $money('revenueThisMonth', Order::where('organization_id', $orgId)
+                ->tap($accessibleOrders)
                 ->where('status', '!=', 'cancelled')
                 ->where('order_date', '>=', $monthStart)
                 ->where('order_date', '<=', $monthEnd)
@@ -159,6 +166,7 @@ class DashboardController extends Controller
             // its last day): like with like, not a part month against a whole
             // one, and orders dated later this month count on neither side.
             $money('revenueMonthToDate', Order::where('organization_id', $orgId)
+                ->tap($accessibleOrders)
                 ->where('status', '!=', 'cancelled')
                 ->where('order_date', '>=', $monthStart)
                 ->where('order_date', '<=', $today->copy()->endOfDay())
@@ -171,6 +179,7 @@ class DashboardController extends Controller
                 ->endOfDay()
                 ->min($lastMonthStart->copy()->endOfMonth());
             $money('revenueSamePeriodLastMonth', Order::where('organization_id', $orgId)
+                ->tap($accessibleOrders)
                 ->where('status', '!=', 'cancelled')
                 ->where('order_date', '>=', $lastMonthStart)
                 ->where('order_date', '<=', $lastMonthCutoff)
@@ -193,6 +202,7 @@ class DashboardController extends Controller
             // nothing (they don't offset others) and cancelled orders are out,
             // as are untracked orders from before payment tracking.
             $money('outstandingReceivables', Order::where('organization_id', $orgId)
+                ->tap($accessibleOrders)
                 ->where('status', '!=', 'cancelled')
                 ->where('payment_status', '!=', 'untracked')
                 ->whereColumn('total', '>', 'amount_paid')
