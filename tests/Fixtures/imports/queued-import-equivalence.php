@@ -1,8 +1,5 @@
 <?php
 
-// What the order and product imports made of the QueuedImportEquivalenceTest
-// fixtures before they streamed the file (recorded from 3.3.2).
-
 return [
     'orders' => [
         'Csv' => [
@@ -128,8 +125,7 @@ return [
                         'order_date' => '2026-01-05 00:00:00',
                         'shipped_at' => null,
                         'delivered_at' => null,
-                        'notes' => 'Line one
-line two',
+                        'notes' => "Line one\nline two",
                         'metadata' => null,
                         'deleted_at' => false,
                         'created_by' => 1,
@@ -680,8 +676,7 @@ line two',
                         'order_date' => '2026-01-05 00:00:00',
                         'shipped_at' => null,
                         'delivered_at' => null,
-                        'notes' => 'Line one
-line two',
+                        'notes' => "Line one\nline two",
                         'metadata' => null,
                         'deleted_at' => false,
                         'created_by' => 1,
@@ -1230,8 +1225,7 @@ line two',
                         'deleted_at' => false,
                         'currency' => 'USD',
                         'price_in_currencies' => '{"EUR":9.99}',
-                        'notes' => 'multi
-line',
+                        'notes' => "multi\r\nline",
                         'selling_price' => null,
                         'images' => null,
                         'thumbnail' => null,
@@ -1543,8 +1537,7 @@ line',
                         'deleted_at' => false,
                         'currency' => 'USD',
                         'price_in_currencies' => '{"EUR":9.99}',
-                        'notes' => 'multi
-line',
+                        'notes' => "multi\nline",
                         'selling_price' => null,
                         'images' => null,
                         'thumbnail' => null,
