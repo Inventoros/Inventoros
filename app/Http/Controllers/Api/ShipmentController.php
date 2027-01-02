@@ -132,7 +132,7 @@ class ShipmentController extends Controller
             // mark_shipped only applies to manual tracking; a carrier shipment
             // is shipped after its label is bought.
             if ($validated['carrier'] !== 'manual' && $request->boolean('mark_shipped')) {
-                throw new ShippingException('Buy a label before marking a carrier shipment shipped.');
+                throw new ShippingException(__('Buy a label before marking a carrier shipment shipped.'));
             }
 
             $shipment = $this->shipments->create($order, $validated, $request->user());
@@ -145,7 +145,7 @@ class ShipmentController extends Controller
         }
 
         return response()->json([
-            'message' => 'Shipment created.',
+            'message' => __('Shipment created.'),
             'data' => $shipment->fresh()->toPublicArray(),
         ], 201);
     }
@@ -256,7 +256,7 @@ class ShipmentController extends Controller
     private function assertOwned(Request $request, int|string|null $organizationId): void
     {
         if ((int) $organizationId !== (int) $request->user()->organization_id) {
-            abort(response()->json(['message' => 'Not found', 'error' => 'not_found'], 404));
+            abort(response()->json(['message' => __('Not found'), 'error' => 'not_found'], 404));
         }
     }
 

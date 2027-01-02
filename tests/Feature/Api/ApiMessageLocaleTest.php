@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Models\Auth\Organization;
+use App\Models\Customer;
 use App\Models\Inventory\ProductCategory;
 use App\Models\Inventory\Supplier;
+use App\Models\Order\Order;
 use App\Models\Purchasing\PurchaseOrder;
 use App\Models\User;
 use App\Models\Webhook;
@@ -96,6 +98,24 @@ class ApiMessageLocaleTest extends TestCase
         $this->deleteJson("/api/v1/suppliers/{$unused->id}")
             ->assertOk()
             ->assertJsonPath('message', $this->translated('Supplier deleted successfully'));
+    }
+
+    public function test_sales_messages_come_in_the_users_language(): void
+    {
+        $customer = Customer::create(['organization_id' => $this->organization->id, 'name' => 'Casey Co']);
+
+        $this->deleteJson("/api/v1/customers/{$customer->id}")
+            ->assertOk()
+            ->assertJsonPath('message', $this->translated('Customer deleted successfully'));
+
+        $order = Order::create([
+            'organization_id' => $this->organization->id, 'order_number' => 'SO-1', 'status' => 'pending',
+            'subtotal' => 100, 'tax' => 0, 'total' => 100, 'currency' => 'USD', 'order_date' => now(),
+        ]);
+
+        $this->postJson("/api/v1/orders/{$order->id}/payments", ['amount' => 10, 'method' => 'cash'])
+            ->assertCreated()
+            ->assertJsonPath('message', $this->translated('Payment recorded'));
     }
 
     /**

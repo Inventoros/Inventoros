@@ -177,7 +177,7 @@ class OrderController extends Controller
         $order->load('items');
 
         return response()->json([
-            'message' => 'Order created successfully',
+            'message' => __('Order created successfully'),
             'data' => new OrderResource($order),
         ], 201);
     }
@@ -192,7 +192,7 @@ class OrderController extends Controller
     {
         if ($order->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Order not found',
+                'message' => __('Order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -216,7 +216,7 @@ class OrderController extends Controller
     {
         if ($order->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Order not found',
+                'message' => __('Order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -250,7 +250,7 @@ class OrderController extends Controller
         $order->load('items');
 
         return response()->json([
-            'message' => 'Order updated successfully',
+            'message' => __('Order updated successfully'),
             'data' => new OrderResource($order),
         ]);
     }
@@ -265,7 +265,7 @@ class OrderController extends Controller
     {
         if ($order->organization_id !== $request->user()->organization_id) {
             return response()->json([
-                'message' => 'Order not found',
+                'message' => __('Order not found'),
                 'error' => 'not_found',
             ], 404);
         }
@@ -288,7 +288,7 @@ class OrderController extends Controller
                 $order->delete();
 
                 return response()->json([
-                    'message' => 'Order deleted successfully',
+                    'message' => __('Order deleted successfully'),
                 ]);
             });
         } catch (BusinessRuleException $e) {
@@ -312,7 +312,7 @@ class OrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Order approved successfully',
+            'message' => __('Order approved successfully'),
             'data' => new OrderResource($approved->load(['items', 'approver'])),
         ]);
     }
@@ -331,7 +331,7 @@ class OrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Order rejected',
+            'message' => __('Order rejected'),
             'data' => new OrderResource($rejected->load(['items', 'approver'])),
         ]);
     }
@@ -352,7 +352,7 @@ class OrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Order moved back to processing',
+            'message' => __('Order moved back to processing'),
             'data' => new OrderResource($order->load('items')),
         ]);
     }
@@ -391,7 +391,7 @@ class OrderController extends Controller
         }
 
         return response()->json([
-            'message' => 'Invoice emailed',
+            'message' => __('Invoice emailed'),
             'data' => $data,
         ]);
     }
