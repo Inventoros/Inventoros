@@ -168,7 +168,7 @@ jobs:
           name="${DOCKERHUB_IMAGE#docker.io/}"
           name="${name#index.docker.io/}"
           case "${name%%/*}" in
-            *.* | *:*)
+            localhost | *.* | *:*)
               echo "::error::DOCKERHUB_IMAGE must be a Docker Hub name such as owner/image, not $DOCKERHUB_IMAGE."
               exit 1
               ;;
