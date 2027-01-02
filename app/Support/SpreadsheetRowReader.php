@@ -289,14 +289,51 @@ final class SpreadsheetRowReader
     private function xlsxRecords(iterable $rows): Generator
     {
         $number = 0;
-        foreach ($rows as $row) {
-            $number++;
-            $values = [];
-            foreach ($row->cells as $index => $cell) {
-                $values[$index] = $this->xlsxValue($cell);
-            }
+        // The sheet is parsed as the rows are read, so a damaged one fails
+        // here, while xlsxSheets() waits for the next sheet.
+        try {
+            foreach ($rows as $row) {
+                $number++;
+                $values = [];
+                foreach ($row->cells as $index => $cell) {
+                    $values[$index] = $this->xlsxValue($cell);
+                }
 
-            yield $number => [$row->cells !== [], $values];
+                yield $number => [$row->cells !== [], $values];
+            }
+        } catch (OpenSpoutException $e) {
+            throw new ReaderException($e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Read the whole of an XLSX without keeping anything, so that a file
+     * damaged partway is found before anything is saved from it. CSV files
+     * are read whatever they hold, so there is nothing to check.
+     *
+     * @throws ReaderException
+     */
+    public static function check(string $localPath, string $readerType, bool $allSheets = false): void
+    {
+        if ($readerType !== Excel::XLSX) {
+            return;
+        }
+
+        $reader = new XlsxReader(new Options(SHOULD_FORMAT_DATES: false, SHOULD_PRESERVE_EMPTY_ROWS: true));
+        try {
+            $reader->open($localPath);
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    // Only reading.
+                }
+                if (! $allSheets) {
+                    break;
+                }
+            }
+        } catch (OpenSpoutException $e) {
+            throw new ReaderException($e->getMessage(), 0, $e);
+        } finally {
+            $reader->close();
         }
     }
 

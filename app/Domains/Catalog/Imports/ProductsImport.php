@@ -869,6 +869,11 @@ final class ProductsImport extends ProductSpreadsheetValueBinder implements Skip
                 return false;
             }
 
+            // Rows are saved as they are read, so a file damaged partway
+            // would leave the rows before the damage saved. It is read
+            // through once first (quickly: nothing is kept).
+            SpreadsheetRowReader::check($path, $type, allSheets: true);
+
             // Every row read counts towards rowOffset, so it is also the
             // number of rows an earlier attempt finished.
             $done = $this->rowOffset;
