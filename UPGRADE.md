@@ -1,5 +1,61 @@
 # Upgrade Guide
 
+## Upgrading from v3.3.2 to v3.3.3
+
+Run the migrations (`php artisan migrate --force`; the Docker image and the in-app updater do
+this for you). Two add indexes, on `webhook_deliveries (webhook_id, created_at)` and
+`(created_at)` and on `expiration` of `cache` and `cache_locks`; each index is skipped when the
+table already has one on the same columns. The third adds `open_key` and a unique index to
+`scan_sessions` and keys the sessions that are open, newest first. If one user had two open
+sessions for the same document, the station resumes the newer one and the older one is left as
+it is.
+
+- **API, GraphQL and MCP currencies.** Orders and customers must use a currency listed under
+  `supported` in `config/currencies.php` or the organization's own currency (**Settings >
+  Organization > Regional Settings**); a purchase order may also use its supplier's currency.
+  Any capitals are accepted and stored in capitals. Other codes were stored as sent and now get
+  a 422 where they used to be created. The list is in the REST reference under
+  `x-accepted-currencies`. To accept another code, add it to `supported` with its symbol and
+  name (and `decimals` when it is not 2), then run `php artisan config:cache` if you cache the
+  configuration. Updates replace `config/currencies.php`, so add the code again after each
+  update. Customers and purchase orders that already have another code keep it when they are
+  saved again.
+- **Email addresses ignore capitals.** Signing in, password resets and the uniqueness check no
+  longer depend on the capitals typed. Existing accounts are not changed: no address is
+  rewritten and no accounts are merged. On SQLite and PostgreSQL two accounts may already have
+  addresses that differ only in capitals (MySQL and MariaDB never allowed that). Each of them
+  can still be edited keeping its address, and each signs in, and gets reset links, with the
+  address typed exactly as stored; typed in other capitals it matches neither account. No
+  other account can take such an address. To find them, run
+  `SELECT LOWER(email), COUNT(*) FROM users GROUP BY LOWER(email) HAVING COUNT(*) > 1;` and
+  give one of each pair another address.
+- **Roles.** Before 3.3.3, saving a role on its edit page removed all its permission sets. If
+  your roles use permission sets, check them under **Admin > Roles**; since 2.0.0 each
+  removal is recorded in the activity log as a `role.updated` security event with
+  `permission_sets_removed`.
+- **Rate limits.** Each throttled route now counts under its own key, so the counters start
+  from zero once after the update. Limits are unchanged. Plugins that use a plain
+  `throttle:N,M` still share one counter with every other plain throttle; give them a third
+  argument of their own, such as `throttle:60,1,my-plugin`.
+- **Cycle counts.** Run times are now read and shown in the organization's time zone. Times
+  stored before 3.3.3 cannot be told apart from times meant as UTC, so they are not converted:
+  a schedule keeps running at the same moment, which the form now shows in local time. In an
+  organization outside UTC, open each schedule under `/cycle-counts`, check the next run time
+  and save it again if it is off.
+- **API clients** may see other new 422s for values the database columns cannot hold, for
+  duplicate location codes and for deleted products in request bodies (see the changelog), and
+  translated work order and purchasing errors in the user's language. REST `status[]` filters now
+  list rows with any of the values sent.
+- **Imports.** Product and order CSV and XLSX imports no longer hold the file in memory, but each
+  queued attempt still stops after 10 minutes; the installation guides have a size guide. An
+  order import needs free space in `storage/framework/cache/laravel-excel` of up to six times
+  the upload.
+- **Plugins:** `StockAuditReadService::RELATIONS` is deprecated; use
+  `StockAuditReadService::relations()`, which also names archived products, variants and
+  locations.
+- **Docker:** `docker-compose.prod.yml` now runs `ghcr.io/inventoros/inventoros:3.3.3`. If `.env`
+  sets `INVENTOROS_IMAGE`, change it to that tag.
+
 ## Upgrading from v3.3.1 to v3.3.2
 
 No migrations and no configuration changes.
